@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2026-09-22T17:11:22.583041+03:00 by Eclipse SUMO netconvert 1.27.1
+<netconvertConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/netconvertConfiguration.xsd">
+
+    <input>
+        <type-files value="${SUMO_HOME}/data/typemap/osmNetconvert.typ.xml,${SUMO_HOME}/data/typemap/osmNetconvertAerialway.typ.xml"/>
+        <osm-files value="osm_bbox.osm.xml.gz"/>
+    </input>
+
+    <output>
+        <output-file value="osm.net.xml.gz"/>
+        <output.street-names value="true"/>
+        <output.original-names value="true"/>
+        <ptstop-output value="osm_stops.add.xml"/>
+        <ptline-output value="osm_ptlines.xml"/>
+        <ptline-clean-up value="true"/>
+    </output>
+
+    <projection>
+        <proj.utm value="true"/>
+    </projection>
+
+    <processing>
+        <geometry.remove value="true"/>
+    </processing>
+
+    <tls_building>
+        <tls.discard-simple value="true"/>
+        <tls.join value="true"/>
+        <tls.guess-signals value="true"/>
+        <tls.default-type value="actuated"/>
+    </tls_building>
+
+    <ramp_guessing>
+        <ramps.guess value="true"/>
+    </ramp_guessing>
+
+    <edge_removal>
+        <keep-edges.by-vclass value="passenger,bus,tram,rail_urban,subway,cable_car,rail"/>
+    </edge_removal>
+
+    <junctions>
+        <junctions.join value="true"/>
+    </junctions>
+
+    <railway>
+        <railway.topology.repair value="true"/>
+    </railway>
+
+</netconvertConfiguration>
+-->
+
+<additional xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/additional_file.xsd">
+    <busStop id="5203636825" name="Eğitim Araştırma Hastanesi-2" lane="89373844#3_0" startPos="122.28" endPos="137.28" friendlyPos="true" lines="UC32"/>
+    <busStop id="5920874593" name="Meltem Bulvarı-5" lane="91763916#5_0" startPos="37.23" endPos="52.23" friendlyPos="true" lines="UC32"/>
+    <busStop id="6387088187" name="10260 - Dumlupınar Bulvarı-10" lane="985631321#3_0" startPos="63.06" endPos="78.06" friendlyPos="true" lines="UC32"/>
+    <busStop id="6387102589" name="10587 - Meltem Bulvarı-6" lane="91763916#7_0" startPos="69.71" endPos="84.71" friendlyPos="true" lines="UC32"/>
+    <busStop id="6779129154" name="Meltem Bulvarı-4" lane="91763916#2_0" startPos="80.08" endPos="95.08" friendlyPos="true" lines="UC32"/>
+    <trainStop id="9203048632" name="Kültür" lane="963340892#17_0" startPos="1680.05" endPos="1705.05" friendlyPos="true"/>
+    <trainStop id="9203048633" name="Kültür" lane="963340891#0_0" startPos="1041.59" endPos="1066.59" friendlyPos="true"/>
+    <trainStop id="9203048635" name="Üniversite Hastanesi" lane="963340892#17_0" startPos="627.12" endPos="652.12" friendlyPos="true">
+        <access lane="970679383#0_0" pos="0.00" length="76.68" friendlyPos="1"/>
+        <access lane="985617482_0" pos="190.24" length="206.17" friendlyPos="1"/>
+    </trainStop>
+    <trainStop id="9203048636" name="Üniversite Hastanesi" lane="963340891#0_0" startPos="2095.99" endPos="2120.99" friendlyPos="true">
+        <access lane="970679383#0_0" pos="0.00" length="65.81" friendlyPos="1"/>
+        <access lane="985617482_0" pos="190.24" length="211.34" friendlyPos="1"/>
+    </trainStop>
+    <trainStop id="9203048637" name="Akdeniz Üniversitesi" lane="963340892#17_0" startPos="64.78" endPos="89.78" friendlyPos="true">
+        <access lane="963337308_0" pos="280.14" length="35.83" friendlyPos="1"/>
+        <access lane="970679380#0_0" pos="65.41" length="59.23" friendlyPos="1"/>
+        <access lane="970679380#2_0" pos="7.41" length="49.65" friendlyPos="1"/>
+        <access lane="970679383#0_0" pos="525.34" length="61.07" friendlyPos="1"/>
+        <access lane="987706564_0" pos="646.38" length="18.09" friendlyPos="1"/>
+    </trainStop>
+    <trainStop id="9203048638" name="Akdeniz Üniversitesi" lane="963340891#0_0" startPos="2657.98" endPos="2682.98" friendlyPos="true">
+        <access lane="963337308_0" pos="280.73" length="19.35" friendlyPos="1"/>
+        <access lane="970679380#0_0" pos="65.41" length="73.34" friendlyPos="1"/>
+        <access lane="970679380#2_0" pos="7.10" length="66.15" friendlyPos="1"/>
+        <access lane="970679383#0_0" pos="525.62" length="44.57" friendlyPos="1"/>
+        <access lane="987706564_0" pos="645.83" length="34.57" friendlyPos="1"/>
+    </trainStop>
+    <trainStop id="9203048639" name="Meltem" lane="963340892#11_0" startPos="329.50" endPos="354.50" friendlyPos="true">
+        <access lane="-368281009_0" pos="83.85" length="73.41" friendlyPos="1"/>
+        <access lane="-662641801#3_0" pos="0.00" length="70.78" friendlyPos="1"/>
+        <access lane="662641801#3_0" pos="185.33" length="75.36" friendlyPos="1"/>
+        <access lane="91763916#3_0" pos="126.32" length="13.86" friendlyPos="1"/>
+        <access lane="963338738#4_0" pos="37.63" length="25.79" friendlyPos="1"/>
+    </trainStop>
+    <trainStop id="9203048640" name="Meltem" lane="963340891#6_0" startPos="186.24" endPos="211.24" friendlyPos="true">
+        <access lane="-368281009_0" pos="83.85" length="67.96" friendlyPos="1"/>
+        <access lane="-662641801#3_0" pos="0.00" length="75.23" friendlyPos="1"/>
+        <access lane="368281009_0" pos="0.00" length="72.51" friendlyPos="1"/>
+        <access lane="91763916#3_0" pos="126.66" length="26.43" friendlyPos="1"/>
+        <access lane="963338738#4_0" pos="37.28" length="13.22" friendlyPos="1"/>
+    </trainStop>
+    <trainStop id="9203048660" name="Yenidoğan" lane="963340891#0_0" startPos="190.10" endPos="215.10" friendlyPos="true"/>
+    <trainStop id="9203048661" name="Yenidoğan" lane="963340892#17_0" startPos="2529.20" endPos="2554.20" friendlyPos="true"/>
+    <trainStop id="9203048662" name="Eğitim Araştırma Hastanesi" lane="963340892#5_0" startPos="313.57" endPos="338.57" friendlyPos="true">
+        <access lane="-91763899#10_0" pos="0.00" length="81.61" friendlyPos="1"/>
+        <access lane="89373844#3_0" pos="125.47" length="13.57" friendlyPos="1"/>
+        <access lane="91763899#8_0" pos="173.81" length="86.10" friendlyPos="1"/>
+        <access lane="985617475#0_0" pos="155.46" length="29.61" friendlyPos="1"/>
+        <access lane="985617475#2_0" pos="0.00" length="90.86" friendlyPos="1"/>
+    </trainStop>
+    <trainStop id="9203048663" name="Eğitim Araştırma Hastanesi" lane="963340891#11_0" startPos="159.29" endPos="184.29" friendlyPos="true">
+        <access lane="-91763899#10_0" pos="0.00" length="74.00" friendlyPos="1"/>
+        <access lane="89373844#3_0" pos="125.28" length="29.54" friendlyPos="1"/>
+        <access lane="91763899#8_0" pos="173.81" length="78.72" friendlyPos="1"/>
+        <access lane="985617475#0_0" pos="156.01" length="13.65" friendlyPos="1"/>
+        <access lane="985617475#2_0" pos="0.00" length="85.35" friendlyPos="1"/>
+    </trainStop>
+    <trainStop id="9203048664" name="Müze" lane="963340892#0_0" startPos="152.85" endPos="177.85" friendlyPos="true">
+        <access lane="158786664_0" pos="0.00" length="190.25" friendlyPos="1"/>
+        <access lane="89373864#3_0" pos="337.26" length="189.22" friendlyPos="1"/>
+    </trainStop>
+    <trainStop id="9203048665" name="Müze" lane="963340891#18_0" startPos="381.76" endPos="406.76" friendlyPos="true">
+        <access lane="158786664_0" pos="0.00" length="193.59" friendlyPos="1"/>
+        <access lane="89373864#3_0" pos="337.26" length="190.77" friendlyPos="1"/>
+    </trainStop>
+</additional>

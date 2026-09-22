@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Virtual environment
+rl/venv/
+
+# SUMO generated output files (trips, routes, output xmls)
+sumo/*.rou.xml
+sumo/*.trips.xml
+sumo/*.trips.xml.errorlog
+sumo/tripinfos.xml
+sumo/vehroutes.xml
+sumo/stopinfos.xml
+sumo/stats.xml
+sumo/output.add.xml
+sumo/*.log
+
+# Keep network and config files (*.net.xml.gz, *.sumocfg, *.add.xml, etc.)
+!sumo/osm.net.xml.gz
+!sumo/osm.sumocfg
+!sumo/osm.poly.xml.gz
+!sumo/osm_stops.add.xml
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
