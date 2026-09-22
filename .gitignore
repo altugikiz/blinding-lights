@@ -23,6 +23,8 @@ sumo/*.log
 !sumo/osm.sumocfg
 !sumo/osm.poly.xml.gz
 !sumo/osm_stops.add.xml
+# Keep the pre-routed passenger route file (osmWebWizard output, baseline input)
+!sumo/osm.passenger.rou.xml
 
 # macOS
 .DS_Store

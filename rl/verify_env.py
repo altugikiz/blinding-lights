@@ -66,13 +66,19 @@ def check_sumo_env():
         print(f"FAIL  sumo_rl import error: {e}")
         sys.exit(1)
 
-    print("      Creating SumoEnvironment (no GUI, single agent)...")
+    # SumoEnvironment.__init__ has no ts_ids filter parameter (25 params, none for TLS selection).
+    # single_agent=True blindly uses ts_ids[0] from TraCI — which is NOT our target.
+    # Fix: construct normally, then overwrite self.ts_ids before reset(). reset() rebuilds
+    # traffic_signals from self.ts_ids, so only TARGET_TLS gets a TrafficSignal object.
+    # _run_steps iterates self.ts_ids (now length 1), so the other 6 junctions keep their
+    # SUMO-internal actuated timing untouched. single_agent=True then uses ts_ids[0] = TARGET_TLS.
+    print("      Creating SumoEnvironment (no GUI, single agent, 600 s)...")
     try:
         env = SumoEnvironment(
             net_file=str(NET_FILE),
             route_file=str(ROUTE_FILE),
             use_gui=False,
-            num_seconds=60,          # short episode for verification
+            num_seconds=600,
             delta_time=5,
             single_agent=True,
             sumo_warnings=False,
@@ -80,6 +86,16 @@ def check_sumo_env():
     except Exception as e:
         print(f"FAIL  SumoEnvironment creation error: {e}")
         sys.exit(1)
+
+    print(f"      ts_ids[0] before patch: {env.ts_ids[0]}")
+    if env.ts_ids[0] == TARGET_TLS:
+        print("      (already correct — no patch needed)")
+    else:
+        # Restrict env to only the target TLS before the first reset()
+        env.ts_ids = [TARGET_TLS]
+        env.observations = {TARGET_TLS: None}
+        env.rewards = {TARGET_TLS: None}
+        print(f"      ts_ids patched → [{TARGET_TLS}]")
 
     print("      Resetting environment...")
     try:
@@ -89,15 +105,28 @@ def check_sumo_env():
         env.close()
         sys.exit(1)
 
-    print(f"      Observation shape: {obs.shape if hasattr(obs, 'shape') else type(obs)}")
+    # Confirm traffic_signals was rebuilt for only our target
+    managed = list(env.traffic_signals.keys())
+    print(f"      traffic_signals after reset: {managed}")
+    if managed != [TARGET_TLS]:
+        print(f"FAIL  Expected only TARGET_TLS in traffic_signals, got: {managed}")
+        env.close()
+        sys.exit(1)
 
-    print("      Stepping environment (5 steps)...")
+    print(f"      Observation shape: {obs.shape}")
+
+    print("      Stepping environment (20 steps)...")
+    nonzero_rewards = 0
     try:
-        for step in range(5):
+        for step in range(20):
             action = env.action_space.sample()
             obs, reward, terminated, truncated, info = env.step(action)
-            print(f"        step {step+1}: reward={reward:.4f}, terminated={terminated}")
+            print(f"        step {step+1:2d}: reward={reward:7.4f}  "
+                  f"system_waiting={info.get('system_total_waiting_time', 0):.1f}s")
+            if reward != 0.0:
+                nonzero_rewards += 1
             if terminated or truncated:
+                print("        (episode ended)")
                 break
     except Exception as e:
         print(f"FAIL  env.step() error: {e}")
@@ -105,6 +134,11 @@ def check_sumo_env():
         sys.exit(1)
 
     env.close()
+
+    if nonzero_rewards > 0:
+        print(f"OK    SumoEnvironment: non-zero reward seen {nonzero_rewards} time(s) — reward signal is live")
+    else:
+        print("WARN  All rewards were 0 — traffic may not have reached the junction in 600 s")
     print("OK    SumoEnvironment ran and closed successfully")
 
 
