@@ -25,8 +25,9 @@ sumo/*.log
 !sumo/osm_stops.add.xml
 # Keep the pre-routed passenger route file (osmWebWizard output, baseline input)
 !sumo/osm.passenger.rou.xml
-# Keep ambulance scenario route file
+# Keep ambulance scenario route files
 !sumo/osm.ambulance.rou.xml
+!sumo/osm.ambulance_multi.rou.xml
 
 # macOS
 .DS_Store

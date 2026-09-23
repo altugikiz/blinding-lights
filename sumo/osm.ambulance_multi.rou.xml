@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Multi-scenario ambulance route file for TARGET TLS sensitivity analysis.
+    Each vehicle departs at a different time and from a different approach direction.
+
+    Directions relative to junction (Baha Sürelsan Cd. × Meltem Blv.):
+      A-EAST   : main arterial, 3 lanes  (91763916#2→#3→#5→#7)
+      B-SOUTH  : side street, 2→1 lane   (91761580#1→#3→963340891#3→963340892#14)
+      C-WEST   : 963340892 corridor, 1L  (963340892#10→#11 → 963338738#3)
+      D-SOUTH2 : 963338738 arm, 3→2→1L  (963338739→963338738#0 → 963340891#6)
+      E-NORTH  : 91763930 approach, 1L   (336128150→91763930#2 → 91763916#7)
+
+    Scenarios chosen to sample early/mid/late simulation and multiple directions.
+-->
+<routes>
+    <vType id="ambulance"
+           vClass="emergency"
+           color="1,1,1"
+           speedFactor="1.4"
+           speedDeviation="0.0"
+           emergencyDecel="9.0"
+           has.bluelight.device="true"
+           length="5.5"
+           width="2.1"
+           maxSpeed="22.2"/>
+
+    <!-- S1: EAST  t=600  (early, low traffic) -->
+    <vehicle id="amb_s1_east_t600" type="ambulance" depart="600"
+             departLane="best" departSpeed="max">
+        <route edges="91763916#2 91763916#3 91763916#5 91763916#7"/>
+    </vehicle>
+
+    <!-- S2: SOUTH t=1200 (mid-morning) — approaches via 963338738#0 arm -->
+    <vehicle id="amb_s2_south_t1200" type="ambulance" depart="1200"
+             departLane="best" departSpeed="max">
+        <route edges="91761580#1 91761580#3 963338738#0 91763916#7"/>
+    </vehicle>
+
+    <!-- S3: WEST  t=1800 (peak) — 336112873 corridor, emergency allowed -->
+    <vehicle id="amb_s3_west_t1800" type="ambulance" depart="1800"
+             departLane="best" departSpeed="max">
+        <route edges="336112873#1 336112873#3 336112873#4 91763916#7"/>
+    </vehicle>
+
+    <!-- S4: EAST  t=2400 (afternoon) -->
+    <vehicle id="amb_s4_east_t2400" type="ambulance" depart="2400"
+             departLane="best" departSpeed="max">
+        <route edges="91763916#2 91763916#3 91763916#5 91763916#7"/>
+    </vehicle>
+
+    <!-- S5: SOUTH2 t=2700 (late afternoon) -->
+    <vehicle id="amb_s5_south2_t2700" type="ambulance" depart="2700"
+             departLane="best" departSpeed="max">
+        <route edges="963338739 963338738#0 91763916#7"/>
+    </vehicle>
+
+    <!-- S6: NORTH t=3000 (evening) -->
+    <vehicle id="amb_s6_north_t3000" type="ambulance" depart="3000"
+             departLane="best" departSpeed="max">
+        <route edges="336128150 91763930#2 91763916#7"/>
+    </vehicle>
+</routes>

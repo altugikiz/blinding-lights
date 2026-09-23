@@ -1,0 +1,13 @@
+scenario_id,scenario_label,condition,depart_t,arrive_t,completed,halt_steps,halt_total_s,max_acc_wait_s,trip_duration_s
+amb_s1_east_t600,S1 EAST   t=600,actuated,605.0,655.0,True,2,7.0,6.0,54.0
+amb_s2_south_t1200,S2 SOUTH  t=1200,actuated,1205.0,1260.0,True,0,0.0,8.0,58.0
+amb_s3_west_t1800,S3 WEST   t=1800,actuated,1805.0,1830.0,True,0,0.0,0.0,27.0
+amb_s4_east_t2400,S4 EAST   t=2400,actuated,2405.0,2440.0,True,0,0.0,0.0,36.0
+amb_s5_south2_t2700,S5 SOUTH2 t=2700,actuated,2705.0,2745.0,True,0,0.0,5.0,40.0
+amb_s6_north_t3000,S6 NORTH  t=3000,actuated,3005.0,3060.0,True,4,46.0,19.0,56.0
+amb_s1_east_t600,S1 EAST   t=600,dqn_seed0,605.0,640.0,True,0,0.0,0.0,36.0
+amb_s2_south_t1200,S2 SOUTH  t=1200,dqn_seed0,1205.0,1260.0,True,0,0.0,8.0,57.0
+amb_s3_west_t1800,S3 WEST   t=1800,dqn_seed0,1805.0,1830.0,True,0,0.0,0.0,27.0
+amb_s4_east_t2400,S4 EAST   t=2400,dqn_seed0,2405.0,2440.0,True,0,0.0,0.0,36.0
+amb_s5_south2_t2700,S5 SOUTH2 t=2700,dqn_seed0,2705.0,2735.0,True,0,0.0,0.0,30.0
+amb_s6_north_t3000,S6 NORTH  t=3000,dqn_seed0,3005.0,3035.0,True,0,0.0,0.0,32.0

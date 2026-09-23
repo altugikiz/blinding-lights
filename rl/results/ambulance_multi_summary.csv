@@ -1,0 +1,7 @@
+scenario,depart_t,actuated_halt_s,actuated_trip_s,dqn_halt_s,dqn_trip_s,delta_halt_s,dqn_better
+S1 EAST   t=600,605.0,7.0,54.0,0.0,36.0,-7.0,True
+S2 SOUTH  t=1200,1205.0,0.0,58.0,0.0,57.0,0.0,False
+S3 WEST   t=1800,1805.0,0.0,27.0,0.0,27.0,0.0,False
+S4 EAST   t=2400,2405.0,0.0,36.0,0.0,36.0,0.0,False
+S5 SOUTH2 t=2700,2705.0,0.0,40.0,0.0,30.0,0.0,False
+S6 NORTH  t=3000,3005.0,46.0,56.0,0.0,32.0,-46.0,True
