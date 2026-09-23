@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Ambulance scenario for TARGET TLS (Baha Sürelsan Cd. × Meltem Blv.)
+
+    Route: arterial approach on OSM way 91763916
+      91763916#2 (201m) → #3 (165m) → #5 (146m) → [TARGET TLS junction] → #7 (205m)
+    Direction: east-to-west on the main arterial (straight-through movement)
+    Depart: 1800 s (mid-simulation, busiest traffic window)
+
+    vType notes (SUMO Emergency.html):
+      vClass="emergency"       — emergency vehicle classification
+      has.bluelight.device     — activates blue-light device; other vehicles yield/pull over
+      speedFactor="1.4"        — 40% above posted speed limit
+      speedDeviation="0.0"     — no random speed variation
+      emergencyDecel="9.0"     — hard braking capability (m/s²)
+-->
+<routes>
+    <vType id="ambulance"
+           vClass="emergency"
+           color="1,1,1"
+           speedFactor="1.4"
+           speedDeviation="0.0"
+           emergencyDecel="9.0"
+           has.bluelight.device="true"
+           length="5.5"
+           width="2.1"
+           maxSpeed="22.2"/>
+
+    <!-- Single ambulance, departs mid-simulation on the main arterial approach -->
+    <vehicle id="ambulance_0" type="ambulance" depart="1800" departLane="best" departSpeed="max">
+        <route edges="91763916#2 91763916#3 91763916#5 91763916#7"/>
+    </vehicle>
+</routes>

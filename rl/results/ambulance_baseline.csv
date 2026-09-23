@@ -1,0 +1,3 @@
+condition,amb_depart_sim_t,amb_arrive_sim_t,amb_steps_on_approach,amb_steps_halted,amb_total_halt_s,amb_max_acc_wait_s,amb_trip_duration_s
+actuated_baseline,1805.0,1860.0,5,3,18.0,11.0,58.0
+dqn_seed0_unaware,1805.0,1840.0,2,0,0.0,0.0,38.0
