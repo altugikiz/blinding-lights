@@ -1,9 +1,9 @@
 scenario,direction,depart_t,target_red_t,red_dur_s,actuated_halt_s,actuated_trip_s,dqn_halt_s,dqn_trip_s,delta_halt_s,dqn_better
-NORTH t≈150 (red 26s),NORTH,150,156,26,3.0,43.0,0.0,32.0,-3.0,True
-WEST t≈150 (red 26s),WEST,151,156,26,0.0,28.0,0.0,27.0,0.0,False
-EAST t≈484 (red 22s),EAST,485,494,22,0.0,36.0,0.0,36.0,0.0,False
-SOUTH t≈486 (red 22s),SOUTH,487,494,22,13.0,97.0,9.0,103.0,-4.0,True
-NORTH t≈561 (red 25s),NORTH,561,567,25,3.0,66.0,0.0,37.0,-3.0,True
-WEST t≈561 (red 25s),WEST,562,567,25,0.0,28.0,0.0,35.0,0.0,False
-EAST t≈888 (red 23s),EAST,889,898,23,0.0,36.0,0.0,36.0,0.0,False
-SOUTH t≈890 (red 23s),SOUTH,891,898,23,0.0,42.0,0.0,42.0,0.0,False
+NORTH t≈150 (red 26s),NORTH,150,156,26,4.0,61.0,0.0,32.0,-4.0,True
+WEST t≈150 (red 26s),WEST,151,156,26,0.0,30.0,0.0,27.0,0.0,False
+EAST t≈484 (red 22s),EAST,485,494,22,81.0,74.0,0.0,36.0,-81.0,True
+SOUTH t≈486 (red 22s),SOUTH,487,494,22,0.0,75.0,0.0,84.0,0.0,False
+NORTH t≈561 (red 25s),NORTH,561,567,25,0.0,38.0,0.0,30.0,0.0,False
+WEST t≈561 (red 25s),WEST,562,567,25,1.0,34.0,0.0,27.0,-1.0,True
+EAST t≈888 (red 23s),EAST,889,898,23,0.0,36.0,2.0,48.0,2.0,False
+SOUTH t≈890 (red 23s),SOUTH,891,898,23,0.0,41.0,0.0,46.0,0.0,False

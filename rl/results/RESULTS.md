@@ -89,6 +89,61 @@ Model kept as `dqn_long.zip` for reference.
 
 ---
 
+## Adım A — Ambulance Sensitivity Analysis
+
+**Goal:** Establish "before" ambulance waiting time baselines prior to ambulance-aware retraining (Adım B).
+
+### Methodology
+
+1. Run 3600 s actuated simulation, log `getRedYellowGreenState()` every 5 s → `tls_phase_log.csv`.
+2. Identify red windows ≥ 12 s per approach direction (72 windows/direction, mean ~20 s, max 26 s).
+3. Compute ambulance travel time from departure edge to approach lane (sumolib edge lengths ÷ speed×1.4).
+4. Set `depart_t = red_window_start + 8s − travel_time` → ambulance guaranteed to arrive mid-red.
+5. Run 8 scenarios × 2 conditions (actuated / DQN seed0 unaware) = 16 simulations.
+
+### Condition A: Preemption OFF (`has.bluelight.device="false"`) — Primary Baseline
+
+This is the **clean "before" measurement** used for Adım B comparison. No automatic TLS preemption; the controller must respond purely based on learned policy or fixed actuated logic.
+
+| Scenario | Red dur | Act halt | DQN halt | Δ halt |
+|---|---|---|---|---|
+| NORTH t≈150 | 26 s | 4.0 s | 0.0 s | −4.0 s |
+| WEST  t≈150 | 26 s | 0.0 s | 0.0 s | 0.0 s |
+| EAST  t≈484 | 22 s | **81.0 s** | 0.0 s | −81.0 s |
+| SOUTH t≈486 | 22 s | 0.0 s | 0.0 s | 0.0 s |
+| NORTH t≈561 | 25 s | 0.0 s | 0.0 s | 0.0 s |
+| WEST  t≈561 | 25 s | 1.0 s | 0.0 s | −1.0 s |
+| EAST  t≈888 | 23 s | 0.0 s | 2.0 s | +2.0 s |
+| SOUTH t≈890 | 23 s | 0.0 s | 0.0 s | 0.0 s |
+| **MEAN** | | **10.8 s** | **0.2 s** | −10.5 s |
+| **MAX**  | | **81.0 s** | **2.0 s** | −79.0 s |
+
+DQN better: 3/8 · Tie: 4/8 · DQN worse: 1/8  
+Files: `ambulance_hard.csv`, `ambulance_hard_summary.csv`, `ambulance_hard.rou.xml`
+
+### Condition B: Preemption ON (`has.bluelight.device="true"`) — Secondary Reference
+
+Included for thesis context only. `actuated` TLS automatically grants green to approaching emergency vehicles; this is SUMO's built-in rule-based preemption mechanism.
+
+| Metric | Actuated + preemption | DQN unaware |
+|---|---|---|
+| Mean halt | 2.4 s | 1.1 s |
+| Max halt | 13.0 s | 9.0 s |
+
+Files: `ambulance_hard_preemption_on.csv`, `ambulance_hard_summary_preemption_on.csv`
+
+**Thesis framing:** SUMO's hardcoded preemption already reduces ambulance delays significantly.  
+The goal of Adım B is not merely to beat preemption, but to achieve **equivalent or better emergency response within a single learned policy that simultaneously optimises normal traffic flow** — something rule-based preemption cannot do (it ignores queue lengths, cycle timing, and throughput).
+
+### Adım B Target
+
+After ambulance-aware retraining, compare against Condition A (preemption OFF):
+- **Actuated baseline: mean halt = 10.8 s, max = 81.0 s**
+- **DQN unaware baseline: mean halt = 0.2 s, max = 2.0 s**
+- Also compare against normal-traffic metrics to confirm no regression (mean wait, queue, trips).
+
+---
+
 ## File Index
 
 | File | Description |
@@ -103,3 +158,8 @@ Model kept as `dqn_long.zip` for reference.
 | `seed_{0,1,2}_train_log.csv` | Per-episode reward logs for seed runs |
 | `seed_{0,1,2}_metrics.csv` | Eval metrics for seed runs |
 | `seed_summary.csv` | Aggregated seed results table |
+| `tls_phase_log.csv` | Per-step TLS state string log (3601 rows, actuated baseline) |
+| `ambulance_hard.csv` | Hard scenario results — preemption OFF (primary "before" baseline) |
+| `ambulance_hard_summary.csv` | Wide-format comparison table, preemption OFF |
+| `ambulance_hard_preemption_on.csv` | Hard scenario results — preemption ON (secondary reference) |
+| `ambulance_hard_summary_preemption_on.csv` | Wide-format comparison table, preemption ON |
