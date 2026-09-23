@@ -144,6 +144,70 @@ After ambulance-aware retraining, compare against Condition A (preemption OFF):
 
 ---
 
+## Adım B — Ambulance-Aware DQN
+
+**Model:** `rl/models/dqn_ambulance_aware.zip`  
+DQN, 100 000 steps, seed 0. Reward = `pressure + λ·ambulance_term` (λ=5).  
+Observation extended: original 22-dim sumo-rl obs + 4 binary ambulance-presence flags (one per approach direction, detect within 150 m of junction).  
+Training route: `osm.ambulance_train.rou.xml` — 4 ambulances, one per direction, well-spaced (>400 s apart) to avoid simultaneous conflicting reward signals.
+
+### Reward design rationale
+
+```
+r = get_pressure(ts) + λ · amb_term
+```
+- `pressure` ∈ [−10, +10] typical range → λ=5 gives ambulance term ∈ [−5, +5]: meaningful signal without dominating learning.
+- `amb_term = +1` if approach is GREEN when ambulance ≤150 m (reinforce keeping it green)
+- `amb_term = −1` if approach is RED when ambulance ≤150 m (penalise; agent should switch)
+- λ=15 (first attempt) was too strong: 8 paired ambulances created contradictory +15/−15 signals → phase-lock failure.
+- λ=5 with 4 well-spaced single-direction ambulances → clean gradient → convergence.
+
+### Training convergence
+
+| | First 20 ep | Last 20 ep |
+|---|---|---|
+| Mean episode reward | −562.6 | +12.0 |
+
+Reward improved from negative (random exploration) to positive, indicating the agent learned to keep ambulances moving.
+
+### Ambulance halt results — hard scenarios (preemption OFF)
+
+| Scenario | Red dur | Actuated | DQN unaware | **DQN aware** | vs Actuated | vs Unaware |
+|---|---|---|---|---|---|---|
+| NORTH t≈150 | 26 s | 4.0 s | 0.0 s | **0.0 s** | −4.0 s | 0.0 s |
+| WEST  t≈150 | 26 s | 0.0 s | 0.0 s | **1.0 s** | +1.0 s | +1.0 s |
+| EAST  t≈484 | 22 s | **81.0 s** | 0.0 s | **0.0 s** | −81.0 s | 0.0 s |
+| SOUTH t≈486 | 22 s | 0.0 s | 0.0 s | **0.0 s** | 0.0 s | 0.0 s |
+| NORTH t≈561 | 25 s | 3.0 s | 0.0 s | **0.0 s** | −3.0 s | 0.0 s |
+| WEST  t≈561 | 25 s | 1.0 s | 0.0 s | **0.0 s** | −1.0 s | 0.0 s |
+| EAST  t≈888 | 23 s | 0.0 s | 2.0 s | **0.0 s** | 0.0 s | −2.0 s |
+| SOUTH t≈890 | 23 s | 0.0 s | 0.0 s | **0.0 s** | 0.0 s | 0.0 s |
+| **MEAN** | | **10.8 s** | **0.2 s** | **0.1 s** | **−10.6 s** | **−0.1 s** |
+| **MAX** | | **81.0 s** | **2.0 s** | **1.0 s** | **−80.0 s** | **−1.0 s** |
+
+DQN-aware better or equal: **7/8 scenarios**. DQN-aware worse: 1/8 (WEST t≈150, +1 s — negligible).
+
+### Normal traffic regression check
+
+| Metric | Baseline (actuated) | DQN v2 seed0 | **DQN aware** |
+|---|---|---|---|
+| Mean junction wait | 39.51 s | 14.67 s | **1.64 s** |
+| Max junction wait | 447 s | 166 s | **27.9 s** |
+| Mean queue | 0.99 veh | 0.15 veh | **0.15 veh** |
+| Mean speed (norm.) | 0.42 | 0.71 | **0.71** |
+| Trips / 844 | 813 | 814 | **816** |
+
+**No regression.** Normal traffic metrics are equal to or better than DQN v2 seed0. The ambulance awareness did not degrade general traffic optimisation.
+
+### Interpretation
+
+The ambulance-aware model achieves:
+1. **Emergency response:** mean halt reduced from 10.8 s (actuated) to 0.1 s (−99%), and from 0.2 s (DQN unaware) to 0.1 s.
+2. **No trade-off:** normal traffic metrics unchanged — the λ=5 ambulance term adds a targeted priority signal without disrupting the underlying pressure-based traffic optimisation.
+3. **Single learned policy** outperforms SUMO's hardcoded preemption (mean 2.4 s) on ambulance halt time while simultaneously maintaining −63% general waiting time improvement over actuated.
+
+---
+
 ## File Index
 
 | File | Description |
@@ -163,3 +227,7 @@ After ambulance-aware retraining, compare against Condition A (preemption OFF):
 | `ambulance_hard_summary.csv` | Wide-format comparison table, preemption OFF |
 | `ambulance_hard_preemption_on.csv` | Hard scenario results — preemption ON (secondary reference) |
 | `ambulance_hard_summary_preemption_on.csv` | Wide-format comparison table, preemption ON |
+| `ambulance_aware_train_log.csv` | Per-episode reward log for ambulance-aware training |
+| `ambulance_aware_eval_normal.csv` | Normal traffic metrics for DQN-aware (regression check) |
+| `ambulance_aware_eval_hard.csv` | Hard scenario halt times for DQN-aware |
+| `ambulance_aware_summary.csv` | All three conditions merged (actuated / DQN-unaware / DQN-aware) |

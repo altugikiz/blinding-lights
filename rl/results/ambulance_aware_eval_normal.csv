@@ -1,0 +1,2 @@
+mean_wait_s,max_wait_s,mean_queue_veh,max_queue_veh,mean_speed_norm,trips_completed
+1.64,27.89,0.15,2.0,0.705,816

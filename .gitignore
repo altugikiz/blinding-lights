@@ -36,3 +36,4 @@ sumo/*.log
 # Editor
 .vscode/
 .idea/
+!sumo/osm.ambulance_train.rou.xml

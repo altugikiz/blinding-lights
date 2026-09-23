@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Training ambulance route file for ambulance-aware DQN (Adım B).
+
+    Design: 4 ambulances, ONE per approach direction, well-spaced in time (>400s apart).
+    Each ambulance is timed to arrive at the junction during a confirmed red window
+    (arrive_offset=8s into red), ensuring the agent sees real ambulance-at-red events
+    without conflicting simultaneous signals from opposing directions.
+
+    has.bluelight.device="false" — no automatic TLS preemption; agent must learn policy.
+
+    Departure times and approach edges:
+      EAST   depart=537s  → arrive≈546s  approach=91763916#5  (red 21s)
+      SOUTH  depart=1141s → arrive≈1148s approach=963338738#0 (red 19s)
+      WEST   depart=1950s → arrive≈1955s approach=336112873#4 (red 22s)
+      NORTH  depart=2599s → arrive≈2605s approach=91763930#2  (red 21s)
+-->
+<routes>
+    <vType id="ambulance"
+           vClass="emergency"
+           color="1,1,1"
+           speedFactor="1.4"
+           speedDeviation="0.0"
+           emergencyDecel="9.0"
+           has.bluelight.device="false"
+           length="5.5"
+           width="2.1"
+           maxSpeed="22.2"/>
+
+    <!-- EAST: depart=537s → arrive≈546s during 21s red window -->
+    <vehicle id="tr_east_537" type="ambulance" depart="537"
+             departLane="best" departSpeed="max">
+        <route edges="91763916#2 91763916#3 91763916#5 91763916#7"/>
+    </vehicle>
+
+    <!-- SOUTH: depart=1141s → arrive≈1148s during 19s red window -->
+    <vehicle id="tr_south_1141" type="ambulance" depart="1141"
+             departLane="best" departSpeed="max">
+        <route edges="91761580#1 91761580#3 963338738#0 91763916#7"/>
+    </vehicle>
+
+    <!-- WEST: depart=1950s → arrive≈1955s during 22s red window -->
+    <vehicle id="tr_west_1950" type="ambulance" depart="1950"
+             departLane="best" departSpeed="max">
+        <route edges="336112873#1 336112873#3 336112873#4 91763916#7"/>
+    </vehicle>
+
+    <!-- NORTH: depart=2599s → arrive≈2605s during 21s red window -->
+    <vehicle id="tr_north_2599" type="ambulance" depart="2599"
+             departLane="best" departSpeed="max">
+        <route edges="336128150 91763930#2 91763916#7"/>
+    </vehicle>
+</routes>
