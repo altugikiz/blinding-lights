@@ -28,6 +28,7 @@ sumo/*.log
 # Keep ambulance scenario route files
 !sumo/osm.ambulance.rou.xml
 !sumo/osm.ambulance_multi.rou.xml
+!sumo/osm.ambulance_hard.rou.xml
 
 # macOS
 .DS_Store

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<routes>
+    <vType id="ambulance"
+           vClass="emergency"
+           color="1,1,1"
+           speedFactor="1.4"
+           speedDeviation="0.0"
+           emergencyDecel="9.0"
+           has.bluelight.device="true"
+           length="5.5"
+           width="2.1"
+           maxSpeed="22.2"/>
+
+    <!-- NORTH t≈150 (red 26s) | red_dur=26s -->
+    <vehicle id="amb_h5_north_t150" type="ambulance" depart="150" departLane="best" departSpeed="max">
+        <route edges="336128150 91763930#2 91763916#7"/>
+    </vehicle>
+    <!-- WEST t≈150 (red 26s) | red_dur=26s -->
+    <vehicle id="amb_h1_west_t150" type="ambulance" depart="151" departLane="best" departSpeed="max">
+        <route edges="336112873#1 336112873#3 336112873#4 91763916#7"/>
+    </vehicle>
+    <!-- EAST t≈484 (red 22s) | red_dur=22s -->
+    <vehicle id="amb_h4_east_t484" type="ambulance" depart="485" departLane="best" departSpeed="max">
+        <route edges="91763916#2 91763916#3 91763916#5 91763916#7"/>
+    </vehicle>
+    <!-- SOUTH t≈486 (red 22s) | red_dur=22s -->
+    <vehicle id="amb_h8_south_t486" type="ambulance" depart="487" departLane="best" departSpeed="max">
+        <route edges="91761580#1 91761580#3 963338738#0 91763916#7"/>
+    </vehicle>
+    <!-- NORTH t≈561 (red 25s) | red_dur=25s -->
+    <vehicle id="amb_h6_north_t561" type="ambulance" depart="561" departLane="best" departSpeed="max">
+        <route edges="336128150 91763930#2 91763916#7"/>
+    </vehicle>
+    <!-- WEST t≈561 (red 25s) | red_dur=25s -->
+    <vehicle id="amb_h2_west_t561" type="ambulance" depart="562" departLane="best" departSpeed="max">
+        <route edges="336112873#1 336112873#3 336112873#4 91763916#7"/>
+    </vehicle>
+    <!-- EAST t≈888 (red 23s) | red_dur=23s -->
+    <vehicle id="amb_h3_east_t888" type="ambulance" depart="889" departLane="best" departSpeed="max">
+        <route edges="91763916#2 91763916#3 91763916#5 91763916#7"/>
+    </vehicle>
+    <!-- SOUTH t≈890 (red 23s) | red_dur=23s -->
+    <vehicle id="amb_h7_south_t890" type="ambulance" depart="891" departLane="best" departSpeed="max">
+        <route edges="91761580#1 91761580#3 963338738#0 91763916#7"/>
+    </vehicle>
+</routes>
