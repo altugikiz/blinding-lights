@@ -1,0 +1,4 @@
+tls_mean_queue,tls_max_queue,tls_mean_waiting_s,tls_max_waiting_s,tls_mean_speed,sys_mean_waiting_s,completed_trips,mean_travel_s,phase_0_pct,phase_2_pct,seed,train_time_min,last20_ep_mean,last20_ep_std,phase_1_pct
+0.151,3,14.67,166.0,0.7077,144.76,814,132.3,29.4,70.6,0,8.8,15.78,41.93,
+0.143,4,17.0,286.0,0.7301,152.88,815,133.6,21.2,66.7,1,8.9,17.93,41.56,12.1
+0.161,3,16.74,448.0,0.6973,149.86,814,133.3,34.3,18.9,2,8.8,26.44,38.23,46.8
