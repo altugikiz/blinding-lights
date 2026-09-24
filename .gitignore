@@ -12,6 +12,7 @@ sumo/*.rou.xml
 sumo/*.trips.xml
 sumo/*.trips.xml.errorlog
 sumo/tripinfos.xml
+rl/results/tripinfo_*.xml
 sumo/vehroutes.xml
 sumo/stopinfos.xml
 sumo/stats.xml

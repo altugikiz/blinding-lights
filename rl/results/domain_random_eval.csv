@@ -1,0 +1,7 @@
+density,mode,n_vehicles,mean_wait_s,max_wait_s,mean_queue,mean_speed_norm,trips_completed
+1x,actuated,844,4.49,14.24,1.02,0.409,816
+1x,dqn,844,4.6,16.25,0.16,0.714,818
+2x,actuated,1688,5.13,16.51,2.37,0.348,1617
+2x,dqn,1688,5.1,14.55,0.47,0.589,1618
+3x,actuated,2532,6.47,19.53,5.07,0.229,2416
+3x,dqn,2532,7.36,22.23,0.97,0.488,2427
