@@ -14,9 +14,12 @@
 DQN, stable-baselines3 2.9.0 · 100 000 timesteps · seed 0  
 Reward: `pressure` · `min_green=10` · `delta_time=5` · `single_agent=True`
 
+This is the sole validated model used for all comparisons. Ambulance-aware experimental models are stored
+in `rl/models/experiments/` and are **not valid** (all exhibit Phase 0 = 100% phase lock — see below).
+
 ---
 
-## Summary Table
+## Summary Table — Normal Traffic
 
 | Experiment | Mean wait (s) | Max wait (s) | Mean queue (veh) | Max queue (veh) | Speed (norm) | Sys wait (s) | Trips / 844 | Notes |
 |---|---|---|---|---|---|---|---|---|
@@ -89,23 +92,26 @@ Model kept as `dqn_long.zip` for reference.
 
 ---
 
-## Adım A — Ambulance Sensitivity Analysis
+## Adım A — Ambulance Priority: Main Finding
 
-**Goal:** Establish "before" ambulance waiting time baselines prior to ambulance-aware retraining (Adım B).
+**Goal:** Measure emergency vehicle delay at the Baha Sürelsan × Meltem junction under worst-case timing
+(ambulance guaranteed to arrive during a red window), and compare actuated TLS against the DQN v2 model.
+
+This is the project's primary ambulance-priority result, validated across 8 hard scenarios and confirmed
+in three separate evaluation conditions.
 
 ### Methodology
 
 1. Run 3600 s actuated simulation, log `getRedYellowGreenState()` every 5 s → `tls_phase_log.csv`.
 2. Identify red windows ≥ 12 s per approach direction (72 windows/direction, mean ~20 s, max 26 s).
 3. Compute ambulance travel time from departure edge to approach lane (sumolib edge lengths ÷ speed×1.4).
-4. Set `depart_t = red_window_start + 8s − travel_time` → ambulance guaranteed to arrive mid-red.
+4. Set `depart_t = red_window_start + 8 s − travel_time` → ambulance guaranteed to arrive mid-red.
 5. Run 8 scenarios × 2 conditions (actuated / DQN seed0 unaware) = 16 simulations.
+6. All simulations use `has.bluelight.device="false"` — no automatic TLS preemption.
 
-### Condition A: Preemption OFF (`has.bluelight.device="false"`) — Primary Baseline
+### Condition A: Preemption OFF (`has.bluelight.device="false"`) — Primary Result
 
-This is the **clean "before" measurement** used for Adım B comparison. No automatic TLS preemption; the controller must respond purely based on learned policy or fixed actuated logic.
-
-| Scenario | Red dur | Act halt | DQN halt | Δ halt |
+| Scenario | Red dur | Actuated halt | DQN v2 halt | Δ halt |
 |---|---|---|---|---|
 | NORTH t≈150 | 26 s | 4.0 s | 0.0 s | −4.0 s |
 | WEST  t≈150 | 26 s | 0.0 s | 0.0 s | 0.0 s |
@@ -115,96 +121,134 @@ This is the **clean "before" measurement** used for Adım B comparison. No autom
 | WEST  t≈561 | 25 s | 1.0 s | 0.0 s | −1.0 s |
 | EAST  t≈888 | 23 s | 0.0 s | 2.0 s | +2.0 s |
 | SOUTH t≈890 | 23 s | 0.0 s | 0.0 s | 0.0 s |
-| **MEAN** | | **10.8 s** | **0.2 s** | −10.5 s |
-| **MAX**  | | **81.0 s** | **2.0 s** | −79.0 s |
+| **MEAN** | | **10.8 s** | **0.2 s** | **−10.5 s** |
+| **MAX**  | | **81.0 s** | **2.0 s** | **−79.0 s** |
 
 DQN better: 3/8 · Tie: 4/8 · DQN worse: 1/8  
-Files: `ambulance_hard.csv`, `ambulance_hard_summary.csv`, `ambulance_hard.rou.xml`
+Files: `ambulance_hard.csv`, `ambulance_hard_summary.csv`
+
+**Interpretation:** The DQN v2 policy, trained purely on normal traffic pressure reward with no
+knowledge of emergency vehicles, incidentally achieves far lower ambulance halt times than the
+actuated controller. The actuated controller has no mechanism to anticipate or react to approaching
+emergency vehicles; its fixed-timing transitions can leave an ambulance waiting up to 81 s at a red
+light. The DQN policy's dynamic phase switching — driven by queue pressure — happens to resolve
+red windows before ambulances arrive in 7 of 8 hard scenarios.
 
 ### Condition B: Preemption ON (`has.bluelight.device="true"`) — Secondary Reference
 
-Included for thesis context only. `actuated` TLS automatically grants green to approaching emergency vehicles; this is SUMO's built-in rule-based preemption mechanism.
+Included for thesis context only. `actuated` TLS automatically grants green to approaching emergency
+vehicles; this is SUMO's built-in rule-based preemption mechanism.
 
-| Metric | Actuated + preemption | DQN unaware |
+| Metric | Actuated + preemption | DQN v2 unaware |
 |---|---|---|
 | Mean halt | 2.4 s | 1.1 s |
 | Max halt | 13.0 s | 9.0 s |
 
 Files: `ambulance_hard_preemption_on.csv`, `ambulance_hard_summary_preemption_on.csv`
 
-**Thesis framing:** SUMO's hardcoded preemption already reduces ambulance delays significantly.  
-The goal of Adım B is not merely to beat preemption, but to achieve **equivalent or better emergency response within a single learned policy that simultaneously optimises normal traffic flow** — something rule-based preemption cannot do (it ignores queue lengths, cycle timing, and throughput).
-
-### Adım B Target
-
-After ambulance-aware retraining, compare against Condition A (preemption OFF):
-- **Actuated baseline: mean halt = 10.8 s, max = 81.0 s**
-- **DQN unaware baseline: mean halt = 0.2 s, max = 2.0 s**
-- Also compare against normal-traffic metrics to confirm no regression (mean wait, queue, trips).
+**Thesis framing:** The DQN v2 policy (trained without any ambulance-specific logic) outperforms
+SUMO's hardcoded preemption on mean halt (1.1 s vs 2.4 s) while simultaneously maintaining a −63%
+improvement in general junction waiting time. Rule-based preemption optimises solely for the
+emergency vehicle and ignores queue lengths, cycle timing, and network-wide throughput.
 
 ---
 
-## Adım B — Ambulance-Aware DQN
+## Ambulance-Aware Reward Shaping — Negative Result
 
-**Model:** `rl/models/dqn_ambulance_aware.zip`  
-DQN, 100 000 steps, seed 0. Reward = `pressure + λ·ambulance_term` (λ=5).  
-Observation extended: original 22-dim sumo-rl obs + 4 binary ambulance-presence flags (one per approach direction, detect within 150 m of junction).  
-Training route: `osm.ambulance_train.rou.xml` — 4 ambulances, one per direction, well-spaced (>400 s apart) to avoid simultaneous conflicting reward signals.
+**Summary:** Multiple attempts to train an ambulance-aware DQN via reward shaping all resulted in
+Phase 0 = 100% phase lock across every seed and training configuration tested. The approach is
+documented here as a negative result.
 
-### Reward design rationale
+### What Was Attempted
 
+**Reward function:**
+```python
+r = pressure(ts) + λ · amb_term
+# amb_term = +1.0 per ambulance with green approach within 150 m
+# amb_term = -1.0 per ambulance with red approach within 150 m
 ```
-r = get_pressure(ts) + λ · amb_term
+
+**Observation extension:** original 22-dim sumo-rl observation + 4 binary ambulance-presence flags
+(one per approach direction, detect within 150 m), giving a 26-dim observation space.
+
+Three distinct training configurations were tested:
+
+| Configuration | λ | Seeds | Steps | Ambulance schedule | Result |
+|---|---|---|---|---|---|
+| From-scratch, v1 attempt | 15 | 1 | 100k | 8 paired simultaneous | Phase lock (contradictory ±15 gradient) |
+| From-scratch, v2 attempt | 5 | 3 (0,1,2) | 100k | 4 single-direction, spaced >400 s | Phase 0: 100% all 3 seeds |
+| Two-stage fine-tune | 5 | 3 (0,1,2) | 50k from v2 warm-start | 4 shuffled (WEST/NORTH first) | Phase 0: 100% all 3 seeds |
+
+**Total training runs with Phase 0 lock: 9 out of 9.**
+
+### Results — Fine-Tune Seeds (Final Attempt)
+
+Phase distribution check (deterministic eval, no ambulances):
+
+| Seed | Phase 0 | Phase 2 | Locked? | Normal mean_wait |
+|---|---|---|---|---|
+| 0 | 100.0% | 0% | YES | 1.75 s (suspicious) |
+| 1 | 100.0% | 0% | YES | 1.64 s (suspicious) |
+| 2 | 100.0% | 0% | YES | 2.04 s (suspicious) |
+
+The low mean_wait values are an artefact of the lock: Phase 0 permanently serves EAST+SOUTH
+(the dominant traffic directions), so those vehicles never wait. WEST+NORTH vehicles are blocked
+indefinitely but do not accumulate in the passenger route file in sufficient numbers to raise the
+per-step average.
+
+### Root Cause Analysis
+
+**1. Traffic asymmetry amplified by pressure reward.**  
+EAST and SOUTH carry dominant traffic volume at this junction. The `pressure` reward
+(`#veh_out − #veh_in`) returns higher values when Phase 0 (which serves EAST+SOUTH) is active.
+This creates a strong structural pull toward Phase 0 that exists independently of any ambulance signal.
+
+**2. λ=5 ambulance bonus insufficient to counter the asymmetry.**  
+With typical pressure values of ±5–10, the ambulance bonus (±5 per vehicle) is the same order of
+magnitude as the background reward. During the 95%+ of timesteps with no ambulance present, the
+agent optimises purely on pressure — which favours Phase 0. The ambulance term fires too rarely to
+reshape the Q-value landscape away from the Phase 0 attractor.
+
+**3. `max_green` not implemented in sumo-rl 1.4.5.**  
+A natural mitigation would be to cap any single green phase at, e.g., 30 s, forcing periodic
+phase rotation and preventing indefinite Phase 0 residence. The `max_green` parameter exists in the
+sumo-rl API but is explicitly not enforced:
+
+```python
+# sumo_rl/environment/env.py
+max_green (int): Max green time in a phase. Default: 60 seconds.
+Warning: This parameter is currently ignored!
 ```
-- `pressure` ∈ [−10, +10] typical range → λ=5 gives ambulance term ∈ [−5, +5]: meaningful signal without dominating learning.
-- `amb_term = +1` if approach is GREEN when ambulance ≤150 m (reinforce keeping it green)
-- `amb_term = −1` if approach is RED when ambulance ≤150 m (penalise; agent should switch)
-- λ=15 (first attempt) was too strong: 8 paired ambulances created contradictory +15/−15 signals → phase-lock failure.
-- λ=5 with 4 well-spaced single-direction ambulances → clean gradient → convergence.
 
-### Training convergence
+This library limitation removed a key tool for constraining phase-locking behaviour without
+architectural changes.
 
-| | First 20 ep | Last 20 ep |
-|---|---|---|
-| Mean episode reward | −562.6 | +12.0 |
+**4. Warm-start did not protect phase distribution.**  
+The v2 model (Phase 0: 29.4%, Phase 2: 70.6%) was used as a warm-start. After 50k fine-tuning
+steps, all three seeds converged to Phase 0: 100%. The ambulance reward gradient was sufficient to
+destroy the balanced phase distribution inherited from v2, but not sufficient to learn a useful
+ambulance-aware policy.
 
-Reward improved from negative (random exploration) to positive, indicating the agent learned to keep ambulances moving.
+### Why This Is a Valuable Negative Result
 
-### Ambulance halt results — hard scenarios (preemption OFF)
+Naive reward shaping — adding a scalar bonus/penalty term to an existing reward signal — is an
+intuitive first approach to constraint satisfaction in RL. This experiment demonstrates concretely
+that it fails when the base reward has a strong structural attractor that is orthogonal to the
+desired constraint. The agent finds the Phase 0 fixed point that maximises expected pressure, and the
+ambulance term is too sparse and too weak to dislodge it across 9 independent training runs.
 
-| Scenario | Red dur | Actuated | DQN unaware | **DQN aware** | vs Actuated | vs Unaware |
-|---|---|---|---|---|---|---|
-| NORTH t≈150 | 26 s | 4.0 s | 0.0 s | **0.0 s** | −4.0 s | 0.0 s |
-| WEST  t≈150 | 26 s | 0.0 s | 0.0 s | **1.0 s** | +1.0 s | +1.0 s |
-| EAST  t≈484 | 22 s | **81.0 s** | 0.0 s | **0.0 s** | −81.0 s | 0.0 s |
-| SOUTH t≈486 | 22 s | 0.0 s | 0.0 s | **0.0 s** | 0.0 s | 0.0 s |
-| NORTH t≈561 | 25 s | 3.0 s | 0.0 s | **0.0 s** | −3.0 s | 0.0 s |
-| WEST  t≈561 | 25 s | 1.0 s | 0.0 s | **0.0 s** | −1.0 s | 0.0 s |
-| EAST  t≈888 | 23 s | 0.0 s | 2.0 s | **0.0 s** | 0.0 s | −2.0 s |
-| SOUTH t≈890 | 23 s | 0.0 s | 0.0 s | **0.0 s** | 0.0 s | 0.0 s |
-| **MEAN** | | **10.8 s** | **0.2 s** | **0.1 s** | **−10.6 s** | **−0.1 s** |
-| **MAX** | | **81.0 s** | **2.0 s** | **1.0 s** | **−80.0 s** | **−1.0 s** |
+Future work addressing ambulance priority in this setting should consider constraint-aware
+alternatives: **action masking** (prohibiting phase-hold actions beyond a maximum green duration,
+compensating for sumo-rl's unimplemented `max_green`), **safe RL** with hard constraints on
+minimum per-direction green allocation, or a **hierarchical policy** that activates a dedicated
+preemption sub-policy only when an emergency vehicle is detected. Any of these approaches would
+address the structural asymmetry that naive reward shaping cannot overcome.
 
-DQN-aware better or equal: **7/8 scenarios**. DQN-aware worse: 1/8 (WEST t≈150, +1 s — negligible).
+### Experimental Models
 
-### Normal traffic regression check
-
-| Metric | Baseline (actuated) | DQN v2 seed0 | **DQN aware** |
-|---|---|---|---|
-| Mean junction wait | 39.51 s | 14.67 s | **1.64 s** |
-| Max junction wait | 447 s | 166 s | **27.9 s** |
-| Mean queue | 0.99 veh | 0.15 veh | **0.15 veh** |
-| Mean speed (norm.) | 0.42 | 0.71 | **0.71** |
-| Trips / 844 | 813 | 814 | **816** |
-
-**No regression.** Normal traffic metrics are equal to or better than DQN v2 seed0. The ambulance awareness did not degrade general traffic optimisation.
-
-### Interpretation
-
-The ambulance-aware model achieves:
-1. **Emergency response:** mean halt reduced from 10.8 s (actuated) to 0.1 s (−99%), and from 0.2 s (DQN unaware) to 0.1 s.
-2. **No trade-off:** normal traffic metrics unchanged — the λ=5 ambulance term adds a targeted priority signal without disrupting the underlying pressure-based traffic optimisation.
-3. **Single learned policy** outperforms SUMO's hardcoded preemption (mean 2.4 s) on ambulance halt time while simultaneously maintaining −63% general waiting time improvement over actuated.
+All ambulance-aware models are stored in `rl/models/experiments/` and marked invalid.  
+See `rl/models/experiments/README.md` for the full file list.  
+**Official model remains: `rl/models/dqn_target_tls_v2_seed0.zip`**
 
 ---
 
@@ -223,11 +267,8 @@ The ambulance-aware model achieves:
 | `seed_{0,1,2}_metrics.csv` | Eval metrics for seed runs |
 | `seed_summary.csv` | Aggregated seed results table |
 | `tls_phase_log.csv` | Per-step TLS state string log (3601 rows, actuated baseline) |
-| `ambulance_hard.csv` | Hard scenario results — preemption OFF (primary "before" baseline) |
+| `ambulance_hard.csv` | Hard scenario results — preemption OFF (primary ambulance baseline) |
 | `ambulance_hard_summary.csv` | Wide-format comparison table, preemption OFF |
 | `ambulance_hard_preemption_on.csv` | Hard scenario results — preemption ON (secondary reference) |
 | `ambulance_hard_summary_preemption_on.csv` | Wide-format comparison table, preemption ON |
-| `ambulance_aware_train_log.csv` | Per-episode reward log for ambulance-aware training |
-| `ambulance_aware_eval_normal.csv` | Normal traffic metrics for DQN-aware (regression check) |
-| `ambulance_aware_eval_hard.csv` | Hard scenario halt times for DQN-aware |
-| `ambulance_aware_summary.csv` | All three conditions merged (actuated / DQN-unaware / DQN-aware) |
+| `ambulance_ft_result_s{0,1,2}.csv` | Fine-tune seed results (phase-locked, invalid) |

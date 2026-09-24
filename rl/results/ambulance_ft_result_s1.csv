@@ -1,0 +1,2 @@
+seed,phase_locked,phase_dist,normal_mean_wait,normal_max_wait,normal_queue,normal_speed,normal_trips,val_mean_halt,val_max_halt,hard_mean_halt,hard_max_halt,val_east_halt,val_south_halt,val_west_halt,val_north_halt,hard_north_150_halt,hard_west_151_halt,hard_east_485_halt,hard_south_487_halt,hard_north_561_halt,hard_west_562_halt,hard_east_889_halt,hard_south_891_halt
+1,True,{0: 100.0},1.64,31.11,0.16,0.7,813,1.0,4.0,0.88,5.0,4.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,2.0,5.0,0.0,0.0

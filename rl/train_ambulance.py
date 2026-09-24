@@ -388,12 +388,18 @@ def print_comparison(hard_df: pd.DataFrame, normal_metrics: dict) -> None:
 # ---------------------------------------------------------------------------
 
 def main() -> None:
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--seed", type=int, default=0)
+    args = parser.parse_args()
+    seed = args.seed
+
     print("=" * 60)
     print("Adım B: Ambulance-aware DQN training")
     print(f"  LAMBDA_AMB = {LAMBDA_AMB}  DETECT_DIST = {DETECT_DIST}m")
     print(f"  Obs extension: +4 binary ambulance flags")
     print(f"  Training: passenger + TRAIN ambulance routes (4 amb, 1/dir, bluelight=false)")
-    print(f"  Timesteps: {TRAIN_STEPS:,}  Seed: 0")
+    print(f"  Timesteps: {TRAIN_STEPS:,}  Seed: {seed}")
     print("=" * 60)
 
     # --- Train ---
@@ -410,17 +416,17 @@ def main() -> None:
         target_update_interval=500,
         exploration_fraction=0.2,
         exploration_final_eps=0.05,
-        seed=0,
+        seed=seed,
         verbose=0,
     )
     cb = EpisodeLogCallback()
     model.learn(total_timesteps=TRAIN_STEPS, callback=cb)
     env.close()
 
-    model_path = MODELS_DIR / "dqn_ambulance_aware.zip"
+    model_path = MODELS_DIR / f"dqn_ambulance_aware_s{seed}.zip"
     model.save(str(model_path))
     pd.DataFrame(cb.rows).to_csv(
-        RESULTS_DIR / "ambulance_aware_train_log.csv", index=False
+        RESULTS_DIR / f"ambulance_aware_train_log_s{seed}.csv", index=False
     )
     print(f"\n  Model saved → {model_path}")
 
