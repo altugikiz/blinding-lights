@@ -480,6 +480,95 @@ Files: `domain_random_eval.csv`, `domain_random_eval_s1.csv`, `domain_random_tra
 
 ---
 
+## L2 Regularization Experiment (weight_decay=1e-4)
+
+**Goal:** Determine whether adding L2 weight decay to the v2 training configuration reduces
+training variance and produces a stable policy without phase lock.
+
+### Configuration
+
+Identical to v2 (`lr=1e-3`, `buffer_size=50k`, `batch_size=64`, `learning_starts=1k`,
+`exploration_fraction=0.2`, `target_update_interval=500`, `pressure` reward, `min_green=10`).
+Only addition: `policy_kwargs={"optimizer_kwargs": {"weight_decay": 1e-4}}`.
+Trained from scratch (not warm-start). Checkpoints saved every 20k steps; best checkpoint
+selected by lowest mean_wait among non-locked checkpoints.
+
+**Why 1e-4:** `weight_decay / lr = 1e-4 / 1e-3 = 0.1` — L2 penalty is 10% of gradient scale.
+`1e-3` would match learning rate (too aggressive); `1e-5` would be negligible.
+
+### Checkpoint Evaluation
+
+> **⚠️ Metric note:** `mean_wait` below is `system_mean_waiting_time` (network-wide
+> instantaneous mean per 5 s step), **not** the junction-level accumulated waiting time used
+> in the Summary Table (14.67 s for v2_seed0). These two metrics are **not directly comparable
+> in magnitude.** The mean_wait values of ~4–5 s here do not mean "3× better than v2's 14.67 s."
+
+**Seed 0** (checkpoints listed in eval order — lexicographic, not chronological):
+
+| Checkpoint | mean_wait | Phase 0 | Phase 2 | Locked? | Selected? |
+|---|---|---|---|---|---|
+| 100k | 5.01 s | 54.3% | 45.7% | NO | |
+| 20k | **4.84 s** | 55.0% | 45.0% | NO | ✓ |
+| 40k | 4.70 s | 66.2% | 33.8% | **LOCK** | |
+| 60k | 4.75 s | 65.7% | 34.3% | **LOCK** | |
+| 80k | 4.91 s | 55.8% | 44.2% | NO | |
+
+**Seed 1:**
+
+| Checkpoint | mean_wait | Phase 0 | Phase 2 | Locked? | Selected? |
+|---|---|---|---|---|---|
+| 100k | 4.90 s | 56.8% | 43.2% | NO | |
+| 20k | **4.59 s** | 56.5% | 43.5% | NO | ✓ |
+| 40k | 4.88 s | 47.5% | 52.5% | NO | |
+| 60k | 4.73 s | 66.9% | 33.1% | **LOCK** | |
+| 80k | 4.94 s | 45.3% | 54.7% | NO | |
+
+### Mid-Training Instability
+
+Both seeds exhibit phase lock at 60k or 80k steps, resolving by 100k. This is consistent with
+DQN's known non-monotonic convergence behaviour (target network periodic hard updates, replay
+buffer state changing as older transitions age out). Whether L2 contributes to this pattern
+cannot be determined without a no-L2 control run at identical hyperparameters — the 400k v2
+experiment also produced phase lock (76.7%) at longer training, suggesting phase-lock tendency
+exists independently. **Checkpoint selection was necessary precisely because training was
+non-monotonic; the selected model is not the final checkpoint in either seed.**
+
+### Training Variance
+
+| | last-20 reward std | Reference |
+|---|---|---|
+| L2 seed 0 | **34.3** | — |
+| L2 seed 1 | **38.0** | — |
+| v2 seed 0 (actual log) | 45.9 | from `seed_0_train_log.csv` |
+| v2 seed 1 (actual log) | 43.5 | from `seed_1_train_log.csv` |
+| v2 seed 2 (actual log) | 38.5 | from `seed_2_train_log.csv` |
+
+> **Reference value correction:** The training script used `V2_LAST20_STD = 54.9` as the v2
+> reference, which was taken from the 400k training comparison in this document ("std 39.7 vs
+> 54.9 at 100k"), not from the v2 seed logs directly. The actual v2 seeds' last-20 std is
+> 38–46, not 54.9. The 60.4 pass threshold (54.9 × 1.1) was therefore ~30% looser than the
+> correct v2 reference. L2's scores of 34.3 and 38.0 pass even the corrected threshold
+> (~47–51), so the criterion outcome is unchanged — but the reference was incorrect.
+
+### Criteria Results
+
+| Criterion | Seed 0 | Seed 1 |
+|---|---|---|
+| mean_wait ≤ v2 (same metric basis) | 4.84 s — **PASS** | 4.59 s — **PASS** |
+| last-20 std < corrected v2 range (38–46) | 34.3 — **PASS** | 38.0 — borderline (≈ v2 lower bound) |
+| No phase lock at selected checkpoint | NO — **PASS** | NO — **PASS** |
+
+**Summary:** L2 regularization reduces training variance (last-20 std 34–38 vs v2's 38–46)
+and the selected checkpoints are phase-lock-free. However: (1) checkpoint selection was
+required — training was non-monotonic with temporary phase lock at 60–80k; (2) the selected
+checkpoint in both seeds is the 20k step, suggesting the improvement may reflect early
+convergence rather than L2 per se; (3) a no-L2 control at identical hyperparameters was not
+run, so L2's isolated contribution is not confirmed.
+
+Files: `l2_reg_checkpoints.csv`, `train_l2_reg.py`, `models/dqn_l2_reg_s{0,1}.zip`
+
+---
+
 ## File Index
 
 | File | Description |
