@@ -42,3 +42,4 @@ sumo/*.log
 !sumo/osm.ambulance_train.rou.xml
 rl/models/l2_reg_s*_checkpoints/
 rl/models/ckpt_only_s*_checkpoints/
+rl/models/dropout_s*_checkpoints/

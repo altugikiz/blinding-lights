@@ -632,6 +632,102 @@ Files: `ckpt_only_checkpoints.csv`, `train_checkpoint_only.py`, `models/dqn_ckpt
 
 ---
 
+## Dropout Regularization Experiment
+
+**Configuration:** v2 hyperparameters + `DropoutDQNPolicy(dropout_rate=0.1)`, no weight decay.
+Checkpoint selection every 20k steps. `nn.Dropout(p=0.1)` inserted after each hidden layer
+(`Linear → Dropout → ReLU → Linear → Dropout → ReLU → Linear`). Custom policy subclasses
+`QNetwork` and `DQNPolicy`; serialization verified (save/load Q-value diff = 0.00e+00).
+
+> **⚠️ Metric note:** `mean_wait` is `system_mean_waiting_time` — not comparable to v2's 14.67 s.
+
+**Seed 0** checkpoint eval:
+
+| Checkpoint | mean_wait | Phase 0 | Phase 2 | Locked? | Selected? |
+|---|---|---|---|---|---|
+| 100k | 4.84 s | 55.1% | 44.9% | NO | |
+| 20k | 4.82 s | 55.0% | 45.0% | NO | |
+| 40k | 4.97 s | 55.1% | 44.9% | NO | |
+| **60k** | **4.73 s** | 55.4% | 44.6% | NO | ✓ |
+| 80k | 4.74 s | 65.6% | 34.4% | **LOCK** | |
+
+**Seed 1** checkpoint eval:
+
+| Checkpoint | mean_wait | Phase 0 | Phase 2 | Locked? | Selected? |
+|---|---|---|---|---|---|
+| 100k | 4.71 s | 67.2% | 32.8% | **LOCK** | |
+| **20k** | **4.69 s** | 54.0% | 46.0% | NO | ✓ |
+| 40k | 4.70 s | 62.8% | 37.2% | **LOCK** | |
+| 60k | 5.06 s | 54.4% | 45.6% | NO | |
+| 80k | 4.94 s | 45.1% | 54.9% | NO | |
+
+Last-20 reward std: seed 0 = **38.6**, seed 1 = **40.0**
+
+Dropout produces phase lock at 3 out of 10 checkpoints across both seeds (80k seed 0; 100k and
+40k seed 1). The final checkpoint would have been locked in seed 1. Checkpoint selection was
+necessary, as it was for L2.
+
+Files: `dropout_checkpoints.csv`, `train_dropout.py`, `dropout_policy.py`, `models/dqn_dropout_s{0,1}.zip`
+
+---
+
+## Regularization Ablation Summary
+
+This table consolidates results from four configurations. It constitutes a complete ablation
+study over the regularization choices tested in this project and can be used directly in the
+thesis Methods / Experimental Results section.
+
+> **⚠️ Metric note:** mean_wait values are `system_mean_waiting_time` (network-wide
+> instantaneous mean). v2's 14.67 s is a junction-level accumulated metric. **These columns
+> are not comparable across the v2 row and the remaining rows.**
+
+| Config | Seed | Best step | mean_wait† | last-20 std | Phase lock at best ckpt | Lock rate |
+|---|---|---|---|---|---|---|
+| v2 — no ckpt sel, no WD | 0 | 100k (final) | N/A† | 45.9 | NO — Ph0:29.4% Ph2:70.6% | 0/1 |
+| v2 — no ckpt sel, no WD | 1 | 100k (final) | N/A† | 43.5 | NO | 0/1 |
+| ckpt selection only, no WD | 0 | 80k | 4.60 s | 45.9 | NO — Ph0:56.4% Ph2:43.6% | 0/5 |
+| ckpt selection only, no WD | 1 | 40k | 4.66 s | 43.5 | NO — Ph0:45.6% Ph2:54.4% | 0/5 |
+| ckpt selection + L2 (1e-4) | 0 | 20k | 4.84 s | **34.3** | NO — Ph0:55.0% Ph2:45.0% | 1/5 |
+| ckpt selection + L2 (1e-4) | 1 | 20k | 4.59 s | **38.0** | NO — Ph0:56.5% Ph2:43.5% | 1/5 |
+| ckpt selection + dropout (0.1) | 0 | 60k | 4.73 s | 38.6 | NO — Ph0:55.4% Ph2:44.6% | 1/5 |
+| ckpt selection + dropout (0.1) | 1 | 20k | 4.69 s | 40.0 | NO — Ph0:54.0% Ph2:46.0% | 2/5 |
+
+### Findings
+
+**1. Variance reduction ranking.**
+L2 (last-20 std 34.3–38.0) ≈ dropout (38.6–40.0) > ckpt_only (43.5–45.9).
+Checkpoint selection alone does not reduce training variance — ckpt_only values are
+identical to v2's. Both L2 and dropout reduce variance to a comparable degree.
+
+**2. Instability trade-off.**
+Dropout lock rate: 3/10 checkpoints across both seeds. L2 lock rate: 2/10.
+Dropout produces a marginally higher lock rate than L2. Neither technique has a clear
+advantage; both present a similar variance-reduction / instability trade-off profile.
+Neither instability pattern appeared in ckpt_only (0/10 locks).
+
+**3. Checkpoint selection is a safety net, not a variance reducer.**
+Across all three configurations that used checkpoint selection (ckpt_only, L2, dropout),
+training variance was unchanged by the selection mechanism itself. However, in every
+configuration that introduced regularization (L2 and dropout), the final checkpoint was
+locked in at least one seed — checkpoint selection was what caught this before deployment.
+Checkpoint selection's role is risk detection: it makes regularization-induced failures
+visible and avoidable. It is a safety net, not a regularization technique.
+
+**4. Recommendation (thesis scope).**
+At bachelor's thesis scale, either L2 (weight_decay=1e-4) or dropout (p=0.1), combined with
+mandatory checkpoint-based model selection, constitutes a reasonable regularization strategy
+for DQN traffic signal control. Combining L2 and dropout simultaneously was not tested in
+this work and is left as future work.
+
+**5. Note on mean_wait.**
+All three re-trained configurations (ckpt_only, L2, dropout) produce mean_wait values of
+4.59–4.97 s under the system-level metric. These values are not directly comparable to v2's
+14.67 s (junction-level metric). Within the re-trained configs the values are internally
+consistent and show no meaningful difference across configurations — regularization choice
+does not appear to affect mean_wait at this metric granularity.
+
+---
+
 ## File Index
 
 | File | Description |
@@ -660,3 +756,4 @@ Files: `ckpt_only_checkpoints.csv`, `train_checkpoint_only.py`, `models/dqn_ckpt
 | `domain_random_train_log_s1.csv` | Per-episode reward log, DR training seed 1 |
 | `l2_reg_checkpoints.csv` | Per-checkpoint eval: L2 + ckpt selection, seeds 0/1 |
 | `ckpt_only_checkpoints.csv` | Per-checkpoint eval: ckpt selection only (no WD), seeds 0/1 |
+| `dropout_checkpoints.csv` | Per-checkpoint eval: dropout (p=0.1) + ckpt selection, seeds 0/1 |
