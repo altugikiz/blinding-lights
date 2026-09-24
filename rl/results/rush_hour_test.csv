@@ -1,0 +1,7 @@
+label,mode,mean_wait_s,max_wait_s,mean_queue,mean_speed_norm,trips_completed,density,n_vehicles
+normal_actuated,actuated,4.49,14.24,1.02,0.409,816,normal,844
+normal_dqn,dqn_v2,4.69,17.65,0.06,0.762,819,normal,844
+rush_2x_actuated,actuated,5.13,16.51,2.37,0.348,1617,rush_2x,1688
+rush_2x_dqn,dqn_v2,5.12,15.16,0.28,0.637,1623,rush_2x,1688
+rush_3x_actuated,actuated,6.47,19.53,5.07,0.229,2416,rush_3x,2532
+rush_3x_dqn,dqn_v2,203.53,793.14,0.65,0.557,1992,rush_3x,2532
