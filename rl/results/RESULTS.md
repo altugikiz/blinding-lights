@@ -569,6 +569,69 @@ Files: `l2_reg_checkpoints.csv`, `train_l2_reg.py`, `models/dqn_l2_reg_s{0,1}.zi
 
 ---
 
+## Isolation Experiment: Checkpoint Selection vs L2 Weight Decay
+
+To separate the two techniques tested above, a control run was performed: identical v2
+hyperparameters, CheckpointCallback every 20k steps, **no weight decay**. Results compared
+against (a) v2 final checkpoint and (b) L2 + checkpoint selection.
+
+| Config | Seed | Best step | mean_wait† | last-20 std | Phase lock |
+|---|---|---|---|---|---|
+| v2 — final ckpt, no WD | 0 | 100k | N/A (junction metric) | 45.9 | NO — Ph0:29.4% Ph2:70.6% |
+| v2 — final ckpt, no WD | 1 | 100k | N/A (junction metric) | 43.5 | NO |
+| ckpt selection only, no WD | 0 | 80k | 4.60 s | 45.9 | NO — Ph0:56.4% Ph2:43.6% |
+| ckpt selection only, no WD | 1 | 40k | 4.66 s | 43.5 | NO — Ph0:45.6% Ph2:54.4% |
+| ckpt selection + L2 (1e-4) | 0 | 20k | 4.84 s | **34.3** | NO — Ph0:55.0% Ph2:45.0% |
+| ckpt selection + L2 (1e-4) | 1 | 20k | 4.59 s | **38.0** | NO — Ph0:56.5% Ph2:43.5% |
+
+† system_mean_waiting_time — not comparable in magnitude to v2's junction-level 14.67 s.
+
+### Checkpoint Selection Alone
+
+Checkpoint selection does not reduce training variance: last-20 std for ckpt_only (45.9 / 43.5)
+is identical to v2's (45.9 / 43.5). This is expected — the same hyperparameters, same seeds,
+same training dynamics. Selecting the best checkpoint picks a good point from a volatile
+trajectory but does not change the trajectory's volatility. Checkpoint selection has no
+independent regularization effect; it is a selection mechanism, not a stabilisation mechanism.
+
+Additionally, the ckpt_only runs produced **no phase lock at any checkpoint** (all five
+checkpoints across both seeds stayed below 60%). The L2 runs produced phase lock at 60k or 80k
+in both seeds. The instability at 60–80k observed in the L2 experiment is therefore specific to
+L2, not a property of this training setup in general.
+
+### L2 Weight Decay
+
+L2 reduces training variance: last-20 std drops from 45.9/43.5 (no WD) to 34.3/38.0 (WD=1e-4).
+This is the only technique tested here that changes the variance of the training trajectory.
+
+L2 also introduces a risk not present without it: phase lock at 60–80k in both seeds. This
+instability did not appear in the no-WD control. L2 is therefore a **trade-off**: it improves
+average training stability while creating periodic instability windows that did not exist before.
+These are not independent effects that can be accepted or rejected separately — they come together.
+
+### Combined Effect and Complementarity
+
+Checkpoint selection's value is not variance reduction. Its value is **risk detection**: it is
+what allows L2's own instability to be caught before deployment. Without checkpoint selection,
+the L2 models at 60k or 80k — which are phase-locked — would be the deployed models. The two
+techniques are complementary, not redundant: L2 improves average training stability, and
+checkpoint selection guards against L2's own failure modes.
+
+### Observation on Phase Distribution
+
+v2's final checkpoint (no WD, no ckpt selection) shows Ph0:29.4% / Ph2:70.6% — a clear
+Phase 2 preference. Both ckpt_only and L2+ckpt converge to a more balanced distribution
+(Ph0 ~45–57%, Ph2 ~43–55%). This pattern is consistent across seeds and both configurations.
+It is not explained by weight decay alone (ckpt_only shows the same shift) nor by checkpoint
+selection alone (both configs use it, but the shift relative to v2 appears independent of
+which checkpoint is selected). Whether this reflects a systematic effect of rerunning
+training on the same environment — e.g., a different random seed trajectory, or an artefact
+of the eval seed — is unknown. Left as future work.
+
+Files: `ckpt_only_checkpoints.csv`, `train_checkpoint_only.py`, `models/dqn_ckpt_only_s{0,1}.zip`
+
+---
+
 ## File Index
 
 | File | Description |
@@ -595,3 +658,5 @@ Files: `l2_reg_checkpoints.csv`, `train_l2_reg.py`, `models/dqn_l2_reg_s{0,1}.zi
 | `domain_random_eval_s1.csv` | Domain-randomized model eval — seed 1 |
 | `domain_random_train_log.csv` | Per-episode reward log, DR training seed 0 |
 | `domain_random_train_log_s1.csv` | Per-episode reward log, DR training seed 1 |
+| `l2_reg_checkpoints.csv` | Per-checkpoint eval: L2 + ckpt selection, seeds 0/1 |
+| `ckpt_only_checkpoints.csv` | Per-checkpoint eval: ckpt selection only (no WD), seeds 0/1 |
