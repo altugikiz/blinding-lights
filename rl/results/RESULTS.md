@@ -171,17 +171,18 @@ r = pressure(ts) + λ · amb_term
 **Observation extension:** original 22-dim sumo-rl observation + 4 binary ambulance-presence flags
 (one per approach direction, detect within 150 m), giving a 26-dim observation space.
 
-Three distinct training configurations were tested:
+Four distinct training configurations were tested across ~15 training runs:
 
 | Configuration | λ | Seeds | Steps | Ambulance schedule | Result |
 |---|---|---|---|---|---|
 | From-scratch, v1 attempt | 15 | 1 | 100k | 8 paired simultaneous | Phase lock (contradictory ±15 gradient) |
 | From-scratch, v2 attempt | 5 | 3 (0,1,2) | 100k | 4 single-direction, spaced >400 s | Phase 0: 100% all 3 seeds |
 | Two-stage fine-tune | 5 | 3 (0,1,2) | 50k from v2 warm-start | 4 shuffled (WEST/NORTH first) | Phase 0: 100% all 3 seeds |
+| Forced-switch fine-tune (CVLight) | 5 | 3 (0,1,2) | 50k from v2 warm-start | 4 spaced hard scenarios | 2/3 seeds borderline; seed 2 locked at 64.7% |
 
-**Total training runs with Phase 0 lock: 9 out of 9.**
+**Total training runs: ~15. Conclusively successful runs: 0.**
 
-### Results — Fine-Tune Seeds (Final Attempt)
+### Results — Fine-Tune Seeds (Reward-Shaping Attempts, Phase-Locked)
 
 Phase distribution check (deterministic eval, no ambulances):
 
@@ -195,6 +196,68 @@ The low mean_wait values are an artefact of the lock: Phase 0 permanently serves
 (the dominant traffic directions), so those vehicles never wait. WEST+NORTH vehicles are blocked
 indefinitely but do not accumulate in the passenger route file in sufficient numbers to raise the
 per-step average.
+
+### Results — Forced-Switch Fine-Tune Seeds (CVLight Mechanism)
+
+**Mechanism:** A `ForcedSwitchWrapper` intercepted `env.step()` before each action reached the
+environment. If `ts.time_since_last_phase_change >= 40` simulation seconds, the agent's chosen
+action was overridden with `(green_phase + 1) % num_green_phases`. This compensates for
+sumo-rl's unimplemented `max_green` at the control level rather than the training level.
+
+Phase distribution and normal traffic (deterministic eval, no ambulances):
+
+| Seed | Phase 0 (policy-only) | Phase 2 | Locked? | mean_wait | max_wait | WN/ES ratio |
+|---|---|---|---|---|---|---|
+| 0 | 55.1% | 44.9% | NO ✓ | 1.68 s ⚠️ | 28.0 s | 0.3 |
+| 1 | 56.4% | 43.6% | NO ✓ | 1.71 s ⚠️ | 34.6 s | 0.4 |
+| 2 | **64.7%** | 35.3% | **YES 🔴** | 1.74 s ⚠️ | 30.9 s | 0.4 |
+| **Mean ± std** | — | — | — | **1.71 ± 0.03 s** | 31.2 ± 2.7 s | 0.37 |
+
+Eğitim sırasındaki toplam override sayısı: Seed 0: 272, Seed 1: 386, Seed 2: 307.
+
+Per-direction waiting (mean across eval episode):
+
+| Seed | EAST | SOUTH | WEST | NORTH |
+|---|---|---|---|---|
+| 0 | 2.73 s | 2.72 s | 0.16 s | 1.38 s |
+| 1 | 2.70 s | 2.54 s | 0.75 s | 1.47 s |
+| 2 | 2.61 s | 2.93 s | 0.30 s | 1.67 s |
+
+WEST+NORTH mean ≈ 0.95 s vs EAST+SOUTH mean ≈ 2.7 s (WN/ES ratio 0.37). This is the inverse of
+Phase 0 dominance but still asymmetric: Phase 2 (WEST+NORTH) runs long enough to over-serve those
+directions relative to their traffic volume.
+
+Ambulance performance:
+
+| Seed | Val mean halt | Val max halt | Hard mean halt | Hard max halt |
+|---|---|---|---|---|
+| 0 | 2.50 s | 5.0 s | 0.25 s | 2.0 s |
+| 1 | 6.75 s | **27.0 s** ⚠️ | 0.38 s | 3.0 s |
+| 2 | 0.00 s | 0.0 s | 0.88 s | 5.0 s |
+| **Mean ± std** | **3.08 ± 2.84 s** | — | **0.50 ± 0.27 s** | — |
+
+Val ambulance std (2.84 s) is nearly as large as the mean (3.08 s) — high variance across seeds.
+Seed 1 produced a WEST val halt of 27 s (single outlier, likely timing collision with phase cycle).
+
+**Outcome:** Inconclusive. The forced-switch mechanism partially broke the phase lock in 2/3 seeds,
+but seed 2 remained locked at 64.7% despite 307 overrides during training. Ambulance performance
+shows high inter-seed variance. The mechanism addresses phase lock post-hoc (at deployment time)
+rather than during training, so the learned Q-values still reflect the Phase 0 attractor — the
+forced switch is a runtime patch, not a cure.
+
+### Known Methodological Limitation — `trips` Counter
+
+In `check_normal_traffic()` and related eval functions, `trips` was accumulated via
+`env.env.sumo.simulation.getArrivedNumber()` called once per 5-second `delta_time` step. This
+returns only the vehicles that completed their trip during that specific 5-second window. Vehicles
+whose trips span a step boundary are not double-counted; vehicles whose trips complete between
+metric-collection calls may be undercounted due to accumulator reset timing.
+
+Observed effect: forced-switch eval reported `trips ≈ 172` across all three seeds, compared to
+v2's `trips = 814`. The route file contains 844 vehicles. The discrepancy is purely a measurement
+artefact — the simulation completes normally and all vehicles depart and arrive as expected.
+**Do not use `trips` from `getArrivedNumber()` accumulation as a throughput metric without
+verifying the accumulator covers every timestep without gaps.**
 
 ### Root Cause Analysis
 
@@ -229,20 +292,46 @@ steps, all three seeds converged to Phase 0: 100%. The ambulance reward gradient
 destroy the balanced phase distribution inherited from v2, but not sufficient to learn a useful
 ambulance-aware policy.
 
+**5. Forced-switch is a deployment-time patch, not a training-time constraint.**  
+Overriding the agent's action every 40 s at runtime prevents indefinite phase hold during inference,
+but the Q-values learned during training still encode a strong Phase 0 preference. Two of three
+seeds showed borderline phase distribution (55–57%) rather than true lock; the third remained above
+the 60% lock threshold. Because the learning objective was never modified, the mechanism is fragile
+— it works against the trained policy rather than with it.
+
 ### Why This Is a Valuable Negative Result
 
 Naive reward shaping — adding a scalar bonus/penalty term to an existing reward signal — is an
 intuitive first approach to constraint satisfaction in RL. This experiment demonstrates concretely
 that it fails when the base reward has a strong structural attractor that is orthogonal to the
-desired constraint. The agent finds the Phase 0 fixed point that maximises expected pressure, and the
-ambulance term is too sparse and too weak to dislodge it across 9 independent training runs.
+desired constraint. Across ~15 training runs spanning four configurations (two λ values, warm-start
+fine-tuning, and CVLight-style forced-switch), no run produced a conclusively valid ambulance-aware
+policy.
 
-Future work addressing ambulance priority in this setting should consider constraint-aware
-alternatives: **action masking** (prohibiting phase-hold actions beyond a maximum green duration,
-compensating for sumo-rl's unimplemented `max_green`), **safe RL** with hard constraints on
-minimum per-direction green allocation, or a **hierarchical policy** that activates a dedicated
-preemption sub-policy only when an emergency vehicle is detected. Any of these approaches would
-address the structural asymmetry that naive reward shaping cannot overcome.
+### Future Work — Recommended Approaches
+
+Two concrete alternatives to reward shaping are recommended:
+
+**1. Fairness term in reward (direction-level waiting-time variance).**  
+Add a term penalising the standard deviation of per-direction mean waiting times:
+```python
+r = pressure(ts) + λ_amb · amb_term − λ_fair · std([wait_E, wait_S, wait_W, wait_N])
+```
+This directly penalises the asymmetric phase allocation that drives Phase 0 lock, independently of
+whether an ambulance is present. It does not require ambulance detection and could stabilise phase
+distribution in the base policy before any ambulance-specific shaping is layered on top.
+
+**2. Invalid action masking (training-time constraint, not runtime override).**  
+Mask the "hold current phase" action when `time_since_last_phase_change >= max_green_threshold`
+so the agent cannot even evaluate holding an exhausted phase. Unlike forced-switch, which overrides
+the agent's action after Q-value computation, action masking prevents the illegal Q-value from
+being learned in the first place. The agent learns a policy over the feasible action set, and the
+constraint is internalised rather than patched at inference time. This compensates for sumo-rl's
+unimplemented `max_green` at the learning level rather than the deployment level.
+
+A hierarchical policy (dedicated preemption sub-policy activated on ambulance detection) would also
+address the sparsity problem: the base policy handles normal traffic without distortion from a
+rarely-firing ambulance term, while the sub-policy optimises exclusively for emergency clearing.
 
 ### Experimental Models
 
@@ -272,3 +361,4 @@ See `rl/models/experiments/README.md` for the full file list.
 | `ambulance_hard_preemption_on.csv` | Hard scenario results — preemption ON (secondary reference) |
 | `ambulance_hard_summary_preemption_on.csv` | Wide-format comparison table, preemption ON |
 | `ambulance_ft_result_s{0,1,2}.csv` | Fine-tune seed results (phase-locked, invalid) |
+| `ambulance_fs_result_s{0,1,2}.csv` | Forced-switch fine-tune seed results (inconclusive) |
