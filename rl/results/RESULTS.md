@@ -800,7 +800,7 @@ Files: `lr_search_checkpoints.csv`, `train_lr_search.py`, `models/dqn_lr*_s{0,1}
 
 ### Motivation
 
-The four previous ambulance-priority attempts (reward shaping λ=3/5/10, warm-start, forced-switch)
+The previous ambulance-priority attempts (~15 runs across reward shaping, warm-start, forced-switch)
 all operated exclusively on the reward signal. The agent's observation space never contained any
 ambulance information — it could not distinguish a timestep with an approaching ambulance from one
 without. This experiment tests whether making the ambulance state **visible to the agent** produces
@@ -809,7 +809,7 @@ meaningful priority behaviour.
 ### Method
 
 **Observation extension:** A custom `AmbulanceObservationFunction` subclass of sumo-rl's
-`ObservationFunction` adds 6 features to the standard 22-dim observation:
+`ObservationFunction` adds 6 features to the standard 22-dim observation (total: 28 dims):
 
 | Index | Feature | Range |
 |---|---|---|
@@ -817,69 +817,93 @@ meaningful priority behaviour.
 | +1 | `ambulance_dist_norm` | [0=at junction, 1=far/absent] |
 | +2–+5 | `direction_onehot` [EAST, SOUTH, WEST, NORTH] | {0, 1} |
 
-Detection radius: 150 m (same as all prior experiments). When multiple ambulances are present,
-the closest one determines `dist_norm` and the direction one-hot.
+Detection radius: 150 m. When multiple ambulances are present, the closest determines `dist_norm`
+and direction one-hot.
 
 **Reward:** `pressure(ts) + λ * ambulance_bonus`, λ = 3 (green for approaching ambulance → +3;
 red → -3).
 
 **Training:** v2_seed0 warm-start (first-layer weights zero-padded for 6 new dims),
-ForcedSwitchWrapper (≥40s → forced phase switch), 2 seeds × 100k timesteps, lr=1e-3.
+ForcedSwitchWrapper (≥40 s → forced phase switch), 3 seeds × 100k timesteps, lr=1e-3.
 
 ### Results
 
-| Seed | Phase lock | WN/ES ratio | Ratio OK | Hard mean halt | Halt OK | FS overrides |
+| Seed | Phase lock | Phase dist | WN/ES | WN/ES OK | Hard halt (mean) | Halt OK | Pass all |
+|---|---|---|---|---|---|---|---|
+| 0 | No | Ph0:55.6% Ph2:44.4% | 0.55 | ✓ | 1.00 s | ✓ | **PASS** |
+| 1 | No | Ph0:47.2% Ph2:52.8% | 0.42 | ✗ | 0.00 s | ✓ | FAIL |
+| 2 | No | Ph0:54.6% Ph2:45.4% | 0.47 | ✗ | 0.00 s | ✓ | FAIL |
+
+**Overall: 1/3 seeds pass all criteria.**
+
+Hard-scenario halt detail, all 3 seeds (actuated baseline: 10.8 s mean):
+
+| Ambulance | Direction | Depart | Red window | Seed 0 | Seed 1 | Seed 2 |
 |---|---|---|---|---|---|---|
-| 0 | No (Ph0:55.6%  Ph2:44.4%) | 0.55 | ✓ | 1.00 s | ✓ | 681 |
-| 1 | No (Ph0:47.2%  Ph2:52.8%) | 0.42 | ✗ | 0.00 s | ✓ | 797 |
+| amb_h5_north_t150 | NORTH | t=150 | 26 s | 0.0 s | 0.0 s | 0.0 s |
+| amb_h1_west_t150  | WEST  | t=151 | 26 s | 0.0 s | 0.0 s | 0.0 s |
+| amb_h4_east_t484  | EAST  | t=485 | 22 s | 0.0 s | 0.0 s | 0.0 s |
+| amb_h8_south_t486 | SOUTH | t=487 | 22 s | 0.0 s | 0.0 s | 0.0 s |
+| amb_h6_north_t561 | NORTH | t=561 | 25 s | 1.0 s | 0.0 s | 0.0 s |
+| amb_h2_west_t561  | WEST  | t=562 | 25 s | 7.0 s | 0.0 s | 0.0 s |
+| amb_h3_east_t888  | EAST  | t=889 | 23 s | 0.0 s | 0.0 s | 0.0 s |
+| amb_h7_south_t890 | SOUTH | t=891 | 23 s | 0.0 s | 0.0 s | 0.0 s |
+| **Mean** | | | | **1.00 s ✓** | **0.00 s ✓** | **0.00 s ✓** |
 
-Hard-scenario halt times, seed 0 (best):
+### Two Separate Findings
 
-| Ambulance | Direction | Depart | Red window | Halt |
-|---|---|---|---|---|
-| amb_h5_north_t150 | NORTH | t=150 | 26 s | 0.0 s |
-| amb_h1_west_t150  | WEST  | t=151 | 26 s | 0.0 s |
-| amb_h4_east_t484  | EAST  | t=485 | 22 s | 0.0 s |
-| amb_h8_south_t486 | SOUTH | t=487 | 22 s | 0.0 s |
-| amb_h6_north_t561 | NORTH | t=561 | 25 s | 1.0 s |
-| amb_h2_west_t561  | WEST  | t=562 | 25 s | 7.0 s |
-| amb_h3_east_t888  | EAST  | t=889 | 23 s | 0.0 s |
-| amb_h7_south_t890 | SOUTH | t=891 | 23 s | 0.0 s |
+**Finding 1 — Ambulance halt reduction: 3/3 seeds PASS**
 
-**Actuated baseline (reference):** hard mean = 10.8 s.
+All three seeds reduce hard-scenario mean halt to ≤1.00 s vs the actuated baseline of 10.8 s
+(≥10× reduction). This is **robust and reproducible across seeds.** It is also a qualitative
+break from all prior reward-only attempts, which never passed this criterion. The mechanism is
+structural: the agent can now distinguish ambulance-present from ambulance-absent timesteps,
+enabling learned preemptive switching. Prior reward-only experiments provided the correct
+incentive but no observational signal to act on it.
 
-### Analysis
+**Finding 2 — WN/ES traffic balance: 1/3 seeds PASS**
 
-**Seed 0 passes all criteria.** Hard-scenario mean halt = 1.00 s vs actuated 10.8 s — a 10× reduction.
-The observation extension is the primary structural change vs all prior attempts; the agent can now
-distinguish ambulance-present from ambulance-absent states, enabling learned preemptive switching.
+Seeds 1 and 2 show WEST+NORTH directions waiting consistently less than EAST+SOUTH (WN/ES = 0.42
+and 0.47, below the 0.5 threshold). This is a structural directional asymmetry — not phase lock,
+not collapse, but a systematic under-serving of EAST+SOUTH. The pattern is consistent across seeds
+1 and 2, suggesting it is not random noise.
 
-**Seed 1 fails the WN/ES ratio criterion (0.42 < 0.5).** WN/ES = 0.42 means WEST+NORTH directions
-waited on average 2.4× less than EAST+SOUTH — an asymmetry that is the mirror of the Phase-0 lock
-problem seen in earlier experiments. The ambulance features (which do not distinguish traffic load)
-may bias the policy in one direction at certain seeds. This is consistent with the broader pattern
-across all experiments: seed-to-seed variance is the dominant instability source, not the
-observation design itself.
+**Hypothesis (not confirmed):** The asymmetry may arise from the interaction of three components
+together — forced-switch + pressure reward + ambulance bonus — rather than from the ambulance bonus
+alone. The ambulance bonus is direction-agnostic (it rewards any green phase that serves the
+approaching ambulance), but most ambulance departures in the training route originate from specific
+edges. If the training distribution favours certain approach directions, the pressure + bonus
+combination may develop a bias toward Phase 2 (WEST/NORTH green) in seeds where the Q-values
+converge differently. This would explain why seed 0 lands at WN/ES = 0.55 (balanced) while seeds
+1 and 2 land at 0.42–0.47 (WN under-served). The ambulance bonus alone cannot be isolated as the
+cause without an ablation that removes it while keeping the observation extension. That ablation
+was not run.
 
-**Forced-switch overrides (681 / 797)** are higher than in the forced-switch fine-tune experiment,
-reflecting that the new reward signal (pressure + ambulance bonus) sometimes generates policies that
-hold phases longer when an ambulance is absent. The forced-switch mechanism remains essential.
+Forced-switch overrides were higher than in prior finetune experiments (681–797 per seed), consistent
+with the ambulance bonus occasionally producing longer phase holds during non-ambulance periods.
 
-### Conclusion
+### Classification: Partial Success — Not a Final Solution
 
-1 of 2 seeds passes all criteria. This is the **first successful ambulance priority result** from
-the DQN-based approach across all experiments. The observation extension — making ambulance state
-directly visible — is the mechanism that enabled it; prior reward-only attempts consistently failed
-or produced locked phases.
+This experiment is methodologically distinct from the prior reward-only attempts and yields a
+qualitatively different outcome. It should be classified as follows:
 
-The seed 1 WN/ES failure (0.42) is a directional asymmetry rather than a phase lock or catastrophic
-collapse. Future work: L2 or dropout regularization applied to this observation-extended architecture
-may reduce per-seed variance and push seed 1 into the passing range.
+- **"Ambulance visibility solves ambulance halt"** — confirmed, 3/3 seeds, strong claim.
+- **"General traffic balance is preserved"** — not confirmed, 1/3 seeds, seed-dependent.
+- **Overall: kısmen çözüldü + yeni bir trade-off ortaya çıktı** ("partially solved + new trade-off
+  introduced"), not "solved."
 
-**Selected model for ambulance priority evaluation: `dqn_amb_obs_s0.zip`** (seed 0, hard mean halt
-= 1.00 s, WN/ES = 0.55, no phase lock).
+The observation extension should not be presented as a complete solution, but it provides the first
+reliable evidence that observation-level ambulance representation is a necessary (though not yet
+sufficient) condition for DQN-based ambulance priority in this setting.
 
-Files: `amb_obs_result_s{0,1}.csv`, `train_ambulance_obs.py`, `models/dqn_amb_obs_s{0,1}.zip`
+**Model status:** `dqn_amb_obs_s0.zip` (seed 0) is the most promising checkpoint (only seed
+passing WN/ES), but seed consistency is not established. It is retained as an **experimental
+model** in `models/experiments/`, not promoted to official status.
+
+Future work: apply L2 or dropout to this observation-extended architecture (same approach as
+regularization ablation) — may reduce WN/ES variance and push seeds 1/2 into the passing range.
+
+Files: `amb_obs_result_s{0,1,2}.csv`, `train_ambulance_obs.py`, `models/dqn_amb_obs_s{0,1,2}.zip`
 
 ---
 
@@ -913,4 +937,4 @@ Files: `amb_obs_result_s{0,1}.csv`, `train_ambulance_obs.py`, `models/dqn_amb_ob
 | `ckpt_only_checkpoints.csv` | Per-checkpoint eval: ckpt selection only (no WD), seeds 0/1 |
 | `dropout_checkpoints.csv` | Per-checkpoint eval: dropout (p=0.1) + ckpt selection, seeds 0/1 |
 | `lr_search_checkpoints.csv` | Per-checkpoint eval: lr search (5e-4/1e-3/2e-3), seeds 0/1 |
-| `amb_obs_result_s{0,1}.csv` | Ambulance-obs extension results: phase dist, WN/ES, hard halt |
+| `amb_obs_result_s{0,1,2}.csv` | Ambulance-obs extension results: phase dist, WN/ES, hard halt (3 seeds) |

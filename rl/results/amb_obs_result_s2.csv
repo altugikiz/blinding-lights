@@ -1,0 +1,2 @@
+seed,phase_locked,phase_dist,mean_wait_s,max_wait_s,trips,east_wait,south_wait,west_wait,north_wait,wn_es_ratio,ratio_ok,hard_mean_halt,hard_max_halt,halt_ok,overrides,last20_std
+2,False,"{0: 54.6, 2: 45.4}",1.87,30.56,169,2.95,2.68,0.91,1.75,0.47,False,0.0,0.0,True,771,54.7
