@@ -43,3 +43,4 @@ sumo/*.log
 rl/models/l2_reg_s*_checkpoints/
 rl/models/ckpt_only_s*_checkpoints/
 rl/models/dropout_s*_checkpoints/
+rl/models/lr*_checkpoints/

@@ -726,6 +726,74 @@ All three re-trained configurations (ckpt_only, L2, dropout) produce mean_wait v
 consistent and show no meaningful difference across configurations — regularization choice
 does not appear to affect mean_wait at this metric granularity.
 
+**6. Learning rate search (added after lr sensitivity experiment).**
+A sweep over lr ∈ {5e-4, 1e-3, 2e-3} confirmed lr=1e-3 as the best default and showed that
+lr tuning alone cannot match the variance reduction achieved by L2 or dropout (best lr
+aggregate last-20 std = 43.6 vs L2 36.2). Hyperparameter tuning does not substitute for
+architectural-level regularization.
+
+---
+
+## Learning Rate Sensitivity
+
+**Goal:** Determine whether lr is the dominant hyperparameter driving training variance, and
+whether changing lr alone can match the variance reduction achieved by L2 or dropout.
+
+**Configuration:** v2 hyperparameters, no weight decay, no dropout, checkpoint selection every
+20k steps. lr ∈ {5e-4, 1e-3, 2e-3}. 2 seeds × 3 lr values = 6 runs, 100k timesteps each.
+
+> **⚠️ Metric note:** mean_wait is `system_mean_waiting_time` — not comparable to v2's 14.67 s.
+
+### Aggregated Results (mean across 2 seeds)
+
+| lr | mean last-20 std | lock_rate (total) | mean mean_wait† |
+|---|---|---|---|
+| 5e-4 | **51.0** | 2/10 | 4.66 s |
+| 1e-3 (v2 default) | 44.7 | **0/10** | **4.63 s** |
+| 2e-3 | 43.6 | 3/10 | 4.75 s |
+
+### Per-seed detail
+
+| lr | Seed | Best step | mean_wait | last-20 std | Lock rate |
+|---|---|---|---|---|---|
+| 5e-4 | 0 | 20k | 4.79 s | 53.0 | 1/5 |
+| 5e-4 | 1 | 20k | 4.53 s | 48.9 | 1/5 |
+| 1e-3 | 0 | 80k | 4.60 s | 45.9 | 0/5 |
+| 1e-3 | 1 | 40k | 4.66 s | 43.5 | 0/5 |
+| 2e-3 | 0 | 20k | 4.75 s | 49.7 | 2/5 |
+| 2e-3 | 1 | 40k | 4.74 s | 37.5 | 1/5 |
+
+Phase distributions at selected checkpoints: all lr values produce Ph0 ~45–58%, Ph2 ~42–55%
+— balanced, consistent with the pattern seen across all re-trained configurations.
+
+### Observations
+
+**lr=5e-4 produces the highest variance (51.0), contradicting the "lower lr = more stable"
+intuition.** A lower learning rate is conventionally expected to produce smoother, more stable
+updates. The result here is the opposite. A plausible explanation (not confirmed): at lr=5e-4,
+the DQN policy does not converge sufficiently within 100k timesteps — the measured variance
+reflects incomplete learning rather than training instability. The distinction between these
+two sources of high variance would require longer training runs (e.g., 200k or 400k timesteps
+at lr=5e-4). This was not tested; left as future work.
+
+**lr=2e-3 achieves the lowest mean last-20 std (43.6) but the highest lock rate (3/10).**
+High lr produces faster Q-value updates, which may explain occasional phase lock at individual
+checkpoints. Checkpoint selection successfully avoids all locked endpoints; without it, seed 0
+would have deployed a locked model (100k step: Ph0=60.7%, LOCK).
+
+### Conclusion
+
+lr=1e-3 (the existing v2 default) delivered the lowest lock rate (0/10) and the best mean
+mean_wait (4.63 s) among the three values tested. Systematic lr search confirmed the existing
+choice rather than improving it.
+
+lr tuning alone did not reach the variance reduction achieved by L2 or dropout: best lr
+aggregate last-20 std = 43.6, vs L2's 36.2 and dropout's 39.3. Hyperparameter tuning does
+not substitute for architectural-level regularization (L2/dropout). The primary levers for
+variance reduction in this setup are regularization techniques, not lr selection.
+
+Files: `lr_search_checkpoints.csv`, `train_lr_search.py`, `models/dqn_lr*_s{0,1}.zip`
+
 ---
 
 ## File Index
