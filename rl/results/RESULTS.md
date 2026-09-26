@@ -1115,6 +1115,88 @@ Files: `emergency_priority_layer.csv`, `eval_emergency_priority.py`
 
 ---
 
+## Fairness Reward Experiment — λ_f=0.001 (Negative Result)
+
+### Motivation
+
+The per-direction audit (5 SUMO seeds, `dqn_domain_random_s1`) showed WEST is systematically
+underserved (mean 0.87s vs EAST 2.80s) and NORTH produces rare extreme spikes (max 99–170s across
+seeds). The criterion requiring NORTH max < 60s fails on the base model. A fairness penalty term
+was designed to penalise directional starvation.
+
+### Method
+
+Reward: `R = pressure − λ_f × Σ_{k∈{N,E,S,W}} max(0, W_k(t) − W_threshold)²`
+
+- `W_threshold = 15s` — approximately the mean of P95 values across 5 audit seeds (EAST 21.5s,
+  SOUTH 15.7s, WEST 5.8s, NORTH 9.8s → avg 13.2s, rounded to 15s for headroom)
+- `λ_f = 0.001` — selected via magnitude analysis: peak NORTH spike (131s) gives
+  `0.001 × 116² = 13.5` per-step penalty, balancing against pressure signal without
+  overwhelming it
+- Warm-start: `dqn_domain_random_s1.zip` via `DQN.load()`, 3 seeds × 100 000 timesteps
+- Checkpoint selection: every 20k steps, best non-locked by lowest mean_wait
+
+### Results
+
+| Train seed | Best ckpt | Lock rate | WEST mean | NORTH max | mean_wait | Criterion (a) |
+|---|---|---|---|---|---|---|
+| 0 | 60k | 3/5 | 0.25s | 132.7s | 4.84s | **FAIL** |
+| 1 | 60k | 3/5 | 0.25s | 132.7s | 4.84s | **FAIL** |
+| 2 | 60k | 3/5 | 0.25s | 132.7s | 4.84s | **FAIL** |
+
+> **Note on identical seeds:** All 3 training runs produced byte-identical outputs. Root cause:
+> `DQN.load()` restores the saved model's numpy/torch RNG state from the zip file, and no
+> `model.set_random_seed(seed)` call was made after loading. Additionally, `osm.passenger.rou.xml`
+> has fixed vehicle departure times, so `sumo_seed=0/1/2` produces identical traffic observations.
+> The experiment effectively has **1 real training run**, not 3. This does not affect the
+> qualitative conclusion but reduces statistical confidence.
+
+Per-direction comparison (aggregate across 3 eval seeds):
+
+| Direction | Baseline (dr_s1, seed 42) | Fairness λ=0.001 | Delta |
+|---|---|---|---|
+| EAST mean | 3.04s | 2.75±0.13s | −0.29s |
+| SOUTH mean | 2.60s | 2.74±0.11s | +0.14s |
+| WEST mean | **0.98s** | **0.25±0.06s** | **−0.73s** (worsened) |
+| NORTH mean | 2.30s | 1.85±0.59s | −0.45s |
+| NORTH max | 170s (seed 42) / 131s (5-seed avg) | **132.7s** | unchanged |
+| mean_wait | 4.74s | 4.84s | +0.10s |
+
+Criteria:
+- **(a) NORTH max < 60s: FAIL** — 132.7s (unchanged from baseline)
+- **(b) No phase lock: PASS** — selected checkpoint (60k) not locked
+- **(c) mean_wait within ±0.5s: PASS** — delta +0.10s
+
+### Analysis
+
+**Why λ_f=0.001 failed to reduce NORTH max:** The penalty fires proportionally to `(W_k − 15)²`
+at each step. NORTH mean is 1.85s and P95 is 2.68s — the penalty almost never fires for NORTH.
+The extreme spikes (NORTH=131s) are rare, short-duration events. Over 100k training steps, the
+agent sees too few of these spikes to generalise a preventive policy, and when they occur the
+penalty contribution per step is large (`0.001 × 116² = 13.5`) but the event is transient.
+
+**Why WEST worsened:** WEST mean dropped from 0.87s to 0.25s. The penalty fires heavily on EAST
+(P95 = 20s → `0.001 × (20−15)² = 0.025` per step) and less on NORTH/SOUTH. This biases the
+policy to serve EAST more aggressively, implicitly reducing service to the EAST+SOUTH phase's
+counterpart. WEST is already below threshold (WEST P95 ≈ 0s in fairness eval), so WEST receives
+no penalty correction — the policy is free to further reduce WEST service.
+
+**Seed differentiation bug:** confirmed exclusive to `train_fairness.py`. All prior experiments
+(`train_seeds.py`, `train_l2_reg.py`, `train_dropout.py`, `train_ambulance_obs.py`,
+`train_ambulance_obs_l2.py`) create a fresh `DQN(…, seed=seed)` instance and use weight
+transfer for warm-start — their seed results are genuine and unaffected.
+
+### Conclusion
+
+`λ_f=0.001` is too weak: NORTH max is unchanged, checkpoint instability increased (3/5 lock
+rate), and the most-starved direction (WEST) worsened. The quadratic threshold penalty is not
+the right mechanism for reducing rare extreme-spike events in a single direction. This approach
+is ruled out without further architectural changes.
+
+Files: `fairness_eval.csv`, `train_fairness.py`
+
+---
+
 ## File Index
 
 | File | Description |
@@ -1149,3 +1231,5 @@ Files: `emergency_priority_layer.csv`, `eval_emergency_priority.py`
 | `amb_obs_l2_result_s{0,1,2}.csv` | AmbObs + L2 results: same criteria, 3 seeds (WN/ES 1/3→1/3) |
 | `emergency_priority_layer.csv` | EPL normal-traffic regression test: 3 SUMO seeds, EPL ON/OFF |
 | `emergency_priority_hard.csv` | EPL hard-scenario halt: EPL ON vs OFF, 8 ambulance scenarios |
+| `direction_wait_audit.csv` | Per-direction audit: domain_random_s1, 5 SUMO seeds, N/E/S/W mean/max/p95 |
+| `fairness_eval.csv` | Fairness reward (λ_f=0.001) per-direction eval, 3 train seeds × 3 eval seeds |
