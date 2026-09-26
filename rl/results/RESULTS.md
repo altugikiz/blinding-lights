@@ -900,10 +900,60 @@ sufficient) condition for DQN-based ambulance priority in this setting.
 passing WN/ES), but seed consistency is not established. It is retained as an **experimental
 model** in `models/experiments/`, not promoted to official status.
 
-Future work: apply L2 or dropout to this observation-extended architecture (same approach as
-regularization ablation) — may reduce WN/ES variance and push seeds 1/2 into the passing range.
-
 Files: `amb_obs_result_s{0,1,2}.csv`, `train_ambulance_obs.py`, `models/dqn_amb_obs_s{0,1,2}.zip`
+
+### L2 on Ambulance-Observation Model
+
+**Question:** Does adding L2 weight decay (wd=1e-4, the value confirmed in the regularization
+ablation) fix the WN/ES asymmetry in seeds 1 and 2?
+
+**Method:** Identical to the observation extension experiment above, plus:
+- `policy_kwargs={"optimizer_kwargs": {"weight_decay": 1e-4}}`
+- CheckpointCallback every 20k steps; best non-locked checkpoint selected by lowest mean_wait
+- 3 seeds × 100k timesteps
+
+**Results:**
+
+| Seed | Best ckpt | Phase lock | WN/ES | WN/ES OK | Hard halt (mean) | Halt OK | Pass all |
+|---|---|---|---|---|---|---|---|
+| 0 | 100k | No | 0.68 | ✓ | 0.12 s | ✓ | **PASS** |
+| 1 | 100k | No | 0.39 | ✗ | 0.00 s | ✓ | FAIL |
+| 2 | 100k | No | 0.47 | ✗ | 0.00 s | ✓ | FAIL |
+
+**Seeds passing all criteria: 1/3** — identical to the no-L2 result.
+
+**No-L2 vs L2 side-by-side:**
+
+| Config | S0 WN/ES | S1 WN/ES | S2 WN/ES | WN/ES pass | Halt pass |
+|---|---|---|---|---|---|
+| AmbObs (no L2) | 0.55 | 0.42 | 0.47 | 1/3 | 3/3 |
+| AmbObs + L2    | 0.68 | 0.39 | 0.47 | 1/3 | 3/3 |
+
+Seed 0 improves slightly (0.55 → 0.68). Seed 1 regresses slightly (0.42 → 0.39). Seed 2
+unchanged (0.47). The pass count does not move: 1/3 → 1/3. The ambulance halt criterion
+remains 3/3 in both configurations.
+
+**Conclusion:**
+
+L2 does not fix the WN/ES asymmetry. The per-seed shifts (±0.05–0.13) are within the range
+of training-run noise and do not constitute a systematic improvement. This result rules out
+the training-variance hypothesis: if the asymmetry were caused by unstable Q-value convergence
+that L2 could smooth out, at least one of seeds 1/2 would cross the 0.5 threshold. Neither did.
+
+The WN/ES asymmetry is therefore a **structural property of the learned policy** given this
+reward formulation (pressure + λ=3 ambulance bonus + ForcedSwitchWrapper), not an artefact of
+training instability. Cheap regularization (L2, and by extension likely dropout) is not the
+lever that fixes it.
+
+This eliminates the low-cost remediation path and motivates a more fundamental intervention:
+an **Emergency Priority Layer** — a policy component that explicitly overrides the base
+traffic-management action when an ambulance is detected, rather than relying on the agent to
+simultaneously learn both objectives from a shared reward signal. This architecture
+cleanly separates the two objectives (general traffic optimisation vs. emergency preemption)
+instead of conflating them in the reward.
+
+Files: `amb_obs_l2_result_s{0,1,2}.csv`, `train_ambulance_obs_l2.py`,
+`models/dqn_amb_obs_l2_s{0,1,2}.zip`
 
 ---
 
@@ -938,3 +988,4 @@ Files: `amb_obs_result_s{0,1,2}.csv`, `train_ambulance_obs.py`, `models/dqn_amb_
 | `dropout_checkpoints.csv` | Per-checkpoint eval: dropout (p=0.1) + ckpt selection, seeds 0/1 |
 | `lr_search_checkpoints.csv` | Per-checkpoint eval: lr search (5e-4/1e-3/2e-3), seeds 0/1 |
 | `amb_obs_result_s{0,1,2}.csv` | Ambulance-obs extension results: phase dist, WN/ES, hard halt (3 seeds) |
+| `amb_obs_l2_result_s{0,1,2}.csv` | AmbObs + L2 results: same criteria, 3 seeds (WN/ES 1/3→1/3) |

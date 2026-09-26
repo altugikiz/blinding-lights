@@ -1,0 +1,2 @@
+seed,best_ckpt_step,phase_locked,phase_dist,mean_wait_s,max_wait_s,trips,east_wait,south_wait,west_wait,north_wait,wn_es_ratio,ratio_ok,hard_mean_halt,hard_max_halt,halt_ok,lock_rate,overrides,last20_std
+2,100000,False,"{0: 45.0, 2: 55.0}",1.69,34.67,152,2.83,2.16,0.36,1.99,0.47,False,0.0,0.0,True,0/5,836,40.3
