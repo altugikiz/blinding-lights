@@ -1102,14 +1102,18 @@ mechanism, not an ambulance-specific one. Approaches from the literature (previo
 the "Ambulance-Aware Reward Shaping — Negative Result" future-work section in the context of
 ambulance fairness) are now reframed as general improvements:
 
-- **Directional fairness penalty**: add a term to the reward that penalises the standard
-  deviation (or max/min ratio) of per-direction mean waiting times. This would encourage the
-  policy to balance EAST/SOUTH and WEST/NORTH service without sacrificing throughput.
+- **F1 — demand-normalised continuous fairness term**: a throughput-based fairness formulation
+  (e.g. Raeis & Leon-Garcia) that normalises per-direction waiting time by the arrival rate of
+  that direction, penalising sustained deprioritisation rather than rare spikes. Unlike the F2
+  threshold penalty tested in this work, F1 would fire proportionally at every step for
+  chronically underserved directions. **Not tested in this work — open for future investigation.**
 - **Min-green per direction**: enforce a minimum green allocation per direction over a rolling
-  window, independent of pressure.
+  window, independent of pressure. Would prevent WEST and NORTH being starved during low-demand
+  periods.
 
 These interventions target the pressure-reward baseline and would benefit all model variants
-(v2, domain-random, ambulance-aware) simultaneously.
+(v2, domain-random, ambulance-aware) simultaneously. The F2 approach (tested here) is ruled out
+for this scenario — see "Fairness Reward Experiment" section for full analysis.
 
 Files: `emergency_priority_layer.csv`, `eval_emergency_priority.py`
 
@@ -1186,14 +1190,47 @@ no penalty correction — the policy is free to further reduce WEST service.
 `train_ambulance_obs_l2.py`) create a fresh `DQN(…, seed=seed)` instance and use weight
 transfer for warm-start — their seed results are genuine and unaffected.
 
+### Confirmed: Spike Windows Align with Route-File Departure Gaps
+
+To determine whether NORTH spikes are fixable via reward shaping or are structurally caused by
+the route file, NORTH-approach vehicle departure times were extracted from `osm.passenger.rou.xml`
+(77 vehicles total travel through edge `91763930#2`).
+
+**Departure gaps coinciding with each spike window:**
+
+| Spike window (sim) | Preceding gap in NORTH departures | Gap size |
+|---|---|---|
+| ~530s | veh120 t=511.9s → veh137 t=584.5s | **72.5s** |
+| ~755s | veh167 t=712.5s → veh191 t=814.8s | **102.4s** |
+| ~1590s | veh375 t=1599.8s → veh397 t=1693.7s | **93.9s** |
+| ~1700s | veh375 t=1599.8s → veh397 t=1693.7s, then veh397 → veh417 t=1779.0s | **93.9s + 85.3s** |
+
+**Mechanism:** NORTH vehicles arrive in clusters, followed by multi-minute departure gaps. During
+a gap, NORTH approach pressure (queue density) drops because no new vehicles are entering. The
+pressure-based agent deprioritises NORTH green. Any vehicle from the preceding burst that has not
+yet cleared accumulates extreme waiting time (up to 161s for a single vehicle — seed 45, t=2390s,
+1 vehicle in lane, 161s accumulated wait).
+
+This is a structural property of the route file's demand pattern, not a policy optimisation
+failure that reward shaping can overcome. Reward shaping acts on per-step signals; it cannot
+anticipate a 102s supply gap two minutes before it occurs.
+
+NORTH max spike distribution across 5 seeds: 99s, 112s, 115s, 161s, 170s — all single-lane
+events with 1–3 vehicles in lane at peak. Seed 44 and 45 peaks involved exactly 1 vehicle.
+
 ### Conclusion
 
 `λ_f=0.001` is too weak: NORTH max is unchanged, checkpoint instability increased (3/5 lock
-rate), and the most-starved direction (WEST) worsened. The quadratic threshold penalty is not
-the right mechanism for reducing rare extreme-spike events in a single direction. This approach
-is ruled out without further architectural changes.
+rate), and the most-starved direction (WEST) worsened. The quadratic threshold penalty (F2) is
+not the right mechanism for this scenario.
 
-Files: `fairness_eval.csv`, `train_fairness.py`
+This section completes the root-cause analysis of the directional imbalance observed in the
+current scenario. The F2 intervention (threshold-triggered quadratic penalty) is shown to be
+cost-ineffective for this specific route-file demand pattern. The F1 formulation — a
+demand-normalised continuous fairness term based on throughput-based fairness formulations (e.g.
+Raeis & Leon-Garcia) — was **not tested in this work** and remains open for future investigation.
+
+Files: `fairness_eval.csv`, `north_spike_audit.csv`, `train_fairness.py`, `audit_north_spikes.py`
 
 ---
 
@@ -1233,3 +1270,4 @@ Files: `fairness_eval.csv`, `train_fairness.py`
 | `emergency_priority_hard.csv` | EPL hard-scenario halt: EPL ON vs OFF, 8 ambulance scenarios |
 | `direction_wait_audit.csv` | Per-direction audit: domain_random_s1, 5 SUMO seeds, N/E/S/W mean/max/p95 |
 | `fairness_eval.csv` | Fairness reward (λ_f=0.001) per-direction eval, 3 train seeds × 3 eval seeds |
+| `north_spike_audit.csv` | NORTH lane spike log: sim time, accumulated wait, veh count, phase — 5 seeds |
