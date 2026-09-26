@@ -1,0 +1,7 @@
+test,sumo_seed,epl,mean_wait_s,max_wait_s,trips,wn_es_ratio,epl_overrides,east_wait,south_wait,west_wait,north_wait
+normal,42,False,4.74,18.82,175,0.58,0,3.04,2.6,0.98,2.3
+normal,42,True,4.74,18.82,175,0.58,0,3.04,2.6,0.98,2.3
+normal,43,False,4.78,17.94,156,0.49,0,2.65,2.55,0.72,1.82
+normal,43,True,4.78,17.94,156,0.49,0,2.65,2.55,0.72,1.82
+normal,44,False,4.64,17.45,153,0.49,0,2.94,2.56,0.57,2.13
+normal,44,True,4.64,17.45,153,0.49,0,2.94,2.56,0.57,2.13

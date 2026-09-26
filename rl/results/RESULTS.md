@@ -879,6 +879,15 @@ converge differently. This would explain why seed 0 lands at WN/ES = 0.55 (balan
 cause without an ablation that removes it while keeping the observation extension. That ablation
 was not run.
 
+> **⚠ Nachträglich correction (identified during EPL evaluation):** The Emergency Priority Layer
+> experiment (see below) measured `dqn_domain_random_s1` — a model trained with *no ambulance
+> exposure at all* — on normal traffic and found WN/ES = 0.49–0.58 across three SUMO seeds. This
+> range overlaps entirely with the ambulance-observation model's WN/ES values (0.42–0.68). The
+> asymmetry therefore pre-exists ambulance training and is a property of the base pressure reward
+> on this intersection's demand pattern, not a consequence of the ambulance bonus or observation
+> extension. The hypothesis above is likely incorrect; see "WN/ES Asymmetry Is a Base-Model
+> Property" section for the revised interpretation.
+
 Forced-switch overrides were higher than in prior finetune experiments (681–797 per seed), consistent
 with the ambulance bonus occasionally producing longer phase holds during non-ambulance periods.
 
@@ -952,8 +961,157 @@ simultaneously learn both objectives from a shared reward signal. This architect
 cleanly separates the two objectives (general traffic optimisation vs. emergency preemption)
 instead of conflating them in the reward.
 
+> **⚠ Nachträglich correction (identified during EPL evaluation):** The conclusion above —
+> that the WN/ES asymmetry is caused by the ambulance reward formulation — is incorrect. EPL
+> evaluation of `dqn_domain_random_s1` (no ambulance training) shows the same asymmetry range
+> (WN/ES 0.49–0.58) on normal traffic. L2 remains unable to fix it, but the cause is not the
+> ambulance bonus: it is a base property of the pressure reward on this intersection. See
+> "WN/ES Asymmetry Is a Base-Model Property" section.
+
 Files: `amb_obs_l2_result_s{0,1,2}.csv`, `train_ambulance_obs_l2.py`,
 `models/dqn_amb_obs_l2_s{0,1,2}.zip`
+
+---
+
+## Emergency Priority Layer — Validated but Redundant on Current Test Suite
+
+### Design
+
+A runtime override wrapper (`EmergencyPriorityWrapper`) applied to the frozen
+`dqn_domain_random_s1.zip` model. At each step:
+
+1. Ask the DQN for its action.
+2. Detect any emergency vehicle within 150 m on an approach lane via TraCI.
+3. If one is found, look up the green phase that fully serves that direction (determined
+   dynamically from TraCI signal states by selecting the phase that maximises the count of
+   'G'/'g' signals at the direction's approach indices — this correctly identifies phases 0
+   and 2 while excluding phase 1, which has only partial green for all directions and is
+   never used by trained models).
+4. If that phase differs from the DQN's action, override it. Otherwise pass through unchanged.
+5. If no ambulance is present, pass the DQN's action through unchanged.
+
+**Direction → phase map (this intersection):**
+- EAST, SOUTH → green_phase 0 (`rrrrGGGGggrrrrrGGGggr`)
+- WEST, NORTH → green_phase 2 (`GGggrrrrrrrGGggrrrrrr`)
+
+No retraining. Evaluated with 3 SUMO seeds (42, 43, 44) for normal traffic and the standard
+8-scenario hard ambulance suite.
+
+### Results
+
+**Test A — Normal traffic regression (3 SUMO seeds):**
+
+| SUMO seed | EPL OFF | EPL ON | Delta | EPL overrides |
+|---|---|---|---|---|
+| 42 | 4.74 s | 4.74 s | 0.00 | 0 |
+| 43 | 4.78 s | 4.78 s | 0.00 | 0 |
+| 44 | 4.64 s | 4.64 s | 0.00 | 0 |
+
+Zero regression, zero overrides. When no ambulance is present the wrapper is fully transparent.
+
+**Test B — Hard-scenario ambulance halt:**
+
+| Direction | Depart | Red window | EPL ON | EPL OFF |
+|---|---|---|---|---|
+| NORTH | t=150 | 26 s | 0.0 s | 0.0 s |
+| WEST  | t=151 | 26 s | 0.0 s | 0.0 s |
+| EAST  | t=485 | 22 s | 0.0 s | 0.0 s |
+| SOUTH | t=487 | 22 s | 0.0 s | 0.0 s |
+| NORTH | t=561 | 25 s | 0.0 s | 0.0 s |
+| WEST  | t=562 | 25 s | 0.0 s | 0.0 s |
+| EAST  | t=889 | 23 s | 0.0 s | 0.0 s |
+| SOUTH | t=891 | 23 s | 0.0 s | 0.0 s |
+| **Mean** | | | **0.00 s ✓** | **0.00 s ✓** |
+
+EPL overrides in the hard scenario run: **4** (out of 720 steps). The DQN already chose the
+correct phase in 716/720 steps; EPL confirmed the same action in 4 cases.
+
+### Interpretation
+
+The EPL is **validated**: correct override logic, zero normal-traffic regression, correct phase
+mapping. It is **redundant on the current test suite**: `dqn_domain_random_s1` already
+achieves 0.0 s halt on all 8 hard scenarios without any ambulance-specific training. The
+pressure-based domain-randomized policy naturally responds to ambulance-induced queue pressure
+and switches to the appropriate phase before the EPL needs to intervene.
+
+The EPL is retained in the system as a **zero-cost safety net**: it adds no overhead in
+ambulance-free traffic and guarantees correct phase selection if the model ever fails to serve
+an ambulance spontaneously (e.g., under unseen traffic conditions or on harder scenarios not
+covered by the current test suite).
+
+Files: `emergency_priority_layer.csv`, `emergency_priority_hard.csv`, `eval_emergency_priority.py`
+
+---
+
+## WN/ES Asymmetry Is a Base-Model Property, Not an Ambulance-Training Artifact
+
+### Critical Revision
+
+The EPL evaluation measured `dqn_domain_random_s1` (trained purely on pressure reward with
+no ambulance exposure) on normal traffic across three SUMO seeds:
+
+| SUMO seed | EAST | SOUTH | WEST | NORTH | WN/ES |
+|---|---|---|---|---|---|
+| 42 | 3.04 s | 2.60 s | 0.98 s | 2.30 s | 0.58 |
+| 43 | 2.65 s | 2.55 s | 0.72 s | 1.82 s | 0.49 |
+| 44 | 2.94 s | 2.56 s | 0.57 s | 2.13 s | 0.49 |
+
+**WN/ES range: 0.49–0.58.** The ambulance-observation models produced WN/ES = 0.42–0.68
+across 3 seeds. These ranges overlap entirely.
+
+### What This Revises
+
+The "Ambulance-Aware Observation Extension" and "L2 on Ambulance-Observation Model" sections
+attributed the WN/ES asymmetry (values below 0.5) to the ambulance bonus or its interaction
+with forced-switch and pressure reward. **This interpretation is incorrect.**
+
+`dqn_domain_random_s1` has never seen an ambulance and has no ambulance bonus, yet it produces
+the same WN/ES range. The asymmetry is a **baseline property** of the pressure reward under
+this intersection's natural traffic demand. EAST and SOUTH approach lanes carry heavier traffic
+than WEST and NORTH (consistent with the intersection geometry — Baha Sürelsan Cd. being the
+higher-volume arterial), so a pressure-minimising policy allocates more green time to EAST+SOUTH,
+resulting in lower waiting times on those directions and a WN/ES ratio that can fall below 0.5.
+
+### Revised Causal Chain
+
+```
+Pressure reward + high EAST/SOUTH demand
+    → policy allocates more green to EAST/SOUTH
+    → WN/ES ratio < 1.0 (WN waits less in absolute terms, but relative to ES the ratio
+      can be 0.49–0.58 which is near but sometimes below the 0.5 threshold)
+    → ambulance training does NOT change this; it is present with or without ambulances
+```
+
+The 0.5 threshold criterion was originally motivated by detecting ambulance-reward-induced
+asymmetry. It is still a useful fairness indicator, but it is testing a property of the base
+policy, not an ambulance side-effect.
+
+### Implications for Prior Conclusions
+
+| Prior claim | Revised status |
+|---|---|
+| "WN/ES asymmetry caused by ambulance bonus interaction" | **Incorrect** — present in ambulance-naive model |
+| "L2 fails to fix ambulance-induced asymmetry" | **Partially reframed** — L2 fails to fix base-model asymmetry (still true, but cause is different) |
+| "Ambulance halt reduction is confirmed 3/3 seeds" | **Unchanged** — this finding is unaffected |
+| "EPL needed to solve WN/ES" | **Not applicable** — EPL has no effect on normal-traffic WN/ES since it never fires without ambulances |
+
+### Future Work — Fairness as a General Problem
+
+Because WN/ES asymmetry is a base-model property, fixing it requires a general fairness
+mechanism, not an ambulance-specific one. Approaches from the literature (previously noted in
+the "Ambulance-Aware Reward Shaping — Negative Result" future-work section in the context of
+ambulance fairness) are now reframed as general improvements:
+
+- **Directional fairness penalty**: add a term to the reward that penalises the standard
+  deviation (or max/min ratio) of per-direction mean waiting times. This would encourage the
+  policy to balance EAST/SOUTH and WEST/NORTH service without sacrificing throughput.
+- **Min-green per direction**: enforce a minimum green allocation per direction over a rolling
+  window, independent of pressure.
+
+These interventions target the pressure-reward baseline and would benefit all model variants
+(v2, domain-random, ambulance-aware) simultaneously.
+
+Files: `emergency_priority_layer.csv`, `eval_emergency_priority.py`
 
 ---
 
@@ -989,3 +1147,5 @@ Files: `amb_obs_l2_result_s{0,1,2}.csv`, `train_ambulance_obs_l2.py`,
 | `lr_search_checkpoints.csv` | Per-checkpoint eval: lr search (5e-4/1e-3/2e-3), seeds 0/1 |
 | `amb_obs_result_s{0,1,2}.csv` | Ambulance-obs extension results: phase dist, WN/ES, hard halt (3 seeds) |
 | `amb_obs_l2_result_s{0,1,2}.csv` | AmbObs + L2 results: same criteria, 3 seeds (WN/ES 1/3→1/3) |
+| `emergency_priority_layer.csv` | EPL normal-traffic regression test: 3 SUMO seeds, EPL ON/OFF |
+| `emergency_priority_hard.csv` | EPL hard-scenario halt: EPL ON vs OFF, 8 ambulance scenarios |

@@ -1,0 +1,9 @@
+vid,direction,depart_t,red_dur_s,halt_epl_on,halt_epl_off
+amb_h5_north_t150,NORTH,150,26,0.0,0.0
+amb_h1_west_t150,WEST,151,26,0.0,0.0
+amb_h4_east_t484,EAST,485,22,0.0,0.0
+amb_h8_south_t486,SOUTH,487,22,0.0,0.0
+amb_h6_north_t561,NORTH,561,25,0.0,0.0
+amb_h2_west_t561,WEST,562,25,0.0,0.0
+amb_h3_east_t888,EAST,889,23,0.0,0.0
+amb_h7_south_t890,SOUTH,891,23,0.0,0.0
