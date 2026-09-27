@@ -10,7 +10,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).parent.parent
 SUMO_DIR = REPO_ROOT / "sumo"
 NET_FILE = SUMO_DIR / "osm.net.xml.gz"
-ROUTE_FILE = SUMO_DIR / "osm.passenger.trips.xml"
+ROUTE_FILE = SUMO_DIR / "osm.passenger.rou.xml"
 
 # Target intersection: Baha Sürelsan Cd. × Meltem Blv.
 TARGET_TLS = "cluster_1066429535_1066429547_3431898807_3431898808_#4more"
