@@ -189,15 +189,14 @@ def run_scenario(route_files: list[str], record_start: int, record_end: int,
 # ---------------------------------------------------------------------------
 
 def extract_geometry() -> dict:
-    net = sumolib.net.readNet(NET_FILE, withInternal=False)
-    node = net.getNode(TARGET_TLS)
+    net = sumolib.net.readNet(NET_FILE, withPrograms=True, withInternal=True)
 
     APPROACH_EDGES  = ["91763916#5", "963338738#0", "336112873#4", "91763930#2",
                        "963340891#3", "963340892#11"]
     DEPARTURE_EDGES = ["91763916#7", "963338738#3", "336112873#8", "91763930#6",
                        "963340891#6", "963340892#14"]
 
-    def edge_geom(edge_id: str, role: str) -> list[dict] | None:
+    def edge_geom(edge_id: str, role: str) -> dict | None:
         try:
             e = net.getEdge(edge_id)
         except Exception:
@@ -218,6 +217,22 @@ def extract_geometry() -> dict:
         if g:
             edges.append(g)
 
+    # --- link_lane_map: state-string index → fromLane ID ---
+    tls = net.getTLS(TARGET_TLS)
+    connections = tls.getConnections()  # (fromLane, toLane, linkIndex)
+    link_lane_map = [
+        {"link_index": int(linkIndex), "from_lane": fromLane.getID(),
+         "to_lane": toLane.getID()}
+        for fromLane, toLane, linkIndex in sorted(connections, key=lambda c: c[2])
+    ]
+
+    # --- stop_line_positions: last shape point (junction-facing end) per controlled lane ---
+    stop_line_positions = {}
+    for lid in CONTROLLED_LANES:
+        lane = net.getLane(lid)
+        last_pt = lane.getShape()[-1]
+        stop_line_positions[lid] = [round(last_pt[0], 1), round(last_pt[1], 1)]
+
     return {
         "junction_id": TARGET_TLS,
         "junction_x":  round(JX, 2),
@@ -232,7 +247,9 @@ def extract_geometry() -> dict:
             {"sumo_phase": 4, "state": "GGggrrrrrrrGGggrrrrrr", "role": "green"},
             {"sumo_phase": 5, "state": "yyyyrrrrrrryyyyrrrrrr", "role": "yellow"},
         ],
-        "controlled_lanes": CONTROLLED_LANES,
+        "controlled_lanes":    CONTROLLED_LANES,
+        "link_lane_map":       link_lane_map,
+        "stop_line_positions": stop_line_positions,
     }
 
 
