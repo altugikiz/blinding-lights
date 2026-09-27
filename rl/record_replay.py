@@ -21,6 +21,7 @@ from stable_baselines3 import DQN
 REPO_ROOT   = Path(__file__).parent.parent
 NET_FILE    = str(REPO_ROOT / "sumo" / "osm.net.xml.gz")
 PASS_ROUTE  = str(REPO_ROOT / "sumo" / "osm.passenger.rou.xml")
+RUSH2X_ROUTE = str(REPO_ROOT / "sumo" / "osm.passenger.rush2x.rou.xml")
 AMB_ROUTE   = str(REPO_ROOT / "sumo" / "osm.ambulance_hard.rou.xml")
 MODELS_DIR  = Path(__file__).parent / "models"
 RESULTS_DIR = Path(__file__).parent / "results"
@@ -317,38 +318,84 @@ def main():
                    "frames": amb_frames}, f, separators=(",", ":"))
     print(f"    Saved: {amb_path.name}  ({amb_path.stat().st_size // 1024} KB)")
 
+    # --- Rush-hour (2x density), no ambulance: first 300 s ---
+    print("\n[4] Recording rush-hour traffic 2x (t=0–300s)...")
+    rush_frames = run_scenario(
+        route_files  = [RUSH2X_ROUTE],
+        record_start = 1, record_end = 300,
+        sim_end      = 301,
+        model        = model,
+        label        = "rush",
+    )
+    rush_path = RESULTS_DIR / "replay_rush.json"
+    with open(rush_path, "w") as f:
+        json.dump({"meta": {"route": "osm.passenger.rush2x.rou.xml",
+                            "model": MODEL_PATH.name,
+                            "record_start": 1, "record_end": 300,
+                            "snapshot_interval_s": 1},
+                   "frames": rush_frames}, f, separators=(",", ":"))
+    print(f"    Saved: {rush_path.name}  ({rush_path.stat().st_size // 1024} KB)")
+
+    # --- Rush-hour (2x density) + ambulance: wider window ---
+    RUSH_AMB_DEPART  = 485          # same amb_h4_east_t484 depart time
+    RUSH_WINDOW_PRE  = 90
+    RUSH_WINDOW_POST = 90
+    rush_rec_start   = RUSH_AMB_DEPART - RUSH_WINDOW_PRE
+    rush_rec_end     = RUSH_AMB_DEPART + RUSH_WINDOW_POST
+    rush_sim_end     = rush_rec_end + 5
+
+    print(f"\n[5] Recording rush-hour 2x + ambulance "
+          f"(t={rush_rec_start}–{rush_rec_end}s, amb departs t={RUSH_AMB_DEPART})...")
+    rush_amb_frames = run_scenario(
+        route_files  = [RUSH2X_ROUTE, AMB_ROUTE],
+        record_start = rush_rec_start, record_end = rush_rec_end,
+        sim_end      = rush_sim_end,
+        model        = model,
+        label        = "rush_ambulance",
+    )
+    rush_amb_path = RESULTS_DIR / "replay_rush_ambulance.json"
+    with open(rush_amb_path, "w") as f:
+        json.dump({"meta": {"route_passenger": "osm.passenger.rush2x.rou.xml",
+                            "route_ambulance": "osm.ambulance_hard.rou.xml",
+                            "model": MODEL_PATH.name,
+                            "ambulance_id": "amb_h4_east_t484",
+                            "ambulance_depart_s": RUSH_AMB_DEPART,
+                            "record_start": rush_rec_start,
+                            "record_end": rush_rec_end,
+                            "snapshot_interval_s": 1},
+                   "frames": rush_amb_frames}, f, separators=(",", ":"))
+    print(f"    Saved: {rush_amb_path.name}  ({rush_amb_path.stat().st_size // 1024} KB)")
+
     # --- Summary ---
+    all_outputs = [geom_path, normal_path, amb_path, rush_path, rush_amb_path]
     print("\n" + "="*60)
     print("OUTPUT SUMMARY")
     print("="*60)
-    for p in [geom_path, normal_path, amb_path]:
+    for p in all_outputs:
         size_kb = p.stat().st_size / 1024
-        print(f"  {p.name:<30}  {size_kb:7.1f} KB")
+        print(f"  {p.name:<36}  {size_kb:7.1f} KB")
 
-    # Print first frame of each replay for inspection
-    print("\n--- replay_normal.json: frame 0 (t=1s) ---")
-    f0 = normal_frames[0]
-    print(f"  time={f0['simulation_time']}  tls={f0['traffic_light_state'][:10]}…  "
-          f"vehicles={len(f0['vehicles'])}")
-    if f0["vehicles"]:
-        v = f0["vehicles"][0]
-        print(f"  first veh: {v}")
+    # Per-scenario vehicle density comparison
+    print("\n--- Average vehicles per frame (within BBOX) ---")
+    for label, frames in [("normal (1x)", normal_frames),
+                           ("rush (2x)",   rush_frames),
+                           ("amb normal",  amb_frames),
+                           ("amb rush",    rush_amb_frames)]:
+        avg = sum(len(fr["vehicles"]) for fr in frames) / max(1, len(frames))
+        n_amb = sum(1 for fr in frames for v in fr["vehicles"] if v["type"] == "emergency")
+        print(f"  {label:<16}  avg_veh={avg:5.1f}  emergency_appearances={n_amb}")
 
-    print("\n--- replay_ambulance.json: frames where emergency vehicle appears ---")
-    for fr in amb_frames:
+    # First ambulance appearance in rush scenario
+    print("\n--- rush_ambulance: first frames with emergency vehicle ---")
+    shown = 0
+    for fr in rush_amb_frames:
         emvs = [v for v in fr["vehicles"] if v["type"] == "emergency"]
         if emvs:
             print(f"  t={fr['simulation_time']}  tls={fr['traffic_light_state'][:10]}…  "
-                  f"emergency: {emvs}")
-            if fr["simulation_time"] > AMB_DEPART + 5:
-                break  # show first few appearances only
-
-    print("\n--- replay_geometry.json: edge count & first lane shape ---")
-    print(f"  edges: {len(geom['edges'])}")
-    e0 = geom["edges"][0]
-    print(f"  first edge: {e0['edge_id']} ({e0['role']})  "
-          f"lane[0] shape pts: {len(e0['lanes'][0]['shape'])}  "
-          f"first pt: {e0['lanes'][0]['shape'][0]}")
+                  f"emergency: {emvs[0]}")
+            shown += 1
+            if shown >= 3:
+                break
 
 
 if __name__ == "__main__":
