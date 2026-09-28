@@ -1451,6 +1451,108 @@ Files: `yellow_time_audit.csv`, `equal_yellow_eval.csv`, `audit_yellow_time.py`,
 
 ---
 
+## T3 Tram Integration — Provisional Pipeline
+
+### B1 — Network Geometry (verified from SUMO files)
+
+| Parameter | Value | Source |
+|---|---|---|
+| T3:0 direction | "T3 Müze - Varsak" (eastbound) | osm_pt.rou.xml |
+| T3:0 approach lane | `963340892#11_0` | osm_pt.rou.xml |
+| T3:0 approach lane length | 541.09 m | sumolib |
+| T3:0 Meltem stop | pos 329.50–354.50 on `963340892#11_0` | osm_stops.add.xml |
+| T3:0 stop to junction | **186.59 m** (541.09 − 354.50) | computed |
+| T3:0 stop before junction? | **Yes** — tram stops at Meltem, then crosses TLS | verified |
+| T3:0 TLS link index | 10 | sumo-rl link_lane_map |
+| T3:0 TLS phase | "Tram + right turns" (`GrrgGrrrrrGGrrgGrrrrG`) | verified |
+| T3:1 direction | "T3 Varsak - Müze" (westbound) | osm_pt.rou.xml |
+| T3:1 approach lane | `963340891#3_0` | osm_pt.rou.xml |
+| T3:1 approach lane length | 169.69 m | sumolib |
+| T3:1 Meltem stop | pos 186.24–211.24 on `963340891#6_0` (departure lane) | osm_stops.add.xml |
+| T3:1 stop before junction? | **No** — tram crosses TLS, then stops at Meltem | verified |
+| T3:1 TLS link index | 20 | sumo-rl link_lane_map |
+| T3:1 TLS phase | "Tram + right turns" (`GrrgGrrrrrGGrrgGrrrrG`) | verified |
+| sumo-rl observation dim | 22 (3 phase + 9 density + 9 queue + 1) | measured |
+| T3:0 density obs index | 7 (lane index 4) | measured |
+| T3:1 density obs index | 11 (lane index 8) | measured |
+
+Both tram tracks are served by the **same** phase ("Tram + right turns"). This means
+both tram directions simultaneously get green or simultaneously get red.
+
+### B2 — Timetable (see `sumo/tram_t3_timetable.yaml`)
+
+Source data: ANTALYAKART public timetable (verified by user 2026-09-22).
+All run-time parameters (`run_time_*_to_meltem_min`, `dwell_time_meltem_s`, `tram_length_m`)
+are **null** and must be verified before final route generation.
+
+### B3 — Route Generator (`rl/make_tram_routes.py`)
+
+- Reads `tram_t3_timetable.yaml`
+- Computes SUMO departure times from timetable + run-time parameters
+- Refuses to write final route file when any parameter is null
+- `--provisional-length` flag generates a PROVISIONAL file using nominal parameters
+- `--print-arrivals` prints junction arrival times for a simulation window with offsets
+
+### B4 — Junction Arrival Times (08:00–09:00, provisional parameters)
+
+With provisional run times (Müze→Meltem: 5 min, Varsak→Meltem: 45 min):
+
+| Direction | Timetable dep. | Junction arrival (real time) | SUMO t (s) |
+|---|---|---|---|
+| T3:0 (Müze→Varsak) | 08:15 | 08:20 | ~1230 |
+| T3:0 (Müze→Varsak) | 08:30 | 08:35 | ~2130 |
+| T3:1 (Varsak→Müze) | 08:00 | 08:44 | ~2691 |
+| T3:0 (Müze→Varsak) | 08:45 | 08:50 | ~3030 |
+| T3:1 (Varsak→Müze) | 08:15 | 08:59 | ~3591 |
+
+Opposite-direction gap: 338–562 s depending on run-time offset. At nominal values,
+T3:0 and T3:1 do not cross simultaneously. Gap changes ±60 s per minute of run-time offset.
+
+### B5 — Provisional Pipeline Check
+
+**PROVISIONAL — 10-min headway from osm_pt.rou.xml, not real T3 timetable.
+Results are for pipeline verification only.**
+
+Route files: `osm.passenger.rou.xml` + `osm_pt.rou.xml`. Seeds 42–44. 3600 s headless.
+
+| Ctrl | Seed | Trams (tripinfo) | Mean wait (s) | Max wait (s) | Tram-phase green% | T3:0 density | T3:1 density |
+|---|---|---|---|---|---|---|---|
+| dqn_y3 | 42 | 5 | 122.0 | 165.0 | **0.0%** | 0.0102 | 0.0065 |
+| act_y3 | 42 | 15 | 121.1 | 228.0 | 12.2% | 0.0173 | 0.0121 |
+| act_y3skip | 42 | 15 | 138.3 | 231.0 | 5.4% | 0.0150 | 0.0092 |
+| dqn_y3 | 43 | 5 | 124.8 | 156.0 | **0.0%** | 0.0105 | 0.0063 |
+| act_y3 | 43 | 15 | 127.4 | 178.0 | 12.2% | 0.0160 | 0.0114 |
+| act_y3skip | 43 | 15 | 137.7 | 231.0 | 4.9% | 0.0143 | 0.0099 |
+| dqn_y3 | 44 | 5 | 122.8 | 169.0 | **0.0%** | 0.0097 | 0.0058 |
+| act_y3 | 44 | 15 | 125.8 | 191.0 | 12.3% | 0.0163 | 0.0108 |
+| act_y3skip | 44 | 15 | 136.3 | 226.0 | 4.9% | 0.0151 | 0.0113 |
+
+**Critical finding — DQN does not serve T3 trams:**
+
+`dqn_domain_random_s1` activates "Tram + right turns" 0.0% of the time. This is consistent
+with the model's known phase distribution (~67% Meltem-through, ~33% Baha-Sürelsan-through,
+~0% Tram+right-turns). Only 5 of the expected 15+ trams complete their trips; the others
+either wait indefinitely or teleport.
+
+This means **the current recommended DQN model cannot safely operate in a network with T3 trams.**
+The model was trained on passenger-vehicle routes that contain no tram lanes, so the pressure
+reward never provided a gradient for the tram phase. A tram-aware training run (or a dedicated
+tram-phase EPL overlay) would be required before deploying the RL controller with T3 service.
+
+**act(y3+skip) vs act(y3) with trams:**
+
+act(y3+skip) skips the tram phase 58% of cycles (A4), resulting in:
+- Same number of trams completing (15) — trams eventually get through during the 42% served cycles
+- Higher mean tram wait (+14–16 s) and higher max wait compared to act(y3)
+- Lower tram-phase green share (5% vs 12%)
+
+At 10-min headways, trams can tolerate the skip delay. At real 15-min headways with tighter
+schedule margins, the extra delay could compromise punctuality.
+
+Files: `eval_b5_provisional.py`, `sumo/tram_t3_timetable.yaml`, `rl/make_tram_routes.py`
+
+---
+
 ## File Index
 
 | File | Description |
