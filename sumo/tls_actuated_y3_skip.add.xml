@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Equal-yellow actuated with phase-2 skipping (7 phases).
+     Phase 0 carries next="1 6":
+       next=1  normal path (yellow E+S to N+W, then N+W green)
+       next=6  skip path  (yellow E+S to W+E, bypassing phases 1 and 2)
+     The actuated controller picks based on detector demand on the candidates.
+     If N+W links have no detected demand, phase 6 (skip-path yellow) is chosen.
+
+     Phase 5 carries next="0" to close the cycle back to E+S green.
+     Phase 6 carries next="4" to enter W+E green from the skip path.
+
+     Skip-yellow state rrrryyyyyyrrrrryyyyyr is the E+S-to-W+E pairwise yellow
+     (y where green in phase 0 AND red in phase 4, else r). -->
+<additional>
+  <tlLogic id="cluster_1066429535_1066429547_3431898807_3431898808_#4more"
+           type="actuated" programID="y3s" offset="0">
+    <!-- Phase 0: E+S green, next allows normal (1) or skip (6) -->
+    <phase duration="24" minDur="13" maxDur="50" state="rrrrGGGGggrrrrrGGGggr" next="1 6"/>
+    <!-- Phase 1: yellow E+S to N+W, 3 s (normal path) -->
+    <phase duration="3" state="rrrrGyyyyyrrrrrGyyyyr"/>
+    <!-- Phase 2: N+W green -->
+    <phase duration="24" minDur="5" maxDur="50" state="GrrgGrrrrrGGrrgGrrrrG"/>
+    <!-- Phase 3: yellow N+W to W+E, 3 s -->
+    <phase duration="3" state="GrrgyrrrrryGrrgyrrrry"/>
+    <!-- Phase 4: W+E green -->
+    <phase duration="24" minDur="13" maxDur="50" state="GGggrrrrrrrGGggrrrrrr"/>
+    <!-- Phase 5: yellow W+E to E+S, 3 s, next="0" closes cycle -->
+    <phase duration="3" state="yyyyrrrrrrryyyyrrrrrr" next="0"/>
+    <!-- Phase 6: skip-path yellow E+S to W+E, 3 s, next="4" enters W+E green -->
+    <phase duration="3" state="rrrryyyyyyrrrrryyyyyr" next="4"/>
+  </tlLogic>
+</additional>
