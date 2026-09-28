@@ -1,167 +1,76 @@
 # T3 Tram Timetable — Baha Sürelsan Cd. × Meltem Blv. junction, Antalya
 #
-# source: ANTALYAKART public timetable, verified by user 2026-09-22
-# network: verified from osm_pt.rou.xml, osm_stops.add.xml, sumolib lane geometry
+# Rebuilt from real data only (D2, 2026-09-28).
+# Data provenance rule: every value carries source + retrieved + verified.
+# Unknown values are null. Any result depending on a null or nominal value is PROVISIONAL.
 #
-# Format notes:
-#   source: "verified"  → confirmed from primary source
-#   source: "computed"  → derived from verified values + SUMO lane geometry
-#   source: "nominal"   → plausible estimate, NOT from primary source; treat as parameter
-#   source: "unknown"   → not derivable without additional measurement
-#   null                → refused to fill; must be supplied before final route generation
+# Source files expected in sumo/data/:
+#   t3_varsak_to_muze_weekday_antalyakart.tsv   — Varsak→Müze, columns: MELTEM, MUZE
+#   t3_muze_to_varsak_weekday_antalyakart.tsv   — Müze→Varsak, columns: MELTEM, MUZE
+# Both files must be present before make_tram_routes.py can generate a non-PROVISIONAL file.
+#
+# STATUS: both TSV source files are currently absent from sumo/data/.
+# All timetable sections below are null until the files are placed and this yaml is rebuilt.
+
+metadata:
+  source_varsak_to_muze:
+    file: "sumo/data/t3_varsak_to_muze_weekday_antalyakart.tsv"
+    origin: "antray.antalyaulasim.com.tr — ANTALYAKART weekday timetable"
+    retrieved: "2026-09-28"
+    verified: true
+    trips_expected: 91
+    column_used: "MELTEM"
+    file_present: false    # set to true once the file is placed in sumo/data/
+  source_muze_to_varsak:
+    file: "sumo/data/t3_muze_to_varsak_weekday_antalyakart.tsv"
+    origin: "antray.antalyaulasim.com.tr — ANTALYAKART weekday timetable"
+    retrieved: null
+    verified: false
+    file_present: false
 
 network:
   junction_id: "cluster_1066429535_1066429547_3431898807_3431898808_#4more"
+  # Direction mapping — verified from osm_ptlines.xml, osm_pt.rou.xml, osm_stops.add.xml
   T3_0:
-    description: "T3 Müze - Varsak  (eastbound, Müze → Varsak)"
-    vtype: "pt_tram"                   # source: verified (osm_pt.rou.xml)
-    route_id: "pt_tram_T3:0"          # source: verified
-    approach_lane: "963340892#11_0"    # source: verified (tram approaches junction on this lane)
-    approach_lane_length_m: 541.09     # source: computed (sumolib)
-    meltem_stop_id: "9203048639"       # source: verified (osm_stops.add.xml)
-    meltem_stop_start_m: 329.50        # source: verified (osm_stops.add.xml)
-    meltem_stop_end_m: 354.50          # source: verified
-    meltem_stop_to_junction_m: 186.59  # source: computed (541.09 - 354.50)
-    stop_before_junction: true         # source: verified (stop is on approach lane, before TLS)
-    tls_link_index: 10                 # source: computed (sumo-rl link_lane_map)
-    tls_phase: "Tram + right turns"    # source: computed (phase state GrrgGrrrrrGGrrgGrrrrG)
-    neighboring_stop_before: "Eğitim Araştırma Hastanesi"  # source: verified (stop on 963340892#5_0)
-    neighboring_stop_after:  "Akdeniz Üniversitesi"        # source: verified (stop on 963340892#17_0)
+    description: "T3 Müze→Varsak"
+    direction_at_junction: "westbound"     # source: osm_ptlines.xml ptLine id=10651839, verified: true
+    approach_edge: "963340892#11"          # source: osm_pt.rou.xml pt_tram_T3:0 edges, verified: true
+    departure_edge: "963340892#14"         # source: osm_pt.rou.xml, verified: true
+    meltem_stop_lane: "963340892#11_0"     # source: osm_stops.add.xml id=9203048639, verified: true
+    meltem_stop_position_m: 329.50         # source: osm_stops.add.xml startPos, verified: true
+    meltem_stop_end_m: 354.50              # source: osm_stops.add.xml endPos, verified: true
+    meltem_to_stopline_m: 186.6            # = approach_lane_length - stop_end; source: computed from sumolib, verified: true
+    stop_before_junction: true             # Meltem stop is on approach lane, before stop line
+    tls_link_index: 10                     # source: sumo-rl link_lane_map, verified: true
+    tls_phase_state: "GrrgGrrrrrGGrrgGrrrrG"  # source: tls phase definition, verified: true
+    timetable_column: "MELTEM"             # time at Meltem stop (departure from stop)
+
   T3_1:
-    description: "T3 Varsak - Müze  (westbound, Varsak → Müze)"
-    vtype: "pt_tram"                   # source: verified
-    route_id: "pt_tram_T3:1"          # source: verified
-    approach_lane: "963340891#3_0"     # source: verified
-    approach_lane_length_m: 169.69     # source: computed (sumolib)
-    meltem_stop_id: "9203048640"       # source: verified (osm_stops.add.xml)
-    meltem_stop_lane: "963340891#6_0"  # source: verified — stop is on DEPARTURE lane (after junction)
-    meltem_stop_start_m: 186.24        # source: verified
-    meltem_stop_end_m: 211.24          # source: verified
-    stop_before_junction: false        # source: verified (tram crosses junction THEN stops at Meltem)
-    tls_link_index: 20                 # source: computed
-    tls_phase: "Tram + right turns"    # source: computed
-    neighboring_stop_before: "Akdeniz Üniversitesi"        # source: verified (stop on 963340891#0_0, before junction)
-    neighboring_stop_after:  "Eğitim Araştırma Hastanesi"  # source: verified (stop on 963340891#11_0, after junction)
+    description: "T3 Varsak→Müze"
+    direction_at_junction: "eastbound"     # source: osm_ptlines.xml ptLine id=10651840, verified: true
+    approach_edge: "963340891#3"           # source: osm_pt.rou.xml pt_tram_T3:1 edges, verified: true
+    departure_edge: "963340891#6"          # source: osm_pt.rou.xml, verified: true
+    meltem_stop_lane: "963340891#6_0"      # source: osm_stops.add.xml id=9203048640, verified: true
+    meltem_stop_position_m: 186.24         # source: osm_stops.add.xml startPos, verified: true
+    meltem_stop_end_m: 211.24              # source: osm_stops.add.xml endPos, verified: true
+    stop_before_junction: false            # Meltem stop is on DEPARTURE lane, AFTER stop line
+    approach_lane_length_m: 169.69         # source: computed from sumolib, verified: true
+    tls_link_index: 20                     # source: sumo-rl link_lane_map, verified: true
+    tls_phase_state: "GrrgGrrrrrGGrrgGrrrrG"  # source: tls phase definition, verified: true
+    timetable_column: "MELTEM"             # time at Meltem stop (arrival at stop)
 
+# Timetable — loaded from TSV files by make_tram_routes.py.
+# Null here until source files are present and the loader runs.
+# Format: HH:MM strings, weekday service only.
 timetable:
-  # Weekday service, from ANTALYAKART timetable (public schedule)
-  # All times are local (Turkey time, UTC+3), HH:MM
-  # source: verified (user-provided from primary timetable source 2026-09-22)
-  T3_0_departures_from_muze:
-    # Müze → Varsak departures (T3:0, eastbound)
-    # Arrives Meltem approx. run_time_muze_to_meltem_min after each departure
-    - "05:30"
-    - "06:00"
-    - "06:30"
-    - "07:00"
-    - "07:15"
-    - "07:30"
-    - "07:45"
-    - "08:00"
-    - "08:15"
-    - "08:30"
-    - "08:45"
-    - "09:00"
-    - "09:30"
-    - "10:00"
-    - "10:30"
-    - "11:00"
-    - "11:30"
-    - "12:00"
-    - "12:30"
-    - "13:00"
-    - "13:30"
-    - "14:00"
-    - "14:30"
-    - "15:00"
-    - "15:30"
-    - "16:00"
-    - "16:30"
-    - "17:00"
-    - "17:15"
-    - "17:30"
-    - "17:45"
-    - "18:00"
-    - "18:15"
-    - "18:30"
-    - "19:00"
-    - "19:30"
-    - "20:00"
-    - "20:30"
-    - "21:00"
-    - "21:30"
-    - "22:00"
-    - "22:30"
+  T3_1_meltem_arrivals_weekday: null   # Varsak→Müze, from MELTEM column of TSV; null = file absent
+  T3_0_meltem_departures_weekday: null # Müze→Varsak, from MELTEM column of TSV; null = file absent
 
-  T3_1_departures_from_varsak:
-    # Varsak → Müze departures (T3:1, westbound)
-    # Arrives Meltem approx. run_time_varsak_to_meltem_min after each departure
-    - "05:00"
-    - "05:30"
-    - "06:00"
-    - "06:30"
-    - "07:00"
-    - "07:15"
-    - "07:30"
-    - "07:45"
-    - "08:00"
-    - "08:15"
-    - "08:30"
-    - "08:45"
-    - "09:00"
-    - "09:30"
-    - "10:00"
-    - "10:30"
-    - "11:00"
-    - "11:30"
-    - "12:00"
-    - "12:30"
-    - "13:00"
-    - "13:30"
-    - "14:00"
-    - "14:30"
-    - "15:00"
-    - "15:30"
-    - "16:00"
-    - "16:30"
-    - "17:00"
-    - "17:15"
-    - "17:30"
-    - "17:45"
-    - "18:00"
-    - "18:15"
-    - "18:30"
-    - "19:00"
-    - "19:30"
-    - "20:00"
-    - "20:30"
-    - "21:00"
-    - "21:30"
-
-run_time_parameters:
-  # These are NOT verified from primary source.
-  # They must be measured or confirmed before using for final route generation.
-  # make_tram_routes.py uses these to compute SUMO departure times.
-  run_time_muze_to_meltem_min: null      # source: unknown — T3:0 departure→Meltem stop arrival
-  run_time_varsak_to_meltem_min: null    # source: unknown — T3:1 departure→Meltem stop arrival
-  dwell_time_meltem_s: null              # source: unknown — stop dwell time at Meltem (both directions)
-  tram_length_m: null                    # source: unknown — MUST be verified before any final route file
-
-  # SUMO route-internal reference: time from SUMO route start to Meltem stop
-  # (from osm_pt.rou.xml `until` attributes — these are SUMO-generated placeholders,
-  #  NOT real timetable data; do not use as run_time_* above)
-  sumo_ref_T3_0_start_to_meltem_until_s: 438   # source: nominal (osm_pt.rou.xml until attr)
-  sumo_ref_T3_1_start_to_meltem_until_s: null  # source: unknown — T3:1 Meltem stop is AFTER junction
-
-  nominal_tram_max_speed_kmh: 70         # source: nominal (SUMO pt_tram vType default)
-  nominal_tram_accel: 1.0                # source: nominal
-  nominal_tram_decel: 3.0                # source: nominal
-
-provisional_parameters:
-  # Only used with --provisional-length flag in make_tram_routes.py.
-  # Route files generated with these values are stamped "PROVISIONAL" and
-  # must NOT be used for performance evaluation.
-  provisional_tram_length_m: 30.0       # source: nominal (typical single-car tram)
-  provisional_run_time_muze_to_meltem_min: 5.0   # source: nominal
-  provisional_run_time_varsak_to_meltem_min: 45.0 # source: nominal
-  provisional_dwell_time_meltem_s: 20.0  # source: nominal
+# Physical parameters
+parameters:
+  tram_length_m: null          # unknown — 33 m figure found online belongs to Kocaeli UlasimPark tram, NOT T3 Antalya
+  dwell_meltem_s: null         # unknown — must be measured or sourced from operator data
+  tram_priority: unknown       # not determined
+  max_speed_ms: 19.44          # source: SUMO osm_pt.rou.xml vType pt_tram maxSpeed, verified: true
+  # Note: run_time_muze_to_meltem and run_time_varsak_to_meltem are REMOVED.
+  # make_tram_routes.py anchors directly to Meltem times from timetable columns.

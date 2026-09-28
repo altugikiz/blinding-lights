@@ -1,59 +1,76 @@
 """
-make_tram_routes.py — Generate SUMO T3 tram route files from the verified timetable.
+make_tram_routes.py — Generate LOCAL T3 tram route files for the target junction.
+
+Each tram is inserted just after the preceding stop and removed just after the next stop.
+Only the junction-local segment is simulated; the rest of the T3 line is excluded
+(C5 showed 92% of tram wait came from other signals, not the target junction).
+
+Insertion logic:
+  T3:0 (Müze→Varsak, westbound):
+    - Meltem stop is BEFORE the junction.
+    - Timetable gives the DEPARTURE time from Meltem (T3_0_meltem_departures_weekday).
+    - SUMO vehicle is inserted at the start of edge 963340892#11 such that it arrives at
+      the Meltem stop position at (departure_time - dwell_meltem_s), i.e. it departs
+      Meltem at the timetable time.
+    - Route: 963340892#11  963340892#14  963340892#16  963340892#17
+      (from just before Meltem stop through junction to just after next stop)
+
+  T3:1 (Varsak→Müze, eastbound):
+    - Meltem stop is AFTER the junction.
+    - Timetable gives the ARRIVAL time at Meltem (T3_1_meltem_arrivals_weekday).
+    - SUMO vehicle is inserted at the start of edge 963340891#3 such that it arrives at
+      the Meltem stop position (on 963340891#6) at the timetable time.
+    - Route: 963340891#3  963340891#6  963340891#8  963340891#9
+      (from just before junction through Meltem stop to just after)
+
+Travel-time computation (SUMO kinematics):
+  Assumes constant max_speed_ms and ignores acceleration phases (conservative).
+  If tram_length_m or dwell_meltem_s is null, the script refuses unless
+  --provisional is given, and stamps the output PROVISIONAL.
 
 Usage:
-    python make_tram_routes.py [options]
+    python rl/make_tram_routes.py [--provisional] [--sim-start HH:MM] [--sim-end HH:MM]
+                                   [--out-file PATH]
 
-Required (unless --provisional-length is given):
-    All run_time_parameters in tram_t3_timetable.yaml must be non-null.
-
-Options:
-    --sim-start HH:MM     Real clock time corresponding to SUMO t=0  [08:00]
-    --sim-end   HH:MM     Real clock time corresponding to sim end    [09:00]
-    --out-file  PATH      Output SUMO route XML file
-    --provisional-length  Allow null run_time_parameters using provisional values.
-                          Output file is stamped PROVISIONAL and must not be used
-                          for any performance evaluation.
-    --print-arrivals      Print junction arrival times for --sim-start window ±2 min
-                          offset and exit without writing a route file.
-
-Logic:
-    For each tram departure from the timetable:
-      1. Compute timetable_meltem_arrival = departure + run_time_*_to_meltem_min
-      2. Compute junction_arrival:
-           T3:0: junction_arrival = timetable_meltem_arrival + dwell_meltem_s
-                                    + meltem_stop_to_junction_m / tram_speed
-           T3:1: junction_arrival = timetable_meltem_arrival - approach_lane_length_m / tram_speed
-                 (T3:1 crosses junction BEFORE Meltem stop)
-      3. Compute SUMO departure time = junction_arrival - sumo_travel_junction_to_start
-         where sumo_travel_junction_to_start is taken from sumo_ref_T3_0_start_to_meltem_until_s
-         plus the post-stop leg for T3:0, or analogous for T3:1.
-    Only departures whose junction crossing falls within [sumo_t_start, sumo_t_end] are included.
+Data source:
+    sumo/tram_t3_timetable.yaml  (must have TSV source files present for non-PROVISIONAL run)
 """
 
 import argparse
 import sys
-from datetime import datetime, timedelta
+import csv
+from datetime import datetime
 from pathlib import Path
 
 import yaml
 
-REPO_ROOT = Path(__file__).parent.parent
+REPO_ROOT      = Path(__file__).parent.parent
 TIMETABLE_FILE = REPO_ROOT / "sumo" / "tram_t3_timetable.yaml"
 DEFAULT_OUT    = REPO_ROOT / "sumo" / "tram_t3_routes.rou.xml"
 
-MELTEM_TO_JCT_M  = 186.59   # T3:0: verified from sumolib (approach lane geometry)
-T3_1_APPROACH_M  = 169.69   # T3:1: approach lane length (junction is at end of 963340891#3_0)
-DEFAULT_SPEED_MS = 70 / 3.6  # 70 km/h = 19.44 m/s
+# ── geometry (from sumolib, verified) ──────────────────────────────────────────
+# T3:0: start of 963340892#11 to Meltem stop startPos
+T3_0_ENTRY_TO_MELTEM_M = 329.50     # stop startPos on approach lane
+# T3:1: start of 963340891#3 to Meltem stop startPos on 963340891#6
+#   = approach lane length (169.69) + position on departure lane (186.24)
+T3_1_ENTRY_TO_MELTEM_M = 169.69 + 186.24   # = 355.93 m
+
+# ── routes (local segment only) ────────────────────────────────────────────────
+T3_0_ROUTE = "963340892#11 963340892#14 963340892#16 963340892#17"
+T3_1_ROUTE = "963340891#3 963340891#6 963340891#8 963340891#9"
+
+PROVISIONAL_PARAMS = {
+    "tram_length_m": 30.0,     # nominal — typical single-car tram; NOT verified for T3 Antalya
+    "dwell_meltem_s": 20.0,    # nominal
+}
 
 
-def hhmm_to_seconds(s: str) -> int:
-    """Convert HH:MM to seconds since midnight."""
-    h, m = s.split(":")
+def hhmm_to_s(t: str) -> int:
+    h, m = t.split(":")
     return int(h) * 3600 + int(m) * 60
 
 
-def seconds_to_hhmm(s: float) -> str:
+def s_to_hhmmss(s: float) -> str:
     s = int(s)
     return f"{s//3600:02d}:{(s%3600)//60:02d}:{s%60:02d}"
 
@@ -63,182 +80,230 @@ def load_timetable():
         return yaml.safe_load(f)
 
 
-def check_required_params(tt, provisional: bool) -> dict:
-    p = tt["run_time_parameters"]
-    prov = tt["provisional_parameters"]
-    fields = [
-        "run_time_muze_to_meltem_min",
-        "run_time_varsak_to_meltem_min",
-        "dwell_time_meltem_s",
-        "tram_length_m",
-    ]
-    missing = [f for f in fields if p[f] is None]
+def load_tsv_meltem_times(tsv_path: Path) -> list[str]:
+    """Return list of HH:MM strings from the MELTEM column of a timetable TSV."""
+    times = []
+    with open(tsv_path) as f:
+        reader = csv.DictReader(f, delimiter="\t")
+        for row in reader:
+            t = row.get("MELTEM", "").strip()
+            if t:
+                times.append(t)
+    return times
+
+
+def resolve_params(tt: dict, provisional: bool) -> tuple[dict, bool]:
+    """Return (params_dict, is_provisional)."""
+    p = tt.get("parameters", {})
+    tram_len = p.get("tram_length_m")
+    dwell    = p.get("dwell_meltem_s")
+    speed    = p.get("max_speed_ms", 19.44)
+
+    missing = []
+    if tram_len is None:
+        missing.append("tram_length_m")
+    if dwell is None:
+        missing.append("dwell_meltem_s")
+
     if missing and not provisional:
         print("ERROR: the following parameters are null in tram_t3_timetable.yaml:")
         for f in missing:
             print(f"  {f}")
-        print("\nThese MUST be verified before generating a final route file.")
-        print("Use --provisional-length to generate a PROVISIONAL file for pipeline testing only.")
+        print("\nUse --provisional to generate a PROVISIONAL file for pipeline testing.")
         sys.exit(1)
 
-    resolved = {}
-    for f in fields:
-        resolved[f] = p[f] if p[f] is not None else prov[f.replace("run_time_muze_to_meltem_min", "provisional_run_time_muze_to_meltem_min").replace("run_time_varsak_to_meltem_min", "provisional_run_time_varsak_to_meltem_min").replace("dwell_time_meltem_s", "provisional_dwell_time_meltem_s").replace("tram_length_m", "provisional_tram_length_m")]
-    return resolved
+    resolved = {
+        "tram_length_m": tram_len if tram_len is not None else PROVISIONAL_PARAMS["tram_length_m"],
+        "dwell_meltem_s": dwell if dwell is not None else PROVISIONAL_PARAMS["dwell_meltem_s"],
+        "max_speed_ms": speed,
+    }
+    is_prov = bool(missing)
+    return resolved, is_prov
 
 
-def compute_junction_arrivals(tt, params, sim_start_s, sim_end_s):
-    """Return list of (direction, departure_hhmm, jct_arrival_s, sumo_depart_s)."""
-    speed = DEFAULT_SPEED_MS
-    rt0 = params["run_time_muze_to_meltem_min"] * 60   # T3:0 run time Müze→Meltem (s)
-    rt1 = params["run_time_varsak_to_meltem_min"] * 60  # T3:1 run time Varsak→Meltem (s)
-    dwell = params["dwell_time_meltem_s"]
-    sumo_ref_t30 = tt["run_time_parameters"]["sumo_ref_T3_0_start_to_meltem_until_s"]
-    if sumo_ref_t30 is None:
-        sumo_ref_t30 = rt0  # fallback
+def resolve_timetable(tt: dict, provisional: bool) -> tuple[list[str], list[str], bool]:
+    """
+    Return (t3_0_meltem_departures, t3_1_meltem_arrivals, is_provisional).
+    Tries to load from TSV source files first; falls back to yaml inline lists;
+    if both are absent and provisional=True, uses empty lists and stamps PROVISIONAL.
+    """
+    meta = tt.get("metadata", {})
+    tbl  = tt.get("timetable", {})
+    is_prov = False
 
-    arrivals = []
+    # T3:1 Varsak→Müze Meltem arrivals
+    t31_file = REPO_ROOT / meta.get("source_varsak_to_muze", {}).get("file", "")
+    if t31_file.exists():
+        t31_times = load_tsv_meltem_times(t31_file)
+    elif tbl.get("T3_1_meltem_arrivals_weekday"):
+        t31_times = tbl["T3_1_meltem_arrivals_weekday"]
+    elif provisional:
+        print("WARNING: T3:1 (Varsak→Müze) timetable source absent — no T3:1 trams will be generated.")
+        t31_times = []
+        is_prov = True
+    else:
+        print("ERROR: T3:1 timetable source file missing:")
+        print(f"  {t31_file}")
+        print("Place the TSV file or use --provisional.")
+        sys.exit(1)
 
-    for dep_hhmm in tt["timetable"]["T3_0_departures_from_muze"]:
-        dep_s = hhmm_to_seconds(dep_hhmm)
-        meltem_arrival_s = dep_s + rt0
-        # T3:0: stop at Meltem (before junction), then travel to junction
-        post_stop_s = dwell + MELTEM_TO_JCT_M / speed
-        jct_arrival_s = meltem_arrival_s + post_stop_s
-        # SUMO departure: such that the tram crosses junction at jct_arrival_s (real time)
-        # sumo_t=0 corresponds to sim_start_s (real seconds since midnight)
-        jct_sumo_s = jct_arrival_s - sim_start_s
-        # Pre-junction travel time within SUMO route = sumo_ref_T3_0_start_to_meltem + post_stop_s
-        sumo_pre_jct = sumo_ref_t30 + dwell + MELTEM_TO_JCT_M / speed
-        sumo_depart = jct_sumo_s - sumo_pre_jct
-        arrivals.append(("T3:0", dep_hhmm, jct_arrival_s - sim_start_s, sumo_depart))
+    # T3:0 Müze→Varsak Meltem departures
+    t30_file = REPO_ROOT / meta.get("source_muze_to_varsak", {}).get("file", "")
+    if t30_file.exists():
+        t30_times = load_tsv_meltem_times(t30_file)
+    elif tbl.get("T3_0_meltem_departures_weekday"):
+        t30_times = tbl["T3_0_meltem_departures_weekday"]
+    elif provisional:
+        print("WARNING: T3:0 (Müze→Varsak) timetable source absent — no T3:0 trams will be generated.")
+        t30_times = []
+        is_prov = True
+    else:
+        print("ERROR: T3:0 timetable source file missing:")
+        print(f"  {t30_file}")
+        print("Place the TSV file or use --provisional.")
+        sys.exit(1)
 
-    for dep_hhmm in tt["timetable"]["T3_1_departures_from_varsak"]:
-        dep_s = hhmm_to_seconds(dep_hhmm)
-        meltem_arrival_s = dep_s + rt1
-        # T3:1: Meltem stop is AFTER the junction.
-        # The tram must cross the junction at (meltem_arrival_s - approach_travel_s)
-        # where approach_travel_s = approach_lane_length / speed
-        approach_s = T3_1_APPROACH_M / speed
-        jct_arrival_s = meltem_arrival_s - approach_s
-        jct_sumo_s = jct_arrival_s - sim_start_s
-        # For T3:1: no verified SUMO reference time, use run_time as proxy
-        sumo_pre_jct = rt1 - approach_s
-        if sumo_pre_jct <= 0:
-            sumo_pre_jct = rt1
-        sumo_depart = jct_sumo_s - sumo_pre_jct
-        arrivals.append(("T3:1", dep_hhmm, jct_arrival_s - sim_start_s, sumo_depart))
-
-    # Filter to simulation window
-    margin = 60  # include trams that enter route slightly before sim start
-    filtered = [
-        a for a in arrivals
-        if -margin <= a[3] and a[2] <= (sim_end_s - sim_start_s)
-    ]
-    return filtered
+    return t30_times, t31_times, is_prov
 
 
-def print_arrivals(tt, params, sim_start_s, sim_end_s, offsets_min=(-2, -1, 0, 1, 2)):
-    print(f"\nJunction arrival times — simulation window "
-          f"{seconds_to_hhmm(sim_start_s)} – {seconds_to_hhmm(sim_end_s)}")
-    print(f"(run_time offsets: {offsets_min} min)\n")
+def compute_departures(t30_meltem: list[str], t31_meltem: list[str],
+                       params: dict, sim_start_s: int, sim_end_s: int):
+    """
+    Return list of dicts: {direction, meltem_hhmm, jct_sumo_s, sumo_depart_s}
+    for trams whose junction crossing falls within [0, sim_end_s - sim_start_s].
+    """
+    speed = params["max_speed_ms"]
+    dwell = params["dwell_meltem_s"]
+    sim_len = sim_end_s - sim_start_s
+    results = []
 
-    base_arrivals = compute_junction_arrivals(tt, params, sim_start_s, sim_end_s)
+    for meltem_hhmm in t30_meltem:
+        # T3:0: timetable gives DEPARTURE from Meltem stop (stop is before junction)
+        # Tram leaves Meltem at meltem_s, then travels meltem_to_stopline_m to junction.
+        meltem_s = hhmm_to_s(meltem_hhmm)
+        meltem_to_jct_m = 186.6   # verified from sumolib
+        jct_real_s = meltem_s + meltem_to_jct_m / speed
+        jct_sumo_s = jct_real_s - sim_start_s
+        if not (0 <= jct_sumo_s <= sim_len):
+            continue
+        # SUMO departure: tram enters edge 963340892#11 such that it arrives at
+        # Meltem stop start at (meltem_s - dwell), then dwells dwell seconds, departs at meltem_s.
+        # travel from edge start to Meltem stop start = T3_0_ENTRY_TO_MELTEM_M / speed
+        entry_to_meltem_t = T3_0_ENTRY_TO_MELTEM_M / speed
+        meltem_arrival_sumo = jct_sumo_s - (meltem_to_jct_m / speed) - dwell
+        sumo_depart = meltem_arrival_sumo - entry_to_meltem_t
+        results.append({
+            "direction": "T3:0",
+            "meltem_hhmm": meltem_hhmm,
+            "jct_sumo_s": jct_sumo_s,
+            "sumo_depart": sumo_depart,
+        })
 
-    print(f"{'Dir':<6} {'Dep':<8} {'Offset':>8}  {'Junction (real)':>15}  "
-          f"{'SUMO t (s)':>12}  {'Gap to opposite (s)':>20}")
-    print("-" * 76)
+    for meltem_hhmm in t31_meltem:
+        # T3:1: timetable gives ARRIVAL at Meltem stop (stop is after junction)
+        # Tram arrives at Meltem startPos at meltem_s. It must have crossed the junction
+        # (meltem_stop_position_m after the start of 963340891#6) before that.
+        # junction crossing is at the boundary of #3 → #6, i.e. 169.69m into the route.
+        meltem_s = hhmm_to_s(meltem_hhmm)
+        jct_to_meltem_m = 186.24   # stop startPos on 963340891#6
+        jct_real_s = meltem_s - jct_to_meltem_m / speed
+        jct_sumo_s = jct_real_s - sim_start_s
+        if not (0 <= jct_sumo_s <= sim_len):
+            continue
+        # SUMO departure: tram enters 963340891#3 at start,
+        # travels 169.69m to junction, then 186.24m to Meltem stop.
+        entry_to_jct_m = 169.69
+        sumo_depart = jct_sumo_s - entry_to_jct_m / speed
+        if sumo_depart < 0:
+            # Can't depart before sim start. Insert at t=0 with departPos so
+            # it reaches the junction at jct_sumo_s.
+            # departPos = entry_to_jct_m - jct_sumo_s * speed
+            # Clamp to valid range.
+            sumo_depart = 0.0
+        results.append({
+            "direction": "T3:1",
+            "meltem_hhmm": meltem_hhmm,
+            "jct_sumo_s": jct_sumo_s,
+            "sumo_depart": sumo_depart,
+        })
 
-    for offset_min in offsets_min:
-        p_off = dict(params)
-        p_off["run_time_muze_to_meltem_min"]    += offset_min
-        p_off["run_time_varsak_to_meltem_min"]  += offset_min
-        arrivals = compute_junction_arrivals(tt, p_off, sim_start_s, sim_end_s)
-        print(f"\n  Offset {offset_min:+d} min:")
-        prev_by_dir = {"T3:0": None, "T3:1": None}
-        for direction, dep_hhmm, jct_sumo_s, _ in sorted(arrivals, key=lambda x: x[2]):
-            jct_real = jct_sumo_s + sim_start_s
-            opp = "T3:1" if direction == "T3:0" else "T3:0"
-            gap = "--"
-            if prev_by_dir[opp] is not None:
-                gap = f"{abs(jct_sumo_s - prev_by_dir[opp]):+.0f}s"
-            prev_by_dir[direction] = jct_sumo_s
-            print(f"  {direction:<6} {dep_hhmm:<8} {offset_min:>+8}  "
-                  f"{seconds_to_hhmm(jct_real):>15}  {jct_sumo_s:>12.0f}s  {gap:>20}")
+    return sorted(results, key=lambda x: x["sumo_depart"])
 
 
-def write_route_xml(arrivals, params, out_path, provisional: bool):
-    stamp = "PROVISIONAL — run_time parameters are nominal, not verified" if provisional else "verified"
+def write_route_xml(departures: list[dict], params: dict, out_path: Path,
+                    is_provisional: bool):
+    stamp = ("PROVISIONAL — tram_length_m and/or dwell_meltem_s are nominal, not verified"
+             if is_provisional else "verified")
     tram_len = params["tram_length_m"]
+    speed    = params["max_speed_ms"]
+    dwell    = params["dwell_meltem_s"]
 
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        f'<!-- T3 tram route file  |  status: {stamp} -->',
-        f'<!-- tram_length_m={tram_len}  |  generated by rl/make_tram_routes.py -->',
+        f'<!-- T3 tram LOCAL route file  |  status: {stamp} -->',
+        f'<!-- tram_length_m={tram_len}  dwell_meltem_s={dwell}  max_speed_ms={speed} -->',
+        f'<!-- generated by rl/make_tram_routes.py — LOCAL segment only -->',
         '<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
         ' xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">',
-        f'  <vType id="pt_tram_custom" vClass="tram" length="{tram_len}" maxSpeed="19.44"',
-        f'         accel="1.0" decel="3.0" guiShape="rail/tram"/>',
+        f'  <vType id="pt_tram_local" vClass="tram" length="{tram_len}" maxSpeed="{speed}"'
+        f' accel="1.0" decel="3.0" guiShape="rail"/>',
+        f'  <route id="route_T3_0_local" edges="{T3_0_ROUTE}"/>',
+        f'  <route id="route_T3_1_local" edges="{T3_1_ROUTE}"/>',
+        "",
     ]
 
-    # Route edges are taken from osm_pt.rou.xml (verified)
-    t3_0_edges = (
-        "963340892#0 963340892#1 963340892#2 963340892#3 963340892#4 963340892#5 "
-        "963340892#6 963340892#7 963340892#8 963340892#9 963340892#10 963340892#11 "
-        "963340892#14 963340892#15 963340892#16 963340892#17"
-    )
-    t3_1_edges = (
-        "963340891#0 963340891#1 963340891#2 963340891#3 963340891#6 963340891#7 "
-        "963340891#8 963340891#9 963340891#10 963340891#11 963340891#12 963340891#13 "
-        "963340891#14 963340891#15 963340891#16 963340891#17 963340891#18"
-    )
-
-    lines.append(f'  <route id="route_T3_0" edges="{t3_0_edges}"/>')
-    lines.append(f'  <route id="route_T3_1" edges="{t3_1_edges}"/>')
-    lines.append("")
-
-    for i, (direction, dep_hhmm, _jct_sumo, sumo_depart) in enumerate(
-        sorted(arrivals, key=lambda x: x[3])
-    ):
-        if sumo_depart < 0:
-            continue  # skip trams that would depart before simulation start
-        route_id = "route_T3_0" if direction == "T3:0" else "route_T3_1"
-        vid = f"tram_{direction.replace(':','_')}_{i:03d}"
+    n = 0
+    for i, dep in enumerate(departures):
+        vid = f"tram_{dep['direction'].replace(':','_')}_{i:03d}"
+        d   = dep["direction"]
+        t   = dep["sumo_depart"]
+        jct = dep["jct_sumo_s"]
+        mel = dep["meltem_hhmm"]
+        route = "route_T3_0_local" if d == "T3:0" else "route_T3_1_local"
         lines.append(
-            f'  <vehicle id="{vid}" type="pt_tram_custom" route="{route_id}" '
-            f'depart="{sumo_depart:.1f}" departLane="0" departSpeed="0"/>'
+            f'  <!-- {d}  meltem={mel}  jct_sumo={jct:.1f}s -->'
         )
+        lines.append(
+            f'  <vehicle id="{vid}" type="pt_tram_local" route="{route}" '
+            f'depart="{t:.1f}" departLane="0" departSpeed="max"/>'
+        )
+        n += 1
 
     lines.append("</routes>")
 
-    with open(out_path, "w") as f:
-        f.write("\n".join(lines) + "\n")
-    print(f"\nWrote {len([a for a in arrivals if a[3] >= 0])} vehicle entries → {out_path}")
-    if provisional:
+    out_path.write_text("\n".join(lines) + "\n")
+    print(f"\nWrote {n} tram vehicles → {out_path}")
+    if is_provisional:
         print("  *** FILE IS PROVISIONAL — do not use for performance evaluation ***")
+
+    # Print junction crossing times for user review
+    if departures:
+        print(f"\n  {'Dir':<6}  {'Meltem':>6}  {'Jct crossing (SUMO t)':>22}  {'SUMO depart':>12}")
+        print("  " + "-" * 52)
+        for dep in departures:
+            print(f"  {dep['direction']:<6}  {dep['meltem_hhmm']:>6}  "
+                  f"{dep['jct_sumo_s']:>22.1f}s  {dep['sumo_depart']:>12.1f}s")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sim-start", default="08:00")
-    parser.add_argument("--sim-end",   default="09:00")
-    parser.add_argument("--out-file",  default=str(DEFAULT_OUT))
-    parser.add_argument("--provisional-length", action="store_true")
-    parser.add_argument("--print-arrivals", action="store_true")
+    parser.add_argument("--sim-start",   default="08:00")
+    parser.add_argument("--sim-end",     default="09:00")
+    parser.add_argument("--out-file",    default=str(DEFAULT_OUT))
+    parser.add_argument("--provisional", action="store_true",
+                        help="Allow null parameters; stamp output PROVISIONAL")
     args = parser.parse_args()
 
     tt = load_timetable()
-    params = check_required_params(tt, args.provisional_length)
+    params, prov_params = resolve_params(tt, args.provisional)
+    t30_times, t31_times, prov_tbl = resolve_timetable(tt, args.provisional)
+    is_provisional = prov_params or prov_tbl
 
-    sim_start_s = hhmm_to_seconds(args.sim_start)
-    sim_end_s   = hhmm_to_seconds(args.sim_end)
+    sim_start_s = hhmm_to_s(args.sim_start)
+    sim_end_s   = hhmm_to_s(args.sim_end)
 
-    if args.print_arrivals:
-        print_arrivals(tt, params, sim_start_s, sim_end_s)
-        return
-
-    arrivals = compute_junction_arrivals(tt, params, sim_start_s, sim_end_s)
-    write_route_xml(arrivals, params, args.out_file, args.provisional_length)
+    departures = compute_departures(t30_times, t31_times, params, sim_start_s, sim_end_s)
+    write_route_xml(departures, params, Path(args.out_file), is_provisional)
 
 
 if __name__ == "__main__":

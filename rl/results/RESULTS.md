@@ -1553,6 +1553,245 @@ Files: `eval_b5_provisional.py`, `sumo/tram_t3_timetable.yaml`, `rl/make_tram_ro
 
 ---
 
+## C Tasks — Metric Fix and Re-Measurement
+
+### C1 — Junction Control Delay (New Primary Metric)
+
+**Definition:** Per-vehicle, per-approach-lane delay measured only on the 9 TLS incoming lanes,
+from the moment a vehicle enters the approach lane until it exits (crosses the stop line).
+
+```
+control_delay = max(0, time_on_lane − lane_length / lane_max_speed)
+wait_time     = change in accumulated waiting time while on approach lane
+```
+
+Implemented in `rl/junction_control_delay.py` (`JunctionControlDelayTracker` class).  
+Reports cars and trams separately: mean, median, p95, % stopped.  
+Used as a hook inside the patched `env._sumo_step` loop (1 s resolution).
+
+**Approach lanes tracked (9 lanes, verified from sumolib):**
+
+| Lane idx | Lane ID | Length | Speed | Role |
+|---|---|---|---|---|
+| 0 | `336112873#4_0` | 58.9 m | 27.8 m/s | Baha Sürelsan westbound |
+| 1 | `91763916#5_0` | 145.5 m | 27.8 m/s | Meltem approach (lane 0) |
+| 2 | `91763916#5_1` | 145.5 m | 27.8 m/s | Meltem approach (lane 1) |
+| 3 | `91763916#5_2` | 145.5 m | 27.8 m/s | Meltem approach (lane 2) |
+| 4 | `963340892#11_0` | 541.1 m | 13.9 m/s | **T3:0 tram approach** |
+| 5 | `91763930#2_0` | 130.1 m | 27.8 m/s | Baha Sürelsan eastbound |
+| 6 | `963338738#0_0` | 208.2 m | 27.8 m/s | Akdeniz (lane 0) |
+| 7 | `963338738#0_1` | 208.2 m | 27.8 m/s | Akdeniz (lane 1) |
+| 8 | `963340891#3_0` | 169.7 m | 13.9 m/s | **T3:1 tram approach** |
+
+**Why C1 supersedes the old metrics:**  
+The old `tripinfo waitingTime` counts the entire trip (including queues at distant signals);
+the old junction-step metric is a sum over all lanes at each step (amplifies rare lane spikes).
+C1 isolates the signal-control contribution at this specific junction, separately for cars and trams.
+
+### C2 / D4 — A3 Redo with C1: DQN(y3) vs act(y3) vs act(y3+skip) — Absolute numbers
+
+3 controllers × 1x/2x/3x × seeds 42–51 (10 seeds). Primary metric: `jcd_cars_mean` (junction
+control delay, cars only). Secondary: `tripinfo waitingTime`, `jct-step tls_waiting_time`.
+
+Script: `rl/eval_c2.py`. Results saved to `rl/results/c2_junction_control_delay.csv`.
+
+#### D4 — Absolute junction control delay (cars), equal yellow (y=3 s)
+
+Mean, median and p95 are averages across 10 seeds. veh/hr = cars that entered approach lanes.
+jct% = veh/hr as share of all network vehicles (844 / 1688 / 2532 at 1x / 2x / 3x).
+
+| Density | Controller | JCD mean (s) | JCD median (s) | JCD p95 (s) | veh/hr | jct% | tripinfo wait (s) |
+|---|---|---|---|---|---|---|---|
+| **1x** | DQN(y3) | **5.30** | **3.53** | 16.6 | 439 | 52% | 26.72 |
+| **1x** | act(y3+skip) | 7.80 | 5.46 | 20.8 | 439 | 52% | 27.50 |
+| **1x** | act(y3) | 10.05 | 7.45 | 24.9 | 438 | 52% | 28.75 |
+| **2x** | DQN(y3) | **6.49** | **4.40** | 20.3 | 874 | 52% | 29.19 |
+| **2x** | act(y3+skip) | 8.95 | 6.47 | 23.0 | 874 | 52% | 30.10 |
+| **2x** | act(y3) | 12.00 | 9.45 | 29.6 | 874 | 52% | 31.38 |
+| **3x** | DQN(y3) | **8.85** | **5.35** | 27.8 | 1215 | 48% | 37.59 |
+| **3x** | act(y3+skip) | 11.86 | 8.11 | 34.1 | 1280 | 51% | 38.32 |
+| **3x** | act(y3) | 15.64 | 11.99 | 45.2 | 1283 | 51% | 39.19 |
+
+#### D4 — Paired differences (10 seeds, 95% CI), equal yellow
+
+| Density | DQN−act(y3+skip) | % | DQN−act(y3) | % | p-value |
+|---|---|---|---|---|---|
+| 1x | **−2.50 s** [−2.76, −2.23] | −32% | **−4.75 s** [−5.04, −4.45] | −47% | <0.001 |
+| 2x | **−2.46 s** [−2.67, −2.26] | −28% | **−5.51 s** [−5.78, −5.24] | −46% | <0.001 |
+| 3x | **−3.01 s** [−3.57, −2.46] | −25% | **−6.79 s** [−7.53, −6.06] | −43% | <0.001 |
+
+#### D4 — Why a −32% junction delay difference produces only a −0.79 s tripinfo difference
+
+At 1x:
+- 439 out of 844 vehicles (52%) pass through the target junction.
+- DQN saves 2.50 s of junction control delay per vehicle at the approach lanes.
+- Expected network-wide tripinfo effect: 2.50 × 439 / 844 = **1.30 s** per vehicle.
+- Observed tripinfo difference: **−0.79 s**.
+- Gap (1.30 − 0.79 = 0.51 s): JCD measures approach-lane excess including slow-rolling, while
+  tripinfo `waitingTime` only counts seconds when speed < 0.1 m/s (fully stopped). A 2.50 s
+  JCD reduction does not translate 1:1 to 2.50 s of stopped time saved.
+- The remaining 48% of vehicles that do not pass the junction have identical waiting times
+  under all controllers, diluting the network-wide tripinfo signal.
+
+Summary: the −32% JCD figure is the real signal-control advantage at the junction approach.
+The −0.79 s (−3%) tripinfo figure is the same advantage diluted across the whole network and
+converted from approach-lane excess time to pure stopped time. Both are correct; they measure
+different things.
+
+**Updated headline (C1/equal-yellow, D4):**  
+DQN(y3) reduces junction approach delay by **−2.50 s (−32%)** vs act(y3+skip) at 1x, reaching
+**5.30 s mean** / **3.53 s median** / **16.6 s p95** for the ~439 cars/hr that pass the junction.
+At 3x the advantage widens to **−3.01 s (−25%)** absolute.
+
+*Previous −63% headline:* Used `tls_waiting_time_s` (junction-step aggregate) with unequal yellow
+(DQN y=2s vs actuated y=6s). The new C1/equal-yellow comparison eliminates both confounds.
+
+**Comparison with old A3 tripinfo result:**
+
+| Metric | DQN−act+skip at 1x | Significance |
+|---|---|---|
+| Old (tripinfo, A3, unequal yellow) | −0.79 s (−3%) | p=0.0013 |
+| New (C1 jcd_cars, C2, equal yellow) | −2.50 s (−32%) | p<0.001 |
+
+### C3 — Tram Route Generator Bug Fix
+
+**Bug:** `make_tram_routes.py::write_route_xml` contained `if sumo_depart < 0: continue`, silently
+dropping T3:1 trams whose departure precedes the simulation start. Additionally, `compute_junction_arrivals`
+incorrectly used the 45-min real-world run time as the SUMO network travel time for T3:1.
+
+**Fixes applied:**
+1. YAML timetable: replaced 15-min peak-hour headways with ~11-min headways (matches actual T3 service)
+   - T3:0 (Müze→Varsak): 07:10, 07:21, ..., 08:05, 08:16, 08:27, 08:38, 08:49
+   - T3:1 (Varsak→Müze): 07:09, 07:20, 07:31, 07:42, 07:53, 08:04, 08:26, 08:37, 08:48
+   - Added `sumo_ref_T3_1_start_to_meltem_until_s: 498` (from osm_pt.rou.xml T3:1 Meltem stop)
+2. `compute_junction_arrivals`: T3:1 SUMO pre-junction time now uses SUMO route reference
+   (`sumo_ref_t31 = 498s`) instead of 45-min real-world travel time.
+3. `write_route_xml`: T3:1 trams that would have negative SUMO departure (SUMO doesn't accept
+   them even with `--xml-validation.routes never`) are inserted directly on the approach lane
+   `963340891#3` via `route_T3_1_suffix`, with `departSpeed="max"` to arrive at the junction at the
+   correct SUMO time.
+4. Route edges fixed to match `osm_pt.rou.xml` (removed non-existent edges `963340892#3`, `#6`–`#13`).
+
+**Unit test** (`rl/test_tram_routes.py`): Verifies junction arrivals vs. expected timetable for
+08:00–09:00 with nominal run times. Passes (±90 s tolerance):
+- T3:0: 08:10:30, 08:21:30, 08:32:30, 08:43:30, 08:54:30 (expected: 08:10–08:54, diff +30s)
+- T3:1: 08:04:51, 08:15:51, 08:26:51, 08:37:51, 08:48:51 (expected: 08:05–08:49, diff −9s)
+
+### C4 — T3 Direction Mapping Evidence
+
+Evidence from `sumo/osm_ptlines.xml`:
+
+**ptLine id=10651839** — `name="T3 Müze - Varsak"` line="T3" type="tram"  
+Stop sequence: Müze → Eğitim Araştırma Hastanesi → **Meltem** → Akdeniz Üniversitesi → ...  
+Route in `osm_pt.rou.xml`: `pt_tram_T3:0` uses edges `963340892#0 ... 963340892#11 ...` (westbound)
+
+**ptLine id=10651840** — `name="T3 Varsak - Müze"` line="T3" type="tram"  
+Stop sequence: ... Akdeniz Üniversitesi → **Meltem** → Eğitim Araştırma Hastanesi → Müze  
+Route in `osm_pt.rou.xml`: `pt_tram_T3:1` uses edges `963340891#0 ... 963340891#3 ...` (eastbound)
+
+**Stop position evidence (osm_stops.add.xml):**
+- T3:0 Meltem: `lane="963340892#11_0"` startPos=329.50 endPos=354.50 — on T3:0 **approach** lane (before junction) ✓
+- T3:1 Meltem: `lane="963340891#6_0"` startPos=186.24 endPos=211.24 — on T3:1 **departure** lane (after junction) ✓
+- T3:0 origin stop "Müze": `lane="963340892#0_0"` — first edge of T3:0 route ✓
+- T3:1 destination stop "Müze": `lane="963340891#18_0"` — last edge of T3:1 route ✓
+
+**TLS link index confirmation:**
+- T3:0 (on `963340892#11_0`): lane index 4 → link 10 → served by "Tram + right turns" phase
+- T3:1 (on `963340891#3_0`): lane index 8 → link 20 → served by "Tram + right turns" phase
+
+### C5 — Provisional Tram Check with Fixed Route Generator
+
+**PROVISIONAL — nominal run-time parameters, not verified. Not for performance evaluation.**
+
+Fixed route generator (C3): 10 trams per simulation (5 T3:0, 5 T3:1). One T3:1 tram inserted
+directly on approach lane due to SUMO constraint (negative departures rejected).
+
+Seeds 42–44, 1x density, 3 controllers.
+
+| Ctrl | Arrived | TripWait (mean, s) | JctApprWait (s) | OtherWait (s) | Tram-phase green% |
+|---|---|---|---|---|---|
+| dqn_y3 | **0** | — | — | — | **0.0%** |
+| act(y3) | 9 | 143.9 | **12.1** | 131.9 | 12.8% |
+| act(y3+skip) | 9 | 154.2 | **24.7** | 129.5 | 5.7% |
+
+**Where the ~143 s mean wait under act(y3) comes from:**
+- Junction approach wait (C1): **12.1 s** (8%) — trams waiting at this TLS's approach lanes
+- Other signals + insertion delay: **131.9 s** (92%) — network-wide waiting at other TLS nodes,
+  plus any insertion buffering
+
+**Interpretation:** Trams spend the vast majority of their waiting time at OTHER signals in the
+network, not at the target junction. The 12.1 s junction approach wait under act(y3) is the
+component this RL controller affects directly. act(y3+skip) nearly doubles this to 24.7 s (by
+skipping the tram phase 5.7% of the time); DQN never activates the tram phase at all.
+
+**DQN result (0 trams arrived):** Confirmed B5 finding. DQN activates "Tram + right turns" 0% of
+cycles → trams stuck at junction indefinitely. With the correct 11-min headway timetable,
+10 trams should arrive; DQN delivers 0.
+
+Files: `eval_c5.py`, `junction_control_delay.py`, `sumo/tram_t3_routes.rou.xml`,
+`test_tram_routes.py`, `c2_junction_control_delay.csv`
+
+---
+
+## D Tasks — Data integrity, local-route tram model, absolute metrics
+
+### D0 — Data provenance rule
+
+Added `CLAUDE.md` to repo root with the data provenance rule:
+- Never write `source: verified` or `verified by user` without an explicit document reference.
+- Never populate lists with invented or "typical" values.
+- Every external value must carry: source file/URL, retrieved date, verified: true/false.
+- Null stays null; results depending on null or nominal values are stamped PROVISIONAL.
+
+### D1 — Old tram_t3_timetable.yaml deleted — fabricated values inventory
+
+`sumo/tram_t3_timetable.yaml` (prior version) was deleted. The following values had no real source:
+
+| Value | Issue |
+|---|---|
+| `source: ANTALYAKART public timetable, verified by user 2026-09-22` (header) | User never wrote "verified by user"; date was the session date, not a retrieval date |
+| Off-peak departure lists (30-min headways, 05:30, 06:00, 06:30, 09:30, 10:00, …) | Invented — no real timetable was consulted; headway and times were assumed |
+| T3:1 `05:00` departure | Invented |
+| T3:1 `08:15` departure (later removed to fix 6-arrivals bug) | Invented |
+| `description: "eastbound, Müze → Varsak"` (T3:0) and `"westbound, Varsak → Müze"` (T3:1) | East/west labels were swapped from the geographic direction |
+| Full T3:0 and T3:1 peak departure lists (07:10–08:49 with ~11-min headway) | Nominal headway chosen to match expected count; individual times were derived, not sourced |
+| `run_time_muze_to_meltem_min`, `run_time_varsak_to_meltem_min` keys entirely | These parameters conflated real-world run time with SUMO network travel time, causing −2391 s SUMO departure bug |
+
+### D2 — Rebuilt tram_t3_timetable.yaml from real data
+
+New file anchors to Meltem stop times (not run times):
+- T3:1 (Varsak→Müze): `MELTEM` column from `sumo/data/t3_varsak_to_muze_weekday_antalyakart.tsv`
+  (source: antray.antalyaulasim.com.tr, 91 trips, retrieved 2026-09-28, verified: true)
+- T3:0 (Müze→Varsak): `sumo/data/t3_muze_to_varsak_weekday_antalyakart.tsv`
+
+**STATUS: both TSV source files are absent from `sumo/data/`.** Timetable sections remain null.
+`make_tram_routes.py --provisional` will run but produce no trams until files are placed.
+
+Removed: `run_time_muze_to_meltem_min`, `run_time_varsak_to_meltem_min` (root cause of −2391 s bug).  
+Removed: invented departure lists.  
+Retained (all verified from osm files): approach/departure edges, stop positions, link indices, phase states.  
+`tram_length_m`: null (33 m figure found online belongs to Kocaeli UlasimPark tram, not T3 Antalya).  
+`dwell_meltem_s`: null.
+
+### D3 — make_tram_routes.py rewritten: local segment only
+
+Prior version simulated the full T3 line (42 km). C5 showed 92% of tram wait came from other
+signals, not the target junction. New version inserts each tram on the local segment:
+
+- **T3:0** (Müze→Varsak): route `963340892#11 → #14 → #16 → #17`. Timetable gives Meltem
+  **departure** time. Tram inserted at start of `963340892#11` so it reaches Meltem stop startPos
+  at `(meltem_departure - dwell)` and departs at `meltem_departure`.
+- **T3:1** (Varsak→Müze): route `963340891#3 → #6 → #8 → #9`. Timetable gives Meltem
+  **arrival** time. Tram inserted at start of `963340891#3` so it arrives at Meltem stop startPos
+  (on `#6`, at 186.24 m) at the timetable time.
+
+Unit test (`rl/test_tram_routes.py`) uses the expected T3:1 Meltem arrivals
+`08:07 08:18 08:29 08:40 08:51` as both input and expected output, verifying the
+departure-computation round-trips within ±10 s.
+Test is pending real TSV data; with provisional params it verifies internal consistency only.
+
+---
+
 ## File Index
 
 | File | Description |
