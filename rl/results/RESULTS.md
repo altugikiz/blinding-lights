@@ -105,7 +105,7 @@ Multi-seed test (seeds 0/1/2, each 100k timesteps):
 - **Seed 0 selected as official model** (best mean waiting time: 14.67 s).
 
 Phase distribution (seed 0, deterministic eval):
-- Faz 0: 29.4%, Faz 1: ~0%, Faz 2: 70.6% — no single-phase lock (threshold: >60%)
+- Meltem-through (phase 0): 29.4%, Tram+right-turns (phase 1): ~0%, Baha-Sürelsan-through (phase 2): 70.6% — no single-phase lock (threshold: >60%)
 
 ### v2 400k — `rl/train_long.py`
 
@@ -218,8 +218,9 @@ Phase distribution check (deterministic eval, no ambulances):
 | 1 | 100.0% | 0% | YES | 1.64 s (suspicious) |
 | 2 | 100.0% | 0% | YES | 2.04 s (suspicious) |
 
-The low mean_wait values are an artefact of the lock: Phase 0 permanently serves EAST+SOUTH
-(the dominant traffic directions), so those vehicles never wait. WEST+NORTH vehicles are blocked
+The low mean_wait values are an artefact of the lock: Phase 0 (Meltem through) permanently
+serves Meltem Blvd. approaches (the dominant traffic directions), so those vehicles never wait.
+Baha Sürelsan Caddesi approaches are blocked
 indefinitely but do not accumulate in the passenger route file in sufficient numbers to raise the
 per-step average.
 
@@ -249,9 +250,9 @@ Per-direction waiting (mean across eval episode):
 | 1 | 2.70 s | 2.54 s | 0.75 s | 1.47 s |
 | 2 | 2.61 s | 2.93 s | 0.30 s | 1.67 s |
 
-WEST+NORTH mean ≈ 0.95 s vs EAST+SOUTH mean ≈ 2.7 s (WN/ES ratio 0.37). This is the inverse of
-Phase 0 dominance but still asymmetric: Phase 2 (WEST+NORTH) runs long enough to over-serve those
-directions relative to their traffic volume.
+Baha Sürelsan mean ≈ 0.95 s vs Meltem Blvd. mean ≈ 2.7 s (WN/ES ratio 0.37). This is the inverse
+of Meltem-through (phase 0) dominance but still asymmetric: Baha-Sürelsan-through (phase 2) runs
+long enough to over-serve those approaches relative to their traffic volume.
 
 Ambulance performance:
 
@@ -268,8 +269,8 @@ Seed 1 produced a WEST val halt of 27 s (single outlier, likely timing collision
 **Outcome:** Inconclusive. The forced-switch mechanism partially broke the phase lock in 2/3 seeds,
 but seed 2 remained locked at 64.7% despite 307 overrides during training. Ambulance performance
 shows high inter-seed variance. The mechanism addresses phase lock post-hoc (at deployment time)
-rather than during training, so the learned Q-values still reflect the Phase 0 attractor — the
-forced switch is a runtime patch, not a cure.
+rather than during training, so the learned Q-values still reflect the Meltem-through (phase 0)
+attractor — the forced switch is a runtime patch, not a cure.
 
 ### Known Methodological Limitation — `trips` Counter
 
@@ -289,18 +290,19 @@ verifying the accumulator covers every timestep without gaps.**
 
 **1. Traffic asymmetry amplified by pressure reward.**  
 EAST and SOUTH carry dominant traffic volume at this junction. The `pressure` reward
-(`#veh_out − #veh_in`) returns higher values when Phase 0 (which serves EAST+SOUTH) is active.
-This creates a strong structural pull toward Phase 0 that exists independently of any ambulance signal.
+(`#veh_out − #veh_in`) returns higher values when phase 0 (Meltem through, the dominant approach)
+is active. This creates a strong structural pull toward Meltem-through that exists independently
+of any ambulance signal.
 
 **2. λ=5 ambulance bonus insufficient to counter the asymmetry.**  
 With typical pressure values of ±5–10, the ambulance bonus (±5 per vehicle) is the same order of
 magnitude as the background reward. During the 95%+ of timesteps with no ambulance present, the
-agent optimises purely on pressure — which favours Phase 0. The ambulance term fires too rarely to
-reshape the Q-value landscape away from the Phase 0 attractor.
+agent optimises purely on pressure — which favours Meltem-through (phase 0). The ambulance term
+fires too rarely to reshape the Q-value landscape away from the Meltem-through attractor.
 
 **3. `max_green` not implemented in sumo-rl 1.4.5.**  
 A natural mitigation would be to cap any single green phase at, e.g., 30 s, forcing periodic
-phase rotation and preventing indefinite Phase 0 residence. The `max_green` parameter exists in the
+phase rotation and preventing indefinite Meltem-through (phase 0) residence. The `max_green` parameter exists in the
 sumo-rl API but is explicitly not enforced:
 
 ```python
@@ -313,14 +315,15 @@ This library limitation removed a key tool for constraining phase-locking behavi
 architectural changes.
 
 **4. Warm-start did not protect phase distribution.**  
-The v2 model (Phase 0: 29.4%, Phase 2: 70.6%) was used as a warm-start. After 50k fine-tuning
-steps, all three seeds converged to Phase 0: 100%. The ambulance reward gradient was sufficient to
+The v2 model (Meltem-through 29.4%, Baha-Sürelsan-through 70.6%) was used as a warm-start. After 50k fine-tuning
+steps, all three seeds converged to Meltem-through (phase 0): 100%. The ambulance reward gradient was sufficient to
 destroy the balanced phase distribution inherited from v2, but not sufficient to learn a useful
 ambulance-aware policy.
 
 **5. Forced-switch is a deployment-time patch, not a training-time constraint.**  
-Overriding the agent's action every 40 s at runtime prevents indefinite phase hold during inference,
-but the Q-values learned during training still encode a strong Phase 0 preference. Two of three
+Overriding the agent's action every 40 s at runtime prevents indefinite Meltem-through hold during
+inference, but the Q-values learned during training still encode a strong Meltem-through preference.
+Two of three
 seeds showed borderline phase distribution (55–57%) rather than true lock; the third remained above
 the 60% lock threshold. Because the learning objective was never modified, the mechanism is fragile
 — it works against the trained policy rather than with it.
@@ -475,12 +478,12 @@ times were measured at 3x density:
 | Seed 1 | 12.30 s | 10.48 s | 7.58 s | 13.40 s | **0.92** |
 
 WN/ES ratio 0.81–0.92 at 3x: all four directions are served. WEST and NORTH wait less than EAST
-and SOUTH, consistent with Phase 0 (EAST+SOUTH) running slightly longer because those approaches
+consistent with Meltem-through (phase 0) running slightly longer because Meltem Blvd. approaches
 carry higher traffic volume at this junction. This contrasts with the ambulance reward-shaping
-failures, where WN/ES reached 0.3–0.4 (WEST+NORTH waiting 3× longer than EAST+SOUTH) indicating
-genuine starvation.
+failures, where WN/ES reached 0.3–0.4 (Baha Sürelsan Caddesi waiting 3× longer than Meltem Blvd.)
+indicating genuine starvation.
 
-**Conclusion:** The ~67% Phase 0 preference is a legitimate traffic-weighted policy, not phase
+**Conclusion:** The ~67% Meltem-through (phase 0) preference is a legitimate traffic-weighted policy, not phase
 lock in the degenerate sense. Domain randomization succeeded in generalising the policy across the
 full 1x–3x density range without sacrificing normal-traffic performance.
 
@@ -872,17 +875,17 @@ incentive but no observational signal to act on it.
 
 **Finding 2 — WN/ES traffic balance: 1/3 seeds PASS**
 
-Seeds 1 and 2 show WEST+NORTH directions waiting consistently less than EAST+SOUTH (WN/ES = 0.42
-and 0.47, below the 0.5 threshold). This is a structural directional asymmetry — not phase lock,
-not collapse, but a systematic under-serving of EAST+SOUTH. The pattern is consistent across seeds
-1 and 2, suggesting it is not random noise.
+Seeds 1 and 2 show Baha Sürelsan Caddesi approaches waiting consistently less than Meltem Blvd.
+approaches (WN/ES = 0.42 and 0.47, below the 0.5 threshold). This is a structural directional
+asymmetry — not phase lock, not collapse, but a systematic under-serving of Meltem Blvd. The
+pattern is consistent across seeds 1 and 2, suggesting it is not random noise.
 
 **Hypothesis (not confirmed):** The asymmetry may arise from the interaction of three components
 together — forced-switch + pressure reward + ambulance bonus — rather than from the ambulance bonus
 alone. The ambulance bonus is direction-agnostic (it rewards any green phase that serves the
 approaching ambulance), but most ambulance departures in the training route originate from specific
 edges. If the training distribution favours certain approach directions, the pressure + bonus
-combination may develop a bias toward Phase 2 (WEST/NORTH green) in seeds where the Q-values
+combination may develop a bias toward Baha-Sürelsan-through (phase 2) in seeds where the Q-values
 converge differently. This would explain why seed 0 lands at WN/ES = 0.55 (balanced) while seeds
 1 and 2 land at 0.42–0.47 (WN under-served). The ambulance bonus alone cannot be isolated as the
 cause without an ablation that removes it while keeping the observation extension. That ablation
@@ -1000,8 +1003,8 @@ A runtime override wrapper (`EmergencyPriorityWrapper`) applied to the frozen
 5. If no ambulance is present, pass the DQN's action through unchanged.
 
 **Direction → phase map (this intersection):**
-- EAST, SOUTH → green_phase 0 (`rrrrGGGGggrrrrrGGGggr`)
-- WEST, NORTH → green_phase 2 (`GGggrrrrrrrGGggrrrrrr`)
+- Meltem Blvd. approaches → phase 0 "Meltem through" (`rrrrGGGGggrrrrrGGGggr`)
+- Baha Sürelsan Caddesi approaches → phase 2 "Baha Sürelsan through" (`GGggrrrrrrrGGggrrrrrr`)
 
 No retraining. Evaluated with 3 SUMO seeds (42, 43, 44) for normal traffic and the standard
 8-scenario hard ambulance suite.
@@ -1078,7 +1081,7 @@ with forced-switch and pressure reward. **This interpretation is incorrect.**
 the same WN/ES range. The asymmetry is a **baseline property** of the pressure reward under
 this intersection's natural traffic demand. EAST and SOUTH approach lanes carry heavier traffic
 than WEST and NORTH (consistent with the intersection geometry — Baha Sürelsan Cd. being the
-higher-volume arterial), so a pressure-minimising policy allocates more green time to EAST+SOUTH,
+higher-volume arterial), so a pressure-minimising policy allocates more green time to Meltem Blvd. approaches,
 resulting in lower waiting times on those directions and a WN/ES ratio that can fall below 0.5.
 
 ### Revised Causal Chain
@@ -1190,8 +1193,9 @@ penalty contribution per step is large (`0.001 × 116² = 13.5`) but the event i
 
 **Why WEST worsened:** WEST mean dropped from 0.87s to 0.25s. The penalty fires heavily on EAST
 (P95 = 20s → `0.001 × (20−15)² = 0.025` per step) and less on NORTH/SOUTH. This biases the
-policy to serve EAST more aggressively, implicitly reducing service to the EAST+SOUTH phase's
-counterpart. WEST is already below threshold (WEST P95 ≈ 0s in fairness eval), so WEST receives
+policy to serve the Meltem Blvd. approaches more aggressively, implicitly reducing service to
+the Baha Sürelsan Caddesi phase. Baha Sürelsan Caddesi is already below threshold (P95 ≈ 0s in
+fairness eval), so it receives
 no penalty correction — the policy is free to further reduce WEST service.
 
 **Seed differentiation bug:** confirmed exclusive to `train_fairness.py`. All prior experiments
@@ -1277,10 +1281,10 @@ artefact of episode truncation.
 
 **1b — Actuated phase 2 zero-demand cycles (seed 42, 1x, 3600 s):**
 
-- Phase 2 (`GrrgGrrrrrGGrrgGrrrrG`, N+W green) activated: **72 cycles** (360 s total, 10% of run)
-- Phase 2 cycles with zero halting demand at activation: **43/72 (59.7%)**
+- "Tram + right turns" phase (`GrrgGrrrrrGGrrgGrrrrG`) activated: **72 cycles** (360 s total, 10% of run)
+- "Tram + right turns" cycles with zero halting demand at activation: **43/72 (59.7%)**
 
-Phase 2 serves predominantly low-volume approaches (WEST, NORTH minor turn, tram track). The
+"Tram + right turns" serves predominantly low-volume approaches (T3 tram tracks, minor right-turn movements). The
 native actuated controller enters phase 2 on every cycle regardless of whether vehicles are
 queued on those links, wasting an additional ~5 s×43=215 s in green and ~6 s×72=432 s in
 yellow transitions on zero-demand cycles.
@@ -1291,9 +1295,10 @@ Two additional SUMO actuated programs (`.add.xml` files in `sumo/`) allow fair c
 
 - **`tls_actuated_y3.add.xml`** (`programID="y3"`): same 6 phases, yellow 6 s → 3 s.
 - **`tls_actuated_y3_skip.add.xml`** (`programID="y3s"`): 7 phases — same 6 plus one explicit
-  skip-path yellow (`rrrryyyyyyrrrrryyyyyr`, E+S→W+E direct) placed at index 6. Phase 0
-  carries `next="1 6"`: the actuated controller routes to normal path (phase 1 → N+W green)
-  if N+W demand is detected, or to the skip path (phase 6 → W+E green directly) if not.
+  skip-path yellow (`rrrryyyyyyrrrrryyyyyr`, Meltem-through→Baha-Sürelsan-through direct) placed
+  at index 6. Phase 0 carries `next="1 6"`: the actuated controller routes to the normal path
+  (phase 1 → "Tram + right turns" green) if tram/right-turn demand is detected, or to the skip
+  path (phase 6 → "Baha Sürelsan through" green directly) if not.
   Phase 5 carries `next="0"` to close the cycle. Both files verified: program ID and 3 s
   yellow duration confirmed via short verification run before evaluation.
 
@@ -1340,14 +1345,52 @@ Tripinfo metrics via `--tripinfo-output`; TLS metrics via per-second state sampl
 | 2x | **+11.1%** | **+5.5%** | **+1.5%** |
 | 3x | **+9.0%** | **+4.5%** | **+3.5%** |
 
+### A2 — Metric Reconciliation: −63% vs ~10%
+
+The −63% headline and the ~10% equal-yellow result measure different things and are **not directly
+comparable**.
+
+| Metric | Script | Model | Controller | Mean (seeds 42–46) | Improvement |
+|---|---|---|---|---|---|
+| `tls_waiting_time_s` (jct-step) | `baseline.py` | v2_seed0 | actuated (native) | 39.51 s | — |
+| `tls_waiting_time_s` (jct-step) | `baseline.py` | v2_seed0 | DQN y=2s | 14.67 s | **−63%** |
+| `tls_waiting_time_s` (jct-step) | `reconcile_metrics.py` | domain_random_s1 | actuated y6 | 36.21 s | — |
+| `tls_waiting_time_s` (jct-step) | `reconcile_metrics.py` | domain_random_s1 | DQN y=2s | 16.24 s | **−55%** |
+| `tls_waiting_time_s` (jct-step) | `reconcile_metrics.py` | v2_seed0 | DQN y=2s | 15.65 s | **−57%** |
+| `tripinfo waitingTime` (per-veh) | `equal_yellow_eval.py` | domain_random_s1 | actuated y6 | 29.72 s | — |
+| `tripinfo waitingTime` (per-veh) | `equal_yellow_eval.py` | domain_random_s1 | DQN y=2s | 26.71 s | **−10%** |
+| `tripinfo waitingTime` (per-veh) | `reconcile_metrics.py` | v2_seed0 | DQN y=2s | 26.55 s | **−11%** |
+
+**Three factors explain the gap — ranked by contribution:**
+
+1. **Metric difference (primary cause, ~45 pp of the ~53 pp gap):** `tls_waiting_time_s` is the
+   sum of accumulated waiting times across all approach lanes at each 5 s step — a per-step
+   junction-load aggregate. `tripinfo waitingTime` is per-vehicle accumulated waiting over the
+   full trip, averaged across all vehicles. The jct-step metric compresses variance and amplifies
+   relative differences because it sums over all lanes simultaneously; small differences in lane-
+   level clearing rates produce large differences in the aggregate. On the same conditions
+   (seeds 42–46, domain_random_s1 vs actuated), jct-step gives −55% while tripinfo gives −10%.
+
+2. **Seed/run conditions (secondary cause, ~8 pp):** `baseline.py` used different seed conditions
+   (or no fixed seed) producing act_y6 jct-step = 39.51 s vs our controlled 36.21 s. This
+   accounts for the remaining gap between −55% (controlled) and −63% (original). Not yellow time,
+   not model choice.
+
+3. **Model choice (negligible, ~1–2 pp):** v2_seed0 (−57%) vs domain_random_s1 (−55%) on the
+   jct-step metric. Practically the same.
+
+**Conclusion:** The −63% headline is valid for the metric it reports, but that metric is not
+per-vehicle waiting time. On an equal-yellow, per-vehicle basis with the recommended model, the
+genuine learned-policy advantage is **~10%** over actuated(y6) or **~3%** over actuated(y3+skip).
+
 ### Conclusions
 
 **1. The yellow-time confound is real and large.** Switching from actuated(y6) to actuated(y3)
 reduces mean_wait by 1.1–2.0 s across all densities — that improvement comes entirely from
 reclaiming 3 s of yellow per cycle, not from any change in green-phase decision logic.
 
-**2. Phase-2 skipping contributes an additional ~1 s improvement.** actuated(y3+skip) eliminates
-phase-2 cycles with zero N+W demand (59.7% of all cycles per the Step-1 audit), reducing
+**2. "Tram + right turns" skipping contributes an additional ~1 s improvement.** actuated(y3+skip) eliminates
+"Tram + right turns" cycles with zero demand (59.7% of all cycles per the Step-1 audit), reducing
 yellow% from 22% to 17–19% and gaining a further ~1 s on mean_wait.
 
 **3. DQN's advantage over an equal-yellow actuated baseline is modest but real.**
@@ -1367,9 +1410,44 @@ actuated(native) vs 160 for DQN at 1x — a difference of 56. This reflects two 
 cycles/h = 216), while DQN only switches when demand warrants it; (b) the 56-switch gap partly
 reflects DQN's learned phase consolidation, not just yellow-time savings.
 
+### A3 — 10-Seed Comparison: DQN(y3) vs act(y3+skip)
+
+Seeds 42–51 (10 seeds), 1x/2x/3x density. Metric: `tripinfo waitingTime` (per-vehicle mean).
+Seeds 42–46 loaded from `equal_yellow_eval.csv`; seeds 47–51 newly run and appended.
+
+| Density | DQN(y3) mean±std | act(y3+skip) mean±std | Diff (DQN−act) | 95% CI | t-test p | Wilcoxon p |
+|---|---|---|---|---|---|---|
+| 1x | 26.72 ± 0.28 s | 27.50 ± 0.48 s | **−0.79 s** | [−1.12, −0.45] | **0.0013** | **0.0039** |
+| 2x | 29.19 ± 1.03 s | 30.11 ± 0.84 s | −0.92 s | [−1.85, +0.01] | 0.0839 | 0.1055 |
+| 3x | 37.59 ± 1.52 s | 38.32 ± 1.56 s | −0.73 s | [−2.16, +0.70] | 0.3442 | 0.3750 |
+
+**Interpretation:**
+- At 1x density DQN(y3) is consistently −0.79 s below act(y3+skip) (p < 0.01 by both tests).
+- At 2x the gap narrows to −0.92 s but is only marginally significant (p = 0.08).
+- At 3x the result is noisy and not significant (p = 0.34).
+- The learned-policy advantage is real at light load, diminishes under heavy load.
+
+### A4 — "Tram + right turns" Serve vs Skip (act(y3+skip), 1x, seeds 42–44)
+
+Passenger-only routes (no actual tram vehicles in simulation). Values confirm:
+- The skip program activates ~58% of the time, serves the phase only ~42% of the time.
+- Tram-lane halt values = 0.00 (expected — no tram present in passenger-only evaluation).
+- When trams are present (B5), this skip rate matters for tram delay.
+
+| Seed | Served/h | Skipped/h | Skip% | T3:0 halt when served | T3:1 halt when served |
+|---|---|---|---|---|---|
+| 42 | 155.0 | 204.0 | 56.8% | 0.00 | 0.00 |
+| 43 | 160.0 | 201.0 | 55.7% | 0.00 | 0.00 |
+| 44 | 135.0 | 222.0 | 62.2% | 0.00 | 0.00 |
+| **Mean** | **150.0** | **209.0** | **58.2%** | 0.00 | 0.00 |
+
+The "Tram + right turns" phase is skipped ~58% of the time at 1x passenger density.
+When real T3 trams are present, skipping this phase will directly impose waiting time on
+whichever tram direction is on approach. This is the key motivation for B5 tram evaluation.
+
 Files: `yellow_time_audit.csv`, `equal_yellow_eval.csv`, `audit_yellow_time.py`,
-`audit_step1.py`, `eval_equal_yellow.py`, `sumo/tls_actuated_y3.add.xml`,
-`sumo/tls_actuated_y3_skip.add.xml`
+`audit_step1.py`, `eval_equal_yellow.py`, `eval_a3.py`, `audit_phase_skip.py`,
+`reconcile_metrics.py`, `sumo/tls_actuated_y3.add.xml`, `sumo/tls_actuated_y3_skip.add.xml`
 
 ---
 
