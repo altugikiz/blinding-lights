@@ -1,24 +1,37 @@
 """
-tls_env.py — extended SumoEnvironment wrapper implementing F3 config flags.
+tls_env.py — extended SumoEnvironment wrapper implementing F3/H config flags.
 
-  obs_zone_m = 200   — observation over 200 m zone, across edge boundaries
-  reward_zone_m = 200 — pressure reward over same zone
-  enforce_max_green   — force phase change at max_green seconds
-  yellow_time = 3    — injected into SumoEnvironment constructor
-  reward_mode         — R0 (vehicle) or R1 (person); R1 refused while ratio is null
-  use_trams           — regenerate tram route file each episode from timetable
+Observation v2 (obs_zone_m > 0):
+  [0-2]  phase one-hot
+  [3]    min_green_flag (1 = switch allowed)
+  [4]    time_in_phase_norm = elapsed / max_green, clipped at 1.0
+  [5-11] 7 car-lane densities (baha_north, me_L0, me_L1, me_L2, baha_south, mw_L0, mw_L1)
+  [12-18] 7 car-lane queues (same order)
+  [19-20] baha_north upstream density, queue
+  [21-22] baha_south upstream density, queue
+  [23]   tram T3:0 nearest dist to stop line / 600 m (1.0 = none)
+  [24]   tram T3:0 stopped at stop line (0/1)
+  [25]   tram T3:0 dwelling at Meltem stop (0/1)
+  [26]   tram T3:1 nearest dist to stop line / 600 m
+  [27]   tram T3:1 stopped at stop line (0/1)
+  Total: 28 features
+
+Reward (reward_zone_m > 0):
+  zone_pressure = Σ(veh in 200 m downstream) − Σ(veh in 200 m upstream)
+  zone_m = 0: exact sumo-rl pressure (getLastStepVehicleNumber, out_lanes − lanes, no abs).
+
+Action masking (enforce_max_green=True):
+  min_green not reached → only current phase valid
+  time_in_phase_norm >= 1 → current phase invalid
+  TLSEnv.action_masks() returns float32 array of shape (n_actions,).
 
 Defaults reproduce dqn_shared.py behaviour (obs_zone_m=0, reward_zone_m=0,
-enforce_max_green=False, use_trams=False) for reproducibility of old results.
-
-Data provenance: any model trained with tram routes while tram_length_m is null
-is stamped PROVISIONAL by the config object; the stamp is written to the model
-zip's metadata before saving.
+enforce_max_green=False, reward_fn="pressure") for reproducibility of old results.
 """
 
 from __future__ import annotations
 
-import os, sys, random, subprocess, tempfile
+import os, sys, random, subprocess, tempfile, types
 from pathlib import Path
 from typing import Optional
 
@@ -37,94 +50,373 @@ from sumo_rl import SumoEnvironment
 
 REPO_ROOT = Path(__file__).parent.parent
 
-# Zone capacity per lane: 200 m / (5 m vehicle + 2.5 m gap) = 26.67 vehicles
-_ZONE_CAP_PER_LANE = 200.0 / 7.5
+# Per-lane constants for v2 obs
+CAR_LANE_ORDER = [
+    "336112873#4_0",   # baha_north
+    "91763916#5_0",    # meltem_east L0
+    "91763916#5_1",    # meltem_east L1
+    "91763916#5_2",    # meltem_east L2
+    "91763930#2_0",    # baha_south
+    "963338738#0_0",   # meltem_west L0
+    "963338738#0_1",   # meltem_west L1
+]
+
+TRAM_DIST_NORM = 600.0   # normalisation distance for tram-to-stop-line distance
+
+OBS_V2_SIZE = 28
+OBS_V2_LABELS = (
+    "phase_0_hot", "phase_1_hot", "phase_2_hot",
+    "min_green_flag", "time_in_phase_norm",
+    "baha_north_density",
+    "meltem_east_L0_density", "meltem_east_L1_density", "meltem_east_L2_density",
+    "baha_south_density",
+    "meltem_west_L0_density", "meltem_west_L1_density",
+    "baha_north_queue",
+    "meltem_east_L0_queue", "meltem_east_L1_queue", "meltem_east_L2_queue",
+    "baha_south_queue",
+    "meltem_west_L0_queue", "meltem_west_L1_queue",
+    "baha_north_upstream_density", "baha_north_upstream_queue",
+    "baha_south_upstream_density", "baha_south_upstream_queue",
+    "tram_t30_dist_norm", "tram_t30_stopped_at_line", "tram_t30_at_meltem_stop",
+    "tram_t31_dist_norm", "tram_t31_stopped_at_line",
+)
+assert len(OBS_V2_LABELS) == OBS_V2_SIZE
+
 
 # ─── Zone feature computation ──────────────────────────────────────────────────
 
 class ZoneFeatureComputer:
     """
-    Computes zone-level density and queue for each car approach group.
+    Computes per-lane obs features and zone-based pressure reward.
 
-    Each approach group has a 200 m zone upstream of its stop line.  For short
-    approach lanes the zone extends into upstream edges; the APPROACHES dict in
-    approach_defs.py defines the upstream boundaries.
+    zone_pressure(zone_m=0) exactly reproduces sumo-rl get_pressure():
+      sum(getLastStepVehicleNumber for out_lanes) − sum(getLastStepVehicleNumber for lanes)
+    zone_pressure(zone_m=200) extends to 200 m upstream (incoming) and 200 m downstream
+    (outgoing) of the stop line / junction exit.
 
-    Density = vehicles-in-zone / zone_capacity
-    Queue   = halting-vehicles-in-zone / zone_capacity
-    zone_capacity = n_lanes × _ZONE_CAP_PER_LANE
+    compute_v2_obs() builds the 28-feature observation vector.
     """
 
-    def __init__(self, sumo_client, obs_zone_m: float = 200.0):
+    MIN_GAP = 2.5   # sumo-rl default vehicle minimum gap (m)
+
+    def __init__(self, sumo_client):
         self._sumo = sumo_client
-        self.obs_zone_m = obs_zone_m
+        self._departure_lanes: list[str] = []
+        self._meltem_stop_range: Optional[tuple[float, float]] = None
 
-    def _vehicles_on_lane_in_zone(
-        self, lane_id: str, approach_length: float, zone_start_pos: float = 0.0
-    ) -> tuple[int, int]:
-        """Return (vehicle_count, halting_count) on lane from zone_start_pos to end."""
-        veh_ids = self._sumo.lane.getLastStepVehicleIDs(lane_id)
-        n = 0
-        h = 0
-        for v in veh_ids:
-            pos = self._sumo.vehicle.getLanePosition(v)
-            if pos >= zone_start_pos:
-                n += 1
-                if self._sumo.vehicle.getSpeed(v) < 0.1:
-                    h += 1
-        return n, h
+    def initialize(self):
+        """Call once after traci is running (i.e. after env.reset())."""
+        self._departure_lanes = self._find_departure_lanes()
+        self._meltem_stop_range = self._find_meltem_stop()
 
-    def _vehicles_on_upstream_edge_in_zone(
-        self, edge_id: str, min_pos: float, approach_edge: str
-    ) -> tuple[int, int]:
-        """Vehicles on an upstream edge from min_pos onward, heading to approach_edge."""
-        n = 0
-        h = 0
-        for lane_idx in range(self._sumo.edge.getLaneNumber(edge_id)):
-            lane_id = f"{edge_id}_{lane_idx}"
+    # ── departure lane discovery ───────────────────────────────────────────────
+
+    def _find_departure_lanes(self) -> list[str]:
+        """
+        sumo-rl: out_lanes = [link[0][1] for link in getControlledLinks(id)]
+        Replicate that exactly so zone_pressure(0) matches sumo-rl's get_pressure().
+        """
+        try:
+            raw = self._sumo.trafficlight.getControlledLinks(TARGET_TLS)
+            seen: set[str] = set()
+            result = []
+            for group in raw:
+                if group:
+                    out = group[0][1]
+                    if out and out not in seen:
+                        seen.add(out)
+                        result.append(out)
+            return result
+        except Exception:
+            return []
+
+    def _find_meltem_stop(self) -> Optional[tuple[float, float]]:
+        """Locate the Meltem tram stop on edge 963340892#11 (T3:0 approach)."""
+        try:
+            t30_lane = TRAM_APPROACHES["tram_t3_0"]["lane"]
+            t30_len = self._sumo.lane.getLength(t30_lane)
+            for sid in self._sumo.busstop.getIDList():
+                lane = self._sumo.busstop.getLaneID(sid)
+                if "963340892#11" in lane:
+                    s = self._sumo.busstop.getStartPos(sid)
+                    e = self._sumo.busstop.getEndPos(sid)
+                    # Exclude the final stop (at the junction stop bar)
+                    if e < t30_len - 5.0:
+                        return (s, e)
+        except Exception:
+            pass
+        return None
+
+    # ── pressure reward ─────────────────────────────────────────────────────────
+
+    def zone_pressure(self, zone_m: float = 0.0) -> float:
+        """
+        zone_m = 0: exact sumo-rl pressure (vehicle count, out − in, no abs).
+        zone_m > 0: vehicles within zone_m upstream (incoming) and zone_m downstream
+                    (outgoing) of the junction.
+        """
+        if zone_m <= 0:
+            # Exact match: use same lane lists as sumo-rl
+            lanes = list(dict.fromkeys(
+                self._sumo.trafficlight.getControlledLanes(TARGET_TLS)
+            ))
+            total_in = sum(
+                self._sumo.lane.getLastStepVehicleNumber(l) for l in lanes
+            )
+            total_out = sum(
+                self._sumo.lane.getLastStepVehicleNumber(l)
+                for l in self._departure_lanes
+            )
+        else:
+            total_in = float(self._incoming_zone_count(zone_m))
+            total_out = float(self._outgoing_zone_count(zone_m))
+
+        return float(total_out - total_in)
+
+    def _incoming_zone_count(self, zone_m: float) -> int:
+        """Vehicle count within zone_m m upstream of each approach stop line."""
+        total = 0
+        # Car approaches
+        for ap in APPROACHES.values():
+            zone_start = max(0.0, ap.length_m - zone_m)
+            for lane_id in ap.lanes:
+                for v in self._sumo.lane.getLastStepVehicleIDs(lane_id):
+                    if self._sumo.vehicle.getLanePosition(v) >= zone_start:
+                        total += 1
+            # Upstream edges (only when approach is shorter than zone)
+            if ap.length_m < zone_m:
+                for up_edge, min_pos in ap.zone_upstream.items():
+                    for lane_idx in range(self._sumo.edge.getLaneNumber(up_edge)):
+                        lane_id = f"{up_edge}_{lane_idx}"
+                        for v in self._sumo.lane.getLastStepVehicleIDs(lane_id):
+                            if self._sumo.vehicle.getLanePosition(v) < min_pos:
+                                continue
+                            try:
+                                route = self._sumo.vehicle.getRoute(v)
+                                if ap.edge in route:
+                                    ei = route.index(up_edge) if up_edge in route else -1
+                                    ai = route.index(ap.edge)
+                                    if ei < ai:
+                                        total += 1
+                            except Exception:
+                                pass
+        # Tram approach lanes (no upstream defined)
+        for ta in TRAM_APPROACHES.values():
+            lane_id = ta["lane"]
+            lane_len = ta["length_m"]
+            zone_start = max(0.0, lane_len - zone_m)
             for v in self._sumo.lane.getLastStepVehicleIDs(lane_id):
+                if self._sumo.vehicle.getLanePosition(v) >= zone_start:
+                    total += 1
+        return total
+
+    def _outgoing_zone_count(self, zone_m: float) -> int:
+        """Vehicle count within zone_m m downstream of junction exit on departure lanes."""
+        total = 0
+        for lane_id in self._departure_lanes:
+            try:
+                for v in self._sumo.lane.getLastStepVehicleIDs(lane_id):
+                    if self._sumo.vehicle.getLanePosition(v) <= zone_m:
+                        total += 1
+            except Exception:
+                pass
+        return total
+
+    # ── obs v2 ─────────────────────────────────────────────────────────────────
+
+    def per_lane_density_queue(self, lane_id: str) -> tuple[float, float]:
+        """(density, queue) normalised by lane capacity."""
+        try:
+            n = self._sumo.lane.getLastStepVehicleNumber(lane_id)
+            h = self._sumo.lane.getLastStepHaltingNumber(lane_id)
+            length = self._sumo.lane.getLength(lane_id)
+            mean_len = self._sumo.lane.getLastStepLength(lane_id)
+            if mean_len <= 0:
+                mean_len = 5.0
+            cap = max(1.0, length / (self.MIN_GAP + mean_len))
+            return min(1.0, n / cap), min(1.0, h / cap)
+        except Exception:
+            return 0.0, 0.0
+
+    def upstream_density_queue(self, approach_name: str, zone_m: float) -> tuple[float, float]:
+        """(density, queue) for the upstream-only portion of zone for a short approach."""
+        ap = APPROACHES[approach_name]
+        if ap.length_m >= zone_m:
+            return 0.0, 0.0
+        remaining = zone_m - ap.length_m
+        cap = max(1.0, remaining / 7.5)  # 1 lane, ~7.5 m per vehicle
+        total_n = 0
+        total_h = 0
+        for up_edge, min_pos in ap.zone_upstream.items():
+            try:
+                for lane_idx in range(self._sumo.edge.getLaneNumber(up_edge)):
+                    lane_id = f"{up_edge}_{lane_idx}"
+                    for v in self._sumo.lane.getLastStepVehicleIDs(lane_id):
+                        pos = self._sumo.vehicle.getLanePosition(v)
+                        if pos < min_pos:
+                            continue
+                        try:
+                            route = self._sumo.vehicle.getRoute(v)
+                            if ap.edge in route:
+                                ei = route.index(up_edge) if up_edge in route else -1
+                                ai = route.index(ap.edge)
+                                if ei < ai:
+                                    total_n += 1
+                                    if self._sumo.vehicle.getSpeed(v) < 0.1:
+                                        total_h += 1
+                        except Exception:
+                            pass
+            except Exception:
+                pass
+        return min(1.0, total_n / cap), min(1.0, total_h / cap)
+
+    def tram_features_v2(self) -> list[float]:
+        """
+        5 features: [dist_t30, stopped_t30, at_meltem_t30, dist_t31, stopped_t31]
+        dist: nearest tram distance to stop line / TRAM_DIST_NORM (1.0 = none)
+        stopped_at_line: speed < 0.5 m/s AND within 5 m of lane end
+        at_meltem_stop: tram present at Meltem stop position (T3:0 only)
+        """
+        feats = []
+
+        # T3:0 (Müze→Varsak)
+        t30_lane = TRAM_APPROACHES["tram_t3_0"]["lane"]
+        t30_len = TRAM_APPROACHES["tram_t3_0"]["length_m"]
+        try:
+            t30_len = self._sumo.lane.getLength(t30_lane)
+        except Exception:
+            pass
+
+        min_dist = TRAM_DIST_NORM
+        stopped_line = 0.0
+        at_meltem = 0.0
+        try:
+            for v in self._sumo.lane.getLastStepVehicleIDs(t30_lane):
                 pos = self._sumo.vehicle.getLanePosition(v)
-                if pos < min_pos:
-                    continue
-                # Only count vehicles whose route passes through approach_edge
-                try:
-                    route = self._sumo.vehicle.getRoute(v)
-                except Exception:
-                    continue
-                # Include if approach_edge appears after the current upstream edge
-                if approach_edge in route:
-                    ei = route.index(edge_id) if edge_id in route else -1
-                    ai = route.index(approach_edge)
-                    if ei < ai:
-                        n += 1
-                        if self._sumo.vehicle.getSpeed(v) < 0.1:
-                            h += 1
-        return n, h
+                dist = t30_len - pos
+                if dist < min_dist:
+                    min_dist = dist
+                speed = self._sumo.vehicle.getSpeed(v)
+                if dist <= 5.0 and speed < 0.5:
+                    stopped_line = 1.0
+                if self._meltem_stop_range is not None:
+                    s, e = self._meltem_stop_range
+                    if s <= pos <= e and speed < 0.5:
+                        at_meltem = 1.0
+        except Exception:
+            pass
+        feats.extend([min(1.0, min_dist / TRAM_DIST_NORM), stopped_line, at_meltem])
+
+        # T3:1 (Varsak→Müze)
+        t31_lane = TRAM_APPROACHES["tram_t3_1"]["lane"]
+        t31_len = TRAM_APPROACHES["tram_t3_1"]["length_m"]
+        try:
+            t31_len = self._sumo.lane.getLength(t31_lane)
+        except Exception:
+            pass
+
+        min_dist = TRAM_DIST_NORM
+        stopped_line = 0.0
+        try:
+            for v in self._sumo.lane.getLastStepVehicleIDs(t31_lane):
+                pos = self._sumo.vehicle.getLanePosition(v)
+                dist = t31_len - pos
+                if dist < min_dist:
+                    min_dist = dist
+                if dist <= 5.0 and self._sumo.vehicle.getSpeed(v) < 0.5:
+                    stopped_line = 1.0
+        except Exception:
+            pass
+        feats.extend([min(1.0, min_dist / TRAM_DIST_NORM), stopped_line])
+
+        return feats  # 5 features
+
+    def compute_v2_obs(
+        self,
+        phase_elapsed: float,
+        max_green: int,
+        min_green: int,
+        current_green_phase: Optional[int],
+        zone_m: float = 200.0,
+    ) -> np.ndarray:
+        """
+        Build the 28-feature v2 observation vector.
+        phase_elapsed: seconds the current green phase has been active
+        """
+        vec = []
+
+        # [0-2] phase one-hot
+        if current_green_phase is None:
+            vec.extend([0.0, 0.0, 0.0])
+        else:
+            vec.extend([float(current_green_phase == i) for i in range(3)])
+
+        # [3] min_green_flag
+        vec.append(1.0 if phase_elapsed >= min_green else 0.0)
+
+        # [4] time_in_phase_norm
+        vec.append(min(1.0, phase_elapsed / max_green) if max_green > 0 else 0.0)
+
+        # [5-11] car-lane densities
+        for lane_id in CAR_LANE_ORDER:
+            d, _ = self.per_lane_density_queue(lane_id)
+            vec.append(d)
+
+        # [12-18] car-lane queues
+        for lane_id in CAR_LANE_ORDER:
+            _, q = self.per_lane_density_queue(lane_id)
+            vec.append(q)
+
+        # [19-20] baha_north upstream density, queue
+        d_up, q_up = self.upstream_density_queue("baha_north", zone_m)
+        vec.extend([d_up, q_up])
+
+        # [21-22] baha_south upstream density, queue
+        d_up, q_up = self.upstream_density_queue("baha_south", zone_m)
+        vec.extend([d_up, q_up])
+
+        # [23-27] tram features
+        vec.extend(self.tram_features_v2())
+
+        return np.array(vec, dtype=np.float32)
+
+    # ── legacy v1 (15 features, kept for backward compatibility) ────────────────
 
     def compute(self) -> dict[str, dict[str, float]]:
-        """
-        Returns {approach_name: {"density": float, "queue": float}} for each car approach.
-        Values are in [0, 1] (normalised by zone capacity).
-        """
+        """Legacy: zone density/queue per car approach (15-feature obs, v1)."""
+        # Keep unchanged for backward compat; returns per-approach dict
         result = {}
+        _ZONE_CAP = 200.0 / 7.5
         for name, ap in APPROACHES.items():
-            cap = ap.n_lanes * _ZONE_CAP_PER_LANE
+            cap = ap.n_lanes * _ZONE_CAP
             total_n = 0
             total_h = 0
-
-            # 1. Vehicles on the approach lane itself
-            zone_start = max(0.0, ap.length_m - self.obs_zone_m)
+            zone_start = max(0.0, ap.length_m - 200.0)
             for lane_id in ap.lanes:
-                n, h = self._vehicles_on_lane_in_zone(lane_id, ap.length_m, zone_start)
-                total_n += n
-                total_h += h
-
-            # 2. Vehicles on upstream edges (only when approach lane shorter than zone)
+                for v in self._sumo.lane.getLastStepVehicleIDs(lane_id):
+                    pos = self._sumo.vehicle.getLanePosition(v)
+                    if pos >= zone_start:
+                        total_n += 1
+                        if self._sumo.vehicle.getSpeed(v) < 0.1:
+                            total_h += 1
             for up_edge, min_pos in ap.zone_upstream.items():
-                n, h = self._vehicles_on_upstream_edge_in_zone(up_edge, min_pos, ap.edge)
-                total_n += n
-                total_h += h
-
+                for lane_idx in range(self._sumo.edge.getLaneNumber(up_edge)):
+                    lid = f"{up_edge}_{lane_idx}"
+                    for v in self._sumo.lane.getLastStepVehicleIDs(lid):
+                        pos = self._sumo.vehicle.getLanePosition(v)
+                        if pos < min_pos:
+                            continue
+                        try:
+                            route = self._sumo.vehicle.getRoute(v)
+                            if ap.edge in route:
+                                ei = route.index(up_edge) if up_edge in route else -1
+                                ai = route.index(ap.edge)
+                                if ei < ai:
+                                    total_n += 1
+                                    if self._sumo.vehicle.getSpeed(v) < 0.1:
+                                        total_h += 1
+                        except Exception:
+                            pass
             result[name] = {
                 "density": min(1.0, total_n / max(cap, 1)),
                 "queue":   min(1.0, total_h / max(cap, 1)),
@@ -132,16 +424,12 @@ class ZoneFeatureComputer:
         return result
 
     def tram_features(self) -> list[float]:
-        """
-        Returns [density_t30, queue_t30, density_t31, queue_t31].
-        Uses simple per-lane count (no upstream) for tram lanes.
-        """
+        """Legacy: [density_t30, queue_t30, density_t31, queue_t31]."""
         feats = []
         for key in ("tram_t3_0", "tram_t3_1"):
             ta = TRAM_APPROACHES[key]
             lane = ta["lane"]
-            length = ta["length_m"]
-            cap = length / 7.5  # single lane, tram vehicle ≈ 7.5 m spacing
+            cap = ta["length_m"] / 7.5
             try:
                 n = self._sumo.lane.getLastStepVehicleNumber(lane)
                 h = self._sumo.lane.getLastStepHaltingNumber(lane)
@@ -150,77 +438,38 @@ class ZoneFeatureComputer:
             feats.extend([min(1.0, n / max(cap, 1)), min(1.0, h / max(cap, 1))])
         return feats
 
-    def zone_pressure(self, reward_mode: str = "vehicle",
-                      tram_ratio: Optional[float] = None) -> float:
-        """
-        Zone-based pressure reward for TARGET_TLS.
-        pressure = sum(incoming zone halting) − sum(outgoing lane halting)
-        Incoming halting: absolute vehicle count from zone computation.
-        Outgoing halting: standard per-lane halting count on departure lanes
-          (sumo-rl uses getControlledLinks to find departure lane ids).
-        For R1: tram halting vehicles weighted by tram_ratio.
-        """
-        feat = self.compute()
-        # incoming = zone queue fractions × zone capacity = absolute halting counts
-        total_in = 0.0
-        for name, ap in APPROACHES.items():
-            cap = ap.n_lanes * _ZONE_CAP_PER_LANE
-            total_in += feat[name]["queue"] * cap
-
-        # outgoing lanes: query departure lane ids from controlled links
-        # getControlledLinks returns [[incoming_lane, outgoing_lane, via],...] per link
-        total_out = 0.0
-        try:
-            links = self._sumo.trafficlight.getControlledLinks(TARGET_TLS)
-            seen_out_lanes: set[str] = set()
-            all_in_lanes: set[str] = set()
-            for ap in APPROACHES.values():
-                all_in_lanes.update(ap.lanes)
-            for link_group in links:
-                for link in link_group:
-                    out_lane = link[1]  # (in_lane, out_lane, via)
-                    if out_lane and out_lane not in seen_out_lanes \
-                            and out_lane not in all_in_lanes:
-                        seen_out_lanes.add(out_lane)
-                        total_out += self._sumo.lane.getLastStepHaltingNumber(out_lane)
-        except Exception:
-            total_out = 0.0
-
-        if reward_mode == "person" and tram_ratio is not None:
-            for key in ("tram_t3_0", "tram_t3_1"):
-                ta = TRAM_APPROACHES[key]
-                try:
-                    h = self._sumo.lane.getLastStepHaltingNumber(ta["lane"])
-                except Exception:
-                    h = 0
-                total_in += h * tram_ratio
-
-        return -(total_in - total_out)  # negative: higher net incoming queue = worse reward
-
 
 # ─── Max-green enforcer ────────────────────────────────────────────────────────
 
 class MaxGreenEnforcer:
     """
-    Tracks how long the current green phase has been active and forces a
-    keep-or-switch decision so that no green phase runs longer than max_green seconds.
+    Tracks elapsed time in the current green phase.
 
-    NOTE: max_green=60s is a design parameter, not from a measured signal plan.
+    update(sumo_client): call AFTER each inner env step to advance the clock.
+    get_mask(): returns float32 action mask (1=valid, 0=invalid).
+    get_phase_elapsed(): seconds current green phase has been active.
+    get_min_green_flag(): 1.0 if switch is allowed, 0.0 if min_green not reached.
+    get_time_norm(): phase_elapsed / max_green, clipped at 1.0.
+
+    When enforce=True, get_mask() enforces min_green and max_green constraints.
+    When enforce=False, get_mask() always returns all-ones (obs tracking only).
     """
 
-    def __init__(self, max_green: int, delta_time: int, min_green: int):
+    def __init__(self, max_green: int, delta_time: int, min_green: int,
+                 n_phases: int = 3, enforce: bool = True):
         self.max_green = max_green
         self.delta_time = delta_time
         self.min_green = min_green
-        self._phase_elapsed = 0  # seconds current green phase has been active
+        self.n_phases = n_phases
+        self.enforce = enforce
+        self._phase_elapsed: float = 0.0
         self._last_green_phase: Optional[int] = None
 
     def reset(self):
-        self._phase_elapsed = 0
+        self._phase_elapsed = 0.0
         self._last_green_phase = None
 
     def current_phase_index(self, sumo_client) -> Optional[int]:
-        """Return sumo-rl green-phase index (0/1/2) or None if in yellow."""
         state = sumo_client.trafficlight.getRedYellowGreenState(TARGET_TLS)
         if state in YELLOW_STATES:
             return None
@@ -229,16 +478,53 @@ class MaxGreenEnforcer:
                 return idx
         return None
 
-    def should_force_switch(self, sumo_client) -> bool:
-        """
-        Call once per decision step.  Returns True if the current green phase
-        has been active for ≥ max_green seconds.
-        """
+    def update(self, sumo_client):
+        """Advance elapsed counter. Call once per decision step after inner.step()."""
         gp = self.current_phase_index(sumo_client)
         if gp is None:
-            return False  # in yellow; don't interfere
+            return  # yellow; don't advance green timer
         if gp != self._last_green_phase:
-            self._phase_elapsed = self.delta_time
+            self._phase_elapsed = float(self.delta_time)
+            self._last_green_phase = gp
+        else:
+            self._phase_elapsed += self.delta_time
+
+    def get_phase_elapsed(self) -> float:
+        return self._phase_elapsed
+
+    def get_min_green_flag(self) -> float:
+        return 1.0 if self._phase_elapsed >= self.min_green else 0.0
+
+    def get_time_norm(self) -> float:
+        return min(1.0, self._phase_elapsed / self.max_green) if self.max_green > 0 else 0.0
+
+    def get_mask(self) -> np.ndarray:
+        """
+        Returns float32 mask of shape (n_phases,):
+          1.0 = action valid, 0.0 = action invalid.
+        Only enforces if self.enforce=True.
+        """
+        mask = np.ones(self.n_phases, dtype=np.float32)
+        if not self.enforce:
+            return mask
+        gp = self._last_green_phase
+        if gp is None:
+            return mask
+        if self._phase_elapsed < self.min_green:
+            mask[:] = 0.0
+            mask[gp] = 1.0
+        elif self._phase_elapsed >= self.max_green:
+            mask[gp] = 0.0
+        return mask
+
+    # Legacy: used by smoke_test_f4 which checks enforce_max_green path
+    def should_force_switch(self, sumo_client) -> bool:
+        """Deprecated: used only when enforce=True without masking (smoke test)."""
+        gp = self.current_phase_index(sumo_client)
+        if gp is None:
+            return False
+        if gp != self._last_green_phase:
+            self._phase_elapsed = float(self.delta_time)
             self._last_green_phase = gp
         else:
             self._phase_elapsed += self.delta_time
@@ -249,12 +535,14 @@ class MaxGreenEnforcer:
 
 class TLSEnv(gym.Env):
     """
-    Wraps SumoEnvironment with zone observations, zone reward, max-green
-    enforcement, and tram-route regeneration (F3).
+    Wraps SumoEnvironment with zone obs (v2, 28 features), zone reward,
+    max-green masking, and tram-route regeneration.
 
-    When all flags are at their defaults this wrapper is transparent: it
-    delegates obs/reward entirely to the underlying SumoEnvironment so that
-    old results are reproducible.
+    When all flags are at defaults this wrapper is transparent: obs=22-dim legacy,
+    reward = sumo-rl pressure, no masking.
+
+    action_masks() returns a float32 array of shape (n_actions,) suitable for
+    MaskedDQN or sb3-contrib.  All-ones when enforce_max_green=False.
     """
 
     metadata = {"render_modes": []}
@@ -300,11 +588,8 @@ class TLSEnv(gym.Env):
             sumo_seed=self.cfg.sumo_seed,
             add_system_info=False,
             add_per_agent_info=False,
+            reward_fn="pressure",   # A4: explicit; matches train_domain_random.py
         )
-        # Restrict to TARGET_TLS only (same as eval_e.py).
-        # Without this, sumo-rl controls all 7 TLS in the network;
-        # signals with incompatible actuated phases prevent time_to_act
-        # from firing and cause _run_steps() to exhaust the simulation.
         inner.ts_ids = [TARGET_TLS]
         inner.observations = {TARGET_TLS: None}
         inner.rewards = {TARGET_TLS: None}
@@ -319,11 +604,9 @@ class TLSEnv(gym.Env):
 
     def _make_obs_space(self):
         if self.cfg.obs_zone_m > 0:
-            # 4 approaches × 2 (density + queue) + 2 trams × 2 = 12
-            n = len(APPROACHES) * 2 + len(TRAM_APPROACHES) * 2
-            # + 3 for phase one-hot
-            n += 3
-            return gym.spaces.Box(low=0.0, high=1.0, shape=(n,), dtype=np.float32)
+            return gym.spaces.Box(
+                low=0.0, high=1.0, shape=(OBS_V2_SIZE,), dtype=np.float32
+            )
         return self._inner.observation_space
 
     # ── gym.Env interface ─────────────────────────────────────────────────────
@@ -335,62 +618,76 @@ class TLSEnv(gym.Env):
 
         obs, info = self._inner.reset(seed=seed, options=options)
 
-        if self.cfg.obs_zone_m > 0:
-            self._zone_feats = ZoneFeatureComputer(traci, self.cfg.obs_zone_m)
-            obs = self._zone_obs(obs)
-
-        if self.cfg.enforce_max_green:
+        # Create / reset enforcer (always when obs_zone_m > 0 for timing features)
+        need_enforcer = self.cfg.enforce_max_green or self.cfg.obs_zone_m > 0
+        if need_enforcer:
             if self._enforcer is None:
                 self._enforcer = MaxGreenEnforcer(
-                    self.cfg.max_green, self.cfg.delta_time, self.cfg.min_green
+                    self.cfg.max_green,
+                    self.cfg.delta_time,
+                    self.cfg.min_green,
+                    enforce=self.cfg.enforce_max_green,
                 )
             self._enforcer.reset()
+
+        if self.cfg.obs_zone_m > 0:
+            self._zone_feats = ZoneFeatureComputer(traci)
+            self._zone_feats.initialize()
+            obs = self._zone_obs_v2()
 
         return obs, info
 
     def step(self, action):
-        if self.cfg.enforce_max_green and self._enforcer is not None:
-            if self._enforcer.should_force_switch(traci):
-                # Force a phase switch: choose the next green phase cyclically
-                gp = self._enforcer.current_phase_index(traci)
-                if gp is not None:
-                    action = (gp + 1) % 3  # sumo-rl green-phase indices 0,1,2
-
+        # C1: removed silent cyclic override.
+        # Callers should use action_masks() before calling step().
         obs, reward, terminated, truncated, info = self._inner.step(action)
 
+        # Update enforcer clock AFTER the inner step (new phase state is now visible)
+        if self._enforcer is not None:
+            self._enforcer.update(traci)
+
         if self.cfg.obs_zone_m > 0 and self._zone_feats is not None:
-            obs = self._zone_obs(obs)
+            obs = self._zone_obs_v2()
 
         if self.cfg.reward_zone_m > 0 and self._zone_feats is not None:
-            reward = self._zone_feats.zone_pressure(
-                self.cfg.reward_mode,
-                self.cfg.tram_to_car_occupancy_ratio,
-            )
+            reward = self._zone_feats.zone_pressure(self.cfg.reward_zone_m)
 
         return obs, reward, terminated, truncated, info
 
-    def _zone_obs(self, fallback_obs) -> np.ndarray:
+    def _zone_obs_v2(self) -> np.ndarray:
+        """Build the 28-feature v2 observation."""
         try:
-            feat = self._zone_feats.compute()
-            vec = []
-            for name in ("baha_north", "meltem_east", "baha_south", "meltem_west"):
-                vec.append(feat[name]["density"])
-                vec.append(feat[name]["queue"])
-            vec.extend(self._zone_feats.tram_features())
-            # Phase one-hot
-            gp = self._enforcer.current_phase_index(traci) if self._enforcer else None
+            elapsed = self._enforcer.get_phase_elapsed() if self._enforcer else 0.0
+            gp = (self._enforcer._last_green_phase
+                  if self._enforcer and self._enforcer._last_green_phase is not None
+                  else None)
+            # If gp is still None (first step), query directly
             if gp is None:
-                # In yellow: inherit last known green phase
-                gp_hot = [0, 0, 0]
-            else:
-                gp_hot = [int(gp == i) for i in range(3)]
-            vec.extend(gp_hot)
-            return np.array(vec, dtype=np.float32)
+                gp = self._enforcer.current_phase_index(traci) if self._enforcer else None
+
+            return self._zone_feats.compute_v2_obs(
+                phase_elapsed=elapsed,
+                max_green=self.cfg.max_green,
+                min_green=self.cfg.min_green,
+                current_green_phase=gp,
+                zone_m=self.cfg.obs_zone_m,
+            )
         except Exception:
-            # Fallback to inner obs if traci not yet started
-            if fallback_obs is not None and len(fallback_obs) == np.prod(self.observation_space.shape):
-                return fallback_obs
-            return np.zeros(self.observation_space.shape, dtype=np.float32)
+            return np.zeros(OBS_V2_SIZE, dtype=np.float32)
+
+    # ── action masking ─────────────────────────────────────────────────────────
+
+    def action_masks(self) -> np.ndarray:
+        """
+        Returns float32 mask of shape (n_actions,).
+        1.0 = valid, 0.0 = invalid.
+        All-ones when enforce_max_green=False.
+        """
+        if self._enforcer is not None:
+            return self._enforcer.get_mask()
+        return np.ones(self.action_space.n, dtype=np.float32)
+
+    # ── render / close ─────────────────────────────────────────────────────────
 
     def render(self):
         return self._inner.render()
@@ -402,10 +699,6 @@ class TLSEnv(gym.Env):
     # ── tram route generation ─────────────────────────────────────────────────
 
     def _generate_tram_routes(self) -> str:
-        """
-        Randomly sample a 1 h window from 06:30–20:30 and call make_tram_routes.py
-        to produce a fresh tram route file.  Returns the path to the new file.
-        """
         from datetime import datetime, timedelta
         fmt = "%H:%M"
         window_start_dt = datetime.strptime(self.cfg.tram_window_start, fmt)
@@ -452,10 +745,6 @@ def make_tls_env(
     additional_sumo_args: list[str] | None = None,
     tram_route_file: str | None = None,
 ) -> TLSEnv:
-    """
-    Build a TLSEnv.  When cfg is None the result behaves identically to a
-    vanilla SumoEnvironment (all flags at defaults).
-    """
     if cfg is None:
         cfg = EnvConfig()
     return TLSEnv(

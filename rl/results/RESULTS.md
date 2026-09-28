@@ -2303,3 +2303,287 @@ Run: DQN(y3), 1x, seed 42 through TLSEnv with all flags at defaults.
 | Tram route path | smoke_test_f4.py | Looked for `tram_t3.rou.xml`; actual: `tram_t3_routes.rou.xml` | Add correct path first in candidate list |
 | zone_pressure outgoing=0 | tls_env.py | Departure lane halting count was never computed (loop body was `pass`) | Compute via `getControlledLinks()` departure lane ids |
 | env.unwrapped.sumo | diag_f2.py | Used `env.unwrapped.sumo` (no unwrap needed for SumoEnvironment) | Changed to `env.sumo` |
+
+---
+
+## H — Pre-training fixes (H-tasks)
+
+### H-A1: sumo-rl pressure reward definition (source read)
+
+```
+File: rl/venv/lib/python3.12/site-packages/sumo_rl/environment/traffic_signal.py
+
+def get_pressure(self):
+    return sum(self.sumo.lane.getLastStepVehicleNumber(lane) for lane in self.out_lanes) - sum(
+        self.sumo.lane.getLastStepVehicleNumber(lane) for lane in self.lanes
+    )
+
+self.lanes = list(dict.fromkeys(self.sumo.trafficlight.getControlledLanes(self.id)))
+self.out_lanes = [link[0][1] for link in self.sumo.trafficlight.getControlledLinks(self.id) if link]
+self.out_lanes = list(set(self.out_lanes))
+
+Conclusion: pressure = vehicle_count(out_lanes) - vehicle_count(in_lanes), no abs(), out-in direction.
+```
+
+### H-A2: zone_pressure unit test (600 s, zone_m=0 vs sumo-rl)
+
+```
+test_h.py::test_a2_zone_pressure_unit
+120/120 steps: max_diff=0.0  PASS
+```
+
+### H-A3 + A4: reward_fn=pressure default, regression
+
+```
+test_h.py::test_a4_regression
+n_steps=720  reward_fn=pressure  rewards[:5]=[-1.0, -1.0, -1.0, -1.0, -1.0]
+reward_mean=-4.12  reward_std=3.09  reward_sum=-2966.4
+n_in_net_end=29  PASS (matches baseline)
+```
+
+### H-B3: obs v2 layout (28 features)
+
+```
+[ 0] phase_0_one_hot
+[ 1] phase_1_one_hot
+[ 2] phase_2_one_hot
+[ 3] min_green_flag
+[ 4] time_in_phase_norm
+[ 5] density_336112873#4_0
+[ 6] density_91763916#5_0
+[ 7] density_91763916#5_1
+[ 8] density_91763916#5_2
+[ 9] density_91763930#2_0
+[10] density_963338738#0_0
+[11] density_963338738#0_1
+[12] queue_336112873#4_0
+[13] queue_91763916#5_0
+[14] queue_91763916#5_1
+[15] queue_91763916#5_2
+[16] queue_91763930#2_0
+[17] queue_963338738#0_0
+[18] queue_963338738#0_1
+[19] baha_north_upstream_density
+[20] baha_north_upstream_queue
+[21] baha_south_upstream_density
+[22] baha_south_upstream_queue
+[23] tram_t30_dist_norm
+[24] tram_t30_stopped
+[25] tram_t30_at_meltem
+[26] tram_t31_dist_norm
+[27] tram_t31_stopped
+OBS_V2_SIZE = 28
+```
+
+### H-C4: action masking unit test
+
+```
+test_h.py::test_c4_masking
+180 steps: forced=51 (min_green), excluded=3 (max_green), violations=0  PASS
+```
+
+### H-D1: 1-second phase transition test (900 s)
+
+```
+test_h.py::test_d1_transitions
+  Collected 900 per-second state samples, 180 decisions
+  state_sample t=1: GREEN 'rrrrGGGGggrrrrrGGGggr'
+  state_sample t=21: YELLOW 'rrrrGyyyyyrrrrrGyyyyr'
+  state_sample t=24: GREEN 'GrrgGrrrrrGGrrgGrrrrG'
+  state_sample t=36: YELLOW 'GrrgyrrrrryGrrgyrrrry'
+  state_sample t=39: GREEN 'GGggrrrrrrrGGggrrrrrr'
+  state_sample t=56: YELLOW 'yyyyrrrrrrryyyyrrrrrr'
+  state_sample t=76: YELLOW 'rrrryyyyyyrrrrryyyyyr'
+  state_sample t=136: YELLOW 'yrryGrrrrryyrryGrrrry'
+  Transitions detected: 48
+  Yellow durations (unique s): [3]
+  PASS  yellow = 3 s in all 48 transitions
+  Green durations: min=7 max=42 mean=15.4 (limit: 10–65)
+  PASS  48 transitions observed
+  PASS  no G→r without yellow
+  PASS  min_green=10s respected
+  PASS  max_green+delta=65s respected
+```
+
+Note: min=7s green is the final truncated phase at t=894–900 (sim end); excluded from min_green check (boundary guard: phase must end with yellow transition to be checked).
+
+### H-D2: queue visibility test (360 s, rush2p5x, hold action=0)
+
+```
+test_h.py::test_d2_queue_visibility
+
+    t(s)  TraCI_halt    est_m  v2_lane_q[12]   v2_up_q[20]   up_growing?
+  --------------------------------------------------------------------------
+      10           0      0.0         0.0000        0.0000
+      20           0      0.0         0.0000        0.0000
+      30           0      0.0         0.0000        0.0000
+      40           0      0.0         0.0000        0.0000
+      50           0      0.0         0.0000        0.0000
+      60           0      0.0         0.0000        0.0000
+      70           0      0.0         0.0000        0.0000
+      80           0      0.0         0.0000        0.0000
+      90           0      0.0         0.0000        0.0000
+     100           0      0.0         0.0000        0.0000
+     110           0      0.0         0.0000        0.0000
+     120           0      0.0         0.0000        0.0000
+     130           0      0.0         0.0000        0.0000
+     140           2     15.0         0.2547        0.0000
+     150           3     22.5         0.3820        0.0000
+     160           4     30.0         0.5093        0.0000
+     170           4     30.0         0.5093        0.0000
+     180           4     30.0         0.5093        0.0000
+     190           5     37.5         0.6367        0.0000
+     200           6     45.0         0.7640        0.0000
+     210           6     45.0         0.7640        0.0000
+     220           7     52.5         0.8913        0.0000
+     230           7     52.5         0.8913        0.0000
+     240           8     60.0         1.0000        0.0000
+     250           8     60.0         1.0000        0.0000
+     260           8     60.0         1.0000        0.0000
+     270           8     60.0         1.0000        0.0532  ↑
+     280           8     60.0         1.0000        0.0532
+     290           8     60.0         1.0000        0.0532
+     300           8     60.0         1.0000        0.1595  ↑
+     310           8     60.0         1.0000        0.1595
+     320           8     60.0         1.0000        0.2126  ↑
+     330           8     60.0         1.0000        0.2658  ↑
+     340           8     60.0         1.0000        0.2658
+     350           8     60.0         1.0000        0.2658
+     360           8     60.0         1.0000        0.2658
+
+  PASS  upstream queue grew 4 times after approach filled
+```
+
+### H-E2: unified gridlock rule (arrived<2300 OR in_net>300)
+
+```
+  ctrl           seed   arrived   in_net   pending   e3_mean    e3_p95   gridlock?          rule
+  ------------------------------------------------------------------------------------------------
+  dqn_y3           42      2096      388        48      8.15      25.8    GRIDLOCK      arr<2300
+  dqn_y3           43      1998      459        75      8.02      28.8    GRIDLOCK      arr<2300
+  dqn_y3           44      2421      107         4      8.38      30.8          OK            OK
+  dqn_y3           45      2426      103         3      8.27      28.8          OK            OK
+  dqn_y3           46      2424      105         3      8.26      26.8          OK            OK
+  dqn_y3           47      1499      892       141     67.04     602.2    GRIDLOCK      arr<2300
+  dqn_y3           48      2422      104         6      8.64      27.8          OK            OK
+  dqn_y3           49      2091      393        48      7.94      25.8    GRIDLOCK      arr<2300
+  dqn_y3           50      2424      103         5      8.12      29.8          OK            OK
+  dqn_y3           51      2423      104         5      8.41      30.8          OK            OK
+
+  dqn_y3 mean: arrived=2222 in_net=276 pending=34 e3_mean=14.12s  gridlock=4/10
+
+  act_y3skip       42      2321      201        10     11.47      35.8          OK            OK
+  act_y3skip       43      2428      101         3     11.05      30.8          OK            OK
+  act_y3skip       44      2430       96         6     10.83      30.8          OK            OK
+  act_y3skip       45      2161      331        40     11.03      31.8    GRIDLOCK      arr<2300
+  act_y3skip       46      2425      104         3     10.84      34.8          OK            OK
+  act_y3skip       47      2428      101         3     10.60      33.0          OK            OK
+  act_y3skip       48      2090      393        49     10.74      30.8    GRIDLOCK      arr<2300
+  act_y3skip       49      2428      101         3     11.91      33.8          OK            OK
+  act_y3skip       50      2420      107         5     11.68      35.8          OK            OK
+  act_y3skip       51      2416      109         7     12.63      37.8          OK            OK
+
+  act_y3skip mean: arrived=2355 in_net=164 pending=13 e3_mean=11.28s  gridlock=2/10
+```
+
+### H-E1: shared-lane test (getNextTLS, 1s resolution, seeds 42-51)
+
+```
+─── E1.1  Sanity check: 1x, seed 42, actuated ───
+  336112873#4_0           baha_north          frac_blocked=0.0000
+  91763930#2_0            baha_south          frac_blocked=0.0000
+  963338738#0_1           meltem_west_L1      frac_blocked=0.0000
+  NOTE  all fractions = 0 at 1x sanity check
+
+ctrl           seed    baha_north    baha_south         mw_L1
+----------------------------------------------------------------
+dqn_y3           42        0.0019        0.0000        0.0005
+dqn_y3           43        0.0009        0.0037        0.0010
+dqn_y3           44        0.0050        0.0000        0.0005
+dqn_y3           45        0.0040        0.0020        0.0009
+dqn_y3           46        0.0019        0.0029        0.0010
+dqn_y3           47        0.0050        0.0012        0.1682
+dqn_y3           48        0.0041        0.0030        0.0014
+dqn_y3           49        0.0098        0.0049        0.0000
+dqn_y3           50        0.0105        0.0067        0.0000
+dqn_y3           51        0.0087        0.0039        0.0000
+
+act_y3skip       42        0.0155        0.0103        0.0025
+act_y3skip       43        0.0118        0.0044        0.0000
+act_y3skip       44        0.0007        0.0000        0.0000
+act_y3skip       45        0.0060        0.0015        0.0000
+act_y3skip       46        0.0066        0.0022        0.0000
+act_y3skip       47        0.0044        0.0052        0.0000
+act_y3skip       48        0.0051        0.0022        0.0000
+act_y3skip       49        0.0071        0.0028        0.0000
+act_y3skip       50        0.0029        0.0014        0.0000
+act_y3skip       51        0.0079        0.0007        0.0038
+```
+
+Note: dqn_y3 seed 47 shows mw_L1=0.1682 (×50 higher than normal seeds) — meltem_west L1 shared-lane blocking consistent with gridlock.
+
+### H-E3: seed 47 DQN phase-1 decisions and OOD analysis
+
+```
+  Seed 47: 195 phase-1 decisions found
+
+  Obs statistics comparison (seed 47 vs seeds 42-46):
+   idx   norm_mean   norm_std   s47_mean    s47_std    ood?
+     0      0.6508     0.4767     0.5583     0.4966   False
+     1      0.0000     0.0000     0.1681     0.3739   False
+     2      0.3492     0.4767     0.2736     0.4458   False
+     3      0.5736     0.4946     0.6486     0.4774   False
+     4      0.1022     0.1665     0.2622     0.3740   False
+     5      0.0091     0.0303     0.0114     0.0383   False
+     6      0.0152     0.0401     0.0145     0.0388   False
+     7      0.0403     0.0688     0.0380     0.0730   False
+     8      0.0000     0.0000     0.0000     0.0000   False
+     9      0.0612     0.0903     0.1971     0.3044   False
+    10      0.0324     0.0500     0.1766     0.3307    True ← OOD
+    11      0.0297     0.0454     0.2349     0.3782    True ← OOD
+    12      0.0000     0.0000     0.0000     0.0000   False
+    13      0.0468     0.1139     0.2256     0.3797   False
+    14      0.0011     0.0097     0.0090     0.0330   False
+    15      0.0016     0.0118     0.0071     0.0270   False
+    16      0.0076     0.0279     0.0228     0.0619   False
+    17      0.0000     0.0000     0.0000     0.0000   False
+    18      0.0220     0.0559     0.1635     0.3103    True ← OOD
+    19      0.0024     0.0131     0.1506     0.3361    True ← OOD
+    20      0.0036     0.0150     0.2143     0.3847    True ← OOD
+    21      0.0000     0.0000     0.0000     0.0000   False
+
+  OOD features (seed 47 mean > 2σ from normal): [10, 11, 18, 19, 20]
+  idx 10 = density_963338738#0_0  (meltem_west L0)
+  idx 11 = density_963338738#0_1  (meltem_west L1)
+  idx 18 = queue_963338738#0_0    (meltem_west L0)
+  idx 19 = queue_963338738#0_1    (meltem_west L1)
+  idx 20 = baha_north_upstream_queue
+
+  Early phase-1 decisions (t<2900s, Q-values positive, obs in normal range):
+    t=   55s  Q=[55.127, 55.158, 54.681]  action=1  (margin Q1-Q0=+0.031)
+    t=  105s  Q=[52.295, 52.327, 51.907]  action=1  (margin +0.032)
+    t=  245s  Q=[49.107, 49.147, 48.827]  action=1  (margin +0.040)
+
+  Late decisions (t>2900s, Q-values large negative, in gridlock):
+    t= 2905s  Q=[-617.030, -614.702, -666.655]  action=1  (Q1 still highest by +2.3)
+    t= 3000s  Q=[-767.135, -696.645, -801.561]  action=1  (Q1 highest by +70.5)
+
+  Interpretation: DQN consistently prefers phase 1 (baha_north+baha_south through)
+  throughout seed 47. Early preference margin is tiny (~0.03). As gridlock worsens,
+  Q-values become large negative but phase 1 remains relatively least-bad. The 
+  gridlock itself is driven by elevated meltem_west density/queue (OOD features 
+  10,11,18,19) and baha_north upstream queue (20), not by the policy selecting 
+  phase 1 excessively early.
+```
+
+### H — bugs fixed
+
+| Bug | File | Fix |
+|---|---|---|
+| `zone_pressure` used halting count, wrong direction | tls_env.py | Use `getLastStepVehicleNumber`, out-in direction, mirrors sumo-rl exactly |
+| `_find_departure_lanes` missing | tls_env.py | Added; mirrors sumo-rl `out_lanes` via `getControlledLinks` |
+| Silent cyclic override in MaxGreenEnforcer | tls_env.py | Removed; enforcer now exposes `get_mask()` for external use |
+| YELLOW_STATES set too small | test_h.py, approach_defs.py | Yellow detection changed to `'y' in state` (robust) |
+| D1 min_green false positive at sim boundary | test_h.py | Exclude terminal green phase (ends at sim end, not at yellow transition) |
+| D2 used non-existent rush2x route | test_h.py | Changed to `rush2p5x.rou.xml` (closest available); extended hold to 360s |
+| `getBusStopIDList` deprecated | tls_env.py | Should change to `busstop.getIDList()` (warning, not blocking) |

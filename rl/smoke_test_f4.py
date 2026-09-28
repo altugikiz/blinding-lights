@@ -52,18 +52,19 @@ def test_obs_zone(args) -> int:
     env = make_tls_env(NET_FILE, PASS_ROUTE, cfg=cfg)
 
     obs, _ = env.reset()
-    expected_size = len(["baha_north","meltem_east","baha_south","meltem_west"]) * 2 \
-                    + 2 * 2 \
-                    + 3   # 4 approaches × 2 + 2 trams × 2 + 3 phase-hot = 15
+    from tls_env import OBS_V2_SIZE
+    expected_size = OBS_V2_SIZE   # 28 features (obs v2)
     if obs.shape[0] == expected_size:
         _pass(f"obs size = {obs.shape[0]} (expected {expected_size})")
     else:
         _fail(f"obs size", f"got {obs.shape[0]}, expected {expected_size}")
         failures += 1
 
-    print(f"\n  Initial obs: {np.round(obs, 3)}")
-    print("  Labels: [bn_d, bn_q, me_d, me_q, bs_d, bs_q, mw_d, mw_q, "
-          "t30_d, t30_q, t31_d, t31_q, ph0, ph1, ph2]")
+    from tls_env import OBS_V2_LABELS
+    print(f"\n  Initial obs ({len(obs)} features): {np.round(obs, 3)}")
+    print("  Labels:")
+    for idx, lbl in enumerate(OBS_V2_LABELS):
+        print(f"    [{idx:>2}] {lbl}")
 
     # Run 200 steps and track when baha_north zone features change
     print("\n  Stepping 200 sim-steps, watching baha_north zone features (indices 0,1):")
@@ -116,16 +117,19 @@ def test_tram_features(args) -> int:
     env = make_tls_env(NET_FILE, PASS_ROUTE, cfg=cfg, tram_route_file=tram_route)
 
     obs, _ = env.reset()
-    # tram features are at indices 8-11: [t30_d, t30_q, t31_d, t31_q]
+    # obs v2: tram features at [23]=t30_dist, [24]=t30_stopped, [25]=t30_meltem,
+    #                           [26]=t31_dist, [27]=t31_stopped
+    # dist_norm = 1.0 when no tram in zone; becomes < 1.0 when tram approaches
     tram_nonzero = False
     for step in range(3600 // 5):
         action = env.action_space.sample()
         obs, _, terminated, truncated, _ = env.step(action)
-        t30_d, t30_q, t31_d, t31_q = obs[8], obs[9], obs[10], obs[11]
-        if max(t30_d, t30_q, t31_d, t31_q) > 0.01:
+        t30_dist, t31_dist = obs[23], obs[26]
+        # non-trivial = tram within 600 m (dist_norm < 1.0)
+        if min(t30_dist, t31_dist) < 0.99:
             tram_nonzero = True
-            print(f"    step {step}: T3:0 d={t30_d:.3f} q={t30_q:.3f}  "
-                  f"T3:1 d={t31_d:.3f} q={t31_q:.3f}  ← tram features non-zero")
+            print(f"    step {step}: T3:0 dist_norm={t30_dist:.3f}  "
+                  f"T3:1 dist_norm={t31_dist:.3f}  ← tram within 600 m")
             break
         if terminated or truncated:
             break
