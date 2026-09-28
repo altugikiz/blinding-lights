@@ -465,33 +465,48 @@
   ],
   "tls_phases": [
     {
-      "sumo_phase": 0,
+      "phase_idx": 0,
       "state": "rrrrGGGGggrrrrrGGGggr",
       "role": "green"
     },
     {
-      "sumo_phase": 1,
-      "state": "rrrrGyyyyyrrrrrGyyyyr",
-      "role": "yellow"
-    },
-    {
-      "sumo_phase": 2,
+      "phase_idx": 1,
       "state": "GrrgGrrrrrGGrrgGrrrrG",
       "role": "green"
     },
     {
-      "sumo_phase": 3,
-      "state": "GrrgyrrrrryGrrgyrrrry",
-      "role": "yellow"
-    },
-    {
-      "sumo_phase": 4,
+      "phase_idx": 2,
       "state": "GGggrrrrrrrGGggrrrrrr",
       "role": "green"
     },
     {
-      "sumo_phase": 5,
+      "phase_idx": 3,
+      "state": "rrrrGyyyyyrrrrrGyyyyr",
+      "role": "yellow"
+    },
+    {
+      "phase_idx": 4,
+      "state": "rrrryyyyyyrrrrryyyyyr",
+      "role": "yellow"
+    },
+    {
+      "phase_idx": 5,
+      "state": "yrryGrrrrryyrryGrrrry",
+      "role": "yellow"
+    },
+    {
+      "phase_idx": 6,
+      "state": "GrrgyrrrrryGrrgyrrrry",
+      "role": "yellow"
+    },
+    {
+      "phase_idx": 7,
       "state": "yyyyrrrrrrryyyyrrrrrr",
+      "role": "yellow"
+    },
+    {
+      "phase_idx": 8,
+      "state": "GyygrrrrrrrGyygrrrrrr",
       "role": "yellow"
     }
   ],
