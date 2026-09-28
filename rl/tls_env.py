@@ -154,33 +154,39 @@ class ZoneFeatureComputer:
                       tram_ratio: Optional[float] = None) -> float:
         """
         Zone-based pressure reward for TARGET_TLS.
-        pressure = sum(incoming zone queues) − sum(outgoing lane queues)
+        pressure = sum(incoming zone halting) − sum(outgoing lane halting)
+        Incoming halting: absolute vehicle count from zone computation.
+        Outgoing halting: standard per-lane halting count on departure lanes
+          (sumo-rl uses getControlledLinks to find departure lane ids).
         For R1: tram halting vehicles weighted by tram_ratio.
         """
         feat = self.compute()
-        # incoming = sum of zone queue densities × zone capacity (absolute halting counts)
+        # incoming = zone queue fractions × zone capacity = absolute halting counts
         total_in = 0.0
         for name, ap in APPROACHES.items():
             cap = ap.n_lanes * _ZONE_CAP_PER_LANE
             total_in += feat[name]["queue"] * cap
 
-        # outgoing lanes: standard sumo-rl pressure uses departure lane halting count
-        # (backward-compatible: we don't change the departure-side computation)
-        # Here we approximate by querying all lanes leaving the junction
+        # outgoing lanes: query departure lane ids from controlled links
+        # getControlledLinks returns [[incoming_lane, outgoing_lane, via],...] per link
         total_out = 0.0
         try:
-            for lane in self._sumo.trafficlight.getControlledLanes(TARGET_TLS):
-                # departure lanes are not in APPROACHES; use raw halting number
-                pass  # legacy: departure-side is sumo-rl's responsibility
+            links = self._sumo.trafficlight.getControlledLinks(TARGET_TLS)
+            seen_out_lanes: set[str] = set()
+            all_in_lanes: set[str] = set()
+            for ap in APPROACHES.values():
+                all_in_lanes.update(ap.lanes)
+            for link_group in links:
+                for link in link_group:
+                    out_lane = link[1]  # (in_lane, out_lane, via)
+                    if out_lane and out_lane not in seen_out_lanes \
+                            and out_lane not in all_in_lanes:
+                        seen_out_lanes.add(out_lane)
+                        total_out += self._sumo.lane.getLastStepHaltingNumber(out_lane)
         except Exception:
-            pass
+            total_out = 0.0
 
-        # For simplicity, zone pressure = -total_in (equivalent to sumo-rl pressure when
-        # departure queues are handled by sumo-rl's own reward hook).
-        # This means the EnvFactory must disable sumo-rl's built-in reward and call
-        # this method instead.
         if reward_mode == "person" and tram_ratio is not None:
-            # Add tram halting vehicles weighted by tram_ratio
             for key in ("tram_t3_0", "tram_t3_1"):
                 ta = TRAM_APPROACHES[key]
                 try:
@@ -189,7 +195,7 @@ class ZoneFeatureComputer:
                     h = 0
                 total_in += h * tram_ratio
 
-        return -total_in  # negative: higher queue = lower (worse) reward
+        return -(total_in - total_out)  # negative: higher net incoming queue = worse reward
 
 
 # ─── Max-green enforcer ────────────────────────────────────────────────────────
@@ -295,6 +301,13 @@ class TLSEnv(gym.Env):
             add_system_info=False,
             add_per_agent_info=False,
         )
+        # Restrict to TARGET_TLS only (same as eval_e.py).
+        # Without this, sumo-rl controls all 7 TLS in the network;
+        # signals with incompatible actuated phases prevent time_to_act
+        # from firing and cause _run_steps() to exhaust the simulation.
+        inner.ts_ids = [TARGET_TLS]
+        inner.observations = {TARGET_TLS: None}
+        inner.rewards = {TARGET_TLS: None}
         if self._inner is not None:
             try:
                 self._inner.close()

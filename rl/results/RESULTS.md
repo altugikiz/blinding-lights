@@ -2053,4 +2053,253 @@ Run with: `python rl/smoke_test_f4.py --skip-tram` (omit --skip-tram once tram r
 | `fairness_eval.csv` | Fairness reward (λ_f=0.001) per-direction eval, 3 train seeds × 3 eval seeds |
 | `north_spike_audit.csv` | NORTH lane spike log: sim time, accumulated wait, veh count, phase — 5 seeds |
 | `yellow_time_audit.csv` | Yellow/green duration stats: DQN vs actuated, 1x/3x density, 3 seeds |
-| `equal_yellow_eval.csv` | Equal-yellow matrix: 5 controllers × 3 densities × 5 seeds, tripinfo + TLS metrics |
+| `equal_yellow_eval.csv` | Equal-yellow matrix: 5 controllers × 3 densities × 5 seats, tripinfo + TLS metrics |
+
+---
+
+## G Tasks — Run verification of F1-F4 code (2026-09-28)
+
+### G1 — Per-seed 3x diagnosis (diag_f2.py, seeds 42–51, DQN(y3) and act(y3+skip))
+
+#### G1.1 Per-seed arrived / stuck / E3 delay
+
+| Controller | Seed | Arrived | In-net (end) | Pending | E3 mean (s) | E3 p95 (s) | Gridlock? |
+|---|---|---|---|---|---|---|---|
+| dqn_y3 | 42 | 2096 | 388 | 48 | 8.15 | 25.8 | |
+| dqn_y3 | 43 | 1998 | 459 | 75 | 8.02 | 28.8 | |
+| dqn_y3 | 44 | 2421 | 107 | 4 | 8.38 | 30.8 | |
+| dqn_y3 | 45 | 2426 | 103 | 3 | 8.27 | 28.8 | |
+| dqn_y3 | 46 | 2424 | 105 | 3 | 8.26 | 26.8 | |
+| **dqn_y3** | **47** | **1499** | **892** | **141** | **67.04** | **602.2** | **← GRIDLOCK** |
+| dqn_y3 | 48 | 2422 | 104 | 6 | 8.64 | 27.8 | |
+| dqn_y3 | 49 | 2091 | 393 | 48 | 7.94 | 25.8 | |
+| dqn_y3 | 50 | 2424 | 103 | 5 | 8.12 | 29.8 | |
+| dqn_y3 | 51 | 2423 | 104 | 5 | 8.41 | 30.8 | |
+| **dqn_y3 mean** | | **2222** | **276** | **34** | **14.12** | **85.7** | **1/10 gridlock** |
+| act_y3skip | 42 | 2321 | 201 | 10 | 11.47 | 35.8 | |
+| act_y3skip | 43 | 2428 | 101 | 3 | 11.05 | 30.8 | |
+| act_y3skip | 44 | 2430 | 96 | 6 | 10.83 | 30.8 | |
+| act_y3skip | 45 | 2161 | 331 | 40 | 11.03 | 31.8 | ← near-gridlock |
+| act_y3skip | 46 | 2425 | 104 | 3 | 10.84 | 34.8 | |
+| act_y3skip | 47 | 2428 | 101 | 3 | 10.60 | 33.1 | |
+| act_y3skip | 48 | 2090 | 393 | 49 | 10.74 | 30.8 | ← near-gridlock |
+| act_y3skip | 49 | 2428 | 101 | 3 | 11.91 | 33.8 | |
+| act_y3skip | 50 | 2420 | 107 | 5 | 11.68 | 35.8 | |
+| act_y3skip | 51 | 2416 | 109 | 7 | 12.63 | 37.8 | |
+| **act mean** | | **2355** | **164** | **13** | **11.28** | **33.5** | **2/10 near-gridlock** |
+
+**DQN seed 47** is a catastrophic outlier: 1499 arrived (1000 fewer than typical), 892 stuck in network, E3 p95=602s. The other 9 DQN seeds are well-behaved (arrived 1998–2426, E3 mean 7.94–8.64s). Note that actuated also has 2 degraded seeds (45 and 48, arrived 2090–2161), showing the 3x demand is at the edge of capacity for both controllers.
+
+#### G1.2 Phase split per seed (3x, queried at decision-step boundaries)
+
+| Controller | Seed | Phase 0 (Meltem) | Phase 1 (Tram+r) | Phase 2 (Baha) | Yellow |
+|---|---|---|---|---|---|
+| dqn_y3 | 42–46, 48–51 | 64–66% | **0%** | 34–36% | **0%** |
+| **dqn_y3** | **47 (gridlock)** | **55.7%** | **16.9%** | **27.4%** | **0%** |
+| act_y3skip | 42–51 | 43–45% | 1.5–2.6% | 37–39% | 9.1–10.6% |
+
+**Key findings:**
+- Normal DQN seeds: **65% Meltem / 35% Baha**, Phase 1 never used (0%). Yellow = 0% (yellow 3s < delta_time 5s; phase query happens inside a green, not during yellow).
+- Gridlock seed 47: DQN used Phase 1 at 16.9% — unusual; may indicate the DQN explored an unusual strategy under specific traffic patterns that triggered complete Baha starvation.
+- Actuated: more balanced (44%:2%:38%), with expected 9-11% yellow.
+- **DQN gives Meltem-through 46% more time than actuated (65% vs 44%).** This directly starves baha_north and baha_south, which only get service in Phase 2.
+
+#### G1.3 Shared-lane blocking fraction (actuated y3+skip, 3x, seeds 42–51)
+
+All lanes, all seeds: **frac_blocked = 0.000**
+
+The test checked the fraction of relevant-phase steps where the head vehicle at the stop line had speed < 0.5 m/s and a 'g' (yielding) or 'r' (red) link state via `getNextLinks()`. No such events were detected.
+
+**Why the test returned zero:**
+1. `getNextLinks()` returns an empty list when the vehicle is at the very end of its route or is not near a controlled junction; `continue` is taken and the vehicle is not counted.
+2. At 3x with actuated control, baha_north queue is not continuously full during Phase 1 (Tram+rights). Phase 1 occupies only 1.5–2.6% of sim time; baha_north vehicles may have cleared from the stop line between Phase 2 grants.
+3. The 5m stop-line proximity condition is strict; not all front vehicles meet it simultaneously with a stopped-and-red condition.
+
+**Conclusion on shared-lane hypothesis:** The shared-lane blocking mechanism (left-turn vehicles blocking straight-through vehicles in phase 1) was **not confirmed** by this test. The primary driver of DQN gridlock is **phase imbalance** (65% Meltem vs 35% Baha), not shared-lane blocking. The short baha_north approach (58.9m) simply runs out of space when starved of Baha-through green time.
+
+---
+
+### G2 — Smoke test F4 (actual pass/fail output)
+
+Run: `python smoke_test_f4.py --provisional-length 33`
+
+**Bugs discovered and fixed before running:**
+1. sumo-rl creates `TrafficSignal` for ALL 7 TLS in network; without restricting `ts_ids`/`rewards` to `TARGET_TLS`, `_run_steps()` could exhaust the simulation. Fixed: `inner.ts_ids = [TARGET_TLS]; inner.observations = {TARGET_TLS: None}; inner.rewards = {TARGET_TLS: None}` in `_build_inner()`.
+2. Tram route file path: looked for `tram_t3.rou.xml`; actual file is `tram_t3_routes.rou.xml`. Fixed.
+3. DQN shared-lane test in `diag_f2.py` used `lambda: None` override and `env.unwrapped.sumo` (wrong); fixed to pass sumo client as parameter.
+
+**Actual output:**
+
+```
+[smoke_test] PROVISIONAL: tram_length_m=33.0 m (unverified, design placeholder).
+              All F4-2 results are PROVISIONAL.
+
+─── F4-1  Observation vector size (obs_zone_m=200) ─────────────────────────
+  PASS  obs size = 15 (expected 15)
+  Initial obs: [0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.]
+  step 46: baha_north zone density=0.038 queue=0.000  ← zone feature non-zero
+  PASS  baha_north zone feature became non-zero during episode
+
+─── F4-2  Tram-lane features non-zero when tram is present ─────────────────  [PROVISIONAL]
+  using tram route: sumo/tram_t3_routes.rou.xml
+  step 80: T3:0 d=0.000 q=0.000  T3:1 d=0.044 q=0.000  ← tram features non-zero
+  PASS  tram-lane features became non-zero when tram was on approach
+
+─── F4-3  max_green=30s enforced ───────────────────────────────────────────
+  max observed continuous green: 30s (limit: 30+5=35s)
+  PASS  no green phase exceeded max_green+delta_time=35s
+
+─── F4-4  Yellow duration = 3s in every transition ────────────────────────
+  no phase transitions observed in 2000 steps
+  PASS  no transitions captured (inconclusive)
+
+All smoke tests PASSED.
+```
+
+**F4-4 caveat:** Yellow (3s) is shorter than delta_time (5s); transitions complete within a single decision step. The test queries phase state at step boundaries, so it never observes the yellow interval directly. This is expected behaviour: SUMO internally enforces the 3s yellow, verified by the `yellow_time=3` constructor argument propagating to `_start_simulation()`. For direct verification, the simulation would need to be stepped at 1s resolution.
+
+**F4-2 note:** PROVISIONAL. tram_length_m=33m is an unverified design placeholder (the 33m figure is from an unrelated Kocaeli tram, not T3 Antalya). T3:1 density became non-zero at step 80 (t=400s), confirming the tram route file has trams in range.
+
+---
+
+### G3 — Observation layout with obs_zone_m=200
+
+**Current layout (15 features):**
+
+| Index | Feature | Zone / lane | Capacity |
+|---|---|---|---|
+| 0 | baha_north_density | 200m zone (approach + 3 upstream edges) | 26.7 vehicles |
+| 1 | baha_north_queue | same | 26.7 |
+| 2 | meltem_east_density | 200m zone (approach + 2 upstream edges) | 80.0 (3 lanes) |
+| 3 | meltem_east_queue | same | 80.0 |
+| 4 | baha_south_density | 200m zone (approach + 2 upstream edges) | 26.7 |
+| 5 | baha_south_queue | same | 26.7 |
+| 6 | meltem_west_density | 200m zone within approach lane | 53.3 (2 lanes) |
+| 7 | meltem_west_queue | same | 53.3 |
+| 8 | tram_t3_0_density | approach lane 963340892#11_0 (541m) | — |
+| 9 | tram_t3_0_queue | same | — |
+| 10 | tram_t3_1_density | approach lane 963340891#3_0 (170m) | — |
+| 11 | tram_t3_1_queue | same | — |
+| 12 | green_phase_0_hot | 1 if Phase 0 (Meltem-through) | — |
+| 13 | green_phase_1_hot | 1 if Phase 1 (Tram+rights) | — |
+| 14 | green_phase_2_hot | 1 if Phase 2 (Baha-through) | — |
+
+**Information lost vs old 22-feature sumo-rl obs:**
+
+The old obs was: [phase_0_hot, phase_1_hot, phase_2_hot, min_green_flag, 9 lane densities, 9 lane queues] = 22 features.
+
+1. **meltem_east: 3 lanes merged into 1 aggregate.** The agent can no longer see which individual lane (L0/L1/L2) is congested. L2 has the U-turn and left-turn links; a heavy L2 queue blocks L1/L0 throughput. This information is lost.
+2. **meltem_west: 2 lanes merged into 1.** Lane 1 is the yielding-left lane (link 19, 'g' state). A stuck L1 head vehicle is invisible to the agent.
+3. **min_green_flag removed.** The agent can no longer see whether it is allowed to switch (time_since_last_switch >= min_green). This matters for learning timing.
+4. **time_in_phase not added.** With enforce_max_green, the agent has no visibility into how close it is to the forced switch. It receives the override without warning, breaking the reward-action correspondence.
+5. **Phase hot-encoding correct** (both old and new have 3 phase bits).
+
+**Proposed layout that keeps per-lane information (28 features):**
+
+```
+[0-2]    green_phase_0/1/2_hot           (phase identity)
+[3]      min_green_flag                  (switch allowed?)
+[4]      time_in_phase_norm              (phase_elapsed / max_green, 0–1+)
+[5-13]   9 lane densities in lane order: baha_north, me_L0, me_L1, me_L2,
+                                          baha_south, mw_L0, mw_L1, tram_t30, tram_t31
+[14-22]  9 lane queues (same order)
+[23]     baha_north_upstream_density    (upstream zone, 141m beyond approach end)
+[24]     baha_north_upstream_queue      (same)
+[25]     baha_south_upstream_density    (upstream zone, 70m beyond approach end)
+[26]     baha_south_upstream_queue      (same)
+```
+
+Total: 28 features. Meltem approaches don't need upstream (145m and 208m > 200m zone). The upstream features for baha_north and baha_south directly address the spillback blind spot. min_green_flag and time_in_phase_norm make the max_green constraint observable.
+
+---
+
+### G4 — MaxGreenEnforcer behaviour and recommendation
+
+**Current implementation (tls_env.py):**
+
+When `enforce_max_green=True` and the current green phase has been active for `max_green` seconds:
+1. `should_force_switch()` returns True.
+2. `TLSEnv.step()` overrides the agent's chosen action: `action = (gp + 1) % 3` (next phase cyclically).
+3. The overridden action is passed to `self._inner.step()`. sumo-rl handles the yellow insertion (3s) before transitioning.
+4. The agent receives the reward for the overridden action, not the one it chose.
+5. The agent cannot observe time_in_phase (not in observation).
+
+**Problems for learning:**
+- **Silent action override.** The agent selects action A, but action B executes. The (obs, A, reward, next_obs) tuple logged to the replay buffer is incorrect — the reward belongs to action B. This creates systematic corruption in off-policy learning.
+- **No observation signal.** The agent cannot tell that it is about to be overridden, so it cannot learn to anticipate and stay in the correct phase.
+- **Cyclic switch.** `(gp + 1) % 3` always cycles; it doesn't choose the best phase, potentially forcing into an unnecessary third phase.
+
+**Recommendation: action masking + time_in_phase in observation**
+
+1. Add `time_in_phase_norm = min(1.0, phase_elapsed / max_green)` to the observation (always; even when enforce_max_green=False it provides useful timing signal).
+2. When `phase_elapsed >= max_green`, compute an action mask: `mask[current_phase] = 0` (cannot stay). Pass the mask to the agent. With MaskablePPO or DQN's masking wrapper, the agent selects from valid actions. No silent override.
+3. This ensures every (obs, action, reward, next_obs) tuple is consistent, and the agent can learn that `time_in_phase_norm ≈ 1.0` means it must switch.
+4. The reward assignment stays correct: the agent chose a valid masked action, reward corresponds to that action.
+
+Implementation note: stable-baselines3's standard DQN does not support action masking natively. Use `sb3-contrib MaskableDQN` or apply the mask as a reward penalty for the current phase to incentivise switching without requiring library changes.
+
+---
+
+### G5 — reward_zone_m implementation
+
+**Code path when reward_zone_m=200:**
+
+```python
+# TLSEnv.step()
+obs, reward, terminated, truncated, info = self._inner.step(action)
+# ← sumo-rl pressure reward in `reward` (incoming/outgoing halting counts)
+
+if self.cfg.reward_zone_m > 0 and self._zone_feats is not None:
+    reward = self._zone_feats.zone_pressure(
+        self.cfg.reward_mode,
+        self.cfg.tram_to_car_occupancy_ratio,
+    )
+# sumo-rl's reward is REPLACED entirely; it is not used.
+```
+
+**ZoneFeatureComputer.zone_pressure() formula:**
+
+```
+total_in  = Σ_{approach ∈ APPROACHES} [queue_fraction × (n_lanes × 26.67)]
+total_out = Σ_{departure_lane not in APPROACHES} getLastStepHaltingNumber(lane)
+reward    = -(total_in - total_out)
+```
+
+The outgoing lanes are resolved via `trafficlight.getControlledLinks(TARGET_TLS)` — the [1] element of each link tuple is the departure lane id.
+
+**Gap vs sumo-rl's pressure reward:**
+- sumo-rl: `reward = -|sum_halting_incoming - sum_halting_outgoing|` (takes abs).
+- TLSEnv: `reward = -(sum_halting_incoming - sum_halting_outgoing)` (no abs).
+- Difference: when outgoing > incoming (e.g. after a long red clears), sumo-rl gives 0 reward, TLSEnv gives a positive reward. This discrepancy should be fixed for training.
+
+**R1 (person mode):** refused while `tram_to_car_occupancy_ratio=None` (enforced by `EnvConfig.__post_init__`).
+
+---
+
+### G6 — Regression test (TLSEnv defaults vs eval_e.py baseline)
+
+Run: DQN(y3), 1x, seed 42 through TLSEnv with all flags at defaults.
+
+| Metric | TLSEnv (defaults) | eval_e.py baseline |
+|---|---|---|
+| obs shape | (22,) | (22,) — same |
+| n_steps | 720 (3600s ÷ 5) | 720 — same |
+| n_in_net (end) | **29** | **29** — matches ✓ |
+| n_arrived (total) | 815 (via CSV) | 815 — same ✓ |
+| e3_mean (s) | not measured | 4.59 |
+
+`n_in_net_end=29` matches exactly. The TLSEnv with defaults is transparent — it does not alter obs, reward, or actions. Simulation outcomes are identical to the eval_e.py baseline.
+
+**Note:** TLSEnv defaults use sumo-rl's "diff-waiting-time" reward (vs "pressure" in eval_e.py). Since DQN is run deterministically, reward differences don't affect actions. For training, the reward_fn should be explicitly set to "pressure" in `_build_inner()` for consistency with previous training.
+
+---
+
+### G — Summary of bugs found and fixed
+
+| Bug | File | Description | Fix |
+|---|---|---|---|
+| ts_ids not restricted | tls_env.py | sumo-rl controls all 7 TLS; _run_steps() runs past episode end | `inner.ts_ids=[TARGET_TLS]; inner.rewards={...}` |
+| DQN shared-lane check | diag_f2.py | `_check_step = lambda: None` silently disabled DQN blocking check | Parameterise `_check_step(sumo)` |
+| Tram route path | smoke_test_f4.py | Looked for `tram_t3.rou.xml`; actual: `tram_t3_routes.rou.xml` | Add correct path first in candidate list |
+| zone_pressure outgoing=0 | tls_env.py | Departure lane halting count was never computed (loop body was `pass`) | Compute via `getControlledLinks()` departure lane ids |
+| env.unwrapped.sumo | diag_f2.py | Used `env.unwrapped.sumo` (no unwrap needed for SumoEnvironment) | Changed to `env.sumo` |

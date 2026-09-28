@@ -129,6 +129,9 @@ def _run_phase_split(ctrl: str, seed: int) -> dict[str, float]:
             add_system_info=False,
             add_per_agent_info=False,
         )
+        env.ts_ids = [TARGET_TLS]
+        env.observations = {TARGET_TLS: None}
+        env.rewards = {TARGET_TLS: None}
         model = DQN.load(MODEL_PATH, env=env)
         obs, _ = env.reset()
 
@@ -140,7 +143,7 @@ def _run_phase_split(ctrl: str, seed: int) -> dict[str, float]:
         while not (terminated or truncated):
             action, _ = model.predict(obs, deterministic=True)
             obs, _, terminated, truncated, _ = env.step(int(action))
-            state = env.unwrapped.sumo.trafficlight.getRedYellowGreenState(TARGET_TLS)
+            state = env.sumo.trafficlight.getRedYellowGreenState(TARGET_TLS)
             p = _state_to_phase(state)
             phase_counts[p] += 1
             total += 1
@@ -219,6 +222,9 @@ def _run_shared_lane(ctrl: str, seed: int) -> dict[str, float]:
             add_system_info=False,
             add_per_agent_info=False,
         )
+        env.ts_ids = [TARGET_TLS]
+        env.observations = {TARGET_TLS: None}
+        env.rewards = {TARGET_TLS: None}
         model = DQN.load(MODEL_PATH, env=env)
         obs, _ = env.reset()
 
@@ -227,8 +233,9 @@ def _run_shared_lane(ctrl: str, seed: int) -> dict[str, float]:
         c["lane"]: [0, 0] for c in SHARED_LANE_CANDIDATES
     }
 
-    def _check_step():
-        state = tc.trafficlight.getRedYellowGreenState(TARGET_TLS)
+    def _check_step(sumo):
+        """Check shared-lane blocking using the provided traci handle."""
+        state = sumo.trafficlight.getRedYellowGreenState(TARGET_TLS)
         phase = _state_to_phase(state)
         if phase == "yellow" or phase == "other":
             return
@@ -239,30 +246,30 @@ def _run_shared_lane(ctrl: str, seed: int) -> dict[str, float]:
             if phase_idx != cand["phase_with_blocking"]:
                 continue
             lane_stats[lane][0] += 1
-            # Find front vehicle (highest position on lane)
-            veh_ids = tc.lane.getLastStepVehicleIDs(lane)
+            veh_ids = sumo.lane.getLastStepVehicleIDs(lane)
             if not veh_ids:
                 continue
-            front_v = max(veh_ids, key=lambda v: tc.vehicle.getLanePosition(v))
-            speed = tc.vehicle.getSpeed(front_v)
-            lane_len = tc.lane.getLength(lane)
-            pos = tc.vehicle.getLanePosition(front_v)
+            front_v = max(veh_ids, key=lambda v: sumo.vehicle.getLanePosition(v))
+            speed = sumo.vehicle.getSpeed(front_v)
+            lane_len = sumo.lane.getLength(lane)
+            pos = sumo.vehicle.getLanePosition(front_v)
             # At/near stop line = within 5 m of lane end
             if pos < lane_len - 5.0:
                 continue
             if speed > 0.5:
                 continue
-            # Check if vehicle's next link is in a 'g' (yielding) state
+            # Check via getNextLinks: state char 'g' = yielding (must wait for gap)
             try:
-                links = tc.vehicle.getNextLinks(front_v)
+                links = sumo.vehicle.getNextLinks(front_v)
                 if not links:
                     continue
-                # link state is at index 6 in sumo getNextLinks tuple
+                # NextLinkInfo tuple: (approachingLane, via, priority, isOpen,
+                #                      hasFoe, approachingWidth, state, direction, length)
                 link_state = links[0][6] if len(links[0]) > 6 else ""
-                if link_state.lower() == "g":
+                if link_state.lower() in ("g", "r"):
+                    # 'g' = yielding gap-wait, 'r' = red (blocked by signal in Phase 1)
                     lane_stats[lane][1] += 1
             except Exception:
-                # If we can't determine the link, count as blocked if speed ≈ 0
                 lane_stats[lane][1] += 1
 
     if is_dqn:
@@ -270,17 +277,13 @@ def _run_shared_lane(ctrl: str, seed: int) -> dict[str, float]:
         while not (terminated or truncated):
             action, _ = model.predict(obs, deterministic=True)
             obs, _, terminated, truncated, _ = env.step(int(action))
-            _check_step = lambda: None  # can't inject in sumo-rl steps easily
-            # For DQN we run a parallel raw sumo for the phase check
-            # TODO: proper implementation would require traci injection hooks.
-            # For now, skip per-step checks in DQN path and use actuated only.
+            _check_step(env.sumo)
         env.close()
-        return {c["lane"]: 0.0 for c in SHARED_LANE_CANDIDATES}
     else:
         tc.start(sumo_cmd)
         for _ in range(SIM_SECS):
             tc.simulationStep()
-            _check_step()
+            _check_step(tc)
         tc.close()
 
     result = {}
