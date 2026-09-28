@@ -80,15 +80,53 @@ def load_timetable():
         return yaml.safe_load(f)
 
 
+def _normalise_header(h: str) -> str:
+    """Normalise a TSV column header for case- and accent-insensitive matching."""
+    return (h.strip()
+             .upper()
+             .replace("Ü", "U")
+             .replace("Ö", "O")
+             .replace("Ş", "S")
+             .replace("Ğ", "G")
+             .replace("İ", "I")
+             .replace("Ç", "C"))
+
+
+def _find_column(headers: list[str], target: str) -> str | None:
+    """Return the raw header name that matches target after normalisation, or None."""
+    norm_target = _normalise_header(target)
+    for h in headers:
+        if _normalise_header(h) == norm_target:
+            return h
+    return None
+
+
 def load_tsv_meltem_times(tsv_path: Path) -> list[str]:
-    """Return list of HH:MM strings from the MELTEM column of a timetable TSV."""
+    """
+    Return list of HH:MM strings from the MELTEM column of an ANTALYAKART TSV.
+
+    Column matching is done by header name (case- and Turkish-accent-insensitive):
+    MELTEM / MÜZE / VARSAK etc. are all recognised regardless of encoding variant.
+    Times are returned as HH:MM (seconds component stripped if present).
+    """
     times = []
-    with open(tsv_path) as f:
+    with open(tsv_path, encoding="utf-8") as f:
         reader = csv.DictReader(f, delimiter="\t")
+        headers = reader.fieldnames or []
+        meltem_col = _find_column(headers, "MELTEM")
+        if meltem_col is None:
+            raise ValueError(
+                f"No MELTEM column found in {tsv_path}. "
+                f"Available headers: {headers}"
+            )
         for row in reader:
-            t = row.get("MELTEM", "").strip()
-            if t:
-                times.append(t)
+            raw = row[meltem_col].strip()
+            if not raw:
+                continue
+            # Accept HH:MM or HH:MM:SS
+            parts = raw.split(":")
+            hh, mm = parts[0], parts[1]
+            times.append(f"{int(hh):02d}:{int(mm):02d}")
     return times
 
 
@@ -304,6 +342,69 @@ def main():
 
     departures = compute_departures(t30_times, t31_times, params, sim_start_s, sim_end_s)
     write_route_xml(departures, params, Path(args.out_file), is_provisional)
+
+    # E0: when both TSV files are present, run unit test and print junction crossing gaps.
+    meta = tt.get("metadata", {})
+    t31_src = REPO_ROOT / meta.get("source_varsak_to_muze", {}).get("file", "")
+    t30_src = REPO_ROOT / meta.get("source_muze_to_varsak", {}).get("file", "")
+    if t31_src.exists() and t30_src.exists():
+        _run_unit_test_and_print_gaps(departures, params, sim_start_s, sim_end_s)
+
+
+def _run_unit_test_and_print_gaps(departures: list[dict], params: dict,
+                                   sim_start_s: int, sim_end_s: int):
+    """E0: validate timetable round-trip and print crossing times + opposite-direction gaps."""
+    speed = params["max_speed_ms"]
+
+    t30_deps = sorted([d for d in departures if d["direction"] == "T3:0"],
+                      key=lambda d: d["jct_sumo_s"])
+    t31_deps = sorted([d for d in departures if d["direction"] == "T3:1"],
+                      key=lambda d: d["jct_sumo_s"])
+
+    print(f"\n{'='*62}")
+    print(f"E0 — TSV timetable check  ({s_to_hhmmss(sim_start_s)}–{s_to_hhmmss(sim_end_s)})")
+    print(f"{'='*62}")
+
+    # Unit test: T3:1 Meltem arrivals
+    EXPECTED_T31 = ["08:07", "08:18", "08:29", "08:40", "08:51"]
+    sim_window_t31 = [d for d in t31_deps
+                      if hhmm_to_s("08:00") - sim_start_s <= d["jct_sumo_s"]
+                      <= hhmm_to_s("09:00") - sim_start_s]
+    all_ok = True
+    print(f"\n  T3:1 (Varsak→Müze) Meltem arrivals in 08:00–09:00:")
+    print(f"  {'#':<3} {'Expected':>8}  {'From TSV':>8}  {'Diff':>6}")
+    print(f"  {'-'*35}")
+    for i, dep in enumerate(sim_window_t31):
+        exp = EXPECTED_T31[i] if i < len(EXPECTED_T31) else "?"
+        diff = hhmm_to_s(dep["meltem_hhmm"]) - (hhmm_to_s(exp) if exp != "?" else 0)
+        ok = abs(diff) <= 10
+        if not ok:
+            all_ok = False
+        print(f"  {i+1:<3} {exp:>8}  {dep['meltem_hhmm']:>8}  {diff:>+5}s  {'OK' if ok else 'FAIL'}")
+    if len(sim_window_t31) != len(EXPECTED_T31):
+        all_ok = False
+        print(f"  COUNT: expected {len(EXPECTED_T31)}, got {len(sim_window_t31)}")
+    print(f"  Unit test: {'PASS' if all_ok else 'FAIL'}")
+
+    # Print all junction crossings
+    print(f"\n  Junction crossings (SUMO t, both directions):")
+    print(f"  {'Dir':<6}  {'Meltem':>6}  {'Jct (real)':>11}  {'SUMO t':>8}  {'Gap to prev opp':>15}")
+    print(f"  {'-'*55}")
+
+    all_crossings = sorted(t30_deps + t31_deps, key=lambda d: d["jct_sumo_s"])
+    prev_by_dir = {"T3:0": None, "T3:1": None}
+    for dep in all_crossings:
+        d = dep["direction"]
+        opp = "T3:1" if d == "T3:0" else "T3:0"
+        jct_real = s_to_hhmmss(dep["jct_sumo_s"] + sim_start_s)
+        gap_str = ""
+        if prev_by_dir[opp] is not None:
+            gap = dep["jct_sumo_s"] - prev_by_dir[opp]
+            gap_str = f"{gap:+.0f}s"
+        prev_by_dir[d] = dep["jct_sumo_s"]
+        print(f"  {d:<6}  {dep['meltem_hhmm']:>6}  {jct_real:>11}  "
+              f"{dep['jct_sumo_s']:>7.0f}s  {gap_str:>15}")
+    print(f"{'='*62}\n")
 
 
 if __name__ == "__main__":

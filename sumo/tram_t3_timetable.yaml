@@ -20,13 +20,15 @@ metadata:
     verified: true
     trips_expected: 91
     column_used: "MELTEM"
-    file_present: false    # set to true once the file is placed in sumo/data/
+    file_present: true
   source_muze_to_varsak:
     file: "sumo/data/t3_muze_to_varsak_weekday_antalyakart.tsv"
     origin: "antray.antalyaulasim.com.tr — ANTALYAKART weekday timetable"
-    retrieved: null
-    verified: false
-    file_present: false
+    retrieved: "2026-09-28"
+    verified: true
+    trips_expected: 91
+    column_used: "MELTEM"
+    file_present: true
 
 network:
   junction_id: "cluster_1066429535_1066429547_3431898807_3431898808_#4more"

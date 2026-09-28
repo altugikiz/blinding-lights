@@ -1792,6 +1792,129 @@ Test is pending real TSV data; with provisional params it verifies internal cons
 
 ---
 
+## E Tasks — Spillback, Unserved Demand, Robust 200 m Delay
+
+### E0 — Timetable loader: TSV column matching
+
+`make_tram_routes.py` now reads TSV column headers by name (case- and Turkish-accent-insensitive).
+Both TSV files (`t3_varsak_to_muze_weekday_antalyakart.tsv`, `t3_muze_to_varsak_weekday_antalyakart.tsv`)
+are present in `sumo/data/`. Column `MELTEM` / `MÜZE` etc. are matched after normalising Unicode.
+
+E0 unit test: T3:1 Meltem arrivals in 08:00–09:00 — all 5 within **±0 s** of timetable (exact match).
+
+Junction crossing gap pattern (provisional run times): T3:1→T3:0 = **+199 s** (3 m 19 s),
+T3:0→T3:1 = **+461 s** (7 m 41 s) — alternating throughout the peak hour.
+
+### E1 — Approach lane spillback
+
+**Approach lane lengths:** A_baha_w = 58.9 m, B_meltem = 145.5 m (×3 lanes),
+C_baha_e = 130.1 m, D_akdeniz = 208.2 m (×2 lanes).
+
+Queue length = lane_length − min(position of stopped vehicles). "Full" = queue ≥ 90% of lane length.
+
+**At 1x/2x:** No approach reaches spillback threshold (pct_full ≈ 0 for all controllers and approaches).
+DQN keeps maximum queues notably shorter on B_meltem (10m vs 56m) and D_akdeniz (4m vs 89m) at 1x.
+
+**At 3x — critical result:**
+
+| Approach | Lane (m) | DQN max Q | DQN pct_full | act+skip max Q | act+skip pct_full |
+|---|---|---|---|---|---|
+| A_baha_w | 58.9 | 52.9 m | **1.9%** | 49.2 m | 0.2% |
+| B_meltem | 145.5 | 80.1 m | 0.0% | 103.9 m | 0.0% |
+| C_baha_e | 130.1 | 75.4 m | **1.0%** | 58.7 m | 0.1% |
+| D_akdeniz | 208.2 | 51.7 m | **1.9%** | 52.1 m | 0.0% |
+
+At 3x, DQN creates **2–10× more spillback** on approaches A (baha westbound), C (baha eastbound),
+and D (Akdeniz) than act(y3+skip). It under-serves those phases to optimise approaches B and
+its own reward signal, generating queue backup that the JCD metric cannot see.
+
+### E2 — Unserved demand at episode end (mean over 10 seeds)
+
+| Controller | Density | Arrived | Teleport events | In network (end) | Pending (never inserted) |
+|---|---|---|---|---|---|
+| DQN(y3) | 1x | 814 | 0.0 | 30 | 0 |
+| act(y3+skip) | 1x | 815 | 0.0 | 29 | 0 |
+| DQN(y3) | 2x | 1620 | 0.0 | 66 | 1 |
+| act(y3+skip) | 2x | 1622 | 0.0 | 65 | 1 |
+| **DQN(y3)** | **3x** | **2222** | 0.0 | **276** | **34** |
+| **act(y3+skip)** | **3x** | **2355** | 0.0 | **164** | **13** |
+| act(y3) | 3x | 2358 | 0.1 | 160 | 13 |
+
+**At 3x, DQN leaves 133 fewer vehicles completing their trip** vs act(y3+skip):
+2222 arrived vs 2355 (+133), plus 276 vs 164 still stuck in network (+112) and
+34 vs 13 never-inserted pending vehicles (+21).
+
+The 65-vehicle gap in JCD count (1215 vs 1280) observed in C2 is explained: vehicles
+that cannot even reach the approach lanes are excluded from JCD. The true demand deficit
+is 133 vehicles (6%), not just a measurement artifact.
+
+Zero teleports at 1x/2x/3x for both controllers — the network is not generating teleports;
+vehicles are genuinely stuck in growing queues.
+
+### E3 — Robust 200 m zone delay (all car approaches combined)
+
+**Zone definition:** per approach, vehicles tracked from the moment they enter a point 200 m
+upstream of the stop line. For approach lanes < 200 m, upstream edges are also monitored.
+Free-flow time across zone = 200 / 27.8 = 7.19 s for all car approaches.
+Vehicles still on approach lane at episode end are included as "incomplete" (lower-bound delay).
+
+| Controller | Density | n | %incomplete | mean (s) | median (s) | p95 (s) |
+|---|---|---|---|---|---|---|
+| DQN(y3) | 1x | 440 | 0.4% | **4.66** | **2.90** | 16.3 |
+| act(y3+skip) | 1x | 441 | 0.5% | 7.10 | 4.80 | 20.1 |
+| act(y3) | 1x | 441 | 0.6% | 9.29 | 6.80 | 24.2 |
+| DQN(y3) | 2x | 878 | 0.4% | **5.88** | **3.70** | 20.9 |
+| act(y3+skip) | 2x | 878 | 0.5% | 8.27 | 5.60 | 23.1 |
+| act(y3) | 2x | 878 | 0.5% | 11.30 | 8.70 | 29.3 |
+| **DQN(y3)** | **3x** | **1227** | **1.2%** | **14.12** | **4.80** | **85.7** |
+| **act(y3+skip)** | **3x** | **1284** | 0.3% | **11.28** | **7.70** | **33.5** |
+| act(y3) | 3x | 1287 | 0.3% | 15.09 | 11.60 | 43.9 |
+
+**Paired differences DQN(y3) − act(y3+skip), 95% CI:**
+
+| Density | Δ mean | % | 95% CI | t-test p | Wilcoxon p |
+|---|---|---|---|---|---|
+| **1x** | **−2.45 s** | **−34%** | [−2.70, −2.19] | 0.0000 | 0.0020 |
+| **2x** | **−2.39 s** | **−29%** | [−2.59, −2.18] | 0.0000 | 0.0020 |
+| **3x** | **+2.85 s** | **+25%** | [−8.83, +14.52] | 0.6444 | 0.0840 |
+
+**At 3x the DQN advantage reverses sign and becomes non-significant.**
+
+The large CI at 3x (±11.7 s) is driven by spillback incidents: 5 of 10 DQN seeds have
+p95 > 50 s (with one at 170 s) as queue backup creates extreme outliers. The 1.2%
+incomplete fraction (vs 0.3%) and high p95 (85.7 s vs 33.5 s) confirm DQN's approach B / D
+phase decisions cause tail-heavy delay distributions on the other approaches.
+
+### E4 — Does the 3x DQN advantage survive with the robust metric?
+
+**No.** The apparent JCD advantage at 3x (DQN 8.85 s vs act+skip 11.86 s, −3.01 s, −25%)
+was a **selection-bias artefact**:
+- JCD only counts vehicles that successfully crossed the junction.
+- At 3x, DQN leaves 133 more vehicles stranded (never crossed), inflating the "vehicles that
+  crossed" average by excluding the slowest-moving vehicles.
+- The robust E3 metric — which includes incomplete vehicles and tracks from 200 m upstream —
+  reverses the sign: DQN is +2.85 s (+25%) worse than act(y3+skip) at 3x (not significant,
+  p=0.64, but trending negative).
+- E1 confirms DQN creates spillback at 3x on three of four approaches (1–2% of sim time).
+- E2 confirms 133 more vehicles never completed trips under DQN at 3x.
+
+**Summary of DQN validity by density:**
+
+| Density | E3 DQN advantage | Significant? | 3x DQN concern |
+|---|---|---|---|
+| 1x | −2.45 s (−34%) | p<0.001 | No spillback, 0 excess unserved |
+| 2x | −2.39 s (−29%) | p<0.001 | No spillback, 0 excess unserved |
+| 3x | +2.85 s (+25%) | p=0.64 (n.s.) | Spillback on 3/4 approaches, 133 excess unserved |
+
+**The DQN model (dqn_domain_random_s1.zip) is a valid improvement at 1x and 2x traffic density.
+At 3x it generates gridlock on under-served phases while appearing to improve the approach-lane
+metric — a measurement blind spot. The model should not be used in production at 3x density
+without a reward term that penalises approach-level queue saturation.**
+
+Scripts: `rl/eval_e.py` (E1/E2/E3).  Results: `rl/results/e_results.csv` (90 rows).
+
+---
+
 ## File Index
 
 | File | Description |
