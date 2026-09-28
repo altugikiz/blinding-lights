@@ -1807,26 +1807,41 @@ T3:0→T3:1 = **+461 s** (7 m 41 s) — alternating throughout the peak hour.
 
 ### E1 — Approach lane spillback
 
-**Approach lane lengths:** A_baha_w = 58.9 m, B_meltem = 145.5 m (×3 lanes),
-C_baha_e = 130.1 m, D_akdeniz = 208.2 m (×2 lanes).
+**Canonical approach names** (F1 rename from A/B/C/D labels — see `rl/approach_defs.py`):
+
+| Canonical name | Old label | Edge | Lanes | Length |
+|---|---|---|---|---|
+| baha_north | A_baha_w | 336112873#4 | 1 | 58.9 m |
+| meltem_east | B_meltem | 91763916#5 | 3 | 145.5 m |
+| baha_south | C_baha_e | 91763930#2 | 1 | 130.1 m |
+| meltem_west | D_akdeniz | 963338738#0 | 2 | 208.2 m |
+
+> **F1 phase correction:** meltem_east and meltem_west are **ALWAYS served together** in Phase 0
+> (Meltem-through). Similarly, baha_north and baha_south are always served together in Phase 2
+> (Baha-through). The DQN cannot independently allocate green to one without the other.
+> Source: tlLogic state strings in osm.net.xml.gz, decoded 2026-09-28.
 
 Queue length = lane_length − min(position of stopped vehicles). "Full" = queue ≥ 90% of lane length.
 
 **At 1x/2x:** No approach reaches spillback threshold (pct_full ≈ 0 for all controllers and approaches).
-DQN keeps maximum queues notably shorter on B_meltem (10m vs 56m) and D_akdeniz (4m vs 89m) at 1x.
+DQN keeps maximum queues notably shorter on meltem_east (10m vs 56m) and meltem_west (4m vs 89m) at 1x.
 
 **At 3x — critical result:**
 
 | Approach | Lane (m) | DQN max Q | DQN pct_full | act+skip max Q | act+skip pct_full |
 |---|---|---|---|---|---|
-| A_baha_w | 58.9 | 52.9 m | **1.9%** | 49.2 m | 0.2% |
-| B_meltem | 145.5 | 80.1 m | 0.0% | 103.9 m | 0.0% |
-| C_baha_e | 130.1 | 75.4 m | **1.0%** | 58.7 m | 0.1% |
-| D_akdeniz | 208.2 | 51.7 m | **1.9%** | 52.1 m | 0.0% |
+| baha_north | 58.9 | 52.9 m | **1.9%** | 49.2 m | 0.2% |
+| meltem_east | 145.5 | 80.1 m | 0.0% | 103.9 m | 0.0% |
+| baha_south | 130.1 | 75.4 m | **1.0%** | 58.7 m | 0.1% |
+| meltem_west | 208.2 | 51.7 m | **1.9%** | 52.1 m | 0.0% |
 
-At 3x, DQN creates **2–10× more spillback** on approaches A (baha westbound), C (baha eastbound),
-and D (Akdeniz) than act(y3+skip). It under-serves those phases to optimise approaches B and
-its own reward signal, generating queue backup that the JCD metric cannot see.
+At 3x, DQN creates **2–10× more spillback** on baha_north (58.9 m, single lane), baha_south,
+and meltem_west than act(y3+skip). It under-serves the Baha-through phase to extend Meltem-through,
+generating queue backup that the approach-lane-only reward and observation cannot see.
+
+Note that baha_north (58.9 m) is shorter than the 200 m observation zone that existed in E3 analysis
+and the new obs_zone_m=200 flag (F3). Under the old reward, the DQN had no signal from vehicles
+queued more than 58.9 m upstream of the stop line.
 
 ### E2 — Unserved demand at episode end (mean over 10 seeds)
 
@@ -1882,8 +1897,9 @@ Vehicles still on approach lane at episode end are included as "incomplete" (low
 
 The large CI at 3x (±11.7 s) is driven by spillback incidents: 5 of 10 DQN seeds have
 p95 > 50 s (with one at 170 s) as queue backup creates extreme outliers. The 1.2%
-incomplete fraction (vs 0.3%) and high p95 (85.7 s vs 33.5 s) confirm DQN's approach B / D
-phase decisions cause tail-heavy delay distributions on the other approaches.
+incomplete fraction (vs 0.3%) and high p95 (85.7 s vs 33.5 s) confirm DQN's Meltem-phase
+over-allocation (meltem_east + meltem_west together) causes tail-heavy delay on baha_north
+and baha_south.
 
 ### E4 — Does the 3x DQN advantage survive with the robust metric?
 
@@ -1895,7 +1911,8 @@ was a **selection-bias artefact**:
 - The robust E3 metric — which includes incomplete vehicles and tracks from 200 m upstream —
   reverses the sign: DQN is +2.85 s (+25%) worse than act(y3+skip) at 3x (not significant,
   p=0.64, but trending negative).
-- E1 confirms DQN creates spillback at 3x on three of four approaches (1–2% of sim time).
+- E1 confirms DQN creates spillback at 3x on three of four approaches (1–2% of sim time):
+  baha_north, baha_south, meltem_west (all under-served when Meltem-through phase is extended).
 - E2 confirms 133 more vehicles never completed trips under DQN at 3x.
 
 **Summary of DQN validity by density:**
@@ -1912,6 +1929,89 @@ metric — a measurement blind spot. The model should not be used in production 
 without a reward term that penalises approach-level queue saturation.**
 
 Scripts: `rl/eval_e.py` (E1/E2/E3).  Results: `rl/results/e_results.csv` (90 rows).
+
+---
+
+## F Tasks — Environment preparation for retraining
+
+### F1 — Approach renaming and phase coupling correction
+
+**Canonical approach names** defined once in `rl/approach_defs.py`; replaces ad-hoc
+labels A_baha_w / B_meltem / C_baha_e / D_akdeniz everywhere in code and reports.
+
+| Canonical | Edge | Lanes | Length | Served in green phase |
+|---|---|---|---|---|
+| baha_north | 336112873#4 | 1 | 58.9 m | 1 (partial), 2 (full) |
+| meltem_east | 91763916#5 | 3 | 145.5 m | 0 (full) |
+| baha_south | 91763930#2 | 1 | 130.1 m | 1 (partial), 2 (full) |
+| meltem_west | 963338738#0 | 2 | 208.2 m | 0 (full) |
+
+**Critical phase coupling (F1 correction):**
+
+- **Phase 0 (Meltem-through):** meltem_east (6/6 links G/g) AND meltem_west (5/5 links G/g) receive green simultaneously. The DQN cannot give more green to one without giving it to the other.
+- **Phase 2 (Baha-through):** baha_north (4/4 links G/g) AND baha_south (4/4 links G/g) receive green simultaneously.
+- **Phase 1 (Tram+rights):** baha_north gets straight+right only (links 0,3); left turn (link 2) and U-turn (link 1) remain red. This creates a **shared-lane blocking risk** on baha_north (58.9 m): if a left-turn or U-turn vehicle reaches the head of the single lane during phase 1, it blocks straight-through vehicles even though the signal is green for those movements.
+- meltem_west lane 1 carries left-turning vehicles (link 19); in phase 0 this is a 'g' (yielding) state — vehicles must wait for a gap in oncoming traffic, potentially blocking lane 1.
+
+Source: tlLogic state strings in `sumo/osm.net.xml.gz`, decoded 2026-09-28.
+
+### F2 — 3x diagnosis (from existing e_results.csv)
+
+**Per-seed arrived/stuck/E3 mean (3x only):** see `diag_f2.py --no-sim` output.
+Phase split per seed and shared-lane blocking fraction require simulation runs
+(`python rl/diag_f2.py --seeds 42-44`).
+
+Key pattern from E1/E2/E3:
+- DQN at 3x over-allocates Meltem-through (phase 0), starving Baha-through (phase 2).
+- baha_north (58.9 m) spills back fastest (phase 2 starvation + shared-lane blocking in phase 1).
+- 5/10 seeds show extreme E3 p95 (>50 s), consistent with episodic gridlock at high demand.
+
+### F3 — Environment changes (behind config flags)
+
+New files: `rl/env_config.py` (EnvConfig dataclass), `rl/tls_env.py` (TLSEnv wrapper).
+
+All defaults reproduce the original `dqn_shared.py` behaviour for reproducibility.
+
+| Flag | Default | New value | Effect |
+|---|---|---|---|
+| obs_zone_m | 0 | 200 | Observation density/queue over 200 m zone, across edge boundaries |
+| reward_zone_m | 0 | 200 | Pressure reward over same 200 m zone |
+| enforce_max_green | False | True | Force phase change after max_green seconds |
+| max_green | — | 60 | Design parameter; not from real signal plan |
+| yellow_time | 2 | 3 | 3 s yellow in every transition |
+| reward_mode | "vehicle" | "vehicle" | R1 ("person") refused while tram_to_car_occupancy_ratio is null |
+| use_trams | False | True | Sample 1 h window from ANTALYAKART timetable per episode |
+| provisional_tram_length | False | True | Allow null tram_length_m; stamps model PROVISIONAL |
+
+**Observation vector with obs_zone_m=200 (15 features):**
+```
+[baha_north_density, baha_north_queue,
+ meltem_east_density, meltem_east_queue,
+ baha_south_density, baha_south_queue,
+ meltem_west_density, meltem_west_queue,
+ tram_t3_0_density, tram_t3_0_queue,
+ tram_t3_1_density, tram_t3_1_queue,
+ phase_0_hot, phase_1_hot, phase_2_hot]
+```
+Zone capacity per lane = 200 / 7.5 = 26.7 vehicles; multi-lane approaches normalised by n_lanes × 26.7.
+
+**Data provenance constraints enforced at runtime:**
+- `reward_mode="person"` raises ValueError while `tram_to_car_occupancy_ratio` is null.
+- `use_trams=True` with `provisional_tram_length=False` raises ValueError if tram_length_m is null in timetable yaml.
+- `enforce_max_green=True` logs "max_green=60s (design parameter)" in model stamp.
+
+### F4 — Smoke tests
+
+Script: `rl/smoke_test_f4.py`
+
+| Test | What it checks |
+|---|---|
+| F4-1 | obs vector size = 15; baha_north zone feature non-zero when queue grows |
+| F4-2 | tram-lane features non-zero when tram is on approach lane |
+| F4-3 | no green phase active > max_green + delta_time seconds |
+| F4-4 | yellow = 3 s in every green→green transition |
+
+Run with: `python rl/smoke_test_f4.py --skip-tram` (omit --skip-tram once tram routes exist).
 
 ---
 

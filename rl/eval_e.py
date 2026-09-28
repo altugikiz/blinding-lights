@@ -52,13 +52,14 @@ CONTROLLERS = {
 }
 
 # ── E1: approach lane metadata ─────────────────────────────────────────────────
-# 4 car approach groups, each with their lanes.
+# Canonical names from approach_defs.py (F1 rename: A_baha_w→baha_north,
+# B_meltem→meltem_east, C_baha_e→baha_south, D_akdeniz→meltem_west).
 # Lengths from sumolib (verified).
 APPROACH_LANES_E1 = {
-    "A_baha_w": {"lanes": ["336112873#4_0"],                           "length": 58.9},
-    "B_meltem": {"lanes": ["91763916#5_0","91763916#5_1","91763916#5_2"], "length": 145.5},
-    "C_baha_e": {"lanes": ["91763930#2_0"],                            "length": 130.1},
-    "D_akdeniz":{"lanes": ["963338738#0_0","963338738#0_1"],           "length": 208.2},
+    "baha_north":  {"lanes": ["336112873#4_0"],                           "length": 58.9},
+    "meltem_east": {"lanes": ["91763916#5_0","91763916#5_1","91763916#5_2"], "length": 145.5},
+    "baha_south":  {"lanes": ["91763930#2_0"],                            "length": 130.1},
+    "meltem_west": {"lanes": ["963338738#0_0","963338738#0_1"],           "length": 208.2},
 }
 
 # ── E3: 200 m zone definitions ──────────────────────────────────────────────────
@@ -73,7 +74,7 @@ APPROACH_LANES_E1 = {
 _FF200 = 200.0 / 27.8  # 7.194 s
 
 ZONE_DEFS = {
-    "A_baha_w": {
+    "baha_north": {
         "approach_lanes": {"336112873#4_0"},
         "approach_edge":  "336112873#4",
         "approach_length": 58.9,
@@ -84,7 +85,7 @@ ZONE_DEFS = {
             "91763930#6":  0.0,                         # 58.68 m, all in zone
         },
     },
-    "B_meltem": {
+    "meltem_east": {
         "approach_lanes": {"91763916#5_0","91763916#5_1","91763916#5_2"},
         "approach_edge":  "91763916#5",
         "approach_length": 145.5,
@@ -94,7 +95,7 @@ ZONE_DEFS = {
             "91763916#3":  max(0.0, 165.49 - 54.5),    # 110.99 m
         },
     },
-    "C_baha_e": {
+    "baha_south": {
         "approach_lanes": {"91763930#2_0"},
         "approach_edge":  "91763930#2",
         "approach_length": 130.1,
@@ -104,7 +105,7 @@ ZONE_DEFS = {
             "91763930#1":  0.0,                         # 2.43 m, all in zone
         },
     },
-    "D_akdeniz": {
+    "meltem_west": {
         "approach_lanes": {"963338738#0_0","963338738#0_1"},
         "approach_edge":  "963338738#0",
         "approach_length": 208.2,
