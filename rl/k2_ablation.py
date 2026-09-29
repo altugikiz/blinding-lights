@@ -170,11 +170,10 @@ def main():
               f"{r['in_net']:>4} {r['backlog']:>5} {str(r['e3_mean']):>8} {str(r['e3_p95']):>7} "
               f"{str(r['tram_cd_mean']):>13} {str(r['tram_cd_max']):>12} {str(r['tram_n']):>7}")
 
-    print("\n[e] step d through TLSEnv/eval_j4.run_episode (FIXED wrapper) ...", flush=True)
-    from eval_j4 import run_episode
+    print("\n[e] step d through the consolidated evaluation.run_episode (FIXED) ...", flush=True)
+    from evaluation import run_episode
     tri = str(Path(__file__).parent / "results" / "tripinfo_k2e.xml")
-    e = run_episode(controller="actuated_skip", density="1x", seed=SEED,
-                    tram_route=new_0809, tripinfo_path=tri)
+    e = run_episode("actuated_y3s", "1x", SEED, new_0809, tripinfo_path=tri)
     print("\n  --- e) eval_j4.run_episode (FIXED) metrics ---")
     print(f"    n_arrived (tripinfo)              = {e['n_arrived']}  (cars={e['n_arrived_cars']})")
     print(f"    n_in_net                          = {e['n_in_net']}")

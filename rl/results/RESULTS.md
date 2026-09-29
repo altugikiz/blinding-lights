@@ -2660,6 +2660,12 @@ PROVISIONAL: tram_length_m=33 not verified for T3 Antalya.
 
 ### J4 — Pilot Evaluation (08:00-09:00, seeds 42/43/44, 1x and 3x)
 
+> **⛔ INVALID — SUPERSEDED (see L-Task).** Produced by the buggy
+> `eval_j4.run_episode`: arrivals via `getArrivedNumber()` (~5× undercount →
+> false "gridlock"), actuated == actuated_skip (add-file not applied), and a
+> naive tram-delay metric (1000–3000 s artifacts). Do not use. Corrected numbers
+> are in the L4 table.
+
 ```
 Using checkpoint: v1_pilot_s42_8000_steps.zip
 Tram window: 08:00-09:00
@@ -2747,6 +2753,9 @@ PROVISIONAL: tram_length_m=33 not verified for T3 Antalya.
 
 ### J4 — Ambulance Check (8 hard scenarios)
 
+> **⛔ INVALID — SUPERSEDED (see L6).** Produced via the buggy eval path
+> (wrong checkpoint by lexicographic sort; measurement bugs). Corrected in L6.
+
 ```
 Using checkpoint: v1_pilot_s42_8000_steps.zip
 EPL off, osm.ambulance_hard.rou.xml
@@ -2768,6 +2777,9 @@ preemption-capable behaviour. Pilot is undertrained.
 ```
 
 ### J5 — Tram Length Sensitivity (28 / 33 / 38 m)
+
+> **⛔ INVALID — SUPERSEDED (see L5).** Same buggy eval path (naive tram-delay
+> metric; DQN tram delay was a constant 3087.5 s flush artifact). Corrected in L5.
 
 ```
 Controllers: pilot DQN, actuated_skip. Density: 1x. Seeds: 42/43/44.
@@ -3011,5 +3023,194 @@ survives: the 40k-step pilot DQN never selects phase 1 (Tram+rights), so it
 blocks trams (~1900 s) even though cars flow fine (813 arrived). tram delay is
 JCD control delay (C5 method); "travel" columns above are full-trip tripinfo
 duration (average travel time), which J4 had mislabeled "E3".
+
+PROVISIONAL: tram_length_m=33 not verified for T3 Antalya.
+
+---
+
+## L-Task: Evaluation Consolidation and Re-run
+
+The getArrivedNumber() undercount was a REPEAT bug, so evaluation is consolidated
+into one self-checking module before any further experiment.
+
+### L1 — Scope of the damage
+
+Scripts that used `eval_j4.run_episode` (the only source of the invalid tables):
+```
+  eval_j4.py      (definition)      -> produced J4, J5, ambulance tables
+  k2_ablation.py  (import, step e)  -> diagnostic only
+```
+Scripts containing a `getArrivedNumber()` call (grep):
+```
+  baseline.py, eval_emergency_priority.py, finetune_forced_switch.py,
+  test_h.py, train_ambulance_obs.py, rush_hour_eval.py, train_dqn.py,
+  train_fairness.py, eval_j4.py
+  (rush_hour_eval.py only NAMES it in a comment saying it AVOIDS the bug via
+   tripinfo; train_*.py are training scripts — DO NOT train — their in-training
+   eval does not feed any RESULTS.md table.)
+```
+RESULTS.md tables produced via `run_episode` — now marked **⛔ INVALID / SUPERSEDED**:
+```
+  ### J4 — Pilot Evaluation (08:00-09:00 ...)     -> superseded by L4
+  ### J4 — Ambulance Check (8 hard scenarios)     -> superseded by L6
+  ### J5 — Tram Length Sensitivity (28/33/38 m)   -> superseded by L5
+```
+Confirmed produced by a DIFFERENT, correct path (tripinfo / JunctionControlDelay-
+Tracker, no getArrivedNumber): **C2 tables** (`eval_c2.py`, line 25/51/89:
+JunctionControlDelayTracker + `--tripinfo-output`) and **E-series tables**
+(`eval_e.py`, line 345/424: arrived counted from tripinfo entries). These remain
+valid.
+
+### L2 — Checkpoint re-selection (fixed evaluation)
+
+Pilot training (`train_v1_pilot.py`) did NOT use `run_episode` for validation
+(only `CheckpointCallback` + a reward logger). But the old `find_best_checkpoint()`
+sorted filenames lexicographically and returned `..._8000_steps.zip` ("8000" >
+"40000" as strings) — an arbitrary, wrong pick. All 10 checkpoints re-evaluated
+with the fixed module (1x & 3x, seeds 42/43):
+
+```
+    steps mean_arr n_gridlock  e3_mean tram_delay   ph1
+     4000     1620          0     9.78     1906.6  0.00   <- RE-SELECTED
+     8000     1594          0    23.72     1906.6  0.00   (old wrong pick)
+    12000     1612          0    14.00     1906.6  0.00
+    16000     1500          1    24.16     1906.6  0.00
+    20000     1594          0    23.72     1906.6  0.00
+    24000     1594          0    23.72     1906.6  0.00
+    28000     1319          2    70.64     1906.6  0.00
+    32000     1516          1    20.62     1906.6  0.00
+    36000     1611          0    22.43     1906.6  0.00
+    40000     1594          0    23.70     1906.6  0.00
+
+RE-SELECTED best checkpoint: v1_pilot_s42_4000_steps.zip (gridlocks=0, car E3=9.78 s)
+```
+Selection key = (fewest gridlocks, then lowest car E3). Every checkpoint has
+phase-1 share 0.00 — the 40k-step pilot never serves the tram phase regardless of
+checkpoint (tram delay ~1907 s = blocked entire window; this is a genuine
+under-training result, not a metric artifact).
+
+### L3 — Consolidated module (`rl/evaluation.py`)
+
+- arrivals / travel time / total delay come ONLY from tripinfo; `getArrivedNumber`
+  is not used anywhere in the module.
+- `CONTROLLER_SPECS` carry their own add-files; `verify_program()` asserts the
+  expected programID (`y3` / `y3s`) is active right after reset (fail fast; the
+  net default program is `0`).
+- `golden_check()` runs at the start of every eval entry point:
+```
+── GOLDEN regression: actuated(y3+skip), 1x, seed 42, 08:00-09:00, w/ trams ──
+  metric                   got    golden    tol   status
+  arrived                  821       821      5   PASS
+  tram_delay_mean        20.65     20.65    3.0   PASS
+  e3_mean                 8.73      8.75    2.0   PASS
+  GOLDEN: PASS
+```
+(Note: the user brief listed "tram junction delay 12.07 s" for actuated(y3+skip);
+12.07 s is the actuated(y3) value — y3+skip is 20.65 s because the skip path
+serves the Tram+rights phase less often. Golden records the measured y3+skip
+value.)
+
+### L4 — J4 re-run (fixed module; checkpoint v1_pilot_s42_4000_steps.zip)
+
+E3 = junction control delay for cars (JCD, C5 method); travel = tripinfo duration;
+tram = tram junction control delay. Gridlock rule: 1x arrived_cars<591 OR
+in_net>300; 3x arrived_cars<2300 OR in_net>300.
+
+```
+  controller      dens seed  dep  arr  net bklg  grid E3_mean E3_med E3_p95 totDelay travel tram_n tramCD tramMax tram%st  ph0  ph1  ph2
+  pilot DQN         1x   42  853  817   36    1 False     7.2    5.5   18.5    44362  134.4      9 1906.6  3184.8   100.0 0.50 0.00 0.50
+  pilot DQN         1x   43  853  812   41    1 False     7.2    5.5   16.9    44608  134.6      9 1906.6  3184.8   100.0 0.50 0.00 0.50
+  pilot DQN         1x   44  853  814   39    1 False     7.3    5.8   18.5    43613  133.7      9 1906.6  3184.8   100.0 0.50 0.00 0.50
+  actuated(y3)      1x   42  854  826   28    0 False    10.5    7.8   25.5    46055  136.7     10   12.1    24.1    90.0 0.42 0.17 0.41
+  actuated(y3)      1x   43  854  824   30    0 False     9.6    6.5   24.9    45469  135.9     10   11.2    27.8    60.0 0.43 0.16 0.41
+  actuated(y3)      1x   44  854  823   31    0 False     8.9    5.5   24.9    44830  135.2     10   12.4    31.8    80.0 0.43 0.16 0.41
+  actuated(y3+skip) 1x   42  854  821   33    0 False     8.7    5.5   22.8    45155  135.1     10   20.6    51.1   100.0 0.47 0.09 0.44
+  actuated(y3+skip) 1x   43  854  823   31    0 False     8.3    5.5   21.9    44302  134.5     10   25.8    60.1    70.0 0.48 0.07 0.45
+  actuated(y3+skip) 1x   44  854  823   31    0 False     8.5    5.5   22.9    44704  135.0     10   23.4    59.1    90.0 0.48 0.08 0.44
+  Max-Pressure      1x   42  854  822   32    0 False    34.9   10.7  144.9    57245  149.7     10    1.2     6.1    20.0 0.33 0.60 0.06
+  Max-Pressure      1x   43  854  818   36    0 False    33.9    9.3  154.3    56038  148.3     10    1.7     9.8    20.0 0.32 0.62 0.06
+  Max-Pressure      1x   44  854  817   37    0 False    34.4    9.8  161.3    55991  147.3     10    4.2    21.1    40.0 0.30 0.63 0.06
+  pilot DQN         3x   42 2535 2429  106    7 False    12.2   10.8   30.8   178272  153.4      9 1906.6  3184.8   100.0 0.51 0.00 0.49
+  pilot DQN         3x   43 2536 2422  114    6 False    12.5   11.7   31.8   181398  153.8      9 1906.6  3184.8   100.0 0.51 0.00 0.49
+  pilot DQN         3x   44 2535 2425  110    7 False    12.1   10.8   31.9   180180  154.0      9 1906.6  3184.8   100.0 0.51 0.00 0.49
+  actuated(y3)      3x   42 2540 2431  109    2 False    14.8    9.8   44.5   180257  154.3     10   15.5    41.1    80.0 0.47 0.14 0.39
+  actuated(y3)      3x   43 2536 2431  105    6 False    16.3   12.5   47.8   187154  156.2     10   19.8    43.8   100.0 0.45 0.15 0.40
+  actuated(y3)      3x   44 2539 2434  105    3 False    16.3   12.5   50.8   183685  155.6     10   17.9    32.8   100.0 0.45 0.14 0.40
+  actuated(y3+skip) 3x   42 2536 2432  104    6 False    13.8    9.5   40.8   181743  154.8     10   32.5    78.1    90.0 0.50 0.06 0.44
+  actuated(y3+skip) 3x   43 2540 2432  108    2 False    12.7    8.9   37.8   182360  154.5     10   33.9   107.1    80.0 0.51 0.06 0.43
+  actuated(y3+skip) 3x   44 2531 2368  163   11 False    11.2    7.9   30.8   223842  157.2     10   21.4    70.1    90.0 0.51 0.05 0.44
+  Max-Pressure      3x   42 2316  993 1323  226  True   821.9   83.3 2724.3  2157656  171.8     10   14.7    51.1    70.0 0.64 0.35 0.01
+  Max-Pressure      3x   43 2274  823 1451  268  True  1222.5  210.4 3198.8  2498762  144.2     10  670.9  1864.8    80.0 0.71 0.28 0.01
+  Max-Pressure      3x   44 2517 1950  567   25  True   189.8   69.5  724.8   785530  259.4     10    5.3    29.8    30.0 0.32 0.61 0.07
+
+  gridlock rule — 1x: arrived_cars<591 OR in_net>300;  3x: arrived_cars<2300 OR in_net>300
+```
+
+Findings (all controllers now interpretable):
+- No car gridlock at 1x for any controller; pilot DQN and actuated variants also
+  clear 3x. **Max-Pressure gridlocks at 3x** (in_net 567–1451, car E3 up to 1222 s):
+  it over-serves phase 1 (ph1 0.28–0.61) and starves the car phases at high density.
+- **Pilot DQN blocks trams** (ph1=0.00, tram delay 1906.6 s, 100% stopped) while
+  moving cars competitively (E3 7.2 s at 1x, 12.2 s at 3x). Under-trained on the
+  tram objective. tram_n=9 (one tram never reaches the approach detector zone
+  within the window under the always-red tram phase).
+- actuated(y3) gives the lowest tram delay of the fixed programs (~12 s at 1x),
+  actuated(y3+skip) higher (~20–34 s) because it skips the Tram+rights phase.
+
+### L5 — Tram-length sensitivity re-run (28/33/38 m, 1x, seeds 42-44)
+
+```
+  Per-run:
+   tl(m) controller       seed arrived  grid E3_mean tram_n tramCD_mean tramCD_max tram%st
+      28 actuated_y3s       42     825 False     8.1     10        22.9       71.1   100.0
+      28 actuated_y3s       43     825 False     8.7     10        36.9       92.1   100.0
+      28 actuated_y3s       44     825 False     8.2     10        22.9       87.1    90.0
+      28 maxpressure        42     823 False    30.6     10         4.8       21.1    40.0
+      28 maxpressure        43     815 False    34.7     10         0.6        6.1    10.0
+      28 maxpressure        44     817 False    35.7     10         3.7       11.1    50.0
+      33 actuated_y3s       42     821 False     8.7     10        20.6       51.1   100.0
+      33 actuated_y3s       43     823 False     8.3     10        25.8       60.1    70.0
+      33 actuated_y3s       44     823 False     8.5     10        23.4       59.1    90.0
+      33 maxpressure        42     822 False    34.9     10         1.2        6.1    20.0
+      33 maxpressure        43     818 False    33.9     10         1.7        9.8    20.0
+      33 maxpressure        44     817 False    34.4     10         4.2       21.1    40.0
+      38 actuated_y3s       42     826 False     8.0     10        22.4       76.1   100.0
+      38 actuated_y3s       43     822 False     8.6     10        23.1       66.1    90.0
+      38 actuated_y3s       44     822 False     8.5     10        31.1       95.1   100.0
+      38 maxpressure        42     817 False    32.8     10         2.6       21.1    20.0
+      38 maxpressure        43     820 False    32.5     10         2.1       16.1    20.0
+      38 maxpressure        44     821 False    32.2     10         3.7       26.1    30.0
+
+  Summary (mean over 3 seeds):
+   tl(m) controller       arrived E3_mean tramCD_mean
+      28 actuated_y3s         825    8.31        27.6
+      28 maxpressure          818   33.69         3.0
+      33 actuated_y3s         822    8.49        23.3
+      33 maxpressure          819   34.40         2.4
+      38 actuated_y3s         823    8.38        25.5
+      38 maxpressure          819   32.50         2.8
+```
+Tram length 28→38 m has no monotonic effect beyond seed variance on either car E3
+or tram junction delay. PROVISIONAL: all tram_length_m values provisional.
+
+### L6 — Ambulance check re-run (8 hard scenarios, EPL off)
+
+Halt time per scenario (seconds), pilot DQN (v1_pilot_s42_4000_steps.zip) vs
+dqn_domain_random_s1:
+```
+  Scenario               pilot_halt_s  s1_halt_s
+  ----------------------------------------------
+  amb_h5_north_t150             150.0      153.0
+  amb_h1_west_t150              146.0      150.0
+  amb_h4_east_t484              480.0      480.0
+  amb_h8_south_t486             106.0      106.0
+  amb_h6_north_t561             158.0      156.0
+  amb_h2_west_t561              164.0      156.0
+  amb_h3_east_t888              483.0      483.0
+  amb_h7_south_t890             122.0      115.0
+```
+Neither model has ambulance preemption (EPL off); halt times are within a few
+seconds of each other across all 8 scenarios. (amb_h4/h3 ~480 s reflect a long
+scheduled route, not signal starvation.)
 
 PROVISIONAL: tram_length_m=33 not verified for T3 Antalya.
