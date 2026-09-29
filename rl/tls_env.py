@@ -719,10 +719,9 @@ class TLSEnv(gym.Env):
         make_routes = Path(__file__).parent / "make_tram_routes.py"
         cmd = [
             sys.executable, str(make_routes),
-            "--timetable", self.cfg.timetable_path,
             "--sim-start", sim_start_str,
             "--sim-end", (episode_start + timedelta(hours=self.cfg.tram_window_h)).strftime(fmt),
-            "--out", str(out_file),
+            "--out-file", str(out_file),
         ]
         if self.cfg.provisional_tram_length:
             cmd.append("--provisional")

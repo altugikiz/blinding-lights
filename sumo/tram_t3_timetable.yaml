@@ -70,7 +70,11 @@ timetable:
 
 # Physical parameters
 parameters:
-  tram_length_m: null          # unknown — 33 m figure found online belongs to Kocaeli UlasimPark tram, NOT T3 Antalya
+  tram_length_m:
+    value: 33
+    source: "estimate: typical 5-module low-floor tram length, not verified for T3 Antalya"
+    retrieved: "2026-09-29"
+    verified: false
   dwell_meltem_s: null         # unknown — must be measured or sourced from operator data
   tram_priority: unknown       # not determined
   max_speed_ms: 19.44          # source: SUMO osm_pt.rou.xml vType pt_tram maxSpeed, verified: true

@@ -133,7 +133,8 @@ def load_tsv_meltem_times(tsv_path: Path) -> list[str]:
 def resolve_params(tt: dict, provisional: bool) -> tuple[dict, bool]:
     """Return (params_dict, is_provisional)."""
     p = tt.get("parameters", {})
-    tram_len = p.get("tram_length_m")
+    _tl = p.get("tram_length_m")
+    tram_len = _tl["value"] if isinstance(_tl, dict) else _tl
     dwell    = p.get("dwell_meltem_s")
     speed    = p.get("max_speed_ms", 19.44)
 
@@ -230,6 +231,10 @@ def compute_departures(t30_meltem: list[str], t31_meltem: list[str],
         entry_to_meltem_t = T3_0_ENTRY_TO_MELTEM_M / speed
         meltem_arrival_sumo = jct_sumo_s - (meltem_to_jct_m / speed) - dwell
         sumo_depart = meltem_arrival_sumo - entry_to_meltem_t
+        # CLAUDE.md: negative departure times rejected by SUMO at runtime.
+        # Clamp to 0; tram will already be partway along the approach.
+        if sumo_depart < 0:
+            sumo_depart = 0.0
         results.append({
             "direction": "T3:0",
             "meltem_hhmm": meltem_hhmm,
@@ -330,10 +335,14 @@ def main():
     parser.add_argument("--out-file",    default=str(DEFAULT_OUT))
     parser.add_argument("--provisional", action="store_true",
                         help="Allow null parameters; stamp output PROVISIONAL")
+    parser.add_argument("--tram-length", type=float, default=None,
+                        help="Override tram_length_m from YAML (e.g. 28, 33, 38)")
     args = parser.parse_args()
 
     tt = load_timetable()
     params, prov_params = resolve_params(tt, args.provisional)
+    if args.tram_length is not None:
+        params["tram_length_m"] = args.tram_length
     t30_times, t31_times, prov_tbl = resolve_timetable(tt, args.provisional)
     is_provisional = prov_params or prov_tbl
 

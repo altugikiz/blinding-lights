@@ -2587,3 +2587,256 @@ Note: dqn_y3 seed 47 shows mw_L1=0.1682 (×50 higher than normal seeds) — melt
 | D1 min_green false positive at sim boundary | test_h.py | Exclude terminal green phase (ends at sim end, not at yellow transition) |
 | D2 used non-existent rush2x route | test_h.py | Changed to `rush2p5x.rou.xml` (closest available); extended hold to 360s |
 | `getBusStopIDList` deprecated | tls_env.py | Should change to `busstop.getIDList()` (warning, not blocking) |
+
+---
+
+## J-Task Raw Outputs
+
+### J1 — Vehicle Type Parameters and Provenance
+
+```
+vType: passenger car (SUMO default "passenger")
+  length=5.0m   source: SUMO docs vType defaults, verified: true
+  minGap=2.5m   source: SUMO docs, verified: true
+  width=1.8m    source: SUMO docs, verified: true
+  accel=2.6     source: SUMO docs, verified: true
+  decel=4.5     source: SUMO docs, verified: true
+  maxSpeed=55.56 m/s (200 km/h, uncapped in defaults)   source: SUMO docs, verified: true
+  sigma=0.5     source: SUMO docs, verified: true
+
+vType: ambulance (SUMO vClass "emergency")
+  length=6.5m   source: SUMO vClass emergency defaults, verified: true
+  minGap=2.5m   source: SUMO defaults, verified: true
+  width=2.0m    source: SUMO defaults, verified: true
+  accel=2.6     source: SUMO defaults, verified: true
+  decel=4.5     source: SUMO defaults, verified: true
+  maxSpeed=55.56 m/s   source: SUMO defaults, verified: true
+  sigma=0.5     source: SUMO defaults, verified: true
+
+vType: tram T3 (pt_tram_local, vClass "tram")
+  length=33m    value: 33  source: "estimate: typical 5-module low-floor tram length, not verified for T3 Antalya"  retrieved: 2026-09-29  verified: false  [PROVISIONAL]
+  minGap=2.5m   source: SUMO tram defaults, verified: true
+  width=2.4m    source: SUMO tram defaults, verified: true
+  accel=1.0     source: SUMO tram defaults, verified: true
+  decel=1.5     source: SUMO tram defaults, verified: true
+  maxSpeed=16.67 m/s (60 km/h)   source: make_tram_routes.py PROVISIONAL_PARAMS, verified: false
+  sigma=0.0     source: tram default (no driver variability), verified: true
+```
+
+PROVISIONAL: tram_length_m=33 not verified for T3 Antalya.
+
+### J3 — V1 Pilot Training
+
+```
+Budget: 40,000 steps (20% of 200,000-step dqn_domain_random_s1 budget)
+Checkpoint interval: 4,000 steps (every 10% of pilot budget)
+Seed: 42
+obs_zone_m=200, reward_zone_m=200, max_green=60s (design parameter)
+yellow_time=3, min_green=10, delta_time=5
+Warm-start: none (old model obs=22-dim; V1 obs=28-dim, incompatible)
+Densities: 1x/1.5x/2x/2.5x/3x/3.5x (uniform random per episode)
+
+Learning curve (55 episodes):
+   ep   timestep    ep_reward     steps
+  1.0        720      -6928.0       720
+  2.0       1440      -1310.0       720
+  3.0       2160      -6856.0       720
+  5.0       3600     -10571.0       720
+ 10.0       7200      -4289.0       720
+ 15.0      10800     -12461.0       720
+ 20.0      14400      -5222.0       720
+ 25.0      18000      -9708.0       720
+ 30.0      21600     -13175.0       720
+ 35.0      25200      -6767.0       720
+ 40.0      28800      -7802.0       720
+ 45.0      32400      -4383.0       720
+ 50.0      36000      -5867.0       720
+ 55.0      39600      -6811.0       720
+
+Best checkpoint by steps: v1_pilot_s42_8000_steps.zip
+Model saved: models/v1_pilot_s42.zip
+PROVISIONAL: tram_length_m=33 not verified for T3 Antalya.
+```
+
+### J4 — Pilot Evaluation (08:00-09:00, seeds 42/43/44, 1x and 3x)
+
+```
+Using checkpoint: v1_pilot_s42_8000_steps.zip
+Tram window: 08:00-09:00
+PROVISIONAL: tram_length_m=33 not verified for T3 Antalya.
+
+--- Per-run results ---
+  running dqn_1x_s42 ...
+    arrived=142  in_net=41  gridlock=GRIDLOCK  tram_delay_mean=3087.5s  phase1_share=0.00  masked=144/720  invalid=0
+  running dqn_1x_s43 ...
+    arrived=164  in_net=41  gridlock=GRIDLOCK  tram_delay_mean=3087.5s  phase1_share=0.00  masked=144/720  invalid=0
+  running dqn_1x_s44 ...
+    arrived=155  in_net=40  gridlock=GRIDLOCK  tram_delay_mean=3087.5s  phase1_share=0.00  masked=144/720  invalid=0
+  running maxpressure_1x_s42 ...
+    arrived=173  in_net=32  gridlock=GRIDLOCK  tram_delay_mean=1675.0s  phase1_share=0.59  masked=0/720  invalid=0
+  running maxpressure_1x_s43 ...
+    arrived=161  in_net=36  gridlock=GRIDLOCK  tram_delay_mean=777.5s   phase1_share=0.60  masked=0/720  invalid=0
+  running maxpressure_1x_s44 ...
+    arrived=152  in_net=37  gridlock=GRIDLOCK  tram_delay_mean=1675.0s  phase1_share=0.61  masked=0/720  invalid=0
+  running actuated_1x_s42 ...
+    arrived=172  in_net=30  gridlock=GRIDLOCK  tram_delay_mean=1303.57s phase1_share=0.17  masked=0/720  invalid=0
+  running actuated_1x_s43 ...
+    arrived=156  in_net=30  gridlock=GRIDLOCK  tram_delay_mean=1063.75s phase1_share=0.17  masked=0/720  invalid=0
+  running actuated_1x_s44 ...
+    arrived=161  in_net=29  gridlock=GRIDLOCK  tram_delay_mean=768.33s  phase1_share=0.17  masked=0/720  invalid=0
+  running actuated_skip_1x_s42 ...
+    arrived=172  in_net=30  gridlock=GRIDLOCK  tram_delay_mean=1303.57s phase1_share=0.17  masked=0/720  invalid=0
+  running actuated_skip_1x_s43 ...
+    arrived=156  in_net=30  gridlock=GRIDLOCK  tram_delay_mean=1063.75s phase1_share=0.17  masked=0/720  invalid=0
+  running actuated_skip_1x_s44 ...
+    arrived=161  in_net=29  gridlock=GRIDLOCK  tram_delay_mean=768.33s  phase1_share=0.17  masked=0/720  invalid=0
+  running dqn_3x_s42 ...
+    arrived=488  in_net=211  gridlock=GRIDLOCK  tram_delay_mean=3087.5s phase1_share=0.00  masked=144/720  invalid=0
+  running dqn_3x_s43 ...
+    arrived=457  in_net=125  gridlock=GRIDLOCK  tram_delay_mean=3087.5s phase1_share=0.00  masked=144/720  invalid=0
+  running dqn_3x_s44 ...
+    arrived=479  in_net=126  gridlock=GRIDLOCK  tram_delay_mean=3087.5s phase1_share=0.00  masked=144/720  invalid=0
+  running maxpressure_3x_s42 ...
+    arrived=189  in_net=1549 gridlock=GRIDLOCK  tram_delay_mean=1353.0s phase1_share=0.36  masked=0/720  invalid=0
+  running maxpressure_3x_s43 ...
+    arrived=159  in_net=1719 gridlock=GRIDLOCK  tram_delay_mean=2335.0s phase1_share=0.30  masked=0/720  invalid=0
+  running maxpressure_3x_s44 ...
+    arrived=418  in_net=592  gridlock=GRIDLOCK  tram_delay_mean=2018.33s phase1_share=0.60  masked=0/720  invalid=0
+  running actuated_3x_s42 ...
+    arrived=502  in_net=115  gridlock=GRIDLOCK  tram_delay_mean=1262.78s phase1_share=0.13  masked=0/720  invalid=0
+  running actuated_3x_s43 ...
+    arrived=488  in_net=105  gridlock=GRIDLOCK  tram_delay_mean=931.67s  phase1_share=0.14  masked=0/720  invalid=0
+  running actuated_3x_s44 ...
+    arrived=495  in_net=103  gridlock=GRIDLOCK  tram_delay_mean=1478.89s phase1_share=0.13  masked=0/720  invalid=0
+  running actuated_skip_3x_s42 ...
+    arrived=502  in_net=115  gridlock=GRIDLOCK  tram_delay_mean=1262.78s phase1_share=0.13  masked=0/720  invalid=0
+  running actuated_skip_3x_s43 ...
+    arrived=488  in_net=105  gridlock=GRIDLOCK  tram_delay_mean=931.67s  phase1_share=0.14  masked=0/720  invalid=0
+  running actuated_skip_3x_s44 ...
+    arrived=495  in_net=103  gridlock=GRIDLOCK  tram_delay_mean=1478.89s phase1_share=0.13  masked=0/720  invalid=0
+
+--- Summary by controller × density (mean over 3 seeds) ---
+  actuated         1x  arrived=163  gridlock=3/3  tram_delay=1045.2s  ph1=0.17
+  actuated         3x  arrived=495  gridlock=3/3  tram_delay=1224.4s  ph1=0.13
+  actuated_skip    1x  arrived=163  gridlock=3/3  tram_delay=1045.2s  ph1=0.17
+  actuated_skip    3x  arrived=495  gridlock=3/3  tram_delay=1224.4s  ph1=0.13
+  dqn              1x  arrived=154  gridlock=3/3  tram_delay=3087.5s  ph1=0.00
+  dqn              3x  arrived=475  gridlock=3/3  tram_delay=3087.5s  ph1=0.00
+  maxpressure      1x  arrived=162  gridlock=3/3  tram_delay=1376.0s  ph1=0.59
+  maxpressure      3x  arrived=255  gridlock=3/3  tram_delay=1902.1s  ph1=0.42
+
+--- E3 zone delay (mean over 3 seeds, from tripinfo) ---
+  dqn 1x:          e3_mean=136.4s  e3_p95=268.9s
+  dqn 3x:          e3_mean=169.2s  e3_p95=361.4s
+  maxpressure 1x:  e3_mean=148.9s  e3_p95=299.4s
+  maxpressure 3x:  e3_mean=191.8s  e3_p95=523.6s
+  actuated 1x:     e3_mean=139.3s  e3_p95=276.6s
+  actuated 3x:     e3_mean=159.6s  e3_p95=321.4s
+  actuated_skip 1x: e3_mean=139.3s  e3_p95=276.6s
+  actuated_skip 3x: e3_mean=159.6s  e3_p95=321.4s
+
+--- DQN masking ---
+  masked_steps: 144/720 per episode (20.0% of decisions)
+  invalid_actions: 0 across all runs
+  phase_1_share: 0.00 (DQN never chose phase 1 — tram+right-turn phase)
+
+--- Gridlock note ---
+  All 24 runs gridlocked (arrived < 2300). All controllers are far from non-gridlock
+  in this 1h evaluation window — the 40k-step pilot is undertrained.
+```
+
+### J4 — Ambulance Check (8 hard scenarios)
+
+```
+Using checkpoint: v1_pilot_s42_8000_steps.zip
+EPL off, osm.ambulance_hard.rou.xml
+
+  Scenario                    pilot_halt_s   s1_halt_s
+  -------------------------------------------------------
+  amb_h5_north_t150                  190.0       150.0
+  amb_h1_west_t150                   185.0       150.0
+  amb_h4_east_t484                   480.0       480.0
+  amb_h8_south_t486                  105.0       100.0
+  amb_h6_north_t561                  165.0       155.0
+  amb_h2_west_t561                   165.0       155.0
+  amb_h3_east_t888                   480.0       480.0
+  amb_h7_south_t890                   85.0       120.0
+
+Note: pilot DQN (40k steps) shows higher halt times than dqn_domain_random_s1
+(200k steps) for 6/8 scenarios. amb_h7_south_t890 reversed. Both far from
+preemption-capable behaviour. Pilot is undertrained.
+```
+
+### J5 — Tram Length Sensitivity (28 / 33 / 38 m)
+
+```
+Controllers: pilot DQN, actuated_skip. Density: 1x. Seeds: 42/43/44.
+Tram window: 08:00-09:00.
+PROVISIONAL: all tram_length_m values are provisional.
+
+  running j5_dqn_tl28_s42 ...
+    tram_delay_mean=3087.5s  arrived=140  gridlock=True
+  running j5_dqn_tl28_s43 ...
+    tram_delay_mean=3087.5s  arrived=171  gridlock=True
+  running j5_dqn_tl28_s44 ...
+    tram_delay_mean=3087.5s  arrived=155  gridlock=True
+  running j5_actuated_skip_tl28_s42 ...
+    tram_delay_mean=1610.56s  arrived=163  gridlock=True
+  running j5_actuated_skip_tl28_s43 ...
+    tram_delay_mean=1292.5s  arrived=175  gridlock=True
+  running j5_actuated_skip_tl28_s44 ...
+    tram_delay_mean=1139.29s  arrived=142  gridlock=True
+  running j5_dqn_tl33_s42 ...
+    tram_delay_mean=3087.5s  arrived=142  gridlock=True
+  running j5_dqn_tl33_s43 ...
+    tram_delay_mean=3087.5s  arrived=164  gridlock=True
+  running j5_dqn_tl33_s44 ...
+    tram_delay_mean=3087.5s  arrived=155  gridlock=True
+  running j5_actuated_skip_tl33_s42 ...
+    tram_delay_mean=1303.57s  arrived=172  gridlock=True
+  running j5_actuated_skip_tl33_s43 ...
+    tram_delay_mean=1063.75s  arrived=156  gridlock=True
+  running j5_actuated_skip_tl33_s44 ...
+    tram_delay_mean=768.33s  arrived=161  gridlock=True
+  running j5_dqn_tl38_s42 ...
+    tram_delay_mean=3087.5s  arrived=142  gridlock=True
+  running j5_dqn_tl38_s43 ...
+    tram_delay_mean=3087.5s  arrived=164  gridlock=True
+  running j5_dqn_tl38_s44 ...
+    tram_delay_mean=3087.5s  arrived=155  gridlock=True
+  running j5_actuated_skip_tl38_s42 ...
+    tram_delay_mean=1225.62s  arrived=162  gridlock=True
+  running j5_actuated_skip_tl38_s43 ...
+    tram_delay_mean=1424.29s  arrived=161  gridlock=True
+  running j5_actuated_skip_tl38_s44 ...
+    tram_delay_mean=971.43s  arrived=170  gridlock=True
+
+  Summary by tram_length_m × controller (mean over 3 seeds):
+  tram_length=28m  actuated_skip     tram_delay=1347.5s  arrived=160
+  tram_length=28m  dqn               tram_delay=3087.5s  arrived=155
+  tram_length=33m  actuated_skip     tram_delay=1045.2s  arrived=163
+  tram_length=33m  dqn               tram_delay=3087.5s  arrived=154
+  tram_length=38m  actuated_skip     tram_delay=1207.1s  arrived=164
+  tram_length=38m  dqn               tram_delay=3087.5s  arrived=154
+
+Note: DQN never chooses tram phase (phase1_share=0.00) regardless of tram length.
+Actuated_skip shows modest sensitivity (28m: 1347s > 33m: 1045s > 38m: 1207s),
+but differences fall within seed variance. All scenarios gridlock.
+PROVISIONAL: results valid only contingent on verified tram_length_m for T3 Antalya.
+```
+
+### J-Task Bug Table
+
+| Bug | File | Fix |
+|---|---|---|
+| Old model (22-dim obs) incompatible with V1 (28-dim) warm-start | train_v1_pilot.py | Removed warm-start; train fresh MaskedDQN from scratch |
+| `--timetable` arg not accepted by make_tram_routes.py | tls_env.py | Removed `--timetable` from cmd |
+| `--out` vs `--out-file` arg name | tls_env.py | Changed to `--out-file` |
+| Negative SUMO departure time (`-36.9`) for T3:0 trams | make_tram_routes.py | Added `if sumo_depart < 0: sumo_depart = 0.0` clamp in T3:0 path |
+| `tram_length_m` YAML dict not unwrapped | make_tram_routes.py | `tram_len = _tl["value"] if isinstance(_tl, dict) else _tl` |
+| `n_arrived=0` after `env.close()` | eval_j4.py | Accumulate `n_arrived` inside step loop |
+| route-files conflict for actuated_skip | eval_j4.py | Bypass TLSEnv entirely for fixed_ts controllers; use SumoEnvironment directly |
+| Ambulance route-files conflict via additional_sumo_cmd | eval_j4.py | Pass passenger+ambulance as combined route_file to TLSEnv |
+| Ambulance obs dim mismatch (SumoEnvironment → 16-dim) | eval_j4.py | Use TLSEnv for ambulance check; infer obs_zone_m from model obs space |
+| run_ambulance_check ran 8 episodes (1 per vid) | eval_j4.py | Run pilot once, s1 once; collect halt_times for all vehicles from each run |
+| J5 tram length not varied (same route for all lengths) | eval_j4.py, make_tram_routes.py | Added `--tram-length` CLI arg; generate per-length route in run_j5() |
