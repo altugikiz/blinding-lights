@@ -32,6 +32,7 @@ import sys
 import time
 import tempfile
 import subprocess
+import types
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Optional
@@ -70,6 +71,15 @@ from tls_env import TLSEnv, make_tls_env
 from masked_dqn import MaskedDQN
 from max_pressure import MaxPressureController
 from approach_defs import GREEN_PHASE_STATES, YELLOW_STATES, TRAM_APPROACHES
+from junction_control_delay import JunctionControlDelayTracker
+
+# Actuated TLS program files (same as E-task; without these, fixed_ts uses the
+# net's default program and actuated == actuated_skip).
+ADD_Y3      = str(SUMO_DIR / "tls_actuated_y3.add.xml")
+ADD_Y3_SKIP = str(SUMO_DIR / "tls_actuated_y3_skip.add.xml")
+
+# Scheduled vehicle counts per density (for the gridlock rule).
+N_SCHEDULED = {"1x": 844, "3x": 2532}
 
 
 # ─── Tram route generation helper ─────────────────────────────────────────────
@@ -111,27 +121,43 @@ def measure_e3_delays(env, n_seconds: int = 3600) -> list[float]:
 
 
 def compute_e3_from_tripinfo(tripinfo_path: str) -> dict:
-    """Parse tripinfo XML and return E3 stats."""
+    """Parse tripinfo XML. Returns car travel-time stats + arrived counts.
+
+    NOTE: 'mean/median/p95' here are full-trip tripinfo DURATION (average travel
+    time), not the E3 junction zone control delay. Junction control delay is
+    measured separately via JunctionControlDelayTracker (C5 method).
+    'n_arrived' counts completed vehicles from tripinfo (correct; unlike
+    getArrivedNumber() which only sees the last of delta_time sub-steps).
+    """
     if not Path(tripinfo_path).exists():
-        return {"mean": None, "median": None, "p95": None, "n": 0}
+        return {"mean": None, "median": None, "p95": None, "n": 0,
+                "n_arrived": 0, "n_arrived_cars": 0, "n_arrived_trams": 0}
     try:
         tree = ET.parse(tripinfo_path)
         durations = []
-        for ti in tree.findall("tripinfo"):
-            d = float(ti.get("duration", 0))
-            route_len = float(ti.get("routeLength", 0))
-            speed = float(ti.get("vType.maxSpeed", 0)) or 13.9
-            durations.append(d)
-        if not durations:
-            return {"mean": None, "median": None, "p95": None, "n": 0}
+        n_arrived = n_cars = n_trams = 0
+        for ti in tree.iter("tripinfo"):
+            n_arrived += 1
+            vt = (ti.get("vType", "") or "")
+            vid = ti.get("id", "")
+            if "tram" in vt.lower() or vid.startswith("tram"):
+                n_trams += 1
+            else:
+                n_cars += 1
+                durations.append(float(ti.get("duration", 0)))
         return {
-            "mean": round(float(np.mean(durations)), 2),
-            "median": round(float(np.median(durations)), 2),
-            "p95": round(float(np.percentile(durations, 95)), 2),
+            "mean": round(float(np.mean(durations)), 2) if durations else None,
+            "median": round(float(np.median(durations)), 2) if durations else None,
+            "p95": round(float(np.percentile(durations, 95)), 2) if durations else None,
             "n": len(durations),
+            "n_arrived": n_arrived,
+            "n_arrived_cars": n_cars,
+            "n_arrived_trams": n_trams,
         }
     except Exception as e:
-        return {"mean": None, "median": None, "p95": None, "n": 0, "error": str(e)}
+        return {"mean": None, "median": None, "p95": None, "n": 0,
+                "n_arrived": 0, "n_arrived_cars": 0, "n_arrived_trams": 0,
+                "error": str(e)}
 
 
 # ─── Run one evaluation episode ───────────────────────────────────────────────
@@ -162,10 +188,21 @@ def run_episode(
         use_trams=False,   # tram_route passed directly
     )
 
-    # For actuated(y3+skip): set fixed_ts=True, delta_time handling is internal
+    # For actuated(y3) / actuated(y3+skip): fixed_ts=True with the correct TLS
+    # program add-file (without it, both fall back to the net default program).
     fixed_ts = controller in ("actuated", "actuated_skip")
+    add_file = None
+    if controller == "actuated":
+        add_file = ADD_Y3
+    elif controller == "actuated_skip":
+        add_file = ADD_Y3_SKIP
 
-    extra_args = [f"--tripinfo-output {tripinfo_path}"] if tripinfo_path else []
+    extra = []
+    if tripinfo_path:
+        extra.append(f"--tripinfo-output {tripinfo_path}")
+    if add_file:
+        extra.append(f"--additional-files {add_file}")
+    extra_cmd = " ".join(extra)
 
     if fixed_ts:
         from sumo_rl import SumoEnvironment
@@ -180,12 +217,16 @@ def run_episode(
             min_green=10,
             single_agent=True,
             sumo_seed=seed,
+            sumo_warnings=False,
             add_system_info=True,
             add_per_agent_info=False,
             fixed_ts=True,
+            additional_sumo_cmd=extra_cmd,
         )
-        if tripinfo_path:
-            env.additional_sumo_cmd = f"--tripinfo-output {tripinfo_path}"
+        env.ts_ids = [TARGET_TLS]
+        env.observations = {TARGET_TLS: None}
+        env.rewards = {TARGET_TLS: None}
+        inner = env
     else:
         env = TLSEnv(
             net_file=NET_FILE,
@@ -193,23 +234,35 @@ def run_episode(
             cfg=cfg,
             tram_route_file=tram_route,
         )
-        if tripinfo_path:
-            env._inner.additional_sumo_cmd = f"--tripinfo-output {tripinfo_path}"
+        if extra_cmd:
+            env._inner.additional_sumo_cmd = extra_cmd
+        inner = env._inner
+
+    # Attach a JunctionControlDelayTracker that steps every SIMULATION second
+    # (not once per delta_time env.step) by patching the inner _sumo_step. This
+    # is the C5 method and the correct way to measure per-vehicle junction delay.
+    jcd = None
+    sim_time = 0.0
+    orig_sumo_step = inner._sumo_step.__func__
+    def _patched_sumo_step(self):
+        nonlocal sim_time
+        orig_sumo_step(self)
+        sim_time = float(self.sumo.simulation.getTime())
+        if jcd is not None:
+            jcd.step(sim_time)
+    inner._sumo_step = types.MethodType(_patched_sumo_step, inner)
 
     obs, info = env.reset()
+    jcd = JunctionControlDelayTracker(inner.sumo)
     if controller == "maxpressure" and mp_ctrl is not None:
         mp_ctrl.reset()
 
     # Tracking
     waits = []
     phase_counts = {0: 0, 1: 0, 2: 0}
-    tram_delays = []   # seconds each tram spent stopped at stop line
-    tram_in_progress = {}  # vid -> stopped_at_line_start_t
     masked_steps = 0
     total_steps = 0
     invalid_actions = 0
-    sim_time = 0.0
-    n_arrived = 0  # accumulated from traci each step
 
     done = False
     while not done:
@@ -217,7 +270,6 @@ def run_episode(
         if controller == "dqn" and model is not None:
             action, _ = model.predict(obs, deterministic=True)
             action = int(action)
-            # Check masking
             mask = env.action_masks()
             if mask[action] < 0.5:
                 invalid_actions += 1
@@ -229,12 +281,11 @@ def run_episode(
             action = 0  # actuated ignores action
 
         obs, reward, terminated, truncated, info = env.step(action)
-        sim_time += cfg.delta_time
 
         if controller == "maxpressure" and mp_ctrl is not None:
             mp_ctrl.after_step()
 
-        # Track phase
+        # Track phase (sampled per env.step; approximate share)
         try:
             state = traci.trafficlight.getRedYellowGreenState(TARGET_TLS)
             if state not in YELLOW_STATES:
@@ -244,61 +295,50 @@ def run_episode(
         except Exception:
             pass
 
-        # Track tram stopped at junction
-        for tram_key in ("tram_t3_0", "tram_t3_1"):
-            ta = TRAM_APPROACHES[tram_key]
-            lane_id = ta["lane"]
-            try:
-                lane_len = traci.lane.getLength(lane_id)
-                for v in traci.lane.getLastStepVehicleIDs(lane_id):
-                    pos = traci.vehicle.getLanePosition(v)
-                    spd = traci.vehicle.getSpeed(v)
-                    dist_to_line = lane_len - pos
-                    if dist_to_line <= 10.0 and spd < 0.1:
-                        if v not in tram_in_progress:
-                            tram_in_progress[v] = sim_time
-                    else:
-                        if v in tram_in_progress:
-                            delay = sim_time - tram_in_progress.pop(v)
-                            if delay > 0:
-                                tram_delays.append(delay)
-            except Exception:
-                pass
-
         waits.append(info.get("system_mean_waiting_time", 0.0) if info else 0.0)
-        try:
-            n_arrived += traci.simulation.getArrivedNumber()
-        except Exception:
-            pass
         total_steps += 1
         done = terminated or truncated
 
-    # Flush remaining tram delays
-    for v, start_t in tram_in_progress.items():
-        delay = sim_time - start_t
-        if delay > 0:
-            tram_delays.append(delay)
-
-    # Collect final metrics BEFORE closing (traci closes with env)
+    # Collect end-of-episode network state BEFORE closing.
     try:
-        n_in_net  = traci.simulation.getMinExpectedNumber()
-        n_pending = len(traci.simulation.getPendingVehicles())
+        n_in_net  = inner.sumo.vehicle.getIDCount()
+        n_pending = max(0, inner.sumo.simulation.getMinExpectedNumber() - n_in_net)
     except Exception:
         n_in_net, n_pending = 0, 0
 
+    # Finalize vehicles still on the approach at sim end (e.g. trams the DQN never
+    # served) so indefinitely-blocked trams are counted rather than dropped.
+    jcd.flush_active(sim_time)
+    tram_summary = jcd.summary().get("trams", {})
     env.close()
 
     total_phase = sum(phase_counts.values()) or 1
     phase_1_share = phase_counts[1] / total_phase
 
-    # Gridlock check (E2 rule)
-    gridlock = n_arrived < 2300 or n_in_net > 300
+    # Correct arrived count from tripinfo (getArrivedNumber only saw 1/delta_time
+    # of the sub-steps, undercounting ~delta_time-fold).
+    tr = compute_e3_from_tripinfo(tripinfo_path) if tripinfo_path else {}
+    n_arrived = tr.get("n_arrived", 0)
+    n_arrived_cars = tr.get("n_arrived_cars", 0)
+
+    # Gridlock rule: at 1x compare arrived cars to scheduled departures (844);
+    # at 3x use the E2 rule (arrived < 2300). Also gridlock if end in-net > 300.
+    n_sched = N_SCHEDULED.get(density, 844)
+    if density == "3x":
+        gridlock = (n_arrived < 2300) or (n_in_net > 300)
+    else:
+        gridlock = (n_arrived_cars < 0.7 * n_sched) or (n_in_net > 300)
+
+    def _r(x):
+        return round(float(x), 2) if x is not None and x == x else None
 
     result = {
         "controller": controller,
         "density": density,
         "seed": seed,
+        "n_scheduled_cars": n_sched,
         "n_arrived": n_arrived,
+        "n_arrived_cars": n_arrived_cars,
         "n_in_net": n_in_net,
         "n_pending": n_pending,
         "gridlock": gridlock,
@@ -306,10 +346,13 @@ def run_episode(
         "phase_0_share": round(phase_counts[0] / total_phase, 3),
         "phase_1_share": round(phase_1_share, 3),
         "phase_2_share": round(phase_counts[2] / total_phase, 3),
-        "tram_n_events": len(tram_delays),
-        "tram_delay_mean": round(float(np.mean(tram_delays)), 2) if tram_delays else 0.0,
-        "tram_delay_max": round(float(np.max(tram_delays)), 2) if tram_delays else 0.0,
-        "tram_pct_stopped": round(len(tram_delays) / max(1, len(tram_delays) + 1) * 100, 1),
+        # tram junction control delay (C5 method, JunctionControlDelayTracker)
+        "tram_n": tram_summary.get("n", 0),
+        "tram_delay_mean": _r(tram_summary.get("mean")),
+        "tram_delay_median": _r(tram_summary.get("median")),
+        "tram_delay_max": _r(tram_summary.get("p95")),
+        "tram_delay_wait_mean": _r(tram_summary.get("mean_wait")),
+        "tram_pct_stopped": _r(tram_summary.get("pct_stopped")),
         "masked_steps": masked_steps,
         "total_steps": total_steps,
         "invalid_actions": invalid_actions,

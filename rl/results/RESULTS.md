@@ -2840,3 +2840,176 @@ PROVISIONAL: results valid only contingent on verified tram_length_m for T3 Anta
 | Ambulance obs dim mismatch (SumoEnvironment → 16-dim) | eval_j4.py | Use TLSEnv for ambulance check; infer obs_zone_m from model obs space |
 | run_ambulance_check ran 8 episodes (1 per vid) | eval_j4.py | Run pilot once, s1 once; collect halt_times for all vehicles from each run |
 | J5 tram length not varied (same route for all lengths) | eval_j4.py, make_tram_routes.py | Added `--tram-length` CLI arg; generate per-length route in run_j5() |
+
+---
+
+## K-Task: J4 Regression Investigation (root cause = measurement bugs)
+
+The J4 pilot results were not interpretable: actuated and Max-Pressure also
+"gridlocked", and actuated(y3+skip) showed 1000–1350 s tram delay, while C5
+measured ~12 s two days earlier. Investigation found the SIMULATION was healthy
+all along; three bugs were in `eval_j4.run_episode`'s MEASUREMENT code.
+
+### K0 — Foundational test outputs (re-run now)
+
+```
+═══ B3  Observation v2 layout ═══   → PASS (vector size = 28)
+═══ A2  zone_pressure(0) == sumo-rl pressure (600 s) ═══
+  n_steps=120  n_mismatch=0  max_abs_diff=0.00e+00   → PASS
+═══ A4  Regression test: DQN(y3) 1x seed 42 defaults ═══
+  n_steps=720  reward_fn=pressure  reward_mean=0.1542  sum=111.0
+  baseline n_in_net_end=29  baseline e3_mean=4.59 s        (unchanged)
+═══ C4  Action masking ═══
+  n_steps=180 n_forced=50 n_excluded=2
+  force_violations=0 exclude_violations=0                  → PASS
+All tests PASSED.
+```
+
+### K1 — J4 per-run table (ORIGINAL committed run) + gridlock rule
+
+The committed `j4_eval_results.csv` values below are the BUGGY measurements.
+Gridlock rule as applied: the E2 rule `arrived < 2300` was defined for 3x only
+(3x schedules 2532 cars). At 1x (844 cars scheduled) it is meaningless — every
+1x run trivially has arrived < 2300. Correct 1x rule: arrived_cars < 0.7×844.
+
+```
+controller     dens seed  arrived(buggy)  in_net  pend  e3(travel)  tram_delay(naive)
+dqn            1x   42    142             41      1     136.23      3087.5
+dqn            1x   43    164             41      1     136.48      3087.5
+dqn            1x   44    155             40      1     136.42      3087.5
+maxpressure    1x   42    173             32      -     150.22      1675.0
+maxpressure    1x   43    161             36      -     148.83      777.5
+maxpressure    1x   44    152             37      -     147.80      1675.0
+actuated       1x   42    172             30      0     139.33      1303.57
+actuated       1x   43    156             30      0     138.40      1063.75
+actuated       1x   44    161             29      0     140.09      768.33
+actuated_skip  1x   42    172             30      0     139.33      1303.57   <- identical to actuated
+actuated_skip  1x   43    156             30      0     138.40      1063.75   <- (bug 2)
+actuated_skip  1x   44    161             29      0     140.09      768.33
+dqn            3x   42    488             211     11    171.03      3087.5
+maxpressure    3x   42    189             1549    225   172.07      1353.0
+actuated       3x   42    502             115     3     160.97      1262.78
+actuated_skip  3x   42    502             115     3     160.97      1262.78   <- identical (bug 2)
+...
+```
+
+Two immediate tells: (1) actuated and actuated_skip rows are IDENTICAL — the
+skip add-file was never applied. (2) arrived≈170 at 1x while 844 cars are
+scheduled and n_pending≈0 → the arrived counter, not the sim, is wrong.
+
+### K2 — Ablation (actuated y3+skip, 1x, seed 42, 3600 s)
+
+Reference: E-task act_y3skip 1x s42 = arrived 816, e3(control-delay) 6.27 s.
+All rows below measure arrived/e3 from tripinfo and tram delay via the C5
+JunctionControlDelayTracker (the correct methods).
+
+```
+step                         arr  cars  trm  net  bklg  travel_mean  travel_p95
+a) E-task, no trams          816   816    0   28     0    134.5       273.0
+b) +old C5 trams             824   814   10   31     1    135.37      268.35
+c) +new trams(default)       821   811   10   33     0    135.05      271.0
+d) +new trams(08-09)         821   811   10   33     0    135.05      271.0
+d') no add-file (J4 prog)    824   814   10   30     0    138.37      273.7
+
+Steps a–d are ALL healthy (arrived 816–824). Trams (old C5, new default, new
+08-09) and even removing the add-file do NOT break anything. The regression is
+NOT in the simulation.
+
+[e] step d through eval_j4.run_episode — BEFORE fix (buggy):
+    n_arrived (getArrivedNumber accum) = 172        <- ~5x undercount
+    gridlock flag                      = True        <- false
+    tram_delay_mean (naive)            = 1303.57     <- artifact
+[e] step d through eval_j4.run_episode — AFTER fix:
+    n_arrived (tripinfo)               = 821  (cars=811)
+    n_in_net                           = 33
+    gridlock flag                      = False
+    tram_delay_mean (JCD control)      = 20.65
+    tram_delay_median                  = 14.45
+    tram_delay_p95                     = 51.1
+    tram_n                             = 10
+```
+
+**The break is entirely in `eval_j4.run_episode`'s measurement code**, confirmed
+by feeding step e the SAME simulation as step d and getting 821 vs 172.
+
+### K3 — Per-second trace of one tram (tram_T3_0_009, actuated y3+skip, 1x, s42)
+
+```
+     t lane                  pos    spd    nextTLS            leader
+  3205 963340892#11_0       33.1  13.89   d=508.0 st=r        none    <- free-flow approach, own tracks
+  ...   (accelerates/cruises at 13.89 m/s the full 541 m lane, never a leader)
+  3239 963340892#11_0      505.4  13.89   d=35.7 st=r         none
+  3244 963340892#11_0      540.1   0.95   d=1.0  st=r         none    <- reaches stop line, RED
+  3245 963340892#11_0      540.1   0.0    d=1.0  st=r         none    <- STOPPED at red
+  3294 963340892#11_0      541.1   1.0    d=0.0  st=G         none    <- GREEN after ~49 s, starts
+  3295 :cluster..._10_0      2.0   2.0    d=191.6 st=r        none    <- crossing junction internal lane
+  3300 963340892#14_0        3.0   7.0    ...                 none    <- cleared, continues downstream
+```
+
+The tram runs the approach at free-flow with NO leader (dedicated tram track),
+stops at the red stop line at t≈3245, waits ~49 s for green (st=r→G at t=3294),
+then crosses normally. Real signal wait ≈49 s = the JCD control delay (51.1 s
+for this tram), NOT 3000 s. It waits because it arrived mid-cycle during a
+non-tram phase; one phase 2 (Tram+rights) green clears it.
+
+### K4 — Detector check on the actuated programs
+
+`tls_actuated_y3.add.xml` and `tls_actuated_y3_skip.add.xml` both use
+`type="actuated"` with NO explicit `<detector>` elements. SUMO auto-generates a
+lane-area detector on every incoming controlled lane of the TLS. The two tram
+approach lanes are controlled connections (link index 10 = 963340892#11_0,
+link index 20 = 963340891#3_0), so both receive auto-detectors under y3 and y3s.
+The y3s skip logic (phase 0 `next="1 6"`) enters phase 2 (Tram+rights) when the
+tram/right links have detected demand, else skips via phase 6→4. Trams ARE
+detectable and served by both actuated programs. (The net's DEFAULT program —
+what buggy J4 actually ran — is also type=actuated and serves trams in its
+phase index 2, `GrrgG...G`, 24 s per 90 s cycle.)
+
+### K5 — Time mapping (sim t=0 ≙ 08:00 for BOTH cars and trams)
+
+Cars: `osm.passenger.rou.xml` departs 844 vehicles over depart=[0.0, 3596.4]
+sim-seconds. By convention sim t=0 is the window start 08:00; the car load is
+the standard 0–3600 s profile (not wall-clock-shifted).
+
+Trams: `make_tram_routes.py` computes `jct_sumo_s = jct_real_s − sim_start_s`
+with `sim_start_s = hhmm_to_s("08:00") = 28800`, so 08:00 → sim t=0. First 5
+trams in the 08:00–09:00 window (no negative departures → no t=0 pile-up in
+this window):
+
+```
+  Dir     Meltem   Jct crossing (SUMO t)   SUMO depart
+  T3:1     08:07                   410.4s         401.7s
+  T3:0     08:10                   609.6s         563.1s
+  T3:1     08:18                  1070.4s        1061.7s
+  T3:0     08:21                  1269.6s        1223.1s
+  T3:1     08:29                  1730.4s        1721.7s
+```
+
+### Root causes and fixes
+
+| # | Bug | Effect | Fix |
+|---|-----|--------|-----|
+| 1 | `n_arrived += getArrivedNumber()` once per env.step | env.step advances `delta_time`=5 sim seconds via 5 `simulationStep()` calls; `getArrivedNumber()` reports only the LAST second → ~5x undercount (172 vs 821) → false "gridlock" | Count arrived from tripinfo (`compute_e3_from_tripinfo`, like E-task) |
+| 2 | actuated used bare `fixed_ts=True`, no add-file | Both actuated and actuated_skip ran the net DEFAULT program (identical rows); neither ran its intended y3/y3s program | Pass `--additional-files tls_actuated_y3.add.xml` / `tls_actuated_y3_skip.add.xml` |
+| 3 | Naive tram delay (stopped ≤10 m of line) + flush-at-end | A tram that crossed and left the lane was never popped; flush added `sim_end − first_stop` ≈ 3000 s | Measure via `JunctionControlDelayTracker` stepped every SIM second (patched `_sumo_step`); `flush_active()` finalizes trams still blocked at sim end |
+| 4 | Gridlock rule `arrived<2300` applied at 1x | Meaningless at 1x (844 scheduled) | Density-aware: 3x uses arrived<2300; 1x uses arrived_cars < 0.7×844; both also flag in_net>300 |
+
+### Corrected results (post-fix, 1x, seed 42; K2 confirmation)
+
+```
+controller      arrived  cars  in_net  gridlock  tram_delay_mean  tram_median  tram_n  ph1
+actuated           826    816    28     False      12.07 s          10.95 s      10    0.164
+actuated_skip      821    811    33     False      20.65 s          14.45 s      10    0.088
+maxpressure        822    812    32     False       1.22 s           0.00 s      10    0.586
+dqn (pilot 40k)    813    813    40     False    1906.63 s        1864.80 s       9    0.000
+```
+
+actuated tram junction control delay = **12.07 s**, matching C5's ~12 s reference.
+actuated and actuated_skip are now DISTINCT. No controller gridlocks at 1x — the
+earlier "gridlock" was the arrived-counting artifact. The one REAL finding
+survives: the 40k-step pilot DQN never selects phase 1 (Tram+rights), so it
+blocks trams (~1900 s) even though cars flow fine (813 arrived). tram delay is
+JCD control delay (C5 method); "travel" columns above are full-trip tripinfo
+duration (average travel time), which J4 had mislabeled "E3".
+
+PROVISIONAL: tram_length_m=33 not verified for T3 Antalya.
