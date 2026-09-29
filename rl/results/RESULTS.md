@@ -3214,3 +3214,179 @@ seconds of each other across all 8 scenarios. (amb_h4/h3 ~480 s reflect a long
 scheduled route, not signal starvation.)
 
 PROVISIONAL: tram_length_m=33 not verified for T3 Antalya.
+
+---
+
+## M-Task: Pre-training diagnostics
+
+### M1 — Full L4 table (all controllers, 1x/3x, seeds 42-44)
+
+E3 = car junction control delay (JCD); tram = tram junction control delay.
+```
+  controller        dens seed  arr  net bklg grid tram_n tramCD_mn tramCD_mx tram%st  ph0   ph1   ph2
+  pilot DQN          1x   42  817   36    1   F      9    1906.63   3184.8   100.0  0.501 0.000 0.499
+  pilot DQN          1x   43  812   41    1   F      9    1906.63   3184.8   100.0  0.501 0.000 0.499
+  pilot DQN          1x   44  814   39    1   F      9    1906.63   3184.8   100.0  0.501 0.000 0.499
+  actuated(y3)       1x   42  826   28    0   F     10      12.07     24.1    90.0  0.419 0.166 0.415
+  actuated(y3)       1x   43  824   30    0   F     10      11.22     27.8    60.0  0.426 0.164 0.410
+  actuated(y3)       1x   44  823   31    0   F     10      12.39     31.8    80.0  0.429 0.163 0.408
+  actuated(y3+skip)  1x   42  821   33    0   F     10      20.65     51.1   100.0  0.473 0.085 0.442
+  actuated(y3+skip)  1x   43  823   31    0   F     10      25.77     60.1    70.0  0.479 0.073 0.448
+  actuated(y3+skip)  1x   44  823   31    0   F     10      23.35     59.1    90.0  0.478 0.080 0.442
+  Max-Pressure       1x   42  822   32    0   F     10       1.22      6.1    20.0  0.331 0.605 0.064
+  Max-Pressure       1x   43  818   36    0   F     10       1.67      9.8    20.0  0.321 0.619 0.060
+  Max-Pressure       1x   44  817   37    0   F     10       4.18     21.1    40.0  0.304 0.634 0.062
+  pilot DQN          3x   42 2429  106    7   F      9    1906.63   3184.8   100.0  0.507 0.000 0.493
+  pilot DQN          3x   43 2422  114    6   F      9    1906.63   3184.8   100.0  0.510 0.000 0.490
+  pilot DQN          3x   44 2425  110    7   F      9    1906.63   3184.8   100.0  0.513 0.000 0.487
+  actuated(y3)       3x   42 2431  109    2   F     10      15.49     41.1    80.0  0.472 0.141 0.388
+  actuated(y3)       3x   43 2431  105    6   F     10      19.75     43.8   100.0  0.450 0.148 0.403
+  actuated(y3)       3x   44 2434  105    3   F     10      17.95     32.8   100.0  0.452 0.145 0.403
+  actuated(y3+skip)  3x   42 2432  104    6   F     10      32.45     78.1    90.0  0.503 0.060 0.437
+  actuated(y3+skip)  3x   43 2432  108    2   F     10      33.85    107.1    80.0  0.509 0.057 0.434
+  actuated(y3+skip)  3x   44 2368  163   11   F     10      21.45     70.1    90.0  0.512 0.052 0.436
+  Max-Pressure       3x   42  993 1323  226   T     10      14.65     51.1    70.0  0.637 0.348 0.015
+  Max-Pressure       3x   43  823 1451  268   T     10     670.86   1864.8    80.0  0.715 0.278 0.007
+  Max-Pressure       3x   44 1950  567   25   T     10       5.28     29.8    30.0  0.318 0.615 0.067
+```
+Max-Pressure over-serves phase 1 (ph1 0.28–0.63) and starves phase 2 (ph2 0.01–0.07);
+at 3x this gridlocks (in_net 567–1451, backlog 25–268).
+
+### M2 — Max-Pressure gridlock: pressure decomposition and fix
+
+Legacy "shared" Max-Pressure at 3x, seed 42. Decomposition at gridlock onset
+(getIDCount>300, sim t=1202 s). `serves_phases` = phases whose green discharges
+the lane's head vehicle (from getNextTLS connection index).
+```
+  lane              appr         cnt head_link movement    serves_phases
+  336112873#4_0     baha_north     8     2     left        [2]
+  336112873#3_0     baha_north    15     1     U-turn      [2]
+  91763900#0_0      baha_north     3     0     straight    [1, 2]
+  91763930#6_0      baha_north     1     1     U-turn      [2]
+  91763930#2_0      baha_south    17    12     right       [2]
+  336128150_0       baha_south     3    12     right       [2]
+  91763930#1_0      baha_south     1    13     straight    [2]
+  91763916#5_1      meltem_east    1     6     straight    [0]
+  91763916#5_2      meltem_east   19     8     U-turn      [0]
+  91763916#3_2      meltem_east    8     8     U-turn      [0]
+  963338738#0_0     meltem_west    3    16     U-turn      [0]
+  963338738#0_1     meltem_west   15    18     right       [0]
+
+  phase pressure  SHARED (buggy)  = [46, 48, 48]  -> argmax 1 (Tram+rights)
+  phase pressure  HEADLINK (fixed)= [46,  3, 48]  -> argmax 2 (Baha through)
+  green-phase share so far: ph0=0.26 ph1=0.70 ph2=0.03
+  FINAL: in_net=1323 backlog=226 green-share ph0=0.64 ph1=0.35 ph2=0.01
+```
+Shared-lane bug: baha_north (single lane) and baha_south queues are dominated by
+left / U-turn / straight-to-baha / right vehicles that ONLY phase 2 discharges, yet
+the legacy counting credits the WHOLE baha_north+baha_south queue (27+21=48) to
+phase 1. Head-link counting assigns each lane's queue once, to the phase(s) that
+serve its head vehicle, so phase-1 pressure is really 3 (one straight head + tram)
+and phase 2 (48) correctly wins.
+
+Fix: `rl/pressure.py` (`compute_phase_pressure(mode="headlink")`), used by
+`MaxPressureController(mode="headlink")` (new default) and available as an option
+for the RL reward (V1/V3 use `reward_mode: headlink`).
+
+Max-Pressure re-run with the fix (headlink), 1x/3x, seeds 42-44:
+```
+  dens seed  arr  net bklg grid E3_mean E3_p95 tram_n tramCD tramMax tram%st  ph0   ph1   ph2
+  1x   42   825   29    0   F     5.74   18.9    10    12.01   26.1    70.0  0.635 0.148 0.217
+  1x   43   825   29    0   F     5.46   18.8    10    12.36   39.8    80.0  0.653 0.139 0.208
+  1x   44   825   29    0   F     5.83   17.5    10    14.38   44.8    70.0  0.628 0.154 0.218
+  3x   42  1994  471   77   T     9.86   30.3    10    23.96   66.1    70.0  0.583 0.158 0.259
+  3x   43  2436  102    4   F     9.48   29.8    10    40.88  121.1    70.0  0.603 0.153 0.244
+  3x   44  2440   98    4   F     9.80   30.9    10    51.26  151.1    80.0  0.616 0.129 0.255
+```
+Effect of the fix: 1x car E3 34.9 -> 5.7 s; phase shares rebalanced
+(ph1 0.61 -> 0.15, ph2 0.06 -> 0.22). At 3x, seeds 43/44 no longer gridlock
+(arrived 2436/2440, E3 ~9.5 s vs previous gridlock at E3 821/1222 s); seed 42 still
+gridlocks but far milder (in_net 471 vs 1323, arrived 1994 vs 993).
+
+### M3 — Pilot training dynamics (why best checkpoint is early)
+
+DQN hyperparameters actually used:
+```
+   learning_rate           = 1e-4 (set)
+   batch_size              = 32 (set)
+   buffer_size             = 50_000 (set; SB3 default 1_000_000)
+   learning_starts         = 1000 (set; SB3 default 100)
+   exploration_fraction    = 0.3 (set; SB3 default 0.1)
+   exploration_initial_eps = 1.0 (SB3 default, not overridden)
+   exploration_final_eps   = 0.05 (set)
+   target_update_interval  = 500 (set; SB3 default 10_000)
+   train_freq              = 4 (SB3 default, not overridden)
+   gradient_steps          = 1 (SB3 default, not overridden)
+   gamma                   = 0.99 (set) ; tau = 1.0 (hard update)
+   exploration base: total_timesteps=40_000 -> eps 1.0->0.05 LINEAR over first
+   12_000 steps (0.3 x 40_000), then constant 0.05.
+```
+Per-checkpoint table (validation = 1x&3x, seeds 42/43; from l2_checkpoint_selection.csv):
+```
+    steps  epsilon  mean_ep_rew  TDloss   E3_1x   E3_3x  gridlocks
+     4000    0.683      -8642.2    n/a     7.21   12.35      0
+     8000    0.367     -10673.0    n/a    11.95   35.50      0
+    12000    0.050     -10830.0    n/a     7.21   20.80      0
+    16000    0.050      -6296.2    n/a    11.46   36.86      1
+    20000    0.050      -9103.4    n/a    11.95   35.50      0
+    24000    0.050     -10094.5    n/a    11.95   35.50      0
+    28000    0.050      -7585.4    n/a    11.94  129.35      2
+    32000    0.050      -6010.2    n/a     8.03   33.22      1
+    36000    0.050      -5487.2    n/a    12.23   32.62      0
+    40000    0.050      -8654.2    n/a    11.91   35.50      0
+```
+TDloss not logged during training (verbose=0, no logger; replay buffer not saved
+with checkpoints) -> not recoverable without retraining (DO NOT train); left null
+rather than fabricated.
+
+Reward scale — V1 zone reward (zone_m=200) vs old sumo-rl pressure (zone_m=0), same
+episode (actuated, 1x, s42, w/ trams, 720 steps):
+```
+   reward                          min     mean      max     std
+   V1 zone (zone_m=200)         -72.00   -42.30    0.00    17.66
+   sumo-rl pressure (zone=0)    -46.00   -27.32    1.00     9.72
+```
+Why the best checkpoint is at 4000/40000: the agent is **not learning**. Mean
+episode reward has no upward trend (-8642 at 4k, -5487 at 36k, -8654 at 40k) and
+validation car E3 fluctuates on noise (7.2–12.3 at 1x) with no improvement; 4000
+(still epsilon 0.68, 68% random) happens to have the lowest E3 by chance. Cause: the
+vehicle-pressure reward has NO tram term (every checkpoint has phase-1 share 0.00,
+tram delay ~1907 s), and the car task under min/max-green masking is near-trivial
+(all checkpoints ~ actuated on cars), so there is essentially nothing to learn from
+this reward. Checkpoint selection now sorts numerically
+(`int(stem.split('_')[-2])`; numeric [-1]=40000 vs old lexicographic [-1]=8000).
+
+### M4 — Pre-registration (write-only; not executed)
+
+Config files (one per full-training variant), all pointing at the consolidated
+`rl/evaluation.py` protocol:
+```
+  rl/configs/train_v1.yaml   V1: vehicle pressure, no tram measure (control)
+  rl/configs/train_v2.yaml   V2: V1 + tram-service mask; T_max grid {30,60,90} s
+  rl/configs/train_v3.yaml   V3: person-equivalent weight w_tram {20,50,100,200}
+                                  ("hypothetical passenger-equivalent weighting,
+                                   not Antalya occupancy data")
+```
+Each config specifies: training steps (200_000), seeds ([1,2,3]), exploration
+schedule (eps 1.0->0.05 over first 20% = 40_000 steps, computed from total steps),
+checkpoint interval (10_000) + numeric-sort selection rule (exclude gridlocked
+checkpoints, then lowest mean car E3; V2/V3 report the tram/car trade-off), and the
+evaluation protocol (densities 1x/3x, seeds 42/43/44, window 08:00-09:00,
+controllers dqn/actuated_y3/actuated_y3s/maxpressure, full metric list, golden
+regression gate).
+
+V2 tram-service mask implemented in `rl/tram_mask.py`; unit test
+`rl/test_v2_mask.py` (a tram waiting >= T_max forces the tram phase after min_green):
+```
+=== V2 tram-service mask unit test (T_max=60 s) ===
+  PASS  wait>=T_max & switch allowed -> force tram phase        -> [0,1,0]
+  PASS  wait==T_max -> force tram phase                          -> [0,1,0]
+  PASS  wait<T_max -> unchanged                                  -> [1,1,1]
+  PASS  wait>=T_max but min_green not satisfied -> unchanged     -> [1,0,0]
+  PASS  wait>=T_max but base excludes tram phase -> fall back    -> [1,0,1]
+  PASS  no tram waiting -> unchanged                             -> [1,1,1]
+  6/6 checks passed ; ALL PASSED
+```
+
+PROVISIONAL: tram_length_m=33, T_max, and w_tram are all unverified design/estimate
+values, not calibrated to T3 Antalya field data.

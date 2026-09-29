@@ -1,0 +1,52 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# PRE-REGISTRATION — full-training variant V2 (tram-service mask)
+# Write-only: this file specifies the run; it has NOT been executed.
+# ─────────────────────────────────────────────────────────────────────────────
+variant: V2
+label: "V1 + tram-service mask (bounded worst-case tram wait)"
+description: >
+  V1 plus a hard tram-service guarantee: if a tram has waited at the stop line for
+  >= T_max seconds, then after min_green ONLY the 'Tram + right turns' phase (index
+  1) is a valid action (see rl/tram_mask.py, tested in rl/test_v2_mask.py). This
+  bounds the worst-case tram wait without changing the reward. Cars are still
+  driven by the vehicle zone-pressure reward.
+
+inherits: train_v1.yaml       # all env/training/selection/evaluation fields below override V1
+
+env:
+  reward: vehicle_zone_pressure     # unchanged from V1 (mask, not reward)
+  reward_mode: headlink
+  tram_service_mask:
+    enabled: true
+    phase_forced: 1                 # PHASE_TRAM (Tram + right turns)
+    applies_after_min_green: true
+    module: rl/tram_mask.py
+    unit_test: rl/test_v2_mask.py
+    t_max_s_grid: [30, 60, 90]      # DESIGN parameter — one full run per value
+
+training:
+  # one training campaign per T_max value in t_max_s_grid (3 x 3 seeds = 9 runs)
+  total_timesteps: 200000
+  seeds: [1, 2, 3]
+  sweep_over: env.tram_service_mask.t_max_s_grid
+
+selection:
+  rule: >
+    same as V1 (exclude gridlocked checkpoints; lowest mean car E3), but reported
+    jointly with tram junction delay so the car-E3 vs tram-wait trade-off per T_max
+    is visible. Pick, per T_max, the checkpoint with lowest car E3 among non-gridlock
+    checkpoints whose p95 tram wait <= T_max + one cycle (90 s).
+
+evaluation:
+  # identical protocol to V1 so V2(T_max) is directly comparable to V1 and baselines
+  controllers: [dqn, actuated_y3, actuated_y3s, maxpressure]
+  extra_metrics:
+    - tram_wait_p95_vs_T_max          # verify the guarantee holds empirically
+    - pct_decisions_forced_by_mask
+  hypothesis: >
+    tram junction delay drops toward T_max as T_max decreases, at the cost of a
+    modest rise in car E3; V2 should dominate V1 on tram delay at equal car E3.
+
+provenance:
+  tram_length_m: {value: 33, verified: false, note: "estimate; PROVISIONAL"}
+  t_max_s: {values: [30, 60, 90], verified: false, note: "design parameters, not field-calibrated"}

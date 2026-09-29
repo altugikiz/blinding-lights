@@ -1,0 +1,88 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# PRE-REGISTRATION — full-training variant V1 (control)
+# Write-only: this file specifies the run; it has NOT been executed.
+# ─────────────────────────────────────────────────────────────────────────────
+variant: V1
+label: "vehicle pressure, no tram measure (control)"
+description: >
+  Baseline full-training variant. Reward is the movement-aware vehicle zone
+  pressure only; trams run on the timetable but contribute nothing to the reward
+  and get no priority mask. Establishes whether vanilla RL matches actuated on
+  cars and confirms (as the pilot showed) that it does NOT serve trams.
+
+env:
+  obs: v2                     # 28 features (see B3 table)
+  obs_zone_m: 200
+  reward: vehicle_zone_pressure
+  reward_zone_m: 200
+  reward_mode: headlink       # movement-aware assignment (M2 fix); NOT legacy "shared"
+  masking:
+    enforce_max_green: true
+    min_green_s: 10
+    max_green_s: 60           # design parameter
+    yellow_s: 3
+  delta_time_s: 5
+  sim_seconds: 3600
+  trams:
+    enabled: true
+    source: ANTALYAKART_timetable
+    window: {start: "06:30", end: "20:30"}   # random 1 h window per episode
+    tram_length_m: 33         # PROVISIONAL — estimate, not verified for T3 Antalya
+  car_density_per_episode: uniform([1.0, 1.5, 2.0, 2.5, 3.0, 3.5])
+
+training:
+  algo: MaskedDQN
+  total_timesteps: 200000
+  seeds: [1, 2, 3]
+  hyperparameters:
+    learning_rate: 1.0e-4
+    batch_size: 32
+    buffer_size: 100000
+    learning_starts: 5000
+    train_freq: 4
+    gradient_steps: 1
+    target_update_interval: 2000
+    gamma: 0.99
+    tau: 1.0
+  exploration:
+    # decay computed from total_timesteps (fixed pilot bug where 40k/0.3 barely explored)
+    initial_eps: 1.0
+    final_eps: 0.05
+    fraction: 0.2             # linear 1.0->0.05 over first 40000 steps, then 0.05
+  checkpoint:
+    interval_steps: 10000
+    name_sort: numeric        # select by int(steps), never lexicographic (L2 bug)
+
+selection:
+  # applied over all checkpoints of all seeds
+  validation:
+    densities: ["1x", "3x"]
+    seeds: [42, 43, 44]
+    window: {start: "08:00", end: "09:00"}
+  rule: >
+    exclude any checkpoint that gridlocks (density-aware rule: 1x arrived_cars<591
+    OR in_net>300; 3x arrived_cars<2300 OR in_net>300); among the rest pick the
+    lowest mean car E3 (junction control delay). Report the full table.
+
+evaluation:
+  module: rl/evaluation.py     # single source of truth; golden_check() gates every run
+  densities: ["1x", "3x"]
+  seeds: [42, 43, 44]
+  window: {start: "08:00", end: "09:00"}
+  controllers: [dqn, actuated_y3, actuated_y3s, maxpressure]
+  metrics:
+    - departed
+    - arrived
+    - in_network_end
+    - backlog
+    - E3_car_junction_delay: [mean, median, p95]
+    - total_delay_incl_unfinished_and_backlog
+    - average_travel_time
+    - gridlock_flag_density_aware
+    - tram_count
+    - tram_junction_delay: [mean, max, pct_stopped]
+    - green_phase_share: [phase_0, phase_1, phase_2]
+  golden_regression: "actuated(y3+skip),1x,s42,08:00-09:00,w/trams -> arrived~821, tram~20.65s, car E3~8.73s"
+
+provenance:
+  tram_length_m: {value: 33, verified: false, note: "estimate; PROVISIONAL"}

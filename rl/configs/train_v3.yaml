@@ -1,0 +1,49 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# PRE-REGISTRATION — full-training variant V3 (person-equivalent weighting)
+# Write-only: this file specifies the run; it has NOT been executed.
+# ─────────────────────────────────────────────────────────────────────────────
+variant: V3
+label: "person-equivalent weighting of the tram in the reward"
+description: >
+  V1 reward extended so a tram counts as w_tram vehicle-equivalents in the
+  movement-aware zone pressure. This lets the RL agent trade car delay against tram
+  delay via a soft weight instead of the hard mask of V2. No priority mask.
+
+inherits: train_v1.yaml
+
+env:
+  reward: weighted_zone_pressure
+  reward_mode: headlink               # tram queue assigned to phase 1 (its head link 10/20)
+  reward_tram_weight_grid: [20, 50, 100, 200]   # w_tram — one full run per value
+  reward_weight_note: >
+    "hypothetical passenger-equivalent weighting, NOT Antalya occupancy data."
+    w_tram multiplies the tram's contribution (each waiting tram counts as w_tram
+    vehicles) in the phase-1 pressure term. PROVISIONAL: not calibrated to real
+    tram/car occupancy for T3 Antalya.
+
+training:
+  # one training campaign per w_tram value (4 x 3 seeds = 12 runs)
+  total_timesteps: 200000
+  seeds: [1, 2, 3]
+  sweep_over: env.reward_tram_weight_grid
+
+selection:
+  rule: >
+    same density-aware gridlock exclusion as V1; among non-gridlock checkpoints pick
+    the knee of the car-E3 vs tram-delay Pareto front per w_tram (report the full
+    front, do not collapse to a single scalar).
+
+evaluation:
+  controllers: [dqn, actuated_y3, actuated_y3s, maxpressure]
+  extra_metrics:
+    - car_E3_vs_tram_delay_pareto      # across w_tram in {20,50,100,200}
+    - phase_1_share                    # expected to rise with w_tram
+  hypothesis: >
+    tram junction delay decreases monotonically with w_tram while car E3 increases;
+    the family V3(w_tram) should trace a Pareto front that brackets actuated(y3),
+    actuated(y3+skip) and Max-Pressure.
+
+provenance:
+  tram_length_m: {value: 33, verified: false, note: "estimate; PROVISIONAL"}
+  w_tram: {values: [20, 50, 100, 200], verified: false,
+           note: "hypothetical passenger-equivalent weighting, not Antalya occupancy data"}
