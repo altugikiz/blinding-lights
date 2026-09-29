@@ -3390,3 +3390,172 @@ V2 tram-service mask implemented in `rl/tram_mask.py`; unit test
 
 PROVISIONAL: tram_length_m=33, T_max, and w_tram are all unverified design/estimate
 values, not calibrated to T3 Antalya field data.
+
+---
+
+## N-Task: Why the pilot did not learn; old model vs Max-Pressure
+
+### N0 — Reward has no per-phase attribution ("headlink" does not apply to it)
+
+The RL reward is total junction pressure: `zone_pressure = Σ(veh in 200 m downstream)
+− Σ(veh in 200 m upstream)` over ALL controlled/departure lanes (tls_env.py
+`zone_pressure`, line 152-174). It is a single scalar; there is NO per-phase or
+per-movement attribution in it. The Max-Pressure "headlink" mode (M2) only changes
+which phase the *controller* selects; it cannot change this reward. Confirmed and
+the misleading `reward_mode: headlink` key was removed from all three configs
+(train_v1/v2/v3.yaml now state the reward is total pressure, no per-phase term).
+
+### N1 — Common comparison (rl/evaluation.py), trams, 08:00-09:00, 1x/2x/3x, seeds 42-51
+
+Mean over 10 seeds. E3 = car junction control delay; tram = tram junction delay.
+dqn_domain_random_s1 is run in its OWN env (22-dim obs, plain predict, yellow 3 s).
+```
+controller            dens    arr grid/10  E3_mn  E3_md  E3_p95  totDelay  travel  tram_mn  tram_mx tram%st  ph0  ph1  ph2
+dqn_domain_random_s1    1x    814       0   5.37   3.86   16.18     42860   132.9   1906.6   3184.8   100.0 0.60 0.00 0.40
+Max-Pressure            1x    824       0   5.63   3.73   18.27     42912   133.0     11.5     37.2    63.0 0.64 0.15 0.21
+actuated(y3)            1x    823       0   9.88   6.85   25.57     45559   136.2     12.4     28.9    75.0 0.43 0.16 0.41
+actuated(y3+skip)       1x    823       0   8.26   5.44   22.69     44261   134.7     25.2     60.6    94.0 0.48 0.08 0.44
+pilot DQN               1x    814       0   7.17   5.51   17.43     44008   134.4   1906.6   3184.8   100.0 0.50 0.00 0.50
+dqn_domain_random_s1    2x   1623       0   6.34   4.48   18.89     96275   139.4   1906.6   3184.8   100.0 0.61 0.00 0.39
+Max-Pressure            2x   1630       0   6.78   4.43   20.58     97487   140.0     32.8     99.1    72.0 0.63 0.14 0.23
+actuated(y3)            2x   1631       0  11.67   8.85   28.93    103257   143.5     14.1     30.5    76.0 0.44 0.16 0.41
+actuated(y3+skip)       2x   1633       0   9.57   6.95   25.14    101016   142.1     26.7     80.5    91.0 0.49 0.06 0.44
+pilot DQN               2x   1620       0   8.90   7.22   20.51     99425   141.2   1906.6   3184.8   100.0 0.50 0.00 0.50
+dqn_domain_random_s1    3x   2264       4   8.96   5.26   28.39    321371   153.4   1885.8   3181.8    99.0 0.61 0.00 0.39
+Max-Pressure            3x   2348       2   9.57   5.60   28.95    261271   153.4     32.6    109.3    75.0 0.61 0.14 0.25
+actuated(y3)            3x   2422       0  16.11  12.36   47.58    190096   156.5     18.5     42.5    86.0 0.46 0.14 0.40
+actuated(y3+skip)       3x   2390       1  12.79   9.24   37.02    213793   154.7     28.7     85.5    91.0 0.50 0.06 0.44
+pilot DQN               3x   2354       2  12.24  10.88   31.00    238168   154.0   1906.6   3184.8   100.0 0.51 0.00 0.49
+```
+Paired t-test across seeds (negative diff = A lower/better):
+```
+  Paired diff (e3_mean):  dqn_dr_s1  −  maxpressure
+    dens    mean_A    mean_B  diff(A-B)             95% CI    p (t-rel)
+      1x      5.37      5.63      -0.26     [-0.50, -0.01]      0.04457
+      2x      6.34      6.78      -0.44     [-0.63, -0.24]    0.0006226
+      3x      8.96      9.57      -0.61      [-1.66, 0.44]       0.2229
+  Paired diff (e3_mean):  dqn_dr_s1  −  actuated_y3s
+    dens    mean_A    mean_B  diff(A-B)             95% CI    p (t-rel)
+      1x      5.37      8.26      -2.89     [-3.21, -2.57]    7.306e-09
+      2x      6.34      9.57      -3.23     [-3.52, -2.94]    1.238e-09
+      3x      8.96     12.79      -3.83     [-4.70, -2.97]    3.494e-06
+  Paired diff (total_delay_s):  dqn_dr_s1  −  maxpressure
+    dens    mean_A    mean_B  diff(A-B)                 95% CI    p (t-rel)
+      1x  42859.70  42911.75     -52.05      [-483.71, 379.61]      0.7912
+      2x  96275.23  97486.60   -1211.37    [-2028.13, -394.61]    0.008455
+      3x 321371.21 261271.38   60099.83 [-116605.35, 236805.01]      0.4614
+  Paired diff (total_delay_s):  dqn_dr_s1  −  actuated_y3s
+    dens    mean_A    mean_B  diff(A-B)                95% CI    p (t-rel)
+      1x  42859.70  44261.47   -1401.77   [-1887.04, -916.50]   0.0001071
+      2x  96275.23 101016.03   -4740.80  [-6257.90, -3223.70]   5.862e-05
+      3x 321371.21 213793.36  107577.85 [-50104.57, 265260.27]      0.1571
+```
+Reading: on CAR E3 the old model is statistically level with Max-Pressure (1x/2x
+diffs 0.3–0.4 s; NS at 3x) and clearly beats actuated(y3+skip) (~3 s, p<1e-5). BUT
+both DQN models (old and pilot) have phase-1 share 0.00 and tram delay ~1907 s —
+they never serve the tram. At 3x the old model gridlocks 4/10 (total delay balloons,
+wide CI); Max-Pressure gridlocks 2/10, actuated(y3) 0/10. Net: Max-Pressure(headlink)
+is the best all-rounder (near-best car E3 AND tram ~11–33 s AND fewest pressure-
+controller gridlocks); the DQNs win marginally on cars only by ignoring trams.
+
+### N2 — Training diagnostics
+
+N2.1 hyperparameters (differences marked *):
+```
+  param                   dqn_domain_random_s1                        V1 pilot
+  warm-start           *  YES: dqn_target_tls_v2_seed0 (100k on 1x)   NONE (fresh init)
+  total_timesteps      *  200,000                                     40,000
+  effective experience *  ~300k (100k pretrain + 200k)                40k
+  obs                  *  22-dim (sumo-rl default, obs_zone_m=0)      28-dim v2 (obs_zone_m=200)
+  reward               *  sumo-rl pressure (zone_m=0)                 zone pressure (zone_m=200)
+  action masking       *  NONE (enforce_max_green=False)              min+max green mask (max_green=60)
+  yellow_time          *  2 s (SB3 default)                           3 s
+  density levels       *  5 (1x..3x)                                  6 (1x..3.5x)
+  exploration_fraction *  0.1 (decay over 20k)                        0.3 (decay over 12k)
+  seed                 *  0                                           42
+  net_arch                [64,64]        learning_rate 1e-4    batch_size 32
+  buffer_size 50000       learning_starts 1000   train_freq/grad 4/1  target_update 500
+  gamma/tau 0.99/1.0      exploration_init/final 1.0/0.05   delta_time 5 s   episode 3600 s   (all equal)
+```
+N2.2 pilot learning curve by density bin (per-episode density RECONSTRUCTED from the
+seeded density RNG random.Random(42); not logged during training, exact by
+construction):
+```
+  reconstructed density counts (55 episodes):
+   1x=13  1p5x=10  2x=8  2p5x=6  3x=8  3p5x=10 ; bins A[1-1.5]=23 B(1.5-2.5]=14 C(2.5-3.5]=18
+  mean episode reward per bin over training (10k windows):
+    window       A[1.0-1.5]  B(1.5-2.5]  C(2.5-3.5]     all
+    0-10k            -8092      -10571      -13004    -10550
+    10-20k           -5089       -6850      -11997     -7682
+    20-30k           -5503       -7248      -11697     -8463
+    30-40k           -4762       -7044      -10714     -6590
+```
+N2.2b validation car E3 per density over checkpoints (l2_checkpoint_selection.csv):
+```
+    steps    E3_1x    E3_3x  gridlocks
+     4000     7.21    12.35     0
+     8000    11.95    35.50     0
+    12000     7.21    20.80     0
+    16000    11.46    36.86     1
+    20000    11.95    35.50     0
+    24000    11.95    35.50     0
+    28000    11.94   129.35     2
+    32000     8.03    33.22     1
+    36000    12.23    32.62     0
+    40000    11.91    35.50     0
+```
+Within a fixed density bin the episode reward DOES fall over training (bin A
+-8092->-4762, bin C -13004->-10714). The raw pilot curve looked flat only because
+density was randomized episode-to-episode (a 1x episode ~ -5k, a 3.5x episode ~ -13k,
+so mixing them swamps the trend). BUT validation car E3 shows no consistent
+improvement and phase-1 share stays 0.00.
+
+N2.3 per-step reward scale (same episode: actuated 1x s42 w/ trams, 720 steps):
+```
+    reward                      min     mean     max     std
+    V1 zone (zone_m=200)      -72.00   -42.30   0.00   17.66
+    sumo-rl pressure (zone=0) -46.00   -27.32   1.00    9.72
+```
+
+### N3 — Learning sanity run (V1 env, fixed 1x, no trams, 40k, old-DR hyperparams)
+
+Reference: Max-Pressure(headlink) 1x car E3 ~5.7 s; actuated(y3) ~10 s.
+```
+  === unscaled seed 1 ===           === unscaled seed 2 ===
+   window   mean_rew  td_loss        window   mean_rew  td_loss
+   0-4k    -14763.00  15.2149        0-4k     -1192.00   1.9567
+   4-8k      -985.33  13.4343        4-8k      -545.17   1.4483
+   8-12k    -1074.40   7.1246        8-12k     -387.00   1.3764
+   16-20k    -666.20  10.1835        16-20k    -387.00   1.3898
+   28-32k    -610.00  17.4352        28-32k    -387.00   1.5793
+   36-40k    -400.60  20.1706        36-40k    -387.00   1.7864
+   val E3 @1x: 4k=11.61 ...          val E3 @1x: 4k=11.61 8k=7.20
+   12k=7.20 ... 40k=7.20 (ph1=0)     ...steady 7.20 (ph1=0)
+
+  === scaled seed 1 (÷72) ===       === scaled seed 2 (÷72) ===
+   window   mean_rew  td_loss        window   mean_rew  td_loss
+   0-4k       -16.67  0.0010         0-4k       -23.59   0.0029
+   4-8k        -5.16  0.0005         4-8k        -4.96   0.0006
+   20-24k      -4.38  0.0009         24-28k      -3.64   0.0007
+   36-40k      -3.47  0.0008         36-40k      -3.28   0.0007
+   val E3 @1x: 4k=17.42 ...          val E3 @1x: 4k=7.14 8k=6.85 ...
+   40k=19.08 (STUCK ~19s, ph1=0)     32k=6.64 40k=6.18 (reaches MP, ph1=0)
+```
+Does either learn? YES — episode reward converges in all four runs (unscaled s1
+-14763->-401; s2 -1192->-387; scaled s1 -16.7->-3.5; s2 -23.6->-3.3). This proves
+the RL setup CAN learn on this env; the pilot's apparent non-learning was an artifact
+of (a) domain randomization across 6 densities (per-episode reward variance swamps
+the signal) and (b) the reward not rewarding trams.
+
+Does it reach Max-Pressure's 1x E3 (~5.7 s)? Almost. Unscaled converges to val
+E3 ~7.2 s (better than actuated's ~10 s, short of MP's 5.7 s). Scaled is seed-
+fragile: seed 2 reaches 6.2 s (≈ MP) but seed 1 gets stuck at ~19 s — dividing the
+reward by ~72 shrinks the TD loss to ~1e-3, making optimisation unstable/seed-
+dependent. So reward normalisation to [-1,1] did NOT robustly help; unscaled at
+fixed density already learns to ~7.2 s. All runs keep phase-1 share 0.00 (no trams
+in training, and the pressure reward gives no tram incentive).
+
+Implication for full training: (i) train per-density or normalise the reward by
+per-episode density scale so the signal is not swamped; (ii) trams need an explicit
+mechanism (V2 mask or V3 weight) — no vehicle-pressure reward will serve them.
+PROVISIONAL: tram_length_m=33 unverified.

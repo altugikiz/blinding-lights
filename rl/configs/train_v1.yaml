@@ -13,9 +13,11 @@ description: >
 env:
   obs: v2                     # 28 features (see B3 table)
   obs_zone_m: 200
-  reward: vehicle_zone_pressure
+  reward: vehicle_zone_pressure     # total junction pressure = out - in (scalar)
   reward_zone_m: 200
-  reward_mode: headlink       # movement-aware assignment (M2 fix); NOT legacy "shared"
+  # NOTE: the reward is total junction pressure (in - out) with NO per-phase
+  # attribution, so the Max-Pressure "headlink" mode does not apply to the reward
+  # (it only affects phase selection in the controller). No reward_mode key here.
   masking:
     enforce_max_green: true
     min_green_s: 10

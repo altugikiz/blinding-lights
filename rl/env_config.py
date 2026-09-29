@@ -36,6 +36,10 @@ class EnvConfig:
     # Null = unknown. Source: not verified. Do NOT set to any guessed value.
     # Required for reward_mode="person"; EnvFactory raises ValueError while None.
 
+    reward_scale: float = 1.0
+    # Divisor applied to the (zone) pressure reward. 1.0 = raw. Set to the zone
+    # saturation (≈72 veh) to map the reward to roughly [-1, 1] (N3 sanity run).
+
     # ── Signal timing ─────────────────────────────────────────────────────────
     min_green: int = 10          # seconds (matches dqn_shared.py default)
     yellow_time: int = 3         # seconds (F3 target; dqn_shared.py used 2 historically)

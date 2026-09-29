@@ -35,6 +35,7 @@ REPO_ROOT = Path(__file__).parent.parent
 SUMO_DIR  = REPO_ROOT / "sumo"
 NET_FILE  = str(SUMO_DIR / "osm.net.xml.gz")
 ROUTE_1X  = str(SUMO_DIR / "osm.passenger.rou.xml")
+ROUTE_2X  = str(SUMO_DIR / "osm.passenger.rush2x.rou.xml")
 ROUTE_3X  = str(SUMO_DIR / "osm.passenger.rush3x.rou.xml")
 ADD_Y3      = str(SUMO_DIR / "tls_actuated_y3.add.xml")
 ADD_Y3_SKIP = str(SUMO_DIR / "tls_actuated_y3_skip.add.xml")
@@ -43,8 +44,8 @@ TIMETABLE   = str(SUMO_DIR / "tram_t3_timetable.yaml")
 TARGET_TLS = "cluster_1066429535_1066429547_3431898807_3431898808_#4more"
 
 # Scheduled car counts per density (for the density-aware gridlock rule).
-N_SCHEDULED = {"1x": 844, "3x": 2532}
-ROUTE_BY_DENSITY = {"1x": ROUTE_1X, "3x": ROUTE_3X}
+N_SCHEDULED = {"1x": 844, "2x": 1688, "3x": 2532}
+ROUTE_BY_DENSITY = {"1x": ROUTE_1X, "2x": ROUTE_2X, "3x": ROUTE_3X}
 
 sys.path.insert(0, os.path.join(os.environ["SUMO_HOME"], "tools"))
 import traci  # noqa: E402
@@ -59,6 +60,10 @@ from junction_control_delay import JunctionControlDelayTracker  # noqa: E402
 # ── Controller specifications ───────────────────────────────────────────────────
 # kind: "fixed" (SUMO actuated program via add-file), "dqn" (MaskedDQN via TLSEnv),
 #       "mp" (MaxPressureController via TLSEnv).
+# obs_zone_m: env obs layout (200 -> 28-dim v2; 0 -> 22-dim sumo-rl default).
+# enforce_max_green: whether the min/max-green mask is active in the env.
+# masked_predict: True -> use MaskedDQN masked predict (obs-v2 layout required);
+#                 False -> plain SB3 DQN predict (for the old 22-dim model).
 CONTROLLER_SPECS = {
     "actuated_y3":  {"label": "actuated(y3)",      "kind": "fixed",
                      "add_file": ADD_Y3,      "program_id": "y3"},
@@ -67,7 +72,13 @@ CONTROLLER_SPECS = {
     "maxpressure":  {"label": "Max-Pressure",      "kind": "mp",
                      "add_file": None,        "program_id": None},
     "dqn":          {"label": "pilot DQN",         "kind": "dqn",
-                     "add_file": None,        "program_id": None},
+                     "add_file": None,        "program_id": None,
+                     "obs_zone_m": 200.0, "enforce_max_green": True,
+                     "masked_predict": True},
+    "dqn_dr_s1":    {"label": "dqn_domain_random_s1", "kind": "dqn",
+                     "add_file": None,        "program_id": None,
+                     "obs_zone_m": 0.0, "enforce_max_green": False,
+                     "masked_predict": False},
 }
 
 # Golden regression values — actuated(y3+skip), 1x, seed 42, 08:00-09:00, w/ trams.
@@ -190,9 +201,11 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
         env.rewards = {TARGET_TLS: None}
         inner = env
     else:
+        ozm = float(spec.get("obs_zone_m", 200.0))
+        emg = bool(spec.get("enforce_max_green", True))
         cfg = EnvConfig(
-            obs_zone_m=200.0, reward_zone_m=200.0,
-            enforce_max_green=True, max_green=60, min_green=10,
+            obs_zone_m=ozm, reward_zone_m=ozm,
+            enforce_max_green=emg, max_green=60, min_green=10,
             yellow_time=3, delta_time=5, sim_seconds=sim_seconds,
             sumo_seed=seed, use_trams=False,
         )
@@ -239,11 +252,13 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
         if spec["kind"] == "dqn" and model is not None:
             action, _ = model.predict(obs, deterministic=True)
             action = int(action)
-            mask = env.action_masks()
-            if mask[action] < 0.5:
-                invalid_actions += 1
-            if np.any(mask < 0.5):
-                masked_steps += 1
+            if spec.get("masked_predict", True):
+                # masked models: measure masking against the env mask (obs-v2 layout)
+                mask = env.action_masks()
+                if mask[action] < 0.5:
+                    invalid_actions += 1
+                if np.any(mask < 0.5):
+                    masked_steps += 1
         elif spec["kind"] == "mp" and mp_ctrl is not None:
             action = mp_ctrl.select_action()
         else:

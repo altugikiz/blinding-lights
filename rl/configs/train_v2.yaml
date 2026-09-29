@@ -14,8 +14,8 @@ description: >
 inherits: train_v1.yaml       # all env/training/selection/evaluation fields below override V1
 
 env:
-  reward: vehicle_zone_pressure     # unchanged from V1 (mask, not reward)
-  reward_mode: headlink
+  reward: vehicle_zone_pressure     # unchanged from V1 (mask changes behaviour, not reward)
+  # reward is total junction pressure (in - out); no per-phase attribution, so no reward_mode.
   tram_service_mask:
     enabled: true
     phase_forced: 1                 # PHASE_TRAM (Tram + right turns)

@@ -652,6 +652,9 @@ class TLSEnv(gym.Env):
         if self.cfg.reward_zone_m > 0 and self._zone_feats is not None:
             reward = self._zone_feats.zone_pressure(self.cfg.reward_zone_m)
 
+        if self.cfg.reward_scale and self.cfg.reward_scale != 1.0:
+            reward = reward / self.cfg.reward_scale
+
         return obs, reward, terminated, truncated, info
 
     def _zone_obs_v2(self) -> np.ndarray:

@@ -142,6 +142,12 @@ class MaskedDQN(DQN):
             current_q_taken = current_q.gather(1, actions.unsqueeze(1)).squeeze(1)
 
             loss = th.nn.functional.smooth_l1_loss(current_q_taken, target_q)
+            # Expose the TD loss for logging (SB3 does not otherwise record it here).
+            self._last_td_loss = float(loss.item())
+            try:
+                self.logger.record("train/loss", self._last_td_loss)
+            except Exception:
+                pass
 
             self.policy.optimizer.zero_grad()
             loss.backward()

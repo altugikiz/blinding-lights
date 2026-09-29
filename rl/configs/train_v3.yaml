@@ -13,13 +13,15 @@ inherits: train_v1.yaml
 
 env:
   reward: weighted_zone_pressure
-  reward_mode: headlink               # tram queue assigned to phase 1 (its head link 10/20)
+  # reward stays total junction pressure (in - out); the ONLY change from V1 is that
+  # each tram in the incoming count is weighted by w_tram. No per-phase attribution,
+  # so no reward_mode / headlink here (headlink is a Max-Pressure controller option).
   reward_tram_weight_grid: [20, 50, 100, 200]   # w_tram — one full run per value
   reward_weight_note: >
     "hypothetical passenger-equivalent weighting, NOT Antalya occupancy data."
-    w_tram multiplies the tram's contribution (each waiting tram counts as w_tram
-    vehicles) in the phase-1 pressure term. PROVISIONAL: not calibrated to real
-    tram/car occupancy for T3 Antalya.
+    w_tram multiplies each waiting tram's contribution to the incoming count in the
+    total junction pressure. PROVISIONAL: not calibrated to real tram/car occupancy
+    for T3 Antalya.
 
 training:
   # one training campaign per w_tram value (4 x 3 seeds = 12 runs)
