@@ -210,6 +210,46 @@ class ZoneFeatureComputer:
                     total += 1
         return total
 
+    def tram_zone_count(self, zone_m: float) -> int:
+        """Number of trams within zone_m upstream of the two tram stop lines."""
+        total = 0
+        for ta in TRAM_APPROACHES.values():
+            lane_id = ta["lane"]
+            lane_len = ta["length_m"]
+            zone_start = max(0.0, lane_len - zone_m)
+            for v in self._sumo.lane.getLastStepVehicleIDs(lane_id):
+                if self._sumo.vehicle.getLanePosition(v) >= zone_start:
+                    total += 1
+        return total
+
+    def tram_max_stopline_wait(self, wait_state: dict, delta_time: float,
+                               near_m: float = 12.0) -> float:
+        """Update per-tram stop-line wait and return the current max (seconds).
+
+        wait_state: {vid: accumulated_wait_s} mutated in place. A tram counts as
+        waiting when it is within near_m of its stop line and nearly stopped.
+        """
+        waiting_now = set()
+        for ta in TRAM_APPROACHES.values():
+            lane_id = ta["lane"]
+            try:
+                lane_len = self._sumo.lane.getLength(lane_id)
+            except Exception:
+                lane_len = ta["length_m"]
+            for v in self._sumo.lane.getLastStepVehicleIDs(lane_id):
+                try:
+                    pos = self._sumo.vehicle.getLanePosition(v)
+                    spd = self._sumo.vehicle.getSpeed(v)
+                except Exception:
+                    continue
+                if (lane_len - pos) <= near_m and spd < 0.1:
+                    wait_state[v] = wait_state.get(v, 0.0) + delta_time
+                    waiting_now.add(v)
+        for vid in list(wait_state.keys()):
+            if vid not in waiting_now:
+                del wait_state[vid]
+        return max(wait_state.values()) if wait_state else 0.0
+
     def _outgoing_zone_count(self, zone_m: float) -> int:
         """Vehicle count within zone_m m downstream of junction exit on departure lanes."""
         total = 0
@@ -604,8 +644,9 @@ class TLSEnv(gym.Env):
 
     def _make_obs_space(self):
         if self.cfg.obs_zone_m > 0:
+            size = OBS_V2_SIZE + (1 if self.cfg.tram_service_mask else 0)
             return gym.spaces.Box(
-                low=0.0, high=1.0, shape=(OBS_V2_SIZE,), dtype=np.float32
+                low=0.0, high=1.0, shape=(size,), dtype=np.float32
             )
         return self._inner.observation_space
 
@@ -630,6 +671,10 @@ class TLSEnv(gym.Env):
                 )
             self._enforcer.reset()
 
+        # Stage-1 tram-wait state (V2) reset each episode
+        self._tram_wait_state = {}
+        self._tram_max_wait_s = 0.0
+
         if self.cfg.obs_zone_m > 0:
             self._zone_feats = ZoneFeatureComputer(traci)
             self._zone_feats.initialize()
@@ -646,11 +691,20 @@ class TLSEnv(gym.Env):
         if self._enforcer is not None:
             self._enforcer.update(traci)
 
+        # Update tram stop-line wait (V2 mask + obs feature)
+        if self.cfg.tram_service_mask and self._zone_feats is not None:
+            self._tram_max_wait_s = self._zone_feats.tram_max_stopline_wait(
+                self._tram_wait_state, self.cfg.delta_time)
+
         if self.cfg.obs_zone_m > 0 and self._zone_feats is not None:
             obs = self._zone_obs_v2()
 
         if self.cfg.reward_zone_m > 0 and self._zone_feats is not None:
             reward = self._zone_feats.zone_pressure(self.cfg.reward_zone_m)
+            # V3: weight each incoming tram as tram_reward_weight vehicles.
+            if self.cfg.tram_reward_weight != 1.0:
+                n_tram = self._zone_feats.tram_zone_count(self.cfg.reward_zone_m)
+                reward -= (self.cfg.tram_reward_weight - 1.0) * n_tram
 
         if self.cfg.reward_scale and self.cfg.reward_scale != 1.0:
             reward = reward / self.cfg.reward_scale
@@ -668,15 +722,20 @@ class TLSEnv(gym.Env):
             if gp is None:
                 gp = self._enforcer.current_phase_index(traci) if self._enforcer else None
 
-            return self._zone_feats.compute_v2_obs(
+            obs = self._zone_feats.compute_v2_obs(
                 phase_elapsed=elapsed,
                 max_green=self.cfg.max_green,
                 min_green=self.cfg.min_green,
                 current_green_phase=gp,
                 zone_m=self.cfg.obs_zone_m,
             )
+            if self.cfg.tram_service_mask:
+                w = min(1.0, self._tram_max_wait_s / max(1e-6, self.cfg.tram_t_max))
+                obs = np.concatenate([obs, np.array([w], dtype=np.float32)])
+            return obs
         except Exception:
-            return np.zeros(OBS_V2_SIZE, dtype=np.float32)
+            size = OBS_V2_SIZE + (1 if self.cfg.tram_service_mask else 0)
+            return np.zeros(size, dtype=np.float32)
 
     # ── action masking ─────────────────────────────────────────────────────────
 
@@ -686,9 +745,15 @@ class TLSEnv(gym.Env):
         1.0 = valid, 0.0 = invalid.
         All-ones when enforce_max_green=False.
         """
-        if self._enforcer is not None:
-            return self._enforcer.get_mask()
-        return np.ones(self.action_space.n, dtype=np.float32)
+        base = (self._enforcer.get_mask() if self._enforcer is not None
+                else np.ones(3, dtype=np.float32))
+        if self.cfg.tram_service_mask:
+            from tram_mask import tram_service_mask
+            # a switch is allowed when the base mask is not locked to a single phase
+            switch_allowed = float(np.asarray(base).sum()) > 1.0
+            base = tram_service_mask(base, self._tram_max_wait_s,
+                                     self.cfg.tram_t_max, switch_allowed)
+        return base
 
     # ── render / close ─────────────────────────────────────────────────────────
 

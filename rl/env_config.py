@@ -40,6 +40,19 @@ class EnvConfig:
     # Divisor applied to the (zone) pressure reward. 1.0 = raw. Set to the zone
     # saturation (≈72 veh) to map the reward to roughly [-1, 1] (N3 sanity run).
 
+    # ── Stage-1 variant knobs ───────────────────────────────────────────────────
+    tram_service_mask: bool = False
+    # V2: if a tram has waited at the stop line >= tram_t_max, only the Tram+rights
+    # phase (index 1) is valid after min_green. Adds a 29th obs feature
+    # (tram_max_wait / tram_t_max) so the mask is obs-derivable (used in the DQN
+    # target too, not only at rollout).
+    tram_t_max: float = 60.0
+
+    tram_reward_weight: float = 1.0
+    # V3: person-equivalent weighting. Each tram in the incoming pressure count is
+    # weighted by this factor. 1.0 = V1. Label: "hypothetical passenger-equivalent
+    # weighting, not Antalya occupancy data" (PROVISIONAL, not calibrated).
+
     # ── Signal timing ─────────────────────────────────────────────────────────
     min_green: int = 10          # seconds (matches dqn_shared.py default)
     yellow_time: int = 3         # seconds (F3 target; dqn_shared.py used 2 historically)

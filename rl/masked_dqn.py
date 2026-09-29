@@ -33,6 +33,9 @@ OBS_PHASE_SLICE = slice(0, 3)   # phase one-hot
 OBS_MIN_GREEN   = 3             # min_green_flag
 OBS_TIME_NORM   = 4             # time_in_phase_norm
 N_PHASES        = 3
+OBS_V2_SIZE     = 28
+PHASE_TRAM      = 1             # Tram + right turns
+OBS_TRAM_WAIT   = 28           # V2 only: tram_max_wait / t_max (present iff obs_dim==29)
 
 
 def _mask_from_obs(obs_tensor: th.Tensor) -> th.Tensor:
@@ -61,6 +64,16 @@ def _mask_from_obs(obs_tensor: th.Tensor) -> th.Tensor:
     if len(ex_idx):
         mask[ex_idx, :] = 1.0
         mask[ex_idx, current_phase[ex_idx]] = 0.0
+
+    # V2 tram-service mask: obs has a 29th feature (tram_max_wait / t_max). When it
+    # reaches 1.0 (tram waited >= t_max) AND a switch is allowed (min_green ok),
+    # force ONLY the Tram+rights phase. Obs-derived so it also applies in the target.
+    if obs_tensor.shape[1] > OBS_V2_SIZE:
+        tram_forced = (obs_tensor[:, OBS_TRAM_WAIT] >= 1.0) & min_green_ok
+        f_idx = tram_forced.nonzero(as_tuple=True)[0]
+        if len(f_idx):
+            mask[f_idx, :] = 0.0
+            mask[f_idx, PHASE_TRAM] = 1.0
 
     return mask
 
