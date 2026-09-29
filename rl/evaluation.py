@@ -167,8 +167,12 @@ def verify_program(sumo, expected: str) -> str:
 # ── the single run_episode ──────────────────────────────────────────────────────
 def run_episode(controller: str, density: str, seed: int, tram_route: str,
                 model=None, mp_ctrl=None, tripinfo_path: Optional[str] = None,
-                sim_seconds: int = 3600) -> dict:
-    """Run one evaluation episode. Returns a full metrics dict (see keys below)."""
+                sim_seconds: int = 3600,
+                tram_service_mask: bool = False, tram_t_max: float = 60.0) -> dict:
+    """Run one evaluation episode. Returns a full metrics dict (see keys below).
+
+    tram_service_mask/tram_t_max: set True for V2 models (29-dim obs + tram mask).
+    """
     if controller not in CONTROLLER_SPECS:
         raise ValueError(f"unknown controller '{controller}'")
     spec = CONTROLLER_SPECS[controller]
@@ -208,6 +212,7 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
             enforce_max_green=emg, max_green=60, min_green=10,
             yellow_time=3, delta_time=5, sim_seconds=sim_seconds,
             sumo_seed=seed, use_trams=False,
+            tram_service_mask=tram_service_mask, tram_t_max=tram_t_max,
         )
         env = TLSEnv(net_file=NET_FILE, route_file=route_file, cfg=cfg,
                      tram_route_file=tram_route)

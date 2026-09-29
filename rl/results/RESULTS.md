@@ -3559,3 +3559,215 @@ Implication for full training: (i) train per-density or normalise the reward by
 per-episode density scale so the signal is not swamped; (ii) trams need an explicit
 mechanism (V2 mask or V3 weight) — no vehicle-pressure reward will serve them.
 PROVISIONAL: tram_length_m=33 unverified.
+
+---
+
+## Stage 1 results
+
+Protocol: `rl/configs/PROTOCOL.md` (frozen pre-launch). Evaluation module of record:
+`rl/evaluation.py` — golden check PASS (arrived 821, tram 20.65 s, car E3 8.73 s).
+9 runs = V1/V2/V3 × training seeds 0/1/2, 200k steps each.
+PROVISIONAL: tram_length_m=33 unverified; V3 w_tram=50 is a hypothetical
+passenger-equivalent weight, not Antalya occupancy data.
+
+### Q0 — Completion check
+
+All 9 runs: `final.zip` present, 20 checkpoints each, `DONE` line present, 0
+errors/tracebacks. "teleport" lines are SUMO collision/congestion warnings at high
+density (e.g. `veh298 collision on lane 91763930#2_0`), not crashes.
+```
+run     final ckpts done err/trace teleport-warnings
+V1_s0   yes   20    1    0         6
+V1_s1   yes   20    1    0         10
+V1_s2   yes   20    1    0         2
+V2_s0   yes   20    1    0         14
+V2_s1   yes   20    1    0         26
+V2_s2   yes   20    1    0         8
+V3_s0   yes   20    1    0         0
+V3_s1   yes   20    1    0         12
+V3_s2   yes   20    1    0         2
+```
+Episode-reward trend per density bin (A[1-1.5], B(1.5-2.5], C(2.5-3.5]; density
+reconstructed from seeded RNG) and TD-loss trend (per 50k window):
+```
+run    reward A/B/C first50k          last50k                 TDloss 0/50/100/150k
+V1_s0  [-6521,-10436,-18169]  [-4867,-5878,-9628]     [37.96,85.55,85.96,69.83]
+V1_s1  [-19352,-40075,-37429] [-4869,-6250,-16509]    [50.19,85.33,85.23,66.59]
+V1_s2  [-20802,-47038,-59409] [-4899,-10564,-13183]   [46.02,91.63,88.68,75.51]
+V2_s0  [-1227,-2824,-6444]    [-1008,-5628,-16465]    [24.42,40.61,63.65,90.57]
+V2_s1  [-1997,-4869,-10373]   [-1903,-9325,-4850]     [25.88,97.94,125.30,103.60]
+V2_s2  [-888,-1450,-3042]     [-683,-1319,-7920]      [8.11,33.78,55.23,71.53]
+V3_s0  [-34030,-75671,-110373][-34808,-66814,-98962]  [101.94,88.86,117.90,146.99]
+V3_s1  [-49928,-79474,-90760] [-175941,-172841,-184934][76.78,157.57,180.21,174.10]
+V3_s2  [-54483,-75458,-88039] [-37876,-69657,-80717]  [114.61,98.29,95.39,96.00]
+```
+V1 reward improves strongly; V2 mixed; V3 magnitudes huge (w_tram=50) and V3_s1
+diverges late (reward → -1.8e5, TD loss ~174).
+
+### Q1 — Checkpoint selection (PROTOCOL rule: among zero-gridlock checkpoints,
+lowest mean car E3; validation 1x/2x/3x × seeds 101/102, 08:00-09:00)
+
+E3 = validation car junction control delay (s). Tram delay & ph1 are OUTCOMES only,
+NOT selection criteria.
+```
+variant run_seed  selected_steps  E3_mean E3_1x E3_2x E3_3x  val_tram_mean val_tram_max val_tram%st val_ph1  note
+V1      0         170000          9.35    6.94  9.12  11.98  1906.6        3184.8       100.0       0.000    selected
+V1      1         110000          9.13    6.81  8.37  12.21  1906.6        3184.8       100.0       0.000    selected
+V1      2         200000          20.07   11.27 15.89 33.05  1906.6        3184.8       100.0       0.000    selected
+V2      0          40000          8.44    6.39  8.09  10.85    66.0          75.8       100.0       0.040    selected
+V2      1          50000          9.50    7.22  9.12  12.15    65.8          79.8       100.0       0.042    selected
+V2      2         150000          8.46    6.71  7.97  10.70    19.5          38.8        96.7       0.040    selected
+V3      0          80000          21.14   11.53 17.66 34.21  1906.6        3184.8       100.0       0.000    selected
+V3      1          40000          21.14   11.53 17.66 34.21  1906.6        3184.8       100.0       0.000    selected
+V3      2          (none)         -       -     -     -      -             -            -           -        NO zero-gridlock checkpoint -> NOT selected
+```
+V2 serves trams (val tram delay 19.5–66 s, ph1≈0.04); V1 and V3 never serve trams
+(tram delay ≈1907 s, ph1=0). **V3_s2 is excluded** (every checkpoint gridlocked in
+validation; its least-gridlocked checkpoints had 4/6 gridlocks, car E3 ≈673 s).
+
+### R1 — V3 reward-weight diagnostic (does not change protocol or selection)
+
+R1.A per-step decomposition on a V3 episode confirms w_tram=50 IS applied: env
+reward == raw_pressure − (w−1)·n_tram for every tram-in-zone step (12/12 exact, 0
+mismatches). Example rows (n_tram=1, so weighted incoming tram contribution = 50):
+```
+   t n_tram w*n_tram tot_in tot_out raw_press V3_reward env_reward match
+  10      1     50.0      2       0      -2.0     -51.0     -51.0    OK
+ 105      1     50.0     48       3     -45.0     -94.0     -94.0    OK
+ 113      1     50.0     47      11     -36.0     -85.0     -85.0    OK
+```
+R1.B re-simulating the trained V3 policy (V3_s0 ck80000) in the training env: a tram
+is in the 200 m zone **96.33%** of steps, yet the policy selects the Tram+rights
+phase **0** times (phase0=3120, phase1=0, phase2=480). So w_tram=50 entered the
+reward correctly but was insufficient to make DQN serve the tram phase (dominated by
+the car-pressure cost of switching, and/or not discovered by exploration). Per-step
+training actions were not logged and the replay buffer was not saved with
+checkpoints, so this is a faithful proxy using the final policy, not the exact
+training-time count.
+
+### Q2 — Final evaluation (1x/2x/3x × seeds 42-51 × windows 08:00-09:00 and
+17:00-18:00). 8 selected models + dqn_domain_random_s1, Max-Pressure(headlink),
+actuated(y3), actuated(y3+skip). E3 = car junction control delay.
+
+Q2.A per controller (per training seed) × density; n=20 (10 seeds × 2 windows);
+grid = gridlock count / 20:
+```
+group                dens  n  arr grid E3_mn E3_md E3_p95 totDelay travel tramMn tramMx tram%st ph0  ph1  ph2
+V1_s0                1x   20  814   0   7.17  5.51  17.4   44078   134.5  1996.6 3274.8 100.0  0.50 0.00 0.50
+V1_s0                2x   20 1622   0   8.94  7.56  20.1   99276   141.1  1996.6 3274.8 100.0  0.50 0.00 0.50
+V1_s0                3x   20 2263   9  12.04 10.74  30.2  315207   152.9  1996.6 3274.8 100.0  0.50 0.00 0.50
+V1_s1                1x   20  814   0   7.09  5.26  17.5   44172   134.6  1996.6 3274.8 100.0  0.50 0.00 0.50
+V1_s1                2x   20 1622   0   8.89  7.29  20.3   98944   140.9  1996.6 3274.8 100.0  0.50 0.00 0.50
+V1_s1                3x   20 2266   9  12.07 10.58  30.8  311677   153.0  1996.6 3274.8 100.0  0.50 0.00 0.50
+V1_s2                1x   20  813   0  11.81  4.50  50.1   45433   136.1  1996.6 3274.8 100.0  0.79 0.00 0.21
+V1_s2                2x   20 1620   0  16.98  5.28  68.3  105791   145.0  1996.6 3274.8 100.0  0.79 0.00 0.21
+V1_s2                3x   20 2272   8  34.65  8.82 187.1  317304   167.8  1996.6 3274.8 100.0  0.80 0.00 0.20
+V2_s0                1x   20  824   0   6.72  4.38  19.5   43581   133.9    65.3   73.6 100.0  0.58 0.04 0.38
+V2_s0                2x   20 1628   0   8.04  5.11  23.3   99892   140.7    65.7   73.2 100.0  0.59 0.04 0.37
+V2_s0                3x   20 2322   6  12.25  7.02  42.6  271019   153.0    66.5   74.6 100.0  0.61 0.04 0.35
+V2_s1                1x   20  824   0   7.27  5.31  18.2   43879   134.2    65.4   69.8 100.0  0.50 0.04 0.46
+V2_s1                2x   20 1631   0   9.15  7.07  22.2  100515   141.8    65.5   70.1 100.0  0.50 0.04 0.46
+V2_s1                3x   20 2381   3  13.12 10.90  36.7  223071   154.6    66.1   72.7 100.0  0.50 0.04 0.46
+V2_s2                1x   20  823   0   6.77  4.51  19.1   44053   134.4    20.0   32.8  97.5  0.58 0.04 0.37
+V2_s2                2x   20 1632   0   8.28  5.65  21.7   99238   141.0    20.9   32.4  99.5  0.58 0.04 0.38
+V2_s2                3x   20 2310   5  13.56  8.10  57.3  296423   153.3    20.9   36.6  96.7  0.57 0.05 0.38
+V3_s0                1x   20  813   0  12.01  4.50  52.1   46024   136.7  1996.6 3274.8 100.0  0.83 0.00 0.17
+V3_s0                2x   20 1620   0  17.52  4.80  69.7  106233   145.2  1996.6 3274.8 100.0  0.83 0.00 0.17
+V3_s0                3x   20 2361   2  35.75  8.30 193.7  256962   169.2  1996.6 3274.8 100.0  0.83 0.00 0.17
+V3_s1                1x   20  813   0  12.01  4.50  52.1   46024   136.7  1996.6 3274.8 100.0  0.83 0.00 0.17
+V3_s1                2x   20 1620   0  17.52  4.80  69.7  106233   145.2  1996.6 3274.8 100.0  0.83 0.00 0.17
+V3_s1                3x   20 2361   2  35.75  8.30 193.7  256962   169.2  1996.6 3274.8 100.0  0.83 0.00 0.17
+actuated_y3          1x   20  823   0   9.91  6.97  25.3   45501   136.2    14.0   31.8  76.6  0.43 0.16 0.41
+actuated_y3          2x   20 1631   0  11.64  8.63  29.1  102958   143.3    15.0   31.8  77.5  0.44 0.16 0.41
+actuated_y3          3x   20 2374   3  15.89 12.04  45.8  229402   156.0    18.0   40.9  83.9  0.45 0.14 0.40
+actuated_y3s         1x   20  823   0   8.28  5.59  22.7   44461   134.9    22.5   65.5  95.6  0.47 0.08 0.44
+actuated_y3s         2x   20 1632   0   9.58  6.78  25.3  100831   142.1    26.3   83.5  90.0  0.49 0.07 0.44
+actuated_y3s         3x   20 2407   1  12.81  9.30  36.5  199303   154.6    33.5  116.9  92.3  0.50 0.06 0.44
+dqn_domain_random_s1 1x   20  814   0   5.42  3.89  16.0   42981   133.1  1996.6 3274.8 100.0  0.59 0.00 0.41
+dqn_domain_random_s1 2x   20 1623   0   6.34  4.38  19.3   96454   139.5  1996.6 3274.8 100.0  0.61 0.00 0.39
+dqn_domain_random_s1 3x   20 2296   7   8.81  5.36  27.3  291532   153.1  1986.2 3273.3  99.5  0.61 0.00 0.39
+maxpressure          1x   20  824   0   5.58  3.72  18.0   42948   133.1     9.5   32.8  53.3  0.63 0.15 0.22
+maxpressure          2x   20 1631   0   6.71  4.44  20.2   97412   139.9    26.5   89.9  66.9  0.62 0.14 0.24
+maxpressure          3x   20 2340   5   9.63  5.58  29.7  261698   152.9    35.2  132.3  68.9  0.60 0.14 0.25
+```
+
+Q2.B variant-aggregated (V1/V2/V3 over training seeds; V3 = s0+s1 only) × density:
+```
+group        dens  n   arr grid E3_mn E3_md E3_p95 totDelay travel tramMn tramMx tram%st ph0  ph1  ph2
+V1           1x   60   814   0   8.69  5.09  28.3   44561  135.0  1996.6 3274.8 100.0  0.60 0.00 0.40
+V1           2x   60  1621   0  11.60  6.71  36.2  101337  142.3  1996.6 3274.8 100.0  0.60 0.00 0.40
+V1           3x   60  2267  26  19.58 10.04  82.7  314729  157.9  1996.6 3274.8 100.0  0.60 0.00 0.40
+V2           1x   60   824   0   6.92  4.73  18.9   43838  134.2    50.2   58.8  99.2  0.55 0.04 0.41
+V2           2x   60  1630   0   8.49  5.94  22.4   99882  141.2    50.7   58.6  99.8  0.56 0.04 0.40
+V2           3x   60  2338  14  12.97  8.67  45.5  263504  153.6    51.2   61.3  98.9  0.56 0.04 0.40
+V3           1x   40   813   0  12.01  4.50  52.1   46024  136.7  1996.6 3274.8 100.0  0.83 0.00 0.17
+V3           2x   40  1620   0  17.52  4.80  69.7  106233  145.2  1996.6 3274.8 100.0  0.83 0.00 0.17
+V3           3x   40  2361   4  35.75  8.30 193.7  256962  169.2  1996.6 3274.8 100.0  0.83 0.00 0.17
+actuated_y3  1x   20   823   0   9.91  6.97  25.3   45501  136.2    14.0   31.8  76.6  0.43 0.16 0.41
+actuated_y3  2x   20  1631   0  11.64  8.63  29.1  102958  143.3    15.0   31.8  77.5  0.44 0.16 0.41
+actuated_y3  3x   20  2374   3  15.89 12.04  45.8  229402  156.0    18.0   40.9  83.9  0.45 0.14 0.40
+actuated_y3s 1x   20   823   0   8.28  5.59  22.7   44461  134.9    22.5   65.5  95.6  0.47 0.08 0.44
+actuated_y3s 2x   20  1632   0   9.58  6.78  25.3  100831  142.1    26.3   83.5  90.0  0.49 0.07 0.44
+actuated_y3s 3x   20  2407   1  12.81  9.30  36.5  199303  154.6    33.5  116.9  92.3  0.50 0.06 0.44
+dqn_dr_s1    1x   20   814   0   5.42  3.89  16.0   42981  133.1  1996.6 3274.8 100.0  0.59 0.00 0.41
+dqn_dr_s1    2x   20  1623   0   6.34  4.38  19.3   96454  139.5  1996.6 3274.8 100.0  0.61 0.00 0.39
+dqn_dr_s1    3x   20  2296   7   8.81  5.36  27.3  291532  153.1  1986.2 3273.3  99.5  0.61 0.00 0.39
+maxpressure  1x   20   824   0   5.58  3.72  18.0   42948  133.1     9.5   32.8  53.3  0.63 0.15 0.22
+maxpressure  2x   20  1631   0   6.71  4.44  20.2   97412  139.9    26.5   89.9  66.9  0.62 0.14 0.24
+maxpressure  3x   20  2340   5   9.63  5.58  29.7  261698  152.9    35.2  132.3  68.9  0.60 0.14 0.25
+```
+
+Q2.C paired differences (paired by density,window,eval seed; variant averaged over
+training seeds; n=60; negative diff = variant lower/better):
+```
+comparison                    metric          meanV      meanB      diff        95% CI                 p
+V1 vs maxpressure             e3_mean         13.29      7.31       5.99    [5.21, 6.76]           1.9e-22
+V2 vs maxpressure             e3_mean          9.46      7.31       2.16    [1.53, 2.78]           3.84e-09
+V3 vs maxpressure             e3_mean         21.76      7.31      14.46    [12.23, 16.68]         5.88e-19
+V1 vs actuated(y3+skip)       e3_mean         13.29     10.23       3.07    [2.35, 3.78]           6.23e-12
+V2 vs actuated(y3+skip)       e3_mean          9.46     10.23      -0.76    [-1.36, -0.16]         0.0137
+V3 vs actuated(y3+skip)       e3_mean         21.76     10.23      11.54    [9.37, 13.71]          2.48e-15
+V1 vs maxpressure             total_delay  153542    134019      19523    [-9484, 48530]          0.183
+V2 vs maxpressure             total_delay  135741    134019       1722    [-24084, 27527]         0.894
+V3 vs maxpressure             total_delay  136406    134019       2387    [-23996, 28769]         0.857
+V1 vs actuated(y3+skip)       total_delay  153542    114865      38677    [16303, 61052]          0.00101
+V2 vs actuated(y3+skip)       total_delay  135741    114865      20876    [4939, 36813]           0.0111
+V3 vs actuated(y3+skip)       total_delay  136406    114865      21541    [1238, 41844]           0.038
+V1 vs maxpressure             tram_delay    1996.6      23.7     1972.9    [1948.7, 1997.1]        4.84e-80
+V2 vs maxpressure             tram_delay      50.7      23.7       26.9    [23.5, 30.4]            2.31e-22
+V3 vs maxpressure             tram_delay    1996.6      23.7     1972.9    [1948.7, 1997.1]        4.84e-80
+V1 vs actuated(y3+skip)       tram_delay    1996.6      27.4     1969.2    [1945.8, 1992.6]        7.46e-81
+V2 vs actuated(y3+skip)       tram_delay      50.7      27.4       23.3    [21.0, 25.5]            8.67e-29
+V3 vs actuated(y3+skip)       tram_delay    1996.6      27.4     1969.2    [1945.8, 1992.6]        7.46e-81
+```
+
+Q2 ambulance — 8 hard scenarios, EPL off, halt time (s) per scenario; V1/V2/V3
+best-by-validation seeds (V1_s1, V2_s0, V3_s0) and dqn_domain_random_s1:
+```
+scenario            V1_s1   V2_s0   V3_s0   dqn_domain_random_s1
+amb_h5_north_t150   150.0   150.0   191.0   153.0
+amb_h1_west_t150    146.0   146.0   188.0   150.0
+amb_h4_east_t484    489.0   480.0   480.0   480.0
+amb_h8_south_t486   116.0   104.0   107.0   106.0
+amb_h6_north_t561   168.0   155.0   167.0   156.0
+amb_h2_west_t561    156.0   159.0   166.0   156.0
+amb_h3_east_t888    483.0   483.0   483.0   483.0
+amb_h7_south_t890   115.0   116.0    84.0   115.0
+```
+
+### Stage-1 outcome (factual)
+
+- **V2 (tram-service mask, T_max=60) is the only RL variant that serves trams**:
+  tram junction delay ~20–66 s (best seed s2 ≈20 s) vs ≈1997 s for V1/V3, while its
+  car E3 is competitive — statistically better than actuated(y3+skip) on car E3
+  (−0.76 s, p=0.014) and only +2.16 s vs Max-Pressure.
+- **V1 and V3 never serve the tram** (ph1=0, tram ≈1997 s). V3's w_tram=50 entered
+  the reward correctly (R1) but did not induce tram service.
+- On cars alone, dqn_domain_random_s1 and Max-Pressure remain best; Max-Pressure is
+  the best all-round non-RL baseline (good car E3 + tram ~10–35 s), gridlocking 5/20
+  at 3x. Total delay differences vs Max-Pressure are not significant for any variant;
+  all variants have higher total delay than actuated(y3+skip) (p<0.05).
+- 3x gridlock counts (of 60/40/20): V1 26, V2 14, V3 4, dqn_dr_s1 7, MP 5,
+  actuated(y3) 3, actuated(y3+skip) 1.
+- Ambulance halt times are within a few seconds across models (no preemption; EPL
+  off), except V3_s0 slightly worse on the north/west early scenarios.
