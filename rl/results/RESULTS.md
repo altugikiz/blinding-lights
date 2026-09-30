@@ -4320,3 +4320,15 @@ Within a few seconds across models (no preemption; EPL off).
   DQN reward signal alone (weight up to 50) does not learn to serve trams — consistent with
   S6 (break-even w≈2.1) and T2 (Q ranks the tram phase last): it is a value-learning /
   exploration failure, not a reward-magnitude one.
+
+---
+
+## Archive: raw per-episode result CSVs (W4)
+
+The raw per-episode / per-checkpoint CSVs (results/q1, v1, v2s2, t1, s3, s5, s6, q2 —
+471 files, ~27.6 MB) are archived outside the repo; only the aggregated tables cited
+above (pareto_stage1.csv, pareto_stage2.csv, *_selection.csv, e_results.csv, etc.) are
+kept in-tree.
+
+- Archive: `~/blinding-lights-model-backup/stage_raw_episode_csvs_20260930.tar.gz` (2.4 MB)
+- sha256: `7e49f288c80cc89ea5ea3263331ddeca91f77cd8af06337caa799fa47d2cbf35`

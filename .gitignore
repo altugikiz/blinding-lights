@@ -1,46 +1,27 @@
-# Python
+# ── blinding-lights .gitignore (proposed, W4) ──
+# Model binaries (trained checkpoints) — archived in ~/blinding-lights-model-backup/,
+# hashes recorded in rl/results/MODEL_HASHES.md
+rl/models/**/*.zip
+
+# Raw SUMO outputs and tripinfo dumps
+rl/results/tripinfo*.xml
+rl/results/*.rou.xml
+sumo/**/*.tmp
+
+# Logs / launcher output
+*.log
+*.out
+rl/stage2_pids.txt
+
+# Python / OS cruft
 __pycache__/
-*.py[cod]
-*.pyo
-.pytest_cache/
-
-# Virtual environment
-rl/venv/
-
-# SUMO generated output files (trips, routes, output xmls)
-sumo/*.rou.xml
-sumo/*.trips.xml
-sumo/*.trips.xml.errorlog
-sumo/tripinfos.xml
-rl/results/tripinfo_*.xml
-sumo/vehroutes.xml
-sumo/stopinfos.xml
-sumo/stats.xml
-sumo/output.add.xml
-sumo/*.log
-
-# Keep network and config files (*.net.xml.gz, *.sumocfg, *.add.xml, etc.)
-!sumo/osm.net.xml.gz
-!sumo/osm.sumocfg
-!sumo/osm.poly.xml.gz
-!sumo/osm_stops.add.xml
-# Keep the pre-routed passenger route file (osmWebWizard output, baseline input)
-!sumo/osm.passenger.rou.xml
-!sumo/osm.passenger.rush2x.rou.xml
-!sumo/osm.passenger.rush3x.rou.xml
-# Keep ambulance scenario route files
-!sumo/osm.ambulance.rou.xml
-!sumo/osm.ambulance_multi.rou.xml
-!sumo/osm.ambulance_hard.rou.xml
-
-# macOS
+*.pyc
 .DS_Store
 
-# Editor
-.vscode/
-.idea/
-!sumo/osm.ambulance_train.rou.xml
-rl/models/l2_reg_s*_checkpoints/
-rl/models/ckpt_only_s*_checkpoints/
-rl/models/dropout_s*_checkpoints/
-rl/models/lr*_checkpoints/
+# Virtualenv
+rl/venv/
+venv/
+
+# NOTE: keep in-tree — code, configs, PROTOCOL*.md, RESULTS.md, MODEL_HASHES.md,
+# aggregated result tables cited in RESULTS.md (pareto_*.csv, *_selection.csv,
+# e_results.csv, ...), and rl/results/replays_final/ (final viz replays).
