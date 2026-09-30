@@ -38,11 +38,14 @@ PHASE_TRAM      = 1             # Tram + right turns
 OBS_TRAM_WAIT   = 28           # V2 only: tram_max_wait / t_max (present iff obs_dim==29)
 
 
-def _mask_from_obs(obs_tensor: th.Tensor) -> th.Tensor:
+def _mask_from_obs(obs_tensor: th.Tensor, apply_tram_force: bool = True) -> th.Tensor:
     """
     Compute action mask from batch of obs_v2 observations.
     obs_tensor: (batch, obs_dim)
     Returns: (batch, N_PHASES) float tensor, 1=valid, 0=invalid.
+    apply_tram_force: if False, the V2 tram-service force (29-dim obs) is NOT applied —
+    only the min/max-green mask remains. Used for the "mask off, feature on" evaluation
+    (obs stays 29-dim so the model sees the tram-wait feature, but phase 1 is not forced).
     """
     batch = obs_tensor.shape[0]
     mask = th.ones(batch, N_PHASES, dtype=th.float32, device=obs_tensor.device)
@@ -68,7 +71,7 @@ def _mask_from_obs(obs_tensor: th.Tensor) -> th.Tensor:
     # V2 tram-service mask: obs has a 29th feature (tram_max_wait / t_max). When it
     # reaches 1.0 (tram waited >= t_max) AND a switch is allowed (min_green ok),
     # force ONLY the Tram+rights phase. Obs-derived so it also applies in the target.
-    if obs_tensor.shape[1] > OBS_V2_SIZE:
+    if apply_tram_force and obs_tensor.shape[1] > OBS_V2_SIZE:
         tram_forced = (obs_tensor[:, OBS_TRAM_WAIT] >= 1.0) & min_green_ok
         f_idx = tram_forced.nonzero(as_tuple=True)[0]
         if len(f_idx):
@@ -93,6 +96,7 @@ class MaskedDQN(DQN):
         state=None,
         episode_start=None,
         deterministic: bool = False,
+        apply_tram_force: bool = True,
     ) -> Tuple[np.ndarray, Optional[tuple]]:
         obs_np = np.array(observation)
         single = (obs_np.ndim == 1)
@@ -104,7 +108,7 @@ class MaskedDQN(DQN):
         with th.no_grad():
             q_values = self.q_net(obs_tensor)  # (batch, n_actions)
 
-        mask = _mask_from_obs(obs_tensor)
+        mask = _mask_from_obs(obs_tensor, apply_tram_force=apply_tram_force)
         q_masked = q_values.clone()
         q_masked[mask < 0.5] = float("-inf")
 

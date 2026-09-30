@@ -1,0 +1,7 @@
+variant,run_seed,steps,density,val_seed,e3_mean,n_arrived,n_in_net,gridlock,tram_delay_mean,tram_delay_max,tram_pct_stopped,phase_1_share
+V2mg40,1,110000,1x,101,23.22,820,34,False,8.6,69.8,20.0,0.416
+V2mg40,1,110000,1x,102,25.16,824,30,False,8.6,69.8,20.0,0.412
+V2mg40,1,110000,2x,101,16.66,1624,73,False,41.46,74.8,70.0,0.35
+V2mg40,1,110000,2x,102,17.91,1629,68,False,11.59,61.1,20.0,0.345
+V2mg40,1,110000,3x,101,18.07,2080,415,True,43.26,74.8,70.0,0.266
+V2mg40,1,110000,3x,102,17.95,2429,107,False,45.35,76.8,80.0,0.267

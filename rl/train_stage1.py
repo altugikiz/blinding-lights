@@ -134,7 +134,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     res_dir = REPO / "results"
     res_dir.mkdir(exist_ok=True)
-    train_log = res_dir / f"stage1_{args.variant}_s{args.seed}_train.csv"
+    stage_prefix = "stage2" if args.variant in ("V2mg40", "V4a", "V4b") else "stage1"
+    train_log = res_dir / f"{stage_prefix}_{args.variant}_s{args.seed}_train.csv"
 
     print("=" * 70, flush=True)
     print(f"STAGE-1 TRAINING  variant={args.variant}  seed={args.seed}", flush=True)

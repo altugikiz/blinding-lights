@@ -4157,3 +4157,166 @@ seeds 0/1/2, same checkpoint-selection and final-eval rules as PROTOCOL.md; each
 V4 model evaluated twice (WITH and WITHOUT the mask) — primary question: without the mask,
 are trams served? Optional lower-priority V2 T_max sweep (30/90 s, 1 seed). No stage-2
 training started.
+
+---
+
+## Stage 2 results (V0-V4)
+
+Evaluation module of record: `rl/evaluation.py` — golden check PASS (arrived 821, tram
+20.65 s, car E3 8.73 s). Variants: V2mg40 (mask T_max=60, w_tram=1), V4a (mask + w_tram=10),
+V4b (mask + w_tram=50), all at max_green=40, 200k steps, seeds 0/1/2. PROVISIONAL:
+tram_length_m=33; V4 w_tram hypothetical, not occupancy data.
+
+### V0 — Completion
+
+All 9 runs: final.zip + 20 checkpoints, `DONE`, 0 Python tracebacks ("teleport" lines are
+SUMO congestion warnings). Training CSVs renamed `stage1_*` -> `stage2_*` (V2mg40/V4a/V4b);
+`train_stage1.py` now writes `stage2_` for these variants. TD-loss + per-density-bin reward
+trend (density reconstructed from seeded RNG):
+```
+run       reward A/B/C first50k          last50k                 TDloss 0/50/100/150k
+V2mg40_s0 [-739,-1759,-5702]     [-645,-1164,-1962]      [7.17,26.02,22.46,9.28]
+V2mg40_s1 [-1783,-2073,-3077]    [-657,-1213,-2078]      [11.66,20.37,25.53,11.05]
+V2mg40_s2 [-1007,-1729,-2342]    [-5404,-17354,-34779]   [7.35,21.03,48.19,79.25]   (degrades late)
+V4a_s0    [-3805,-5431,-12061]   [-31435,-63106,-79213]  [50.24,97.82,145.51,180.12]
+V4a_s1    [-4514,-5866,-8101]    [-26401,-63692,-79121]  [35.21,97.70,168.93,209.54]
+V4a_s2    [-15413,-34051,-42511] [-31945,-57994,-76680]  [49.79,91.06,89.93,84.23]
+V4b_s0    [-11910,-16226,-23437] [-35457,-67945,-100898] [52.84,163.14,258.64,324.94]
+V4b_s1    [-11810,-18573,-32756] [-38457,-71260,-85820]  [51.06,219.67,204.70,201.60]
+V4b_s2    [-13801,-19746,-28027] [-26052,-70031,-90840]  [55.26,131.40,143.27,130.35]
+```
+The w_tram weighting makes V4 episode reward grow strongly negative with large TD loss
+(the tram term dominates); V2mg40 (no weight) trains stably.
+
+### V1 — Checkpoint selection (WITH mask, max_green=40; zero-gridlock, lowest mean car E3)
+
+All 9 runs had a zero-gridlock checkpoint. E3 = validation car junction control delay.
+```
+variant run_seed selected_steps E3_mean E3_1x E3_2x E3_3x  val_tram_mean val_tram_max val_tram%st val_ph1
+V2mg40  0        190000         8.68    6.55  7.71  11.78   67.2          76.1         100.0       0.040
+V2mg40  1        190000         8.75    6.58  7.85  11.83   67.6          82.8         100.0       0.040
+V2mg40  2         10000         9.50    7.22  9.12  12.15   65.8          79.8         100.0       0.042
+V4a     0         90000        11.71   10.57 10.44  14.12   68.8          76.8         100.0       0.040
+V4a     1        130000        11.48    7.40  9.71  17.33   66.8          80.8         100.0       0.040
+V4a     2         30000        13.72    9.59 12.99  18.57   67.3          74.8         100.0       0.038
+V4b     0         20000        13.72    9.59 12.99  18.57   67.3          74.8         100.0       0.038
+V4b     1         20000        13.10    9.59 12.32  17.37   66.7          80.8         100.0       0.038
+V4b     2         30000        13.72    9.59 12.99  18.57   67.3          74.8         100.0       0.038
+```
+Adding the weight (V4a/V4b) worsens validation car E3 vs the mask-only control V2mg40
+(8.7-9.5) and yields fewer zero-gridlock checkpoints (V4a_s0 4/20, V4b 5-7/20 vs V2mg40
+12-15/20). Many V4 checkpoints share the identical E3 (13.72) — the weighted policy
+collapsed to a near-fixed policy across steps.
+
+### V2 — Final evaluation (1x/2x/3x x seeds 42-51 x windows 08:00 & 17:00; n=60 per config)
+
+**PRIMARY: without the mask, are trams served? NO.** tram delay mean/median/max (s),
+% trams served (arrived/10 scheduled), tram-phase share:
+```
+  config                   n  tramMn  tramMd  tramMx %served    ph1
+  V2mg40_s0_mask          60    66.6    65.8    73.8    99.7  0.040
+  V2mg40_s0_nomask        60  1996.6  1954.8  3274.8     0.0  0.000
+  V2mg40_s1_mask          60    67.6    67.2    73.8    98.5  0.040
+  V2mg40_s1_nomask        60  1996.6  1954.8  3274.8     0.0  0.000
+  V2mg40_s2_mask          60    65.6    65.4    70.6    98.7  0.042
+  V2mg40_s2_nomask        60  1996.6  1954.8  3274.8     0.0  0.000
+  V4a_s0_mask             60    68.4    68.7    74.8    98.8  0.040
+  V4a_s0_nomask           60  1996.6  1954.8  3274.8     0.0  0.000
+  V4a_s1_mask             60    67.2    66.4    74.8    98.8  0.040
+  V4a_s1_nomask           60  1996.6  1954.8  3274.8     0.0  0.000
+  V4a_s2_mask             60    67.1    66.7    72.1    98.7  0.038
+  V4a_s2_nomask           60  1996.6  1954.8  3274.8     0.0  0.000
+  V4b_s0_mask             60    67.1    66.7    72.1    98.7  0.038
+  V4b_s0_nomask           60  1996.6  1954.8  3274.8     0.0  0.000
+  V4b_s1_mask             60    66.5    65.7    72.0    98.8  0.038
+  V4b_s1_nomask           60  1996.6  1954.8  3274.8     0.0  0.000
+  V4b_s2_mask             60    67.1    66.7    72.1    98.7  0.038
+  V4b_s2_nomask           60  1996.6  1954.8  3274.8     0.0  0.000
+  V2s1_s0                 60    65.8    65.1    73.8    99.5  0.040
+  V2s1_s1                 60    65.7    65.5    70.9    98.7  0.042
+  V2s1_s2                 60    20.6    21.5    33.9   100.2  0.043
+  maxpressure_mg40        60    21.3    11.9    76.9   101.2  0.169
+  maxpressure_mg60        60    23.7    11.4    85.0   100.2  0.145
+  actuated_y3             60    15.7    15.4    34.8   100.0  0.155
+  actuated_y3s            60    27.4    20.4    88.6    98.5  0.071
+  dqn_domain_random_s1    60  1993.2  1952.9  3274.3     0.0  0.000
+```
+Every stage-2 model WITH the mask serves trams (~66-68 s, ~99% served, ph1=0.04); the SAME
+model WITHOUT the mask reverts to tram delay 1996.6 s, 0% served, ph1=0.00 — identical to
+V3 and dqn_domain_random_s1. **Training with the mask (even with w_tram=10/50) did not
+teach voluntary tram service; the mask is a runtime crutch, not a teacher.** (S5-style
+served-by split is moot: with mask ~all trams cross at max_wait≈60-68 s i.e. mask-driven;
+V2mg40 shows no voluntary early service, unlike stage-1 V2_s2.)
+
+Car metrics per density (aggregated over windows+seeds; grid = gridlocks per 20 = 10 seeds
+x 2 windows), from pareto_stage2.csv (car E3 mean [95% CI]; total delay/veh; tram delay):
+```
+controller           dens  car_E3 [95% CI]        delay/veh [95% CI]        tram_delay [95% CI]
+V2mg40_mask          1x    6.82 [6.71,6.93]       51.00 [50.81,51.19]       66.02 [65.79,66.26]
+V2mg40_mask          3x   12.07 [11.84,12.29]     97.51 [83.60,111.42]      67.00 [66.66,67.35]
+V4a_mask             3x   17.83 [17.02,18.64]     95.08 [83.72,106.44]      67.73 [67.46,68.01]
+V4b_mask             3x   19.97 [19.57,20.36]    107.57 [94.03,121.12]      66.99 [66.75,67.24]
+V2mg40_nomask        3x   12.52 [11.04,14.00]    110.99 [91.67,130.31]     1996.63 [1973,2020]
+V4a_nomask           3x   16.18 [15.38,16.98]     85.43 [76.34,94.52]      1996.63 [1973,2020]
+V4b_nomask           3x   17.12 [16.74,17.50]     86.52 [75.94,97.09]      1996.63 [1973,2020]
+V2s1 (stage1)        3x   12.97 [11.24,14.71]    105.16 [85.84,124.47]       51.15 [45.56,56.75]
+maxpressure_mg40     3x    9.77 [9.54,10.00]     113.02 [81.57,144.46]       33.48 [28.71,38.26]
+maxpressure_mg60     3x    9.63 [9.43,9.83]      104.28 [75.48,133.08]       35.17 [30.49,39.85]
+actuated_y3          3x   15.89 [15.55,16.23]     90.88 [71.30,110.47]       17.98 [16.03,19.93]
+actuated_y3s         3x   12.81 [12.56,13.06]     78.71 [67.12,90.31]        33.52 [29.18,37.85]
+dqn_domain_random_s1 3x    8.81 [8.40,9.22]      116.30 [84.52,148.09]     1996.63 [1953,2040]
+```
+(full per density x window table incl. S3 decomposition: run rl/v2_report.py; full CSV
+rl/results/pareto_stage2.csv.)
+
+Paired differences (paired by density,window,eval seed; n=60; neg = A lower/better):
+```
+[car E3]
+  V4a_mask   vs V2mg40_mask   diff=+3.75 [3.35,4.16] p=3e-26   (weight hurts cars, with mask)
+  V4b_mask   vs V2mg40_mask   diff=+4.88 [4.28,5.48] p=2e-23
+  V4a_nomask vs V2mg40_nomask diff=+2.52 [2.00,3.05] p=1e-13
+  V4b_nomask vs V2mg40_nomask diff=+3.15 [2.61,3.70] p=8e-17
+  V2mg40_mask   vs maxpressure_mg40 diff=+1.61 [1.42,1.80] p=3e-24
+  V2mg40_mask   vs actuated_y3s     diff=-1.08 [-1.23,-0.94] p=1e-21   (V2mg40 beats actuated on cars)
+  V2mg40_nomask vs actuated_y3s     diff=-0.93 [-1.46,-0.40] p=8e-4
+[total delay/veh]
+  V4a_mask vs V2mg40_mask diff=+0.13 [-5.92,6.19] p=0.97 (ns)
+  V2mg40_mask vs maxpressure_mg40 diff=-4.69 [-15.03,5.65] p=0.37 (ns)
+  V4b_mask vs actuated_y3s diff=+10.12 [1.83,18.41] p=0.018
+  V2mg40_nomask vs actuated_y3s diff=+10.13 [2.11,18.15] p=0.014
+```
+
+### V3 — Ambulance (8 hard scenarios, EPL off): best-V4 (V4a_s1), best V2mg40 (s0), dqn_dr_s1
+
+```
+scenario            V4a_s1   V2mg40_s0   dqn_domain_random_s1
+amb_h5_north_t150   150.0    150.0       153.0
+amb_h1_west_t150    146.0    146.0       150.0
+amb_h4_east_t484    480.0    489.0       480.0
+amb_h8_south_t486   107.0    106.0       106.0
+amb_h6_north_t561   159.0    156.0       156.0
+amb_h2_west_t561    163.0    159.0       156.0
+amb_h3_east_t888    494.0    483.0       483.0
+amb_h7_south_t890   121.0    125.0       115.0
+```
+Within a few seconds across models (no preemption; EPL off).
+
+### Stage-2 outcome (factual)
+
+- **The stage-2 hypothesis is not supported.** Training WITH the tram-service mask, with or
+  without a person-equivalent weight (w_tram=10/50), does NOT produce voluntary tram
+  service: every V2mg40/V4a/V4b model, evaluated WITHOUT the mask, has tram delay ~1997 s
+  and phase-1 share 0.00 (0% served) — the same as V3 (T2: Q(tram) ranked last) and the old
+  DQN. Tram service only occurs while the mask forces it (~66-68 s, ~99% served).
+- **The weight is counter-productive.** V4a/V4b have significantly worse car E3 than the
+  mask-only control V2mg40 (with mask +3.75/+4.88 s; without mask +2.52/+3.15 s; all
+  p<1e-13), fewer zero-gridlock checkpoints, and unstable training (TD loss up to ~325).
+- **Best trained option = V2mg40 (mask only):** car E3 beats actuated(y3+skip) (-1.08 s,
+  p=1e-21) and is close to Max-Pressure (+1.61 s), while serving trams via the mask (~66 s).
+  But it still cannot serve trams without the mask.
+- Max-Pressure(headlink) remains the strongest all-rounder (best car E3 among tram-serving
+  controllers + tram ~33 s at 3x); actuated(y3+skip) still has the lowest 3x total delay/veh.
+- Practical implication for tram priority here: use the runtime mask (or Max-Pressure); the
+  DQN reward signal alone (weight up to 50) does not learn to serve trams — consistent with
+  S6 (break-even w≈2.1) and T2 (Q ranks the tram phase last): it is a value-learning /
+  exploration failure, not a reward-magnitude one.

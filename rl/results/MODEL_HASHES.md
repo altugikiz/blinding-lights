@@ -39,3 +39,20 @@ unverified; V3 w_tram=50 is a hypothetical passenger-equivalent, not occupancy d
 | V3_s0 | 602cf8733ecf354d5998e9afb82c1dcfef9a2c1cad16badc0f51563d6c58901a | configs/train_v3.yaml (w_tram=50) | 0 | cab8a8e | 200000 |
 | V3_s1 | 701ceffb74ba71cbf6abb9401bbc79b3435c35acef333c58bfa23fde9f46446e | configs/train_v3.yaml (w_tram=50) | 1 | cab8a8e | 200000 |
 | V3_s2 | bd08f343c7ce37f0f1bd178fab033b3dc3f4d6266e91a0c8f663de0a30978bba | configs/train_v3.yaml (w_tram=50) | 2 | cab8a8e | 200000 |
+
+## Selected stage-2 checkpoints (PROTOCOL_STAGE2.md; git commit de0f34c; max_green=40)
+
+| run | selected checkpoint | sha256 | config | seed | total steps |
+|---|---|---|---|---|---|
+| V2mg40_s0 | ck_190000_steps.zip | 8f9337906839b0b3fb32bed392b129e7d7ffede0d6412d681899e02ea831b6e6 | mask T_max=60, w_tram=1 | 0 | 190000 |
+| V2mg40_s1 | ck_190000_steps.zip | 912ada061d0caf5b1ebc467a3a94b4af9b02488fa8b01bf4d2f3f0c02f030e09 | mask T_max=60, w_tram=1 | 1 | 190000 |
+| V2mg40_s2 | ck_10000_steps.zip  | 3859c49e4adebc2286fc5830e346ef5fe77e88e110b10b8680d92e3c54f5c4c1 | mask T_max=60, w_tram=1 | 2 | 10000 |
+| V4a_s0 | ck_90000_steps.zip  | 50ede9c9e3d1c8bcac02cf32b484fe7a3d80cc98244aedabeae8f79e309f2bae | train_v4a.yaml (mask, w_tram=10) | 0 | 90000 |
+| V4a_s1 | ck_130000_steps.zip | 0ae0d2a6ca0adce12362ebbf6d7158736e0f665372b146d07637e25c783744a9 | train_v4a.yaml (mask, w_tram=10) | 1 | 130000 |
+| V4a_s2 | ck_30000_steps.zip  | 25eaeaf2c06fbde39e917aef847f32bd9d4d28b41882f29a9a12842cdf1b8aa8 | train_v4a.yaml (mask, w_tram=10) | 2 | 30000 |
+| V4b_s0 | ck_20000_steps.zip  | a97e55e91f8598c19784b9ca151ec54df0dafac6ab2223156e018bffa562493b | train_v4b.yaml (mask, w_tram=50) | 0 | 20000 |
+| V4b_s1 | ck_20000_steps.zip  | b756a469d222f0105b133b0def47fab237be67bddbb3abd0a2cd4e86b4c87672 | train_v4b.yaml (mask, w_tram=50) | 1 | 20000 |
+| V4b_s2 | ck_30000_steps.zip  | 5ff6a6d541f17e7db7ca296f83240659d985df3cf05cdd01e6b8b1eda079185d | train_v4b.yaml (mask, w_tram=50) | 2 | 30000 |
+
+All stage-2 variants trained at max_green=40, 200k steps. PROVISIONAL: tram_length_m=33;
+V4 w_tram is hypothetical passenger-equivalent, not occupancy data.

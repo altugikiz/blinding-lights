@@ -172,10 +172,12 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
                 model=None, mp_ctrl=None, tripinfo_path: Optional[str] = None,
                 sim_seconds: int = 3600,
                 tram_service_mask: bool = False, tram_t_max: float = 60.0,
-                max_green: int = 60) -> dict:
+                max_green: int = 60, tram_force: bool = True) -> dict:
     """Run one evaluation episode. Returns a full metrics dict (see keys below).
 
     tram_service_mask/tram_t_max: set True for V2 models (29-dim obs + tram mask).
+    tram_force: if False, the 29-dim obs (tram-wait feature) is kept but phase 1 is NOT
+    forced (the "mask off, feature on" evaluation for stage-2 models).
     max_green: masking design parameter (affects the env enforcer + obs
     time_in_phase_norm scaling for DQN; for fixed_ts controllers it has no effect —
     their maxDur lives in the add-file).
@@ -272,7 +274,11 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
     done = False
     while not done:
         if spec["kind"] == "dqn" and model is not None:
-            action, _ = model.predict(obs, deterministic=True)
+            if spec.get("masked_predict", True):
+                action, _ = model.predict(obs, deterministic=True,
+                                          apply_tram_force=tram_force)
+            else:
+                action, _ = model.predict(obs, deterministic=True)
             action = int(action)
             if spec.get("masked_predict", True):
                 # masked models: measure masking against the env mask (obs-v2 layout)
