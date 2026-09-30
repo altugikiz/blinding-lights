@@ -165,13 +165,20 @@ def verify_program(sumo, expected: str) -> str:
 
 
 # ── the single run_episode ──────────────────────────────────────────────────────
+MW_L1_LANE = "963338738#0_1"   # meltem_west L1 (shared-lane blocking candidate)
+
+
 def run_episode(controller: str, density: str, seed: int, tram_route: str,
                 model=None, mp_ctrl=None, tripinfo_path: Optional[str] = None,
                 sim_seconds: int = 3600,
-                tram_service_mask: bool = False, tram_t_max: float = 60.0) -> dict:
+                tram_service_mask: bool = False, tram_t_max: float = 60.0,
+                max_green: int = 60) -> dict:
     """Run one evaluation episode. Returns a full metrics dict (see keys below).
 
     tram_service_mask/tram_t_max: set True for V2 models (29-dim obs + tram mask).
+    max_green: masking design parameter (affects the env enforcer + obs
+    time_in_phase_norm scaling for DQN; for fixed_ts controllers it has no effect —
+    their maxDur lives in the add-file).
     """
     if controller not in CONTROLLER_SPECS:
         raise ValueError(f"unknown controller '{controller}'")
@@ -209,7 +216,7 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
         emg = bool(spec.get("enforce_max_green", True))
         cfg = EnvConfig(
             obs_zone_m=ozm, reward_zone_m=ozm,
-            enforce_max_green=emg, max_green=60, min_green=10,
+            enforce_max_green=emg, max_green=max_green, min_green=10,
             yellow_time=3, delta_time=5, sim_seconds=sim_seconds,
             sumo_seed=seed, use_trams=False,
             tram_service_mask=tram_service_mask, tram_t_max=tram_t_max,
@@ -224,6 +231,9 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
     sim_time = 0.0
     phase_secs = {0: 0, 1: 0, 2: 0}
     yellow_secs = 0
+    # meltem_west L1 shared-lane blocking: seconds phase-0 is green, and of those,
+    # seconds L1 has a halting vehicle (blocked despite its serving phase being green).
+    mw_l1 = {"p0_green_secs": 0, "l1_blocked_secs": 0}
     orig_step = inner._sumo_step.__func__
     def _patched(self):
         nonlocal sim_time, yellow_secs
@@ -238,6 +248,13 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
                 if st == pstate:
                     phase_secs[idx] += 1
                     matched = True
+                    if idx == 0:
+                        mw_l1["p0_green_secs"] += 1
+                        try:
+                            if self.sumo.lane.getLastStepHaltingNumber(MW_L1_LANE) > 0:
+                                mw_l1["l1_blocked_secs"] += 1
+                        except Exception:
+                            pass
                     break
             if not matched and ("y" in st or "Y" in st):
                 yellow_secs += 1
@@ -370,6 +387,8 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
         "phase_1_share": round(phase_secs[1] / green_total, 3),
         "phase_2_share": round(phase_secs[2] / green_total, 3),
         "phase_secs": dict(phase_secs), "yellow_secs": yellow_secs,
+        "mw_l1_blocked_frac": round(mw_l1["l1_blocked_secs"] / mw_l1["p0_green_secs"], 3)
+                              if mw_l1["p0_green_secs"] else None,
         "masked_steps": masked_steps, "total_steps": total_steps,
         "invalid_actions": invalid_actions,
     }

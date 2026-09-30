@@ -4065,3 +4065,95 @@ w_be ≤ 50. So w=50 is ~25× the break-even. This means V3's failure to serve t
 failure — the DQN never discovered the (cheap) tram-service action from the weighted
 reward alone. The V2 mask is what reliably realises the service (and V2_s2 shows the
 policy can even learn it voluntarily).
+
+---
+
+## Stage 2 preparation (T0-T2)
+
+Evaluation module of record: `rl/evaluation.py` — golden check PASS (arrived 821, tram
+20.65 s, car E3 8.73 s). PROVISIONAL: tram_length_m=33 unverified.
+
+### T0 — Pareto (stage 1) — `results/pareto_stage1.csv`
+
+(see the "Stage 1 analysis / S4" table above; full CSV in results/pareto_stage1.csv.)
+
+### T1 — Max-green experiment (evaluation only; 1x/3x, seeds 42-51, 08:00-09:00)
+
+delay/veh = total_delay_s/(arrived+in_net); a=zone b=elsewhere c=unfinished d=backlog
+(episode-mean seconds); mwL1blk = fraction of phase-0-green seconds with meltem_west L1
+halting. dqn_domain_random_s1 is SKIPPED (plain-predict, obs_zone_m=0,
+enforce_max_green=False -> no max_green mask). actuated_y3/y3s are fixed_ts (maxDur in the
+add-file) -> the max_green param is INERT for them; shown once at nominal 60 as reference.
+**Distribution-shift flag:** V2 was trained at max_green=60, so evaluating it at 30/40
+rescales the obs feature time_in_phase_norm=elapsed/max_green — a train/eval mismatch
+(V2_s1 is insensitive: identical across mg). V4 (stage 2) is TRAINED at the chosen
+max_green, so no shift there.
+```
+== density 1x ==
+  controller     mg   arr grid/10    E3 dly/veh  a_zone  b_else c_unfin d_bklg  tramMn  tramMx mwL1blk  ph0  ph1  ph2
+  maxpressure    30   824       0   6.1    50.7    2700   39774     864      0     9.6    35.6   0.001 0.58 0.20 0.22
+  maxpressure    40   824       0   5.9    50.7    2587   39789     899      0     7.8    27.2   0.001 0.61 0.18 0.21
+  maxpressure    60   824       0   5.6    50.2    2471   39551     889      0    11.5    37.2   0.000 0.64 0.15 0.21
+  V2_s0          30   823       0   6.4    51.0    2805   39784     956      0    66.4    73.2   0.001 0.55 0.04 0.41
+  V2_s0          40   824       0   6.4    51.0    2812   39778     933      0    66.2    73.7   0.001 0.57 0.04 0.39
+  V2_s0          60   824       0   6.4    50.9    2829   39735     878      0    64.8    73.3   0.001 0.57 0.04 0.39
+  V2_s1          30   824       0   7.2    51.3    3168   39765     918      0    65.5    69.8   0.002 0.50 0.04 0.46
+  V2_s1          40   824       0   7.2    51.3    3168   39765     918      0    65.5    69.8   0.002 0.50 0.04 0.46
+  V2_s1          60   824       0   7.2    51.3    3168   39765     918      0    65.5    69.8   0.002 0.50 0.04 0.46
+  V2_s2          30   824       0   6.8    51.2    2990   39807     895      0    19.4    34.2   0.002 0.51 0.04 0.45
+  V2_s2          40   823       0   6.7    51.4    2963   39958     936      1    18.5    30.2   0.002 0.54 0.04 0.42
+  V2_s2          60   823       0   6.6    51.6    2894   40240     934      0    19.8    33.3   0.002 0.59 0.04 0.37
+  actuated_y3    60   823       0   9.9    53.4    4340   40209    1011      0    12.4    28.9   0.007 0.43 0.16 0.41
+  actuated_y3s   60   823       0   8.3    51.8    3632   39647     982      0    25.2    60.6   0.004 0.48 0.08 0.44
+
+== density 3x ==
+  controller     mg   arr grid/10    E3 dly/veh  a_zone  b_else c_unfin d_bklg  tramMn  tramMx mwL1blk  ph0  ph1  ph2
+  maxpressure    30  2380       1  10.5    85.6   13496  157786   41771   3813    36.7   116.8   0.035 0.57 0.17 0.26
+  maxpressure    40  2356       2  10.0    97.1   12817  154834   69760   8067    38.4   131.4   0.028 0.58 0.17 0.25
+  maxpressure    60  2348       2   9.6   103.5   12238  156162   81740  11131    32.6   109.3   0.022 0.61 0.14 0.25
+  V2_s0          30  2386       1  11.5    84.1   14839  156816   37767   3612    67.8    75.3   0.032 0.57 0.04 0.38
+  V2_s0          40  2405       1  11.3    78.6   14556  158724   23646   2347    67.3    73.9   0.030 0.60 0.04 0.36
+  V2_s0          60  2251       5  13.2   130.8   13749  146963  150355  17384    66.4    74.1   0.046 0.61 0.04 0.35
+  V2_s1          30  2361       2  12.7    96.1   16245  155729   63372   7660    66.1    73.2   0.061 0.50 0.04 0.46
+  V2_s1          40  2361       2  12.7    96.1   16245  155729   63372   7660    66.1    73.2   0.061 0.50 0.04 0.46
+  V2_s1          60  2361       2  12.7    96.1   16245  155729   63372   7660    66.1    73.2   0.061 0.50 0.04 0.46
+  V2_s2          30  2340       1  16.5   111.1   15039  154763   97892  12680    20.3    34.8   0.070 0.53 0.05 0.42
+  V2_s2          40  2366       2  11.4    93.8   14436  156734   60257   5874    20.2    31.6   0.038 0.55 0.04 0.41
+  V2_s2          60  2322       3  11.2   108.8   14246  152633   95766  11633    21.7    36.8   0.035 0.57 0.04 0.39
+  actuated_y3    60  2422       0  16.1    74.9   21026  159623    8807    641    18.5    42.5   0.092 0.46 0.14 0.40
+  actuated_y3s   60  2390       1  12.8    84.4   16539  157891   35619   3744    28.7    85.5   0.057 0.50 0.06 0.44
+
+```
+Chosen max_green for stage-2 V4 = **40 s**: lowest 3x total delay for the masked/MP
+controllers with ≤+1 s 1x car E3 vs 60 s (V2_s0 3x 78.6 vs 130.8; V2_s2 93.8 vs 108.8;
+MP 97.1 vs 103.5; 1x car E3 within +0.3 s). 30 s was mixed (better for MP, worse for
+V2_s2). Full per-episode data: `results/t1_maxgreen.csv`.
+
+### T2 — V3 Q-values at tram-waiting steps (tram in zone AND stopped at line)
+
+Selected V3 models, 1x/2x/3x × seeds 42-44, window 08:00. `results/t2_v3_qvalues.csv`.
+```
+== V3_s0 ==  tram-waiting steps n=5724
+   mean Q: phase0=-5045.27  phase1_tram=-5054.76  phase2=-5052.55
+   Q(tram) is the LOWEST of the 3 actions: 100.0% of steps ; mean rank 3.00 (1=best)
+   Tram+rights action was VALID (min/max-green mask): 86.6% of steps
+== V3_s1 ==  tram-waiting steps n=5724
+   mean Q: phase0=-2092.62  phase1_tram=-2097.42  phase2=-2095.80
+   Q(tram) is the LOWEST of the 3 actions: 100.0% of steps ; mean rank 3.00
+   Tram+rights action was VALID (min/max-green mask): 86.6% of steps
+Aggregate (both V3 seeds, n=11448): Q(tram) lowest 100.0%, tram valid 86.6%, mean rank 3.00
+```
+At every tram-waiting step the learned Q ranks "Tram + right turns" LAST, even though the
+action is valid 86.6% of the time. V3 never serves the tram because argmax always prefers
+phase 0/2 — a value-learning/exploration failure (consistent with S6's break-even w≈2.1:
+the weight is not too small; the policy simply never learned the action's value). This
+motivates stage-2 V4 (train WITH the mask so the tram phase is experienced).
+
+### T3 — Stage 2 pre-registered
+
+Frozen in `rl/configs/PROTOCOL_STAGE2.md` (+ `configs/train_v4a.yaml`, `train_v4b.yaml`):
+V4a/V4b = tram-service mask (T_max=60) + w_tram=10/50, max_green=40 (from T1), 200k steps,
+seeds 0/1/2, same checkpoint-selection and final-eval rules as PROTOCOL.md; each selected
+V4 model evaluated twice (WITH and WITHOUT the mask) — primary question: without the mask,
+are trams served? Optional lower-priority V2 T_max sweep (30/90 s, 1 seed). No stage-2
+training started.

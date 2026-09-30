@@ -1,0 +1,57 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# PRE-REGISTRATION — stage-2 variant V4a (tram-service mask + person-equiv weight)
+# Write-only: specifies the run; NOT executed. See configs/PROTOCOL_STAGE2.md.
+# ─────────────────────────────────────────────────────────────────────────────
+variant: V4a
+label: "V4a = tram-service mask (T_max=60) + w_tram=10"
+description: >
+  Stage-2 combined variant: train WITH the tram-service mask (so the agent
+  experiences the tram phase) AND weight each incoming tram as 10 vehicle-equivalents
+  in the total junction-pressure reward. Primary evaluation question: WITHOUT the
+  mask, does the trained policy still serve trams?
+
+inherits: PROTOCOL_STAGE2.md
+env:
+  obs: v2                     # 29 features (tram-wait feature present; mask on in training)
+  obs_zone_m: 200
+  reward: weighted_zone_pressure   # total junction pressure (in-out); tram counted w_tram x
+  reward_zone_m: 200
+  tram_service_mask: {enabled: true, phase_forced: 1, t_max_s: 60, module: rl/tram_mask.py}
+  tram_reward_weight: 10
+  reward_weight_note: "hypothetical passenger-equivalent weighting, not Antalya occupancy data (PROVISIONAL)"
+  masking: {enforce_max_green: true, min_green_s: 10, max_green_s: 40, yellow_s: 3}  # max_green=40 from T1
+  delta_time_s: 5
+  sim_seconds: 3600
+  trams: {enabled: true, source: ANTALYAKART_timetable, window: {start: "06:30", end: "20:30"}, tram_length_m: 33}
+  car_density_per_episode: uniform([1.0, 1.5, 2.0, 2.5, 3.0, 3.5])
+
+training:
+  algo: MaskedDQN
+  total_timesteps: 200000
+  seeds: [0, 1, 2]
+  hyperparameters: {learning_rate: 1.0e-4, batch_size: 32, buffer_size: 50000,
+                    learning_starts: 1000, train_freq: 4, gradient_steps: 1,
+                    target_update_interval: 500, gamma: 0.99, tau: 1.0}
+  exploration: {initial_eps: 1.0, final_eps: 0.05, fraction: 0.2}
+  checkpoint: {interval_steps: 10000, name_sort: numeric}
+  launch: "python train_stage1.py --variant V4a --seed <s> --max-green 40 --out-dir models/stage2/V4a_s<s>"
+
+selection:
+  validation: {densities: ["1x","2x","3x"], seeds: [101,102], window: {start: "08:00", end: "09:00"}, mask: on}
+  rule: "among zero-gridlock checkpoints, lowest mean car E3; tram delay NOT a criterion"
+
+evaluation:
+  modes: [with_mask, without_mask]   # PRIMARY: without_mask -> are trams served?
+  densities: ["1x","2x","3x"]
+  seeds: [42,43,44,45,46,47,48,49,50,51]
+  windows: [{start: "08:00", end: "09:00"}, {start: "17:00", end: "18:00"}]
+  controllers: [V4a_with_mask, V4a_without_mask, V2_selected, dqn_domain_random_s1, maxpressure, actuated_y3, actuated_y3s]
+  metrics: [arrived, in_net, backlog, car_E3(mean/median/p95), total_delay_decomp(zone/elsewhere/unfinished/backlog),
+            travel_time, gridlock_density_aware, tram_delay(mean/max/pct_stopped), green_phase_shares, mw_l1_blocked_frac]
+  paired_tests: [vs maxpressure, vs actuated_y3s]
+  ambulance: 8 hard scenarios (EPL off)
+
+provenance:
+  tram_length_m: {value: 33, verified: false, note: "estimate; PROVISIONAL"}
+  w_tram: {value: 10, verified: false, note: "hypothetical passenger-equivalent weighting, not Antalya occupancy data"}
+  max_green: {value: 40, source: "T1 experiment (RESULTS.md Stage 2 preparation)"}

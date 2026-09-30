@@ -44,6 +44,10 @@ VARIANTS = {
     "V1": dict(tram_service_mask=False, tram_t_max=60.0, tram_reward_weight=1.0),
     "V2": dict(tram_service_mask=True,  tram_t_max=60.0, tram_reward_weight=1.0),
     "V3": dict(tram_service_mask=False, tram_t_max=60.0, tram_reward_weight=50.0),
+    # Stage 2 (pre-registered; see configs/PROTOCOL_STAGE2.md): mask + weight combined.
+    # max_green=40 comes from the T1 experiment (pass --max-green 40 at launch).
+    "V4a": dict(tram_service_mask=True, tram_t_max=60.0, tram_reward_weight=10.0),
+    "V4b": dict(tram_service_mask=True, tram_t_max=60.0, tram_reward_weight=50.0),
 }
 
 
@@ -96,11 +100,11 @@ class StepLogger(BaseCallback):
         return True
 
 
-def build_env(variant: str, seed: int) -> DomainRandomWrapper:
+def build_env(variant: str, seed: int, max_green: int = 60) -> DomainRandomWrapper:
     v = VARIANTS[variant]
     cfg = EnvConfig(
         obs_zone_m=200.0, reward_zone_m=200.0,
-        enforce_max_green=True, max_green=60, min_green=10, yellow_time=3,
+        enforce_max_green=True, max_green=max_green, min_green=10, yellow_time=3,
         delta_time=5, sim_seconds=3600, sumo_seed=seed,
         use_trams=True, provisional_tram_length=True, timetable_path=TIMETABLE,
         tram_window_start="06:30", tram_window_end="20:30",
@@ -113,10 +117,11 @@ def build_env(variant: str, seed: int) -> DomainRandomWrapper:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--variant", required=True, choices=["V1", "V2", "V3"])
+    ap.add_argument("--variant", required=True, choices=["V1", "V2", "V3", "V4a", "V4b"])
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--steps", type=int, default=200_000)
     ap.add_argument("--ckpt-interval", type=int, default=10_000)
+    ap.add_argument("--max-green", type=int, default=60)
     ap.add_argument("--out-dir", default=None)
     args = ap.parse_args()
 
@@ -135,7 +140,8 @@ def main():
     print("  PROVISIONAL: tram_length_m=33 not verified for T3 Antalya.", flush=True)
     print("=" * 70, flush=True)
 
-    env = build_env(args.variant, args.seed)
+    print(f"  max_green={args.max_green}", flush=True)
+    env = build_env(args.variant, args.seed, max_green=args.max_green)
     print(f"  obs_space={env.observation_space}  act_space={env.action_space}", flush=True)
 
     model = MaskedDQN(
