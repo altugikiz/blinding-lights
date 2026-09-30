@@ -295,6 +295,12 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
     jcd.flush_active(sim_time)
     tram = jcd.summary().get("trams", {})
     cars_jcd = jcd.summary().get("cars", {})
+    # S3 decomposition: junction-zone control delay of COMPLETED cars (JCD entries
+    # that are not incomplete) — used to split completed-trip delay into zone vs rest.
+    zone_delay_completed = 0.0
+    for r_ in jcd.results():
+        if (not r_.get("is_tram")) and (not r_.get("incomplete")):
+            zone_delay_completed += r_.get("control_delay_s", 0.0)
     env.close()
 
     tr = parse_tripinfo(tripinfo_path)
@@ -315,6 +321,12 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
             continue
         backlog_delay += max(0.0, sim_seconds - departs.get(vid, sim_seconds))
     total_delay = round(tr["timeloss_sum_cars"] + innet_timeloss + backlog_delay, 1)
+    # S3 components (sum to total_delay): a=zone-completed, b=elsewhere-completed,
+    # c=unfinished (in-net), d=insertion backlog.
+    delay_zone_completed = round(zone_delay_completed, 1)
+    delay_elsewhere_completed = round(max(0.0, tr["timeloss_sum_cars"] - zone_delay_completed), 1)
+    delay_unfinished = round(innet_timeloss, 1)
+    delay_backlog = round(backlog_delay, 1)
 
     # density-aware gridlock rule
     if density == "3x":
@@ -344,6 +356,10 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
         "travel_mean": tr["travel_mean"], "travel_median": tr["travel_median"],
         "travel_p95": tr["travel_p95"],
         "total_delay_s": total_delay,
+        "delay_zone_completed": delay_zone_completed,
+        "delay_elsewhere_completed": delay_elsewhere_completed,
+        "delay_unfinished": delay_unfinished,
+        "delay_backlog": delay_backlog,
         # tram junction control delay
         "tram_n": tram.get("n", 0),
         "tram_delay_mean": _r(tram.get("mean")), "tram_delay_median": _r(tram.get("median")),

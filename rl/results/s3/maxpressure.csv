@@ -1,0 +1,10 @@
+label,density,seed,n_departed,total_delay_s,a_zone_completed,b_elsewhere_completed,c_unfinished,d_backlog,n_in_net,backlog,gridlock
+maxpressure,1x,42,854,42338.3,2517.2,38976.9,844.2,0.0,29,0,False
+maxpressure,1x,43,854,42346.8,2402.7,39072.2,871.9,0.0,29,0,False
+maxpressure,1x,44,854,42825.3,2562.8,39353.1,909.4,0.0,29,0,False
+maxpressure,2x,42,1697,98838.6,6061.2,89985.0,2790.9,1.5,66,1,False
+maxpressure,2x,43,1697,97359.3,5975.5,87994.7,3387.7,1.5,71,1,False
+maxpressure,2x,44,1696,97711.1,6308.0,88763.5,2634.6,5.0,68,2,False
+maxpressure,3x,42,2465,586960.6,11275.0,128958.3,387538.0,59189.3,471,77,True
+maxpressure,3x,43,2538,182192.3,12421.1,165660.6,3849.6,261.1,102,4,False
+maxpressure,3x,44,2538,186859.4,12840.0,169778.5,3979.9,261.1,98,4,False

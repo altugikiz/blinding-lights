@@ -3771,3 +3771,297 @@ amb_h7_south_t890   115.0   116.0    84.0   115.0
   actuated(y3) 3, actuated(y3+skip) 1.
 - Ambulance halt times are within a few seconds across models (no preemption; EPL
   off), except V3_s0 slightly worse on the north/west early scenarios.
+
+---
+
+## Stage 1 analysis (S1-S6)
+
+Evaluation module of record: `rl/evaluation.py` — golden check PASS (arrived 821,
+tram 20.65 s, car E3 8.73 s). PROVISIONAL: tram_length_m=33 unverified; V3 w_tram=50
+is a hypothetical passenger-equivalent, not Antalya occupancy data.
+
+### S1 — Model backup
+
+sha256 of dqn_domain_random_s1, all 8 selected checkpoints and all 9 final.zip are in
+`rl/results/MODEL_HASHES.md` (training git commit cab8a8e, per-run config/seed/steps).
+Backup tarball (outside repo): `~/blinding-lights-model-backup/stage1_models_20260930.tar.gz`
+(17 MB; contains all of `models/stage1/`), plus a copy of `dqn_domain_random_s1.zip`.
+
+### S2 — Q2 breakdown per density × window, per controller, with paired tests
+
+delay/veh = total_delay_s / (arrived+in_net); grid = gridlocks per 10 eval seeds.
+Paired diffs: variant averaged over training seeds, paired by eval seed; neg = variant
+lower/better.
+```
+S2  Q2 BREAKDOWN per density x window, per controller (variant-aggregated over training seeds)
+    delay/veh = total_delay_s / (arrived+in_net); grid = gridlocks per 10 eval seeds
+====================================================================================================================================
+
+── density 1x  window 08:00 ──
+  controller               n   arr grid/10  E3_mn delay/veh  tramMn  tramMx  ph0  ph1  ph2
+  V1                      10   814     0.0   8.57      52.1  1906.6  3184.8 0.59 0.00 0.41
+  V2                      10   824     0.0   6.75      51.3    50.0    58.8 0.55 0.04 0.41
+  V3                      10   813     0.0  12.04      53.8  1906.6  3184.8 0.83 0.00 0.17
+  dqn_domain_random_s1    10   814     0.0   5.37      50.2  1906.6  3184.8 0.60 0.00 0.40
+  maxpressure             10   824     0.0   5.63      50.2    11.5    37.2 0.64 0.15 0.21
+  actuated_y3             10   823     0.0   9.88      53.4    12.4    28.9 0.43 0.16 0.41
+  actuated_y3s            10   823     0.0   8.26      51.8    25.2    60.6 0.48 0.08 0.44
+  paired diff (variant avg over train seeds, paired by eval seed; neg=variant better):
+     V1 vs maxpressure   E3        diff=    2.94 CI=[   2.68,   3.20] p=1.04e-09 (n=10)
+     V1 vs maxpressure   delay/veh diff=    1.88 CI=[   1.32,   2.43] p=3.09e-05 (n=10)
+     V2 vs maxpressure   E3        diff=    1.12 CI=[   0.95,   1.28] p=9.85e-08 (n=10)
+     V2 vs maxpressure   delay/veh diff=    1.03 CI=[   0.41,   1.64] p=0.00445 (n=10)
+     V3 vs maxpressure   E3        diff=    6.42 CI=[   6.06,   6.78] p=1.82e-11 (n=10)
+     V3 vs maxpressure   delay/veh diff=    3.53 CI=[   2.84,   4.22] p=1.03e-06 (n=10)
+     V1 vs actuated_y3s  E3        diff=    0.31 CI=[  -0.05,   0.66] p=0.0854 (n=10)
+     V1 vs actuated_y3s  delay/veh diff=    0.30 CI=[  -0.10,   0.70] p=0.128 (n=10)
+     V2 vs actuated_y3s  E3        diff=   -1.52 CI=[  -1.83,  -1.20] p=1.84e-06 (n=10)
+     V2 vs actuated_y3s  delay/veh diff=   -0.56 CI=[  -0.91,  -0.20] p=0.00651 (n=10)
+     V3 vs actuated_y3s  E3        diff=    3.78 CI=[   3.43,   4.13] p=1.7e-09 (n=10)
+     V3 vs actuated_y3s  delay/veh diff=    1.95 CI=[   1.13,   2.78] p=0.000461 (n=10)
+
+── density 1x  window 17:00 ──
+  controller               n   arr grid/10  E3_mn delay/veh  tramMn  tramMx  ph0  ph1  ph2
+  V1                      10   814     0.0   8.81      52.4  2086.6  3364.8 0.60 0.00 0.40
+  V2                      10   824     0.0   7.10      51.3    50.4    58.7 0.55 0.04 0.40
+  V3                      10   813     0.0  11.98      54.1  2086.6  3364.8 0.83 0.00 0.17
+  dqn_domain_random_s1    10   814     0.0   5.47      50.5  2086.6  3364.8 0.58 0.00 0.42
+  maxpressure             10   824     0.0   5.54      50.3     7.6    28.4 0.63 0.15 0.22
+  actuated_y3             10   823     0.0   9.94      53.1    15.6    34.6 0.42 0.17 0.41
+  actuated_y3s            10   824     0.0   8.30      52.2    19.8    70.4 0.47 0.09 0.44
+  paired diff (variant avg over train seeds, paired by eval seed; neg=variant better):
+     V1 vs maxpressure   E3        diff=    3.28 CI=[   3.03,   3.53] p=2.83e-10 (n=10)
+     V1 vs maxpressure   delay/veh diff=    2.08 CI=[   1.67,   2.50] p=1.3e-06 (n=10)
+     V2 vs maxpressure   E3        diff=    1.56 CI=[   1.25,   1.88] p=1.32e-06 (n=10)
+     V2 vs maxpressure   delay/veh diff=    1.06 CI=[   0.63,   1.50] p=0.000367 (n=10)
+     V3 vs maxpressure   E3        diff=    6.44 CI=[   6.13,   6.75] p=4.26e-12 (n=10)
+     V3 vs maxpressure   delay/veh diff=    3.87 CI=[   3.44,   4.30] p=7.56e-09 (n=10)
+     V1 vs actuated_y3s  E3        diff=    0.51 CI=[   0.16,   0.86] p=0.00924 (n=10)
+     V1 vs actuated_y3s  delay/veh diff=    0.12 CI=[  -0.55,   0.80] p=0.693 (n=10)
+     V2 vs actuated_y3s  E3        diff=   -1.21 CI=[  -1.61,  -0.80] p=8.39e-05 (n=10)
+     V2 vs actuated_y3s  delay/veh diff=   -0.90 CI=[  -1.46,  -0.34] p=0.00568 (n=10)
+     V3 vs actuated_y3s  E3        diff=    3.67 CI=[   3.47,   3.88] p=1.74e-11 (n=10)
+     V3 vs actuated_y3s  delay/veh diff=    1.91 CI=[   1.23,   2.58] p=0.000122 (n=10)
+
+── density 2x  window 08:00 ──
+  controller               n   arr grid/10  E3_mn delay/veh  tramMn  tramMx  ph0  ph1  ph2
+  V1                      10  1621     0.0  11.40      59.8  1906.6  3184.8 0.60 0.00 0.40
+  V2                      10  1629     0.0   8.37      59.2    51.0    58.5 0.56 0.04 0.40
+  V3                      10  1620     0.0  17.46      62.8  1906.6  3184.8 0.83 0.00 0.17
+  dqn_domain_random_s1    10  1623     0.0   6.34      56.8  1906.6  3184.8 0.61 0.00 0.39
+  maxpressure             10  1630     0.0   6.78      57.5    32.8    99.1 0.63 0.14 0.23
+  actuated_y3             10  1631     0.0  11.67      60.8    14.1    30.5 0.44 0.16 0.41
+  actuated_y3s            10  1633     0.0   9.57      59.5    26.7    80.5 0.49 0.06 0.44
+  paired diff (variant avg over train seeds, paired by eval seed; neg=variant better):
+     V1 vs maxpressure   E3        diff=    4.63 CI=[   4.31,   4.95] p=1.12e-10 (n=10)
+     V1 vs maxpressure   delay/veh diff=    2.31 CI=[   1.98,   2.64] p=6.57e-08 (n=10)
+     V2 vs maxpressure   E3        diff=    1.59 CI=[   1.39,   1.80] p=2.45e-08 (n=10)
+     V2 vs maxpressure   delay/veh diff=    1.72 CI=[   0.44,   3.01] p=0.0143 (n=10)
+     V3 vs maxpressure   E3        diff=   10.68 CI=[  10.04,  11.32] p=2.97e-11 (n=10)
+     V3 vs maxpressure   delay/veh diff=    5.32 CI=[   4.74,   5.90] p=6.53e-09 (n=10)
+     V1 vs actuated_y3s  E3        diff=    1.83 CI=[   1.54,   2.13] p=1.91e-07 (n=10)
+     V1 vs actuated_y3s  delay/veh diff=    0.24 CI=[  -0.39,   0.87] p=0.407 (n=10)
+     V2 vs actuated_y3s  E3        diff=   -1.20 CI=[  -1.50,  -0.91] p=7.16e-06 (n=10)
+     V2 vs actuated_y3s  delay/veh diff=   -0.35 CI=[  -2.01,   1.31] p=0.646 (n=10)
+     V3 vs actuated_y3s  E3        diff=    7.88 CI=[   7.21,   8.56] p=7.33e-10 (n=10)
+     V3 vs actuated_y3s  delay/veh diff=    3.25 CI=[   2.78,   3.72] p=8.07e-08 (n=10)
+
+── density 2x  window 17:00 ──
+  controller               n   arr grid/10  E3_mn delay/veh  tramMn  tramMx  ph0  ph1  ph2
+  V1                      10  1621     0.0  11.80      59.7  2086.6  3364.8 0.60 0.00 0.40
+  V2                      10  1632     0.0   8.62      58.5    50.4    58.6 0.56 0.04 0.40
+  V3                      10  1620     0.0  17.59      62.5  2086.6  3364.8 0.83 0.00 0.17
+  dqn_domain_random_s1    10  1623     0.0   6.33      57.0  2086.6  3364.8 0.61 0.00 0.39
+  maxpressure             10  1633     0.0   6.64      57.3    20.3    80.7 0.62 0.14 0.24
+  actuated_y3             10  1631     0.0  11.62      60.5    16.0    33.1 0.44 0.16 0.41
+  actuated_y3s            10  1632     0.0   9.59      59.3    26.0    86.5 0.49 0.07 0.44
+  paired diff (variant avg over train seeds, paired by eval seed; neg=variant better):
+     V1 vs maxpressure   E3        diff=    5.17 CI=[   4.86,   5.47] p=2.85e-11 (n=10)
+     V1 vs maxpressure   delay/veh diff=    2.42 CI=[   1.72,   3.11] p=2.44e-05 (n=10)
+     V2 vs maxpressure   E3        diff=    1.98 CI=[   1.76,   2.20] p=6.71e-09 (n=10)
+     V2 vs maxpressure   delay/veh diff=    1.18 CI=[   0.64,   1.73] p=0.000848 (n=10)
+     V3 vs maxpressure   E3        diff=   10.96 CI=[  10.04,  11.87] p=6.1e-10 (n=10)
+     V3 vs maxpressure   delay/veh diff=    5.18 CI=[   4.26,   6.11] p=4.79e-07 (n=10)
+     V1 vs actuated_y3s  E3        diff=    2.21 CI=[   2.04,   2.38] p=2.98e-10 (n=10)
+     V1 vs actuated_y3s  delay/veh diff=    0.47 CI=[  -0.08,   1.03] p=0.0861 (n=10)
+     V2 vs actuated_y3s  E3        diff=   -0.98 CI=[  -1.15,  -0.80] p=4.41e-07 (n=10)
+     V2 vs actuated_y3s  delay/veh diff=   -0.76 CI=[  -1.43,  -0.10] p=0.0292 (n=10)
+     V3 vs actuated_y3s  E3        diff=    8.00 CI=[   7.26,   8.74] p=1.59e-09 (n=10)
+     V3 vs actuated_y3s  delay/veh diff=    3.24 CI=[   2.35,   4.12] p=1.7e-05 (n=10)
+
+── density 3x  window 08:00 ──
+  controller               n   arr grid/10  E3_mn delay/veh  tramMn  tramMx  ph0  ph1  ph2
+  V1                      10  2277     4.0  19.50     121.8  1906.6  3184.8 0.60 0.00 0.40
+  V2                      10  2311     3.3  12.38     112.5    51.4    61.4 0.56 0.04 0.40
+  V3                      10  2401     0.0  34.61      87.5  1906.6  3184.8 0.83 0.00 0.17
+  dqn_domain_random_s1    10  2264     4.0   8.96     128.5  1885.8  3181.8 0.61 0.00 0.39
+  maxpressure             10  2348     2.0   9.57     104.2    32.6   109.3 0.61 0.14 0.25
+  actuated_y3             10  2422     0.0  16.11      74.9    18.5    42.5 0.46 0.14 0.40
+  actuated_y3s            10  2390     1.0  12.79      84.6    28.7    85.5 0.50 0.06 0.44
+  paired diff (variant avg over train seeds, paired by eval seed; neg=variant better):
+     V1 vs maxpressure   E3        diff=    9.93 CI=[   9.27,  10.58] p=7.78e-11 (n=10)
+     V1 vs maxpressure   delay/veh diff=   17.53 CI=[ -46.21,  81.27] p=0.549 (n=10)
+     V2 vs maxpressure   E3        diff=    2.81 CI=[   1.15,   4.48] p=0.00406 (n=10)
+     V2 vs maxpressure   delay/veh diff=    8.27 CI=[ -43.77,  60.31] p=0.728 (n=10)
+     V3 vs maxpressure   E3        diff=   25.04 CI=[  24.00,  26.08] p=1.24e-12 (n=10)
+     V3 vs maxpressure   delay/veh diff=  -16.73 CI=[ -64.50,  31.03] p=0.448 (n=10)
+     V1 vs actuated_y3s  E3        diff=    6.70 CI=[   6.15,   7.25] p=5.15e-10 (n=10)
+     V1 vs actuated_y3s  delay/veh diff=   37.19 CI=[  -0.87,  75.24] p=0.0544 (n=10)
+     V2 vs actuated_y3s  E3        diff=   -0.41 CI=[  -2.04,   1.22] p=0.584 (n=10)
+     V2 vs actuated_y3s  delay/veh diff=   27.93 CI=[   8.50,  47.35] p=0.00997 (n=10)
+     V3 vs actuated_y3s  E3        diff=   21.82 CI=[  21.01,  22.62] p=4.25e-13 (n=10)
+     V3 vs actuated_y3s  delay/veh diff=    2.93 CI=[ -22.81,  28.66] p=0.803 (n=10)
+
+── density 3x  window 17:00 ──
+  controller               n   arr grid/10  E3_mn delay/veh  tramMn  tramMx  ph0  ph1  ph2
+  V1                      10  2257     4.7  19.67     129.7  2086.6  3364.8 0.60 0.00 0.40
+  V2                      10  2364     1.3  13.56      97.8    50.9    61.2 0.56 0.04 0.40
+  V3                      10  2320     2.0  36.89     116.3  2086.6  3364.8 0.83 0.00 0.17
+  dqn_domain_random_s1    10  2329     3.0   8.67     104.1  2086.6  3364.8 0.61 0.00 0.39
+  maxpressure             10  2333     3.0   9.69     104.3    37.7   155.2 0.60 0.15 0.25
+  actuated_y3             10  2326     3.0  15.67     106.8    17.5    39.3 0.45 0.15 0.40
+  actuated_y3s            10  2425     0.0  12.83      72.8    38.4   148.3 0.50 0.06 0.44
+  paired diff (variant avg over train seeds, paired by eval seed; neg=variant better):
+     V1 vs maxpressure   E3        diff=    9.98 CI=[   9.24,  10.72] p=2.18e-10 (n=10)
+     V1 vs maxpressure   delay/veh diff=   25.39 CI=[ -26.41,  77.19] p=0.296 (n=10)
+     V2 vs maxpressure   E3        diff=    3.87 CI=[   0.17,   7.57] p=0.0421 (n=10)
+     V2 vs maxpressure   delay/veh diff=   -6.51 CI=[ -60.32,  47.29] p=0.79 (n=10)
+     V3 vs maxpressure   E3        diff=   27.20 CI=[  25.70,  28.70] p=1.51e-11 (n=10)
+     V3 vs maxpressure   delay/veh diff=   11.95 CI=[ -45.93,  69.83] p=0.651 (n=10)
+     V1 vs actuated_y3s  E3        diff=    6.84 CI=[   6.38,   7.30] p=8.69e-11 (n=10)
+     V1 vs actuated_y3s  delay/veh diff=   56.86 CI=[  25.90,  87.83] p=0.00247 (n=10)
+     V2 vs actuated_y3s  E3        diff=    0.73 CI=[  -2.90,   4.37] p=0.658 (n=10)
+     V2 vs actuated_y3s  delay/veh diff=   24.96 CI=[ -10.56,  60.48] p=0.146 (n=10)
+     V3 vs actuated_y3s  E3        diff=   24.06 CI=[  22.68,  25.44] p=2.13e-11 (n=10)
+     V3 vs actuated_y3s  delay/veh diff=   43.42 CI=[  -0.99,  87.84] p=0.0543 (n=10)
+
+====================================================================================================
+```
+
+### S3 — Total-delay decomposition (mean per episode; seeds 42-44, window 08:00)
+
+a=junction-zone delay of completed trips, b=delay elsewhere in network (completed),
+c=delay of vehicles unfinished at end (in-net), d=insertion backlog. a+b+c+d = total.
+```
+-- density 1x --
+  controller                total   a_zone   b_else  c_unfin   d_bklg    a%  b%  c%  d%     /veh
+  V1                        44641     3756    39886      999        0     8  89   2   0     52.3
+  V2                        44123     2962    40280      882        0     7  91   2   0     51.7
+  V3                        45930     5252    39598     1080        0    11  86   2   0     53.8
+  dqn_domain_random_s1      42635     2357    39433      845        0     6  92   2   0     50.0
+  maxpressure               42503     2494    39134      875        0     6  92   2   0     49.8
+  actuated_y3               45451     4242    40307      902        0     9  89   2   0     53.2
+  actuated_y3s              44720     3740    39892     1088        0     8  89   2   0     52.4
+-- density 2x --
+  controller                total   a_zone   b_else  c_unfin   d_bklg    a%  b%  c%  d%     /veh
+  V1                       101452    10097    88597     2757        2    10  87   3   0     59.8
+  V2                       103006     7468    89884     5418      236     7  87   5   0     60.7
+  V3                       105801    14710    88110     2980        2    14  83   3   0     62.4
+  dqn_domain_random_s1      96755     5598    88766     2390        2     6  92   2   0     57.0
+  maxpressure               97970     6115    88914     2938        3     6  91   3   0     57.7
+  actuated_y3              103294    10368    90097     2828        2    10  87   3   0     60.9
+  actuated_y3s              99606     8263    88671     2671        1     8  89   3   0     58.7
+-- density 3x --
+  controller                total   a_zone   b_else  c_unfin   d_bklg    a%  b%  c%  d%     /veh
+  V1                       258228    23759   154719    72003     7747     9  60  28   3    102.3
+  V2                       244984    14855   156236    65641     8253     6  64  27   3     97.0
+  V3                       230386    43944   165777    19201     1465    19  72   8   1     90.9
+  dqn_domain_random_s1     309493    11174   151207   128749    18362     4  49  42   6    123.1
+  maxpressure              318671    12179   154799   131789    19904     4  49  41   6    126.8
+  actuated_y3              183699    20699   158072     4704      224    11  86   3   0     72.4
+  actuated_y3s             195982    16281   161410    16776     1514     8  82   9   1     77.3
+```
+Where the RL variants lose: at 1x/2x every controller is within ~50-63 s/veh and delay
+is dominated by (b) network travel; the junction (a) is small. **At 3x the discriminator
+is (c) unfinished + (d) backlog** — i.e. gridlock. actuated(y3) leaves only 3% of delay
+unfinished (per-veh 72 s); actuated(y3+skip) 9% (77 s). The RL/old controllers leave far
+more stuck: V1 28% unfinished (102 s/veh), and dqn_domain_random_s1 42% + Max-Pressure
+41% (123-127 s/veh). V2 is intermediate (27% unfinished, 97 s/veh). So RL variants lose
+on total delay specifically by not clearing the 3x network (unfinished/backlog), not by
+worse junction-zone delay.
+
+### S4 — Pareto (per controller × density; mean, 95% CI, n) — `results/pareto_stage1.csv`
+
+```
+controller,density,n,car_e3_mean,car_e3_lo,car_e3_hi,total_delay_per_veh_mean,total_delay_per_veh_lo,total_delay_per_veh_hi,tram_delay_mean,tram_delay_lo,tram_delay_hi
+V1,1x,60,8.69,8.11,9.27,52.24,51.99,52.49,1996.63,1973.18,2020.08
+V1,2x,60,11.6,10.6,12.6,59.75,59.23,60.27,1996.63,1973.18,2020.08
+V1,3x,60,19.58,16.79,22.37,125.74,109.78,141.7,1996.63,1973.18,2020.08
+V2,1x,60,6.92,6.82,7.03,51.3,51.12,51.49,50.23,44.65,55.81
+V2,2x,60,8.49,8.34,8.64,58.84,58.23,59.46,50.68,45.18,56.18
+V2,3x,60,12.97,11.24,14.71,105.16,85.84,124.47,51.15,45.56,56.75
+V3,1x,40,12.01,11.89,12.14,53.96,53.72,54.2,1996.63,1967.48,2025.78
+V3,2x,40,17.52,17.21,17.84,62.64,62.33,62.94,1996.63,1967.48,2025.78
+V3,3x,40,35.75,35.12,36.38,101.89,87.65,116.12,1996.63,1967.48,2025.78
+dqn_domain_random_s1,1x,20,5.42,5.3,5.54,50.39,50.1,50.68,1996.63,1953.41,2039.85
+dqn_domain_random_s1,2x,20,6.34,6.21,6.46,56.87,56.53,57.21,1996.63,1953.41,2039.85
+dqn_domain_random_s1,3x,20,8.81,8.4,9.22,116.3,84.52,148.09,1986.21,1933.53,2038.89
+maxpressure,1x,20,5.58,5.46,5.71,50.26,49.96,50.56,9.52,7.42,11.63
+maxpressure,2x,20,6.71,6.58,6.83,57.39,57.09,57.69,26.54,21.33,31.74
+maxpressure,3x,20,9.63,9.43,9.83,104.28,75.48,133.08,35.17,30.49,39.85
+actuated_y3,1x,20,9.91,9.69,10.13,53.25,52.97,53.53,14.0,12.69,15.31
+actuated_y3,2x,20,11.64,11.38,11.91,60.65,60.34,60.96,15.03,13.33,16.72
+actuated_y3,3x,20,15.89,15.55,16.23,90.88,71.3,110.47,17.98,16.03,19.93
+actuated_y3s,1x,20,8.28,8.1,8.47,52.03,51.66,52.41,22.47,19.59,25.35
+actuated_y3s,2x,20,9.58,9.43,9.73,59.4,59.03,59.76,26.32,23.17,29.46
+actuated_y3s,3x,20,12.81,12.56,13.06,78.71,67.12,90.31,33.52,29.18,37.85
+```
+
+### S5 — V2 tram-service breakdown (all Q2 episodes: 3 dens × seeds 42-51 × 2 windows)
+
+Per tram, classified by max consecutive stop-line wait: incidental (<2 s), voluntary
+(2 s ≤ wait < T_max=60), mask_forced (≥60 s). Tram delay = JCD control delay.
+```
+== V2_s0 == n_trams=630  delay min=61.1 median=64.8 mean=65.8 max=81.1
+   incidental    0  ( 0.0%)
+   voluntary   212 (33.7%)  mean_delay=61.2  mean_maxwait=59.0   (served right at the threshold)
+   mask_forced 418 (66.3%)  mean_delay=68.2  mean_maxwait=66.3
+   histogram: 60-70s:525  70-80s:104  80-90s:1
+== V2_s1 == n_trams=630  delay min=61.1 median=64.8 mean=65.7 max=81.1
+   incidental    0  ( 0.0%)
+   voluntary   299 (47.5%)  mean_delay=61.4  mean_maxwait=59.0
+   mask_forced 331 (52.5%)  mean_delay=69.5  mean_maxwait=67.7
+   histogram: 60-70s:605  70-80s:23  80-90s:2
+== V2_s2 == n_trams=630  delay min=0.0 median=21.1 mean=20.6 max=49.8
+   incidental   13 ( 2.1%)  mean_delay=0.1
+   voluntary   617 (97.9%)  mean_delay=21.0  mean_maxwait=18.8   (genuinely proactive)
+   mask_forced   0 ( 0.0%)
+   histogram: 0-10s:101  10-20s:194  20-30s:239  30-40s:91  40-50s:5
+Aggregate (n=1890): incidental 13 (0.7%)  voluntary 1128 (59.7%)  mask_forced 749 (39.6%)
+   overall tram delay mean=50.7 s median=61.1 s (T_max=60)
+```
+Why the mean (~51 s) is below T_max=60: two of three V2 seeds (s0, s1) rely on the mask
+and clear trams at ~65 s (slightly ABOVE T_max, since the mask fires at 60 s and yellow
++ discharge add a few seconds); their "voluntary" cases sit at max_wait≈59 s, i.e. right
+at the threshold. But **V2_s2 learned genuinely proactive service** (~21 s, 97.9%
+voluntary, 0 mask-forced), and it pulls the 3-seed mean below 60. The median (61 s) still
+reflects the mask-driven s0/s1 majority.
+
+### S6 — Cost of a mask-forced Tram+rights phase (V2)
+
+Forced event = the mask forces phase 1 while the policy's base-preferred action
+(argmax Q over the min/max-green mask, no tram force) ≠ phase 1. dQ = Q[base_pref] −
+Q[tram] (reward units). Break-even weight w_be = 1 + dQ/H, H = Σ_{k=0}^{11} γ^k = 11.36
+(discounted steps a w=1 tram keeps loading the incoming pressure until the mask fires).
+```
+== V2_s0 == forced events n=205
+   dQ: mean=15.32 median=15.05 min=11.90 max=48.01
+   car halting 60s before=1.2 after=1.8 (delta +0.6);  reward/step before=-2.5 after=-2.2 (+0.3)
+   w_be=1+dQ/H: mean=2.35 median=2.32 p95=2.66 max=5.23;  w_be<=50: 100.0%
+== V2_s1 == forced events n=225
+   dQ: mean=11.73 median=11.36 min=10.66 max=17.50
+   car halting 60s before=0.8 after=1.2 (delta +0.4);  reward/step before=-2.0 after=-1.6 (+0.4)
+   w_be=1+dQ/H: mean=2.03 median=2.00 p95=2.21 max=2.54;  w_be<=50: 100.0%
+== V2_s2 == 0 forced events (policy serves trams voluntarily before T_max)
+Aggregate (n=430): dQ mean=13.44 median=12.64
+   w_be mean=2.18 median=2.11 p95=2.57;  fraction w_be<=50 = 100.0% (w used = 50)
+   car halting delta after-before: mean +0.5
+```
+Serving a tram is nearly free at the densities where the mask fires: car halting rises
+only ~+0.5 in the 60 s after the switch and per-step reward is flat-to-better. The
+break-even tram weight is therefore ~**2.1** (p95 2.6, max 5.2) — every forced event has
+w_be ≤ 50. So w=50 is ~25× the break-even. This means V3's failure to serve trams
+(w=50, ph1=0) is **not** because the weight is too small; it is a learning/exploration
+failure — the DQN never discovered the (cheap) tram-service action from the weighted
+reward alone. The V2 mask is what reliably realises the service (and V2_s2 shows the
+policy can even learn it voluntarily).

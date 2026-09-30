@@ -1,0 +1,10 @@
+label,density,seed,n_departed,total_delay_s,a_zone_completed,b_elsewhere_completed,c_unfinished,d_backlog,n_in_net,backlog,gridlock
+dqn_domain_random_s1,1x,42,853,42677.1,2404.0,39417.6,855.5,0.0,37,1,False
+dqn_domain_random_s1,1x,43,853,43141.6,2415.4,39888.2,838.0,0.0,39,1,False
+dqn_domain_random_s1,1x,44,853,42086.9,2252.1,38993.6,841.2,0.0,37,1,False
+dqn_domain_random_s1,2x,42,1696,97621.6,5614.3,89683.0,2322.9,1.5,73,2,False
+dqn_domain_random_s1,2x,43,1696,96434.0,5769.6,88362.8,2300.1,1.5,74,2,False
+dqn_domain_random_s1,2x,44,1696,96210.2,5408.9,88253.6,2546.3,1.5,71,2,False
+dqn_domain_random_s1,3x,42,2535,179022.5,12281.1,161138.8,5064.2,538.4,116,7,False
+dqn_domain_random_s1,3x,43,2535,176195.7,11170.9,159366.0,5120.3,538.4,115,7,False
+dqn_domain_random_s1,3x,44,2471,573259.4,10069.7,133116.2,376062.9,54010.6,468,71,True
