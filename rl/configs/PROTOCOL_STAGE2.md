@@ -24,14 +24,21 @@ policy still serves trams.
 
 ## Variants (stage 2)
 
-| variant | tram_service_mask (train) | T_max | w_tram | note |
-|---|---|---|---|---|
-| V4a | ON | 60 s | 10 | mask + moderate weight |
-| V4b | ON | 60 s | 50 | mask + strong weight (matches V3's weight) |
+| variant | tram_service_mask (train) | T_max | w_tram | max_green | seeds | note |
+|---|---|---|---|---|---|---|
+| V2mg40 | ON | 60 s | 1 | 40 s | 0/1/2 | CONTROL: mask only, no weighting |
+| V4a | ON | 60 s | 10 | 40 s | 0/1/2 | mask + moderate weight |
+| V4b | ON | 60 s | 50 | 40 s | 0/1/2 | mask + strong weight (matches V3's weight) |
+
+**V2mg40 (added 2026-09-30, before launch)** isolates the effect of `w_tram`: V4a/V4b use
+max_green=40, but stage-1 V2 used max_green=60, so V2 is not a clean control for the
+weight. V2mg40 = same mask (T_max=60) and max_green (40) as V4a/V4b but `w_tram=1` (no
+weighting). Trainer variant `V2mg40` (`tram_service_mask=True, tram_reward_weight=1.0`),
+launched with `--max-green 40`.
 
 Config files: `configs/train_v4a.yaml`, `configs/train_v4b.yaml`.
-Trainer support: `train_stage1.py` variants `V4a`/`V4b`
-(`tram_service_mask=True`, `tram_reward_weight=10`/`50`). Reward remains total junction
+Trainer support: `train_stage1.py` variants `V2mg40`/`V4a`/`V4b`
+(`tram_service_mask=True`, `tram_reward_weight=1`/`10`/`50`). Reward remains total junction
 pressure (in − out) with the tram counted w_tram× in the incoming term (no per-phase
 attribution). w_tram label: **"hypothetical passenger-equivalent weighting, not Antalya
 occupancy data" (PROVISIONAL)**.
@@ -70,15 +77,20 @@ Validation 1x/2x/3x × seeds 101/102, 08:00-09:00, WITH the mask active (matches
 training). Among zero-gridlock checkpoints, lowest mean car E3. Tram delay is NOT a
 selection criterion. If a run has no zero-gridlock checkpoint, it is not selected.
 
-## Evaluation — each selected V4 model evaluated TWICE
+## Evaluation — each trained stage-2 model evaluated TWICE
 
 1. **with the mask** (`tram_service_mask=True`, T_max=60) — the trained regime.
 2. **without the mask** (`tram_service_mask=False`) — the primary question.
 
+Final evaluation controller list (for later — not this launch):
+- **V2mg40, V4a, V4b** — each evaluated WITH and WITHOUT the tram-service mask.
+- **stage-1 V2 (selected)** — reference.
+- **Max-Pressure (headlink) at max_green 40 AND 60** — reference at both max-green settings.
+- **actuated(y3)** and **actuated(y3+skip)** — references.
+- plus **dqn_domain_random_s1** (stage-1 reference).
+
 Same grid/metrics as stage-1 final eval (PROTOCOL.md): 1x/2x/3x × seeds 42-51 × windows
-08:00-09:00 and 17:00-18:00; controllers V4a/V4b (both eval modes), plus the stage-1
-references (V2 selected, dqn_domain_random_s1, Max-Pressure headlink, actuated(y3),
-actuated(y3+skip)); metrics as in N1/S2 incl. the S3 delay decomposition and
+08:00-09:00 and 17:00-18:00; metrics as in N1/S2 incl. the S3 delay decomposition and
 mw_l1_blocked_frac; paired tests vs Max-Pressure and vs actuated(y3+skip); ambulance 8
 hard scenarios (EPL off).
 
@@ -92,8 +104,12 @@ observation present but the forcing disabled. This requires a "mask off, feature
 eval mode to be added to `evaluation.run_episode` before stage-2 evaluation (not needed
 for training).
 
-## Optional (LOWER PRIORITY) — V2 T_max sweep
+## DEFERRED — V2 T_max sweep
 
-Retrain V2 (mask only, w_tram=1) at T_max ∈ {30, 90} s, 1 seed each (seed 0), max_green
-40, 200k steps, same selection/eval. Purpose: sensitivity of tram delay and car E3 to
-the mask threshold. Run only after V4a/V4b if time permits.
+The optional V2 T_max sweep (T_max ∈ {30, 90} s, seed 0, max_green 40) is **DEFERRED**:
+not part of stage 2. Revisit only after V2mg40/V4a/V4b are trained and evaluated.
+
+## This launch (U1)
+
+9 runs: {V2mg40, V4a, V4b} × seeds {0, 1, 2}, 200k steps, checkpoints every 10k, TD loss
+logged, max_green=40, N_PAR=6, output `models/stage2/<variant>_s<seed>/`.

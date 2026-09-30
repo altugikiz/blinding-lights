@@ -48,6 +48,9 @@ VARIANTS = {
     # max_green=40 comes from the T1 experiment (pass --max-green 40 at launch).
     "V4a": dict(tram_service_mask=True, tram_t_max=60.0, tram_reward_weight=10.0),
     "V4b": dict(tram_service_mask=True, tram_t_max=60.0, tram_reward_weight=50.0),
+    # V2mg40: control = mask (T_max=60) + w_tram=1, launched at max_green=40. Isolates
+    # the effect of w_tram vs V4a/V4b (same mask+max_green, weight 10/50).
+    "V2mg40": dict(tram_service_mask=True, tram_t_max=60.0, tram_reward_weight=1.0),
 }
 
 
@@ -117,7 +120,8 @@ def build_env(variant: str, seed: int, max_green: int = 60) -> DomainRandomWrapp
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--variant", required=True, choices=["V1", "V2", "V3", "V4a", "V4b"])
+    ap.add_argument("--variant", required=True,
+                    choices=["V1", "V2", "V3", "V4a", "V4b", "V2mg40"])
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--steps", type=int, default=200_000)
     ap.add_argument("--ckpt-interval", type=int, default=10_000)
