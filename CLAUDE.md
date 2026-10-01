@@ -64,3 +64,26 @@ If the source or date is unknown, leave it null and say so. Do not fill it with 
 - **Pending real-data request:** traffic counts and the current signal plan have been
   requested from Antalya Büyükşehir Belediyesi via CİMER (4982 information request).
   Status: pending.
+
+## Current state (as of 2026-10-01)
+
+Claims below cite RESULTS.md headings; no new conclusions are drawn here.
+
+- **Stage 1 and stage 2 are finished and frozen.** (RESULTS.md "Stage-1 outcome (factual)",
+  "Stage-2 outcome (factual)"; stage-2 protocol `rl/configs/PROTOCOL_STAGE2.md` is FROZEN.)
+- **Final models live in `rl/models/final/`** (see its README.md); full checkpoint sets and
+  raw per-episode CSVs are archived in the GitHub release tag **`stage1-2-archive`**
+  (RESULTS.md "Archive: models + raw per-episode result CSVs (W4 / X3)").
+- **Controllers compared** (RESULTS.md "V2 — Final evaluation ..."): RL V2mg40 (60 s
+  tram-service mask, w_tram=1) with/without mask, V4a/V4b, stage-1 V2, Max-Pressure
+  (headlink) at max_green 40 and 60, actuated(y3) and actuated(y3+skip), dqn_domain_random_s1.
+- **Headline per density** (RESULTS.md "V2 — Final evaluation ...", car E3 / 3x):
+  - 1x: V2mg40_mask car E3 6.82 s; serves trams only via the mask (~66 s).
+  - 2x: within stage-1 generalisation; RL and Max-Pressure track actuated (no gridlock).
+  - 3x: Max-Pressure best car E3 (~9.6–9.8 s) among tram-serving controllers;
+    actuated(y3+skip) lowest 3x total delay/veh (78.71 s); without the mask every stage-2
+    model reverts to tram delay ~1997 s / 0% served.
+- **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
+  (see "Demand provenance" above).
+- **Pending:** CİMER request for real counts + signal plan; demand saturation analysis;
+  ambulance priority (no controller gives ambulances priority; EPL off).
