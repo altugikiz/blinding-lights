@@ -62,6 +62,13 @@ obs v2 (29 features with the tram-wait feature, since the mask is on), masking
 timetable (random 1 h window 06:30-20:30), car density uniform 1x-3.5x (3.5x reuses 3x
 route), tram_length_m 33 (PROVISIONAL), delta_time 5, episode 3600 s.
 
+> NOTE (demand levels): the "3.5x" bin maps to the 3x route file
+> (`train_stage1.py:38-39`, `"3p5x" -> osm.passenger.rush3x.rou.xml`, no real 3.5x file),
+> so the effective sampled levels are {1, 1.5, 2, 2.5, 3, 3} — i.e. the 3x stress level is
+> sampled in one third of episodes, not one sixth. The nominal uniform([1..3.5]) spec is
+> left unchanged; only this mapping is documented. "3x" here is a demand stress test, not a
+> measured rush hour (see CLAUDE.md "Demand provenance").
+
 ## Training (unchanged from PROTOCOL.md)
 
 MaskedDQN, net_arch [64,64]; lr 1e-4, batch 32, buffer 50_000, learning_starts 1000,

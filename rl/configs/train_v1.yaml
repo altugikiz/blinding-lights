@@ -31,6 +31,12 @@ env:
     window: {start: "06:30", end: "20:30"}   # random 1 h window per episode
     tram_length_m: 33         # PROVISIONAL — estimate, not verified for T3 Antalya
   car_density_per_episode: uniform([1.0, 1.5, 2.0, 2.5, 3.0, 3.5])
+  # NOTE (inherited by train_v2/v4a/v4b incl. V2mg40): the "3.5x" bin maps to the 3x
+  # route file (train_stage1.py:38-39, "3p5x" -> osm.passenger.rush3x.rou.xml; no real
+  # 3.5x file), so the effective sampled levels are {1, 1.5, 2, 2.5, 3, 3} and the 3x
+  # stress level is sampled in one third of episodes. Value left unchanged; mapping only
+  # documented. "3x" is a demand stress test, not a measured rush hour (CLAUDE.md
+  # "Demand provenance").
 
 training:
   algo: MaskedDQN
