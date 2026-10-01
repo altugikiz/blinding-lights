@@ -5,6 +5,17 @@ rl/models/**/*.zip
 # Exception: keep the selected final models in-tree (see rl/models/final/README.md)
 !rl/models/final/*.zip
 
+# Raw per-episode / per-checkpoint result CSVs (archived in the GitHub release
+# stage1-2-archive; only aggregated tables are kept in-tree)
+rl/results/q1/
+rl/results/v1/
+rl/results/v2s2/
+rl/results/t1/
+rl/results/s3/
+rl/results/s5/
+rl/results/s6/
+rl/results/q2/
+
 # Raw SUMO outputs and tripinfo dumps
 rl/results/tripinfo*.xml
 rl/results/*.rou.xml
