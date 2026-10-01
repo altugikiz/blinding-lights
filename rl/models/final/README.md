@@ -1,0 +1,28 @@
+# Final models (selected)
+
+Selected stage-1/stage-2 checkpoints + baselines. Filenames carry the run id
+(`<variant>_s<seed>_<original_checkpoint_name>`); baselines keep their original names.
+sha256 match rl/results/MODEL_HASHES.md. PROVISIONAL: tram_length_m=33; V3/V4 w_tram is a
+hypothetical passenger-equivalent, not Antalya occupancy data.
+
+| stage | variant | seed | ckpt step | file | sha256 |
+|---|---|---|---|---|---|
+| stage1 | V1 | 0 | 170000 | V1_s0_ck_170000_steps.zip | b02584cde627356d9fa5ec02cc817bb961a3230ba1cf3570b4ddb590f3486709 |
+| stage1 | V1 | 1 | 110000 | V1_s1_ck_110000_steps.zip | 05a1760c2176d7d8c38c54522d5a947156b921cc8375006d2d7f58e140c2da92 |
+| stage1 | V1 | 2 | 200000 | V1_s2_ck_200000_steps.zip | d4c102be6acd91b45cddddcbd1dfb46680ccc19fca02cf828095e7d7ec7b865a |
+| stage1 | V2 | 0 | 40000 | V2_s0_ck_40000_steps.zip | 31b074d5e471562f937fd38901a06e4f4b93ffc92b80f7564d44ce7d6f527de3 |
+| stage1 | V2 | 1 | 50000 | V2_s1_ck_50000_steps.zip | e11038c60b8b2015a242151aa09c4479e37396448efa8fa9e56c5200cb1da3f9 |
+| stage1 | V2 | 2 | 150000 | V2_s2_ck_150000_steps.zip | 998ed6a3e33ae5daac3177591a63ffc16575fe3ed8cccd2c4e53e3c08890652f |
+| stage1 | V3 | 0 | 80000 | V3_s0_ck_80000_steps.zip | 0323cc88017bcc41905f08225eea8b785cfc6c5e0aa68b6964c7debfec7ffdea |
+| stage1 | V3 | 1 | 40000 | V3_s1_ck_40000_steps.zip | 099cf08204dc788026051433a92c6c2c23f8ebaa82eb72bfbcb63ad4ef2f85c8 |
+| stage2 | V2mg40 | 0 | 190000 | V2mg40_s0_ck_190000_steps.zip | 8f9337906839b0b3fb32bed392b129e7d7ffede0d6412d681899e02ea831b6e6 |
+| stage2 | V2mg40 | 1 | 190000 | V2mg40_s1_ck_190000_steps.zip | 912ada061d0caf5b1ebc467a3a94b4af9b02488fa8b01bf4d2f3f0c02f030e09 |
+| stage2 | V2mg40 | 2 | 10000 | V2mg40_s2_ck_10000_steps.zip | 3859c49e4adebc2286fc5830e346ef5fe77e88e110b10b8680d92e3c54f5c4c1 |
+| stage2 | V4a | 0 | 90000 | V4a_s0_ck_90000_steps.zip | 50ede9c9e3d1c8bcac02cf32b484fe7a3d80cc98244aedabeae8f79e309f2bae |
+| stage2 | V4a | 1 | 130000 | V4a_s1_ck_130000_steps.zip | 0ae0d2a6ca0adce12362ebbf6d7158736e0f665372b146d07637e25c783744a9 |
+| stage2 | V4a | 2 | 30000 | V4a_s2_ck_30000_steps.zip | 25eaeaf2c06fbde39e917aef847f32bd9d4d28b41882f29a9a12842cdf1b8aa8 |
+| stage2 | V4b | 0 | 20000 | V4b_s0_ck_20000_steps.zip | a97e55e91f8598c19784b9ca151ec54df0dafac6ab2223156e018bffa562493b |
+| stage2 | V4b | 1 | 20000 | V4b_s1_ck_20000_steps.zip | b756a469d222f0105b133b0def47fab237be67bddbb3abd0a2cd4e86b4c87672 |
+| stage2 | V4b | 2 | 30000 | V4b_s2_ck_30000_steps.zip | 5ff6a6d541f17e7db7ca296f83240659d985df3cf05cdd01e6b8b1eda079185d |
+| baseline | dqn_domain_random_s1 | - | 200000 | dqn_domain_random_s1.zip | f891d23b8d75fd8db22ed9c4d490ac8684a76051d9ccc622a4a1d3dc61b0ddb3 |
+| baseline | dqn_target_tls_v2_seed0 | - | 100000 | dqn_target_tls_v2_seed0.zip | f027968389495fd87d6fe7678245f0c6fa20f83e1a3d1d6ee1d1649e4825e8f8 |

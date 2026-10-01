@@ -2,6 +2,8 @@
 # Model binaries (trained checkpoints) — archived in ~/blinding-lights-model-backup/,
 # hashes recorded in rl/results/MODEL_HASHES.md
 rl/models/**/*.zip
+# Exception: keep the selected final models in-tree (see rl/models/final/README.md)
+!rl/models/final/*.zip
 
 # Raw SUMO outputs and tripinfo dumps
 rl/results/tripinfo*.xml
