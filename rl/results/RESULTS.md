@@ -4323,12 +4323,19 @@ Within a few seconds across models (no preemption; EPL off).
 
 ---
 
-## Archive: raw per-episode result CSVs (W4)
+## Archive: models + raw per-episode result CSVs (W4 / X3)
 
 The raw per-episode / per-checkpoint CSVs (results/q1, v1, v2s2, t1, s3, s5, s6, q2 —
-471 files, ~27.6 MB) are archived outside the repo; only the aggregated tables cited
-above (pareto_stage1.csv, pareto_stage2.csv, *_selection.csv, e_results.csv, etc.) are
-kept in-tree.
+471 files) and the full model checkpoint sets are archived outside the repo and in a
+GitHub release; only the aggregated tables cited above (pareto_stage1.csv,
+pareto_stage2.csv, *_selection.csv, e_results.csv, etc.) and the SELECTED final models
+(`rl/models/final/`, see its README.md) are kept in-tree.
 
-- Archive: `~/blinding-lights-model-backup/stage_raw_episode_csvs_20260930.tar.gz` (2.4 MB)
-- sha256: `7e49f288c80cc89ea5ea3263331ddeca91f77cd8af06337caa799fa47d2cbf35`
+**GitHub release:** https://github.com/altugikiz/blinding-lights/releases/tag/stage1-2-archive
+
+Assets (sha256):
+- `stage1_models_20260930.tar.gz` (17 MB) — `7bc23bbb7505c7c19bbcf5e858de1f0bcd728fafb2414c51d79b63acdb655e99`
+- `stage2_models_20260930.tar.gz` (17 MB) — `a0345b53c827bea2ec91093deaadaf81ab4ca99c4cf3562f209f7528ee1abc90`
+- `stage_raw_episode_csvs_20260930.tar.gz` (2.4 MB) — `7e49f288c80cc89ea5ea3263331ddeca91f77cd8af06337caa799fa47d2cbf35`
+
+Local backup copies: `~/blinding-lights-model-backup/`.
