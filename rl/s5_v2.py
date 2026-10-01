@@ -21,9 +21,9 @@ from approach_defs import TRAM_APPROACHES
 
 T_MAX = 60.0
 NEAR = 12.0
-CKPT = {"V2_s0": "models/stage1/V2_s0/ck_40000_steps.zip",
-        "V2_s1": "models/stage1/V2_s1/ck_50000_steps.zip",
-        "V2_s2": "models/stage1/V2_s2/ck_150000_steps.zip"}
+CKPT = {"V2_s0": "models/final/V2_s0_ck_40000_steps.zip",
+        "V2_s1": "models/final/V2_s1_ck_50000_steps.zip",
+        "V2_s2": "models/final/V2_s2_ck_150000_steps.zip"}
 WINDOWS = {"0809": ("08:00", "09:00"), "1700": ("17:00", "18:00")}
 DENS = ["1x", "2x", "3x"]
 SEEDS = list(range(42, 52))

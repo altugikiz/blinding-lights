@@ -62,7 +62,7 @@ def part_b():
     print("\n" + "=" * 96)
     print("R1.B  Trained V3 policy re-simulated in training env (proxy; actions not logged)")
     print("=" * 96)
-    sel = "models/stage1/V3_s0/ck_80000_steps.zip"  # V3 best-by-validation selected ckpt
+    sel = "models/final/V3_s0_ck_80000_steps.zip"  # V3 best-by-validation selected ckpt
     model = MaskedDQN.load(sel)
     env = build_env("V3", 0)
     tls = env.env

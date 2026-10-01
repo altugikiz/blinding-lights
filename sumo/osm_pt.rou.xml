@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2026-09-22 17:11:23.072605 by Eclipse SUMO osmWebWizard.py v0.0.0
+<configuration>
+    <net-file value="/Users/altugikiz/2026-09-22-17-11-12/osm.net.xml.gz"/>
+    <ptlines-file value="/Users/altugikiz/2026-09-22-17-11-12/osm_ptlines.xml"/>
+    <ptstops-file value="/Users/altugikiz/2026-09-22-17-11-12/osm_stops.add.xml"/>
+    <output-file value="/Users/altugikiz/2026-09-22-17-11-12/osm_pt.rou.xml"/>
+    <stopinfos-file value="/Users/altugikiz/2026-09-22-17-11-12/stopinfos.xml"/>
+    <routes-file value="/Users/altugikiz/2026-09-22-17-11-12/vehroutes.xml"/>
+    <trips-file value="/Users/altugikiz/2026-09-22-17-11-12/trips.trips.xml"/>
+    <min-stops value="0"/>
+    <extend-to-fringe value="True"/>
+    <random-begin value="True"/>
+    <seed value="42"/>
+    <ignore-errors value="True"/>
+    <types value="bus,tram"/>
+    <vtype-prefix value="pt_"/>
+    <verbose value="True"/>
+</configuration>
+-->
+
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
+    <vType id="pt_bus" vClass="bus"/>
+    <vType id="pt_tram" vClass="tram"/>
+    <vType id="pt_train" vClass="rail"/>
+    <vType id="pt_subway" vClass="subway"/>
+    <vType id="pt_light_rail" vClass="rail_urban"/>
+    <vType id="pt_monorail" vClass="rail_urban"/>
+    <vType id="pt_trolleybus" vClass="bus"/>
+    <vType id="pt_minibus" vClass="bus"/>
+    <vType id="pt_share_taxi" vClass="taxi"/>
+    <vType id="pt_aerialway" vClass="cable_car" length="2.5" width="2" personCapacity="4"/>
+    <vType id="pt_ferry" vClass="ship"/>
+    <route id="pt_bus_UC32:0" edges="661348677 985170439#0 89373844#0 89373844#2 89373844#3 89373844#8 89373844#9 91763916#0 91763916#1-AddedOnRampEdge 91763916#1 91763916#2 91763916#3 91763916#5 91763916#7 970679381#0 970679381#2 970679384 985631321#0 985631321#2 985631321#3 127494302#0 127494302#0-AddedOffRampEdge 127494302#1 600969529#0 1184994833" >
+        <stop busStop="5203636825" duration="20" until="143.0"/> <!-- Eğitim Araştırma Hastanesi-2 -->
+        <stop busStop="6779129154" duration="20" until="256.0"/> <!-- Meltem Bulvarı-4 -->
+        <stop busStop="5920874593" duration="20" until="317.0"/> <!-- Meltem Bulvarı-5 -->
+        <stop busStop="6387102589" duration="20" until="400.0"/> <!-- 10587 - Meltem Bulvarı-6 -->
+        <stop busStop="6387088187" duration="20" until="491.0"/> <!-- 10260 - Dumlupınar Bulvarı-10 -->
+    </route>
+    <route id="pt_tram_T3:0" edges="963340892#0 963340892#1 963340892#2 963340892#4 963340892#5 963340892#9 963340892#10 963340892#11 963340892#14 963340892#16 963340892#17" >
+        <stop busStop="9203048664" duration="20" until="51.0"/> <!-- Müze -->
+        <stop busStop="9203048662" duration="20" until="228.0"/> <!-- Eğitim Araştırma Hastanesi -->
+        <stop busStop="9203048639" duration="20" until="438.0"/> <!-- Meltem -->
+        <stop busStop="9203048637" duration="20" until="581.0"/> <!-- Akdeniz Üniversitesi -->
+        <stop busStop="9203048635" duration="20" until="660.0"/> <!-- Üniversite Hastanesi -->
+        <stop busStop="9203048632" duration="20" until="775.0"/> <!-- Kültür -->
+        <stop busStop="9203048661" duration="20" until="875.0"/> <!-- Yenidoğan -->
+    </route>
+    <route id="pt_tram_T3:1" edges="963340891#0 963340891#2 963340891#3 963340891#6 963340891#8 963340891#9 963340891#11 963340891#14 963340891#15 963340891#17 963340891#18" >
+        <stop busStop="9203048660" duration="20" until="54.0"/> <!-- Yenidoğan -->
+        <stop busStop="9203048633" duration="20" until="154.0"/> <!-- Kültür -->
+        <stop busStop="9203048636" duration="20" until="269.0"/> <!-- Üniversite Hastanesi -->
+        <stop busStop="9203048638" duration="20" until="348.0"/> <!-- Akdeniz Üniversitesi -->
+        <stop busStop="9203048640" duration="20" until="498.0"/> <!-- Meltem -->
+        <stop busStop="9203048663" duration="20" until="662.0"/> <!-- Eğitim Araştırma Hastanesi -->
+        <stop busStop="9203048665" duration="20" until="866.0"/> <!-- Müze -->
+    </route>
+    <flow id="pt_tram_T3:0" type="pt_tram" route="pt_tram_T3:0" begin="15.0" end="3615.0" period="600" line="T3:0" >
+        <param key="name" value="T3 Müze - Varsak"/>
+        <param key="completeness" value="0.24"/>
+    </flow>
+    <flow id="pt_tram_T3:1" type="pt_tram" route="pt_tram_T3:1" begin="165.0" end="3765.0" period="600" line="T3:1" >
+        <param key="name" value="T3 Varsak - Müze"/>
+        <param key="completeness" value="0.24"/>
+    </flow>
+    <flow id="pt_bus_UC32:0" type="pt_bus" route="pt_bus_UC32:0" begin="383.0" end="3983.0" period="600" line="UC32:0" >
+        <param key="name" value="UC32: Demirciler Çarşısı - Sarısu"/>
+        <param key="completeness" value="0.09"/>
+    </flow>
+</routes>

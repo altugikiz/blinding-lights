@@ -22,8 +22,8 @@ from approach_defs import TRAM_APPROACHES
 
 PHASE_TRAM = 1
 NEAR = 12.0
-CKPT = {"V3_s0": "models/stage1/V3_s0/ck_80000_steps.zip",
-        "V3_s1": "models/stage1/V3_s1/ck_40000_steps.zip"}
+CKPT = {"V3_s0": "models/final/V3_s0_ck_80000_steps.zip",
+        "V3_s1": "models/final/V3_s1_ck_40000_steps.zip"}
 DENS = ["1x", "2x", "3x"]
 SEEDS = [42, 43, 44]
 

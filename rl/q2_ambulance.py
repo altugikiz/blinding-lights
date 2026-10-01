@@ -20,10 +20,10 @@ AMB_IDS = ["amb_h5_north_t150", "amb_h1_west_t150", "amb_h4_east_t484",
 
 # best-by-validation seed per variant (lowest mean car E3 in Q1): V1_s1, V2_s0, V3_s0
 MODELS = [
-    ("V1_s1", "models/stage1/V1_s1/ck_110000_steps.zip", "masked", False),
-    ("V2_s0", "models/stage1/V2_s0/ck_40000_steps.zip",  "masked", True),
-    ("V3_s0", "models/stage1/V3_s0/ck_80000_steps.zip",  "masked", False),
-    ("dqn_domain_random_s1", "models/dqn_domain_random_s1.zip", "plain", False),
+    ("V1_s1", "models/final/V1_s1_ck_110000_steps.zip", "masked", False),
+    ("V2_s0", "models/final/V2_s0_ck_40000_steps.zip",  "masked", True),
+    ("V3_s0", "models/final/V3_s0_ck_80000_steps.zip",  "masked", False),
+    ("dqn_domain_random_s1", "models/final/dqn_domain_random_s1.zip", "plain", False),
 ]
 
 

@@ -14,9 +14,9 @@ AMB_IDS = ["amb_h5_north_t150","amb_h1_west_t150","amb_h4_east_t484","amb_h8_sou
            "amb_h6_north_t561","amb_h2_west_t561","amb_h3_east_t888","amb_h7_south_t890"]
 # best-by-validation: V4 -> V4a_s1 (lowest V4 E3 11.48); V2mg40 -> s0 (8.68); + old baseline
 MODELS = [
-    ("V4a_s1", "models/stage2/V4a_s1/ck_130000_steps.zip", "masked", True, 40),
-    ("V2mg40_s0", "models/stage2/V2mg40_s0/ck_190000_steps.zip", "masked", True, 40),
-    ("dqn_domain_random_s1", "models/dqn_domain_random_s1.zip", "plain", False, 60),
+    ("V4a_s1", "models/final/V4a_s1_ck_130000_steps.zip", "masked", True, 40),
+    ("V2mg40_s0", "models/final/V2mg40_s0_ck_190000_steps.zip", "masked", True, 40),
+    ("dqn_domain_random_s1", "models/final/dqn_domain_random_s1.zip", "plain", False, 60),
 ]
 
 

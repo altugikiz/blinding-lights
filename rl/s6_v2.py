@@ -27,9 +27,9 @@ GAMMA = 0.99
 K = int(T_MAX / 5)                      # 12 decision steps
 H = sum(GAMMA ** k for k in range(K))   # ~11.36
 CAR_LANES = [l for ap in APPROACHES.values() for l in ap.lanes]
-CKPT = {"V2_s0": "models/stage1/V2_s0/ck_40000_steps.zip",
-        "V2_s1": "models/stage1/V2_s1/ck_50000_steps.zip",
-        "V2_s2": "models/stage1/V2_s2/ck_150000_steps.zip"}
+CKPT = {"V2_s0": "models/final/V2_s0_ck_40000_steps.zip",
+        "V2_s1": "models/final/V2_s1_ck_50000_steps.zip",
+        "V2_s2": "models/final/V2_s2_ck_150000_steps.zip"}
 DENS = ["1x", "2x", "3x"]
 SEEDS = [42, 43, 44, 45, 46]
 

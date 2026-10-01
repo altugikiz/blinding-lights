@@ -15,9 +15,9 @@ import evaluation as ev
 from masked_dqn import MaskedDQN
 from max_pressure import MaxPressureController
 
-CKPT = {"V2_s0": "models/stage1/V2_s0/ck_40000_steps.zip",
-        "V2_s1": "models/stage1/V2_s1/ck_50000_steps.zip",
-        "V2_s2": "models/stage1/V2_s2/ck_150000_steps.zip"}
+CKPT = {"V2_s0": "models/final/V2_s0_ck_40000_steps.zip",
+        "V2_s1": "models/final/V2_s1_ck_50000_steps.zip",
+        "V2_s2": "models/final/V2_s2_ck_150000_steps.zip"}
 DENS = ["1x", "3x"]
 SEEDS = list(range(42, 52))
 

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Fine-tuning ambulance route file (Adım B, two-stage training).
+    Shuffled order: WEST early, EAST mid, NORTH mid-late, SOUTH late.
+    Ensures Phase-4 (WEST/NORTH green) and Phase-0 (EAST/SOUTH green) signals
+    both appear early in each episode, preventing Phase-0 bias from early rewards.
+    has.bluelight.device="false"
+-->
+<routes>
+    <vType id="ambulance" vClass="emergency" color="1,1,1"
+           speedFactor="1.4" speedDeviation="0.0" emergencyDecel="9.0"
+           has.bluelight.device="false" length="5.5" width="2.1" maxSpeed="22.2"/>
+
+    <!-- WEST  depart=256  → arrive≈261  red_dur=22s  (Phase 0 → WEST red → needs Phase 4) -->
+    <vehicle id="ft_west_256" type="ambulance" depart="256"
+             departLane="best" departSpeed="max">
+        <route edges="336112873#1 336112873#3 336112873#4 91763916#7"/>
+    </vehicle>
+
+    <!-- EAST  depart=790  → arrive≈799  red_dur=19s  (Phase 4 → EAST red → needs Phase 0) -->
+    <vehicle id="ft_east_790" type="ambulance" depart="790"
+             departLane="best" departSpeed="max">
+        <route edges="91763916#2 91763916#3 91763916#5 91763916#7"/>
+    </vehicle>
+
+    <!-- NORTH depart=1749 → arrive≈1755 red_dur=21s  (Phase 0 → NORTH red → needs Phase 4) -->
+    <vehicle id="ft_north_1749" type="ambulance" depart="1749"
+             departLane="best" departSpeed="max">
+        <route edges="336128150 91763930#2 91763916#7"/>
+    </vehicle>
+
+    <!-- SOUTH depart=2278 → arrive≈2285 red_dur=20s  (Phase 4 → SOUTH red → needs Phase 0) -->
+    <vehicle id="ft_south_2278" type="ambulance" depart="2278"
+             departLane="best" departSpeed="max">
+        <route edges="91761580#1 91761580#3 963338738#0 91763916#7"/>
+    </vehicle>
+</routes>

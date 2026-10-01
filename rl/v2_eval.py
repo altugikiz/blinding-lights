@@ -12,40 +12,43 @@ from masked_dqn import MaskedDQN
 from stable_baselines3 import DQN
 from max_pressure import MaxPressureController
 
-S2 = "models/stage2"
-S1 = "models/stage1"
+# B4: selected checkpoints repointed to the tracked rl/models/final/ copies
+# (byte-identical; sha256 verified against rl/models/final/README.md). The flat
+# final/ filenames are <variant>_s<seed>_ck_<steps>_steps.zip.
+S2 = "models/final"
+S1 = "models/final"
 # label -> (ctrl, model_path, loader, tram_service_mask, tram_force, max_green)
 REG = {
     # stage-2 selected, WITH mask
-    "V2mg40_s0_mask": ("dqn", f"{S2}/V2mg40_s0/ck_190000_steps.zip", "masked", True, True, 40),
-    "V2mg40_s1_mask": ("dqn", f"{S2}/V2mg40_s1/ck_190000_steps.zip", "masked", True, True, 40),
-    "V2mg40_s2_mask": ("dqn", f"{S2}/V2mg40_s2/ck_10000_steps.zip",  "masked", True, True, 40),
-    "V4a_s0_mask":    ("dqn", f"{S2}/V4a_s0/ck_90000_steps.zip",     "masked", True, True, 40),
-    "V4a_s1_mask":    ("dqn", f"{S2}/V4a_s1/ck_130000_steps.zip",    "masked", True, True, 40),
-    "V4a_s2_mask":    ("dqn", f"{S2}/V4a_s2/ck_30000_steps.zip",     "masked", True, True, 40),
-    "V4b_s0_mask":    ("dqn", f"{S2}/V4b_s0/ck_20000_steps.zip",     "masked", True, True, 40),
-    "V4b_s1_mask":    ("dqn", f"{S2}/V4b_s1/ck_20000_steps.zip",     "masked", True, True, 40),
-    "V4b_s2_mask":    ("dqn", f"{S2}/V4b_s2/ck_30000_steps.zip",     "masked", True, True, 40),
+    "V2mg40_s0_mask": ("dqn", f"{S2}/V2mg40_s0_ck_190000_steps.zip", "masked", True, True, 40),
+    "V2mg40_s1_mask": ("dqn", f"{S2}/V2mg40_s1_ck_190000_steps.zip", "masked", True, True, 40),
+    "V2mg40_s2_mask": ("dqn", f"{S2}/V2mg40_s2_ck_10000_steps.zip",  "masked", True, True, 40),
+    "V4a_s0_mask":    ("dqn", f"{S2}/V4a_s0_ck_90000_steps.zip",     "masked", True, True, 40),
+    "V4a_s1_mask":    ("dqn", f"{S2}/V4a_s1_ck_130000_steps.zip",    "masked", True, True, 40),
+    "V4a_s2_mask":    ("dqn", f"{S2}/V4a_s2_ck_30000_steps.zip",     "masked", True, True, 40),
+    "V4b_s0_mask":    ("dqn", f"{S2}/V4b_s0_ck_20000_steps.zip",     "masked", True, True, 40),
+    "V4b_s1_mask":    ("dqn", f"{S2}/V4b_s1_ck_20000_steps.zip",     "masked", True, True, 40),
+    "V4b_s2_mask":    ("dqn", f"{S2}/V4b_s2_ck_30000_steps.zip",     "masked", True, True, 40),
     # stage-2 selected, WITHOUT mask (29-dim obs kept, phase 1 not forced)
-    "V2mg40_s0_nomask": ("dqn", f"{S2}/V2mg40_s0/ck_190000_steps.zip", "masked", True, False, 40),
-    "V2mg40_s1_nomask": ("dqn", f"{S2}/V2mg40_s1/ck_190000_steps.zip", "masked", True, False, 40),
-    "V2mg40_s2_nomask": ("dqn", f"{S2}/V2mg40_s2/ck_10000_steps.zip",  "masked", True, False, 40),
-    "V4a_s0_nomask":    ("dqn", f"{S2}/V4a_s0/ck_90000_steps.zip",     "masked", True, False, 40),
-    "V4a_s1_nomask":    ("dqn", f"{S2}/V4a_s1/ck_130000_steps.zip",    "masked", True, False, 40),
-    "V4a_s2_nomask":    ("dqn", f"{S2}/V4a_s2/ck_30000_steps.zip",     "masked", True, False, 40),
-    "V4b_s0_nomask":    ("dqn", f"{S2}/V4b_s0/ck_20000_steps.zip",     "masked", True, False, 40),
-    "V4b_s1_nomask":    ("dqn", f"{S2}/V4b_s1/ck_20000_steps.zip",     "masked", True, False, 40),
-    "V4b_s2_nomask":    ("dqn", f"{S2}/V4b_s2/ck_30000_steps.zip",     "masked", True, False, 40),
+    "V2mg40_s0_nomask": ("dqn", f"{S2}/V2mg40_s0_ck_190000_steps.zip", "masked", True, False, 40),
+    "V2mg40_s1_nomask": ("dqn", f"{S2}/V2mg40_s1_ck_190000_steps.zip", "masked", True, False, 40),
+    "V2mg40_s2_nomask": ("dqn", f"{S2}/V2mg40_s2_ck_10000_steps.zip",  "masked", True, False, 40),
+    "V4a_s0_nomask":    ("dqn", f"{S2}/V4a_s0_ck_90000_steps.zip",     "masked", True, False, 40),
+    "V4a_s1_nomask":    ("dqn", f"{S2}/V4a_s1_ck_130000_steps.zip",    "masked", True, False, 40),
+    "V4a_s2_nomask":    ("dqn", f"{S2}/V4a_s2_ck_30000_steps.zip",     "masked", True, False, 40),
+    "V4b_s0_nomask":    ("dqn", f"{S2}/V4b_s0_ck_20000_steps.zip",     "masked", True, False, 40),
+    "V4b_s1_nomask":    ("dqn", f"{S2}/V4b_s1_ck_20000_steps.zip",     "masked", True, False, 40),
+    "V4b_s2_nomask":    ("dqn", f"{S2}/V4b_s2_ck_30000_steps.zip",     "masked", True, False, 40),
     # stage-1 V2 reference (mask, max_green=60 as trained)
-    "V2s1_s0": ("dqn", f"{S1}/V2_s0/ck_40000_steps.zip",  "masked", True, True, 60),
-    "V2s1_s1": ("dqn", f"{S1}/V2_s1/ck_50000_steps.zip",  "masked", True, True, 60),
-    "V2s1_s2": ("dqn", f"{S1}/V2_s2/ck_150000_steps.zip", "masked", True, True, 60),
+    "V2s1_s0": ("dqn", f"{S1}/V2_s0_ck_40000_steps.zip",  "masked", True, True, 60),
+    "V2s1_s1": ("dqn", f"{S1}/V2_s1_ck_50000_steps.zip",  "masked", True, True, 60),
+    "V2s1_s2": ("dqn", f"{S1}/V2_s2_ck_150000_steps.zip", "masked", True, True, 60),
     # baselines
     "maxpressure_mg40": ("maxpressure", None, None, False, True, 40),
     "maxpressure_mg60": ("maxpressure", None, None, False, True, 60),
     "actuated_y3":      ("actuated_y3", None, None, False, True, 60),
     "actuated_y3s":     ("actuated_y3s", None, None, False, True, 60),
-    "dqn_domain_random_s1": ("dqn_dr_s1", "models/dqn_domain_random_s1.zip", "plain", False, True, 60),
+    "dqn_domain_random_s1": ("dqn_dr_s1", "models/final/dqn_domain_random_s1.zip", "plain", False, True, 60),
 }
 WINDOWS = {"0809": ("08:00", "09:00"), "1700": ("17:00", "18:00")}
 DENS = ["1x", "2x", "3x"]

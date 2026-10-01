@@ -15,17 +15,17 @@ from stable_baselines3 import DQN
 from max_pressure import MaxPressureController
 
 # label -> (evaluation controller key, model path or None, loader, tram_mask)
-SEL = "models/stage1"
+SEL = "models/final"  # B4: selected copies (sha256 match)
 REGISTRY = {
-    "V1_s0": ("dqn", f"{SEL}/V1_s0/ck_170000_steps.zip", "masked", False),
-    "V1_s1": ("dqn", f"{SEL}/V1_s1/ck_110000_steps.zip", "masked", False),
-    "V1_s2": ("dqn", f"{SEL}/V1_s2/ck_200000_steps.zip", "masked", False),
-    "V2_s0": ("dqn", f"{SEL}/V2_s0/ck_40000_steps.zip",  "masked", True),
-    "V2_s1": ("dqn", f"{SEL}/V2_s1/ck_50000_steps.zip",  "masked", True),
-    "V2_s2": ("dqn", f"{SEL}/V2_s2/ck_150000_steps.zip", "masked", True),
-    "V3_s0": ("dqn", f"{SEL}/V3_s0/ck_80000_steps.zip",  "masked", False),
-    "V3_s1": ("dqn", f"{SEL}/V3_s1/ck_40000_steps.zip",  "masked", False),
-    "dqn_domain_random_s1": ("dqn_dr_s1", "models/dqn_domain_random_s1.zip", "plain", False),
+    "V1_s0": ("dqn", f"{SEL}/V1_s0_ck_170000_steps.zip", "masked", False),
+    "V1_s1": ("dqn", f"{SEL}/V1_s1_ck_110000_steps.zip", "masked", False),
+    "V1_s2": ("dqn", f"{SEL}/V1_s2_ck_200000_steps.zip", "masked", False),
+    "V2_s0": ("dqn", f"{SEL}/V2_s0_ck_40000_steps.zip",  "masked", True),
+    "V2_s1": ("dqn", f"{SEL}/V2_s1_ck_50000_steps.zip",  "masked", True),
+    "V2_s2": ("dqn", f"{SEL}/V2_s2_ck_150000_steps.zip", "masked", True),
+    "V3_s0": ("dqn", f"{SEL}/V3_s0_ck_80000_steps.zip",  "masked", False),
+    "V3_s1": ("dqn", f"{SEL}/V3_s1_ck_40000_steps.zip",  "masked", False),
+    "dqn_domain_random_s1": ("dqn_dr_s1", "models/final/dqn_domain_random_s1.zip", "plain", False),
     "maxpressure":  ("maxpressure", None, None, False),
     "actuated_y3":  ("actuated_y3", None, None, False),
     "actuated_y3s": ("actuated_y3s", None, None, False),

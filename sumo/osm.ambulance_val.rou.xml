@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Validation ambulance set — timing NOT used in training or hard-eval set.
+    Used to test generalisation beyond seen scenarios.
+    has.bluelight.device="false"
+-->
+<routes>
+    <vType id="ambulance" vClass="emergency" color="1,1,1"
+           speedFactor="1.4" speedDeviation="0.0" emergencyDecel="9.0"
+           has.bluelight.device="false" length="5.5" width="2.1" maxSpeed="22.2"/>
+
+    <!-- EAST depart=741 → arrive≈750 red_dur=19s -->
+    <vehicle id="val_east_741" type="ambulance" depart="741"
+             departLane="best" departSpeed="max">
+        <route edges="91763916#2 91763916#3 91763916#5 91763916#7"/>
+    </vehicle>
+
+    <!-- SOUTH depart=1533 → arrive≈1540 red_dur=19s -->
+    <vehicle id="val_south_1533" type="ambulance" depart="1533"
+             departLane="best" departSpeed="max">
+        <route edges="91761580#1 91761580#3 963338738#0 91763916#7"/>
+    </vehicle>
+
+    <!-- WEST depart=2398 → arrive≈2403 red_dur=25s -->
+    <vehicle id="val_west_2398" type="ambulance" depart="2398"
+             departLane="best" departSpeed="max">
+        <route edges="336112873#1 336112873#3 336112873#4 91763916#7"/>
+    </vehicle>
+
+    <!-- NORTH depart=3049 → arrive≈3055 red_dur=21s -->
+    <vehicle id="val_north_3049" type="ambulance" depart="3049"
+             departLane="best" departSpeed="max">
+        <route edges="336128150 91763930#2 91763916#7"/>
+    </vehicle>
+</routes>
