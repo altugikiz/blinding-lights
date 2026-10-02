@@ -264,6 +264,23 @@ def critical_flow_ratios(offered, lane_usage_1x, sat_flow):
         else:
             prop[name] = {ln: lane_usage_1x.get(ln, 0) / tot for ln in a.lanes}
 
+    # Effective per-lane saturation flow. A lane with no measured saturation flow
+    # (n<2 saturated headways, so absent from sat_flow) is NOT dropped: it is given a
+    # FLAGGED fallback = mean of the measured saturation flows of the OTHER lanes of
+    # the same approach. (Task-4 fix: previously such a lane was skipped, excluding it
+    # from its phase's y.)
+    sat_flow_eff = dict(sat_flow)
+    fallback_lanes = {}   # lane -> (fallback_value, [sibling lanes used])
+    for name, a in APPROACHES.items():
+        measured_siblings = [ln for ln in a.lanes if ln in sat_flow and sat_flow[ln] > 0]
+        for ln in a.lanes:
+            if ln not in sat_flow or sat_flow[ln] <= 0:
+                sibs = [s for s in measured_siblings if s != ln]
+                if sibs:
+                    fb = sum(sat_flow[s] for s in sibs) / len(sibs)
+                    sat_flow_eff[ln] = fb
+                    fallback_lanes[ln] = (fb, sibs)
+
     result = {}
     per_lane_flow = {}
     for level in offered:
@@ -274,7 +291,7 @@ def critical_flow_ratios(offered, lane_usage_1x, sat_flow):
             for ln in a.lanes:
                 lane_flow[ln] = app_flow * prop[name][ln]
         per_lane_flow[level] = lane_flow
-        # y per phase
+        # y per phase (uses the effective sat flow, incl. flagged fallbacks)
         ys = {}
         for ph, (label, approaches) in PHASE_APPROACHES.items():
             lanes = []
@@ -282,13 +299,13 @@ def critical_flow_ratios(offered, lane_usage_1x, sat_flow):
                 lanes.extend(APPROACHES[name].lanes)
             y = 0.0
             for ln in lanes:
-                sf = sat_flow.get(ln)
+                sf = sat_flow_eff.get(ln)
                 if sf and sf > 0:
                     y = max(y, lane_flow[ln] / sf)
             ys[ph] = y
         Y = sum(ys.values())
         result[level] = {"y_per_phase": ys, "Y": Y}
-    return result, per_lane_flow, prop
+    return result, per_lane_flow, prop, sat_flow_eff, fallback_lanes
 
 
 # ────────────────────────────────────────────────────────────────────────────
@@ -308,7 +325,8 @@ def interpret(Y, limit_c90):
 
 
 def write_md(offered, sat_flow, sat_head, cfr, per_lane_flow, prop,
-             lane_usage_1x, sat_seconds, sat_step, usage_seconds):
+             lane_usage_1x, sat_flow_eff, fallback_lanes,
+             sat_seconds, sat_step, usage_seconds):
     L = 3 * 3  # total yellow per cycle = 3 phases × 3 s (lower bound on lost time)
     limits = {C: 1 - L / C for C in (60, 90, 120)}
     lines = []
@@ -440,6 +458,15 @@ def write_md(offered, sat_flow, sat_head, cfr, per_lane_flow, prop,
                 w(f"| {name} | `{ln}` | {len(hs)} | — | — | "
                   f"insufficient saturated discharge |")
     w("")
+    if fallback_lanes:
+        for ln, (fb, sibs) in sorted(fallback_lanes.items()):
+            w(f"> **Flagged fallback:** lane `{ln}` had too few saturated headways "
+              f"(n<2), so its saturation flow is set to the mean of its measured "
+              f"same-approach sibling lane(s) "
+              f"({', '.join('`'+s+'`' for s in sibs)}) = **{fb:.0f} veh/h/ln**. "
+              f"This is a fallback, not a direct measurement, and is used only in the "
+              f"2c Y computation below.")
+        w("")
     w(f"Literature comparison only (not an input): HCM base saturation flow is "
       f"{HCM_BASE} pc/h/ln (HCM). The measured lane values above come entirely from "
       f"the SUMO run described; HCM is cited for context, never used in any "
@@ -455,7 +482,8 @@ def write_md(offered, sat_flow, sat_head, cfr, per_lane_flow, prop,
       f"Lane flow = approach veh/h × that lane's 1x usage share. For each phase, "
       f"y = max over the lanes it serves of (lane flow ÷ lane saturation flow); "
       f"for shared lanes all vehicles using the lane are counted. "
-      f"Y = Σ y over the three phases.")
+      f"Y = Σ y over the three phases. Lanes with too few measured headways use the "
+      f"flagged same-approach sibling-mean fallback saturation flow (see 2b note).")
     w("")
     w("1x stop-line lane-usage shares (per approach, from the 1x run):")
     w("")
@@ -481,16 +509,17 @@ def write_md(offered, sat_flow, sat_head, cfr, per_lane_flow, prop,
                 w(f"| {level} | {ph} {label} | (tram + unprotected rights) | — | "
                   f"— | — | 0.000 |")
                 continue
-            # critical lane = argmax ratio
+            # critical lane = argmax ratio (uses effective sat flow incl. fallback)
             crit, crit_y = None, -1
             for ln in lanes:
-                sf = sat_flow.get(ln, 0)
+                sf = sat_flow_eff.get(ln, 0)
                 r = lane_flow[ln] / sf if sf else 0
                 if r > crit_y:
                     crit, crit_y = ln, r
-            sf = sat_flow.get(crit, 0)
+            sf = sat_flow_eff.get(crit, 0)
+            flag = " (fallback)" if crit in fallback_lanes else ""
             w(f"| {level} | {ph} {label} | {','.join(l.split('_')[-1] for l in lanes)} "
-              f"| `{crit}` | {lane_flow[crit]:.0f} | {sf:.0f} | {crit_y:.3f} |")
+              f"| `{crit}`{flag} | {lane_flow[crit]:.0f} | {sf:.0f} | {crit_y:.3f} |")
     w("")
     w("Y and feasibility, per demand level:")
     w("")
@@ -554,13 +583,18 @@ def main():
           f"{ {k: round(v) for k, v in sat_flow.items()} }")
 
     print("[2c] critical flow ratios ...")
-    cfr, per_lane_flow, prop = critical_flow_ratios(offered, lane_usage_1x, sat_flow)
+    cfr, per_lane_flow, prop, sat_flow_eff, fallback_lanes = critical_flow_ratios(
+        offered, lane_usage_1x, sat_flow)
+    if fallback_lanes:
+        for ln, (fb, sibs) in fallback_lanes.items():
+            print(f"   fallback: {ln} -> {fb:.0f} veh/h/ln (mean of {sibs})")
     for level in DEMAND_FILES:
         print(f"   {level}: Y={cfr[level]['Y']:.3f} "
               f"y_per_phase={ {k: round(v,3) for k,v in cfr[level]['y_per_phase'].items()} }")
 
     md = write_md(offered, sat_flow, sat_head, cfr, per_lane_flow, prop,
-                  lane_usage_1x, SAT_SECONDS, SAT_STEP, 3600)
+                  lane_usage_1x, sat_flow_eff, fallback_lanes,
+                  SAT_SECONDS, SAT_STEP, 3600)
     out_path = RL_DIR / "results" / "demand_saturation.md"
     out_path.write_text(md)
     print(f"[done] wrote {out_path}")
