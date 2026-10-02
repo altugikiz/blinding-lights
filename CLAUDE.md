@@ -112,9 +112,18 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   delay"): 3x total delay is confounded by the upstream ramp network artifact, not junction
   control — see the RESULTS.md "Addendum (2026-10-02): 3x total delay is confounded by a
   network artifact" and "Network provenance"/"Metric policy" above.
+- **Ambulance-priority rule DONE** (`rl/configs/PROTOCOL_AMBULANCE.md`, pre-registered;
+  `rl/ambulance_rule.py`, runtime layer, no retraining; H=15 s, D=200 m). On 1x/2x with
+  8 ambulances/h on the two supported movements, the rule cuts ambulance halt time from
+  2.8–4.8 s (OFF) to 0.4–0.7 s (ON) for all three controllers (paired diffs exclude 0);
+  car E3 paired diffs within [−0.28,+0.15] s (except actuated 2x, one gridlocked episode);
+  tram delay +1–1.7 s (RL). The old EPL stays off — this rule is the only emergency
+  mechanism. Two movements (baha_south straight, meltem_west left) are unsupported
+  (permissive 'g' only). PROVISIONAL network/demand/ambulance params. See RESULTS.md
+  "Ambulance priority rule (provisional network)".
 - **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
   (see "Demand provenance" above); the network is also PROVISIONAL (see "Network provenance").
 - **Pending real data** (CİMER request for real counts + signal plan). **Planned next
-  steps:** (1) an ambulance-priority rule; then (2) a rebuilt simulation ("v2":
-  junction-only network, demand from measured counts, real signal plan if obtained) with a
-  single retraining — pending the real data.
+  step:** a rebuilt simulation ("v2": junction-only network, demand from measured counts,
+  real signal plan if obtained) with a single retraining — pending the real data.
+  (The ambulance-priority rule, previously the first planned step, is now done.)

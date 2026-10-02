@@ -15,6 +15,7 @@ rl/results/s3/
 rl/results/s5/
 rl/results/s6/
 rl/results/q2/
+rl/results/ambulance/
 
 # Raw SUMO outputs and tripinfo dumps
 rl/results/tripinfo*.xml

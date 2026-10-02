@@ -4383,6 +4383,122 @@ Within a few seconds across models (no preemption; EPL off).
 
 ---
 
+## Ambulance priority rule (provisional network)
+
+Pre-registered in `rl/configs/PROTOCOL_AMBULANCE.md` (frozen, committed before any
+evaluation run). **No retraining; runtime layer only** (`rl/ambulance_rule.py`). The old
+EPL stays off; this rule is the only emergency mechanism. **All numbers are on the
+provisional network (ramps.guess artifact) and synthetic demand, with PROVISIONAL
+ambulance parameters — not field measurements.** D = 200 m, **H = 15 s** (pilot 95th
+percentile 11 s rounded up; H is an experimental safety parameter, not a field value).
+Scenario: 1x and 2x passenger demand + real T3 timetable + **8 ambulances/hour** on the
+two **supported** movements (a stress level, not a measured frequency). Seeds 42–51,
+window 08:00–09:00, paired OFF/ON (same seed and ambulance departures). Unit of analysis =
+episode; RL (V2mg40) pools its 3 final models (n = 30 pairs), others n = 10.
+
+**Supported vs unsupported movements** (protected 'G' exists ⇒ supported):
+
+| movement | approach → exit | protected 'G' | status |
+|---|---|---|---|
+| baha_north straight | `336112873#4` → `91763916#7` | phases 1,2 (rule forces 2) | supported |
+| meltem_east straight | `91763916#5` → `91763916#7` | phase 0 | supported |
+| baha_south straight | `91763930#2` → `91763916#7` | only permissive 'g' (ph 2) | **unsupported** — rule does not act |
+| meltem_west left | `963338738#0` → `91763916#7` | only permissive 'g' (ph 0) | **unsupported** — rule does not act |
+
+### Primary + secondary metrics — OFF vs ON (mean [95% CI]) and paired diff d = ON−OFF [95% t-CI]
+
+| controller | dens | amb halt OFF | amb halt ON | d halt | amb zone timeloss OFF | d timeloss | car E3 OFF | car E3 ON | d E3 | tram OFF | tram ON | d tram |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| V2mg40 | 1x | 3.10 [2.51,3.70] | 0.58 [0.35,0.81] | **−2.52 [−3.15,−1.90]** | 12.9 | **−3.40 [−4.33,−2.46]** | 6.74 | 6.88 | +0.15 [−0.01,+0.31] | 66.0 | 67.1 | +1.02 [+0.25,+1.78] |
+| V2mg40 | 2x | 3.55 [2.82,4.29] | 0.56 [0.37,0.75] | **−2.99 [−3.71,−2.27]** | — | **−4.10 [−4.93,−3.26]** | 8.57 | 8.68 | +0.12 [+0.01,+0.22] | 66.7 | 68.4 | +1.70 [+0.98,+2.42] |
+| maxpressure_mg60 | 1x | 2.84 [2.23,3.44] | 0.65 [0.39,0.91] | **−2.19 [−2.98,−1.39]** | — | **−3.44 [−4.92,−1.96]** | 5.62 | 5.64 | +0.01 [−0.16,+0.18] | 8.7 | 7.6 | −1.17 [−3.56,+1.23] |
+| maxpressure_mg60 | 2x | 3.08 [1.42,4.73] | 0.56 [0.29,0.84] | **−2.51 [−4.16,−0.86]** | — | **−3.49 [−5.41,−1.58]** | 6.74 | 6.79 | +0.04 [−0.10,+0.18] | 23.2 | 30.6 | +7.47 [+2.56,+12.38] |
+| actuated_y3s | 1x | 4.54 [3.13,5.94] | 0.42 [0.12,0.73] | **−4.11 [−5.57,−2.66]** | — | **−5.77 [−7.59,−3.96]** | 8.33 | 8.05 | −0.28 [−0.62,+0.06] | 23.5 | 25.2 | +1.73 [−2.57,+6.02] |
+| actuated_y3s | 2x | 4.76 [2.52,7.01] | 0.66 [0.32,1.01] | **−4.10 [−6.29,−1.91]** | — | **−5.58 [−8.35,−2.81]** | 9.64 | 12.79 [5.95,19.62] | +3.15 [−3.75,+10.04] | 25.2 | 28.6 | +3.44 [−0.62,+7.49] |
+
+Halt time = seconds with speed < 0.1 m/s in the 200 m measurement zone; zone timeloss =
+Δ SUMO timeLoss over the zone (full per-controller means in `rl/results/ambulance_summary.csv`
+/ `ambulance_paired.csv`).
+
+### Intervention cost per episode (ON) and ambulances that passed the junction
+
+| controller | dens | granted | expired | override (s) | tram postponed | ambulances passed / 8 |
+|---|---|---|---|---|---|---|
+| V2mg40 | 1x | 8.0 | 0.0 | 97 | 4.7 | 8.0 |
+| V2mg40 | 2x | 8.0 | 0.0 | 98 | 5.7 | 8.0 |
+| maxpressure_mg60 | 1x | 8.0 | 0.0 | 98 | 0 | 8.0 |
+| maxpressure_mg60 | 2x | 8.0 | 0.1 | 97 | 0 | 8.0 |
+| actuated_y3s | 1x | 8.0 | 0.0 | 92 | 0 | 8.0 |
+| actuated_y3s | 2x | 8.0 | 0.2 | 100 | 0 | 8.0 |
+
+OFF: all 8 ambulances passed the junction in every episode (0 granted, 0 override). "Tram
+postponed" is counted only for RL (the only controller with a tram-service rule).
+
+### Per-request timing (main ON, mean seconds)
+
+| controller | detection→grant | grant→green | green→clearance |
+|---|---|---|---|
+| V2mg40 | 0.19 | 6.00 | 7.28 |
+| maxpressure_mg60 | 0.09 | 5.84 | 7.45 |
+| actuated_y3s | 0.12 | 5.38 | 7.86 |
+
+### Sensitivity — D = 100 m vs D = 200 m (1x, ON, ambulance halt s)
+
+| controller | D=100 halt | D=200 halt |
+|---|---|---|
+| V2mg40 | 1.41 [0.99,1.83] | 0.58 [0.35,0.81] |
+| maxpressure_mg60 | 1.11 [0.62,1.60] | 0.65 [0.39,0.91] |
+| actuated_y3s | 1.25 [0.68,1.82] | 0.42 [0.12,0.73] |
+
+### Step-3 checks
+
+(a) golden PASS unchanged (arrived 821, tram 20.65, E3 8.73, tol ±0/±0.05/±0.05); (b)
+invariance: rule ON with 0 ambulances == OFF exactly for all three controllers; (c) signal
+safety (one ON episode/controller + the three ON replays): every green is one of the 3
+defined greens, every other state is a proper yellow (3 s before each phase change),
+green-cut minimum ON == OFF (12 s RL/MP, 5 s native y3s tram phase); (d) rule correctness:
+grant→green ≤ 18 s, no second request while one active, each request ends at clearance or
+H, control returns next decision step, EPL never active.
+
+### Deviations from the protocol
+
+- **Signal-safety fix found at replay time.** The actuated (`tls`-mode) takeover initially
+  used a fixed cyclic yellow and an abrupt `setProgram` handback; for a non-adjacent 0↔2
+  transition this dropped a green to red without yellow. The stricter Step-6 replay
+  integrity check (which tests green→red-without-yellow) caught it; `rl/ambulance_rule.py`
+  now computes the correct pairwise yellow and aligns the resumed program to the current
+  green, and all actuated-ON episodes were re-run. RL/MP (action-mode, sumo_rl yellows)
+  were unaffected.
+- **Secondary-metric capture fix.** Ambulance zone time-loss and the OFF "ambulances
+  passed" count were first captured after vehicles had left the network (→ 0); clearance and
+  time-loss are now captured at the clearance instant for all ambulances, and the full grid
+  was re-run. The primary metric (halt) and car E3 / tram delay are deterministic and
+  unchanged by this fix.
+- A small fraction of episodes hit a transient SUMO TraCI port race under 4 parallel starts
+  and were re-run deterministically (no effect on values).
+- Otherwise the evaluation follows the frozen protocol exactly (H = 15 s, D = 200 m,
+  sensitivity D = 100 m, seeds 42–51, paired design, RL n = 30 / others n = 10).
+
+### Factual outcome (numbers only)
+
+With the rule ON, mean ambulance halt time in the measurement zone falls from 2.8–4.8 s
+(OFF) to 0.4–0.7 s (ON) for every controller and density; the paired reduction is
+−2.2 to −4.1 s with 95% intervals excluding 0 in all six controller×density cells, and
+ambulance zone time-loss falls by 3.4–5.8 s (intervals excluding 0). Car E3 paired
+differences are within [−0.28, +0.15] s except actuated_y3s at 2x (+3.15 s, 95% CI
+[−3.75, +10.04], driven by one gridlocked episode with an expiry). Tram delay rises
++1.0 to +1.7 s for RL (intervals excluding 0) and +7.47 s for Max-Pressure at 2x; other
+tram differences have intervals spanning 0. All 8 ambulances were granted priority per ON
+episode; expiries occurred in 0.1/episode (MP 2x) and 0.2/episode (actuated 2x) and 0
+otherwise; the underlying controller was overridden 92–100 s per episode; the RL
+tram-service rule was postponed 4.7 (1x) and 5.7 (2x) times per episode. All 8 ambulances
+passed the junction per episode both OFF and ON. Shortening detection to D = 100 m raises ON
+halt time (0.4–0.7 s → 1.1–1.4 s). The two unsupported movements (baha_south straight,
+meltem_west left; permissive 'g' only) are excluded from the scenario and the rule does not
+act on them.
+
+---
+
 ## Archive: models + raw per-episode result CSVs (W4 / X3)
 
 The raw per-episode / per-checkpoint CSVs (results/q1, v1, v2s2, t1, s3, s5, s6, q2 —
