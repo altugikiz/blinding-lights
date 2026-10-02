@@ -65,6 +65,32 @@ If the source or date is unknown, leave it null and say so. Do not fill it with 
   requested from Antalya Büyükşehir Belediyesi via CİMER (4982 information request).
   Status: pending.
 
+## Network provenance
+
+- **The network is osmWebWizard/netconvert output, not a verified road model.
+  Status: PROVISIONAL, not a real geometry or signal plan.**
+- **Ramp artifact.** Edge `91763916#1-AddedOnRampEdge` (the worst halting edge at 3x) is a
+  netconvert `ramps.guess` artifact (`sumo/osm.netccfg:34`) synthesised over OSM way
+  `91763916` (`highway=primary`, `lanes=3`) where a 1-lane `primary_link` (OSM way
+  `985634010`) merges in. It is a generated lane-drop merge, not an OSM-stated road.
+  (See `rl/results/gridlock_cause_3x.md` §Task 3a/3b and the RESULTS.md 2026-10-02 addendum.)
+- **Uncontrolled signals.** All 6 traffic lights other than the target TLS run
+  netconvert-generated programs (program `0`, from `tls.guess-signals` +
+  `tls.default-type=actuated` in `sumo/osm.netccfg:29-30`); 4 of them control a top-10
+  halting edge. These are **not real signal plans**. (`rl/results/gridlock_cause_3x.md`
+  §Task 3c.)
+
+## Metric policy
+
+- **Primary metric for comparing controllers** at this junction is **junction-zone car delay
+  (E3) and tram delay**. Rank controllers on these.
+- **Network-wide total delay is secondary** and must **always** be reported with its
+  zone / elsewhere / unfinished / backlog decomposition (the four parts in
+  `rl/evaluation.py`), because most of it can lie outside the junction zone.
+- **3x E3 must be reported together with the gridlock-episode share** (arrivals < 90% of the
+  density's scheduled vehicles), since 3x episodes are affected by the upstream network
+  artifact (see "Network provenance" and the RESULTS.md 2026-10-02 addendum).
+
 ## Current state (as of 2026-10-01)
 
 Claims below cite RESULTS.md headings; no new conclusions are drawn here.
@@ -81,9 +107,14 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   - 1x: V2mg40_mask car E3 6.82 s; serves trams only via the mask (~66 s).
   - 2x: within stage-1 generalisation; RL and Max-Pressure track actuated (no gridlock).
   - 3x: Max-Pressure best car E3 (~9.6–9.8 s) among tram-serving controllers;
-    actuated(y3+skip) lowest 3x total delay/veh (78.71 s); without the mask every stage-2
-    model reverts to tram delay ~1997 s / 0% served.
+    without the mask every stage-2 model reverts to tram delay ~1997 s / 0% served.
+- **3x total-delay ranking is WITHDRAWN** (incl. "actuated(y3+skip) lowest 3x total
+  delay"): 3x total delay is confounded by the upstream ramp network artifact, not junction
+  control — see the RESULTS.md "Addendum (2026-10-02): 3x total delay is confounded by a
+  network artifact" and "Network provenance"/"Metric policy" above.
 - **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
-  (see "Demand provenance" above).
-- **Pending:** CİMER request for real counts + signal plan; demand saturation analysis;
-  ambulance priority (no controller gives ambulances priority; EPL off).
+  (see "Demand provenance" above); the network is also PROVISIONAL (see "Network provenance").
+- **Pending real data** (CİMER request for real counts + signal plan). **Planned next
+  steps:** (1) an ambulance-priority rule; then (2) a rebuilt simulation ("v2":
+  junction-only network, demand from measured counts, real signal plan if obtained) with a
+  single retraining — pending the real data.

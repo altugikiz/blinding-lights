@@ -7,6 +7,58 @@
 
 ---
 
+## Addendum (2026-10-02): 3x total delay is confounded by a network artifact
+
+This addendum records a confound found after stage 2 was frozen. It does **not** change
+any earlier number; it adds context and withdraws the 3x total-delay controller ranking.
+Every claim cites its source file and section.
+
+- **Where the 3x jam starts.** The jam at 3x begins at edge `91763916#1-AddedOnRampEdge`,
+  which is a netconvert `ramps.guess` artifact (`sumo/osm.netccfg:34`) built over OSM way
+  `91763916` (`highway=primary`, `lanes=3`) with a 1-lane `primary_link` (OSM way
+  `985634010`) merging in. (`gridlock_cause_3x.md` §Task 2a, §Task 3a, §Task 3b;
+  `gridlock_diag_3x.md` names `91763916#1-AddedOnRampEdge` as the worst halting edge in the
+  Max-Pressure run.)
+- **What the head vehicle waits for.** The head-of-queue vehicle on that edge is stopped at
+  a **green** signal of the uncontrolled traffic light
+  `cluster_1066429395_355835185_9203015709_9203015710`, i.e. blocked by the lane-drop merge
+  downstream of the green, not by a red. (`gridlock_cause_3x.md` §Task 2b, §Conclusion.)
+- **The controlled junction is downstream and not involved.** In every instrumented run the
+  meltem_east approach (`91763916#5`) queue reached at most 38–72 m of the 145.5 m lane and
+  never spilled back to the jammed edge; verdict: the controlled junction is not the cause.
+  (`gridlock_cause_3x.md` §Task 2d, §Conclusion.)
+- **Most 3x delay is outside the junction zone.** 90–96% of 3x total delay is
+  elsewhere + unfinished + backlog, not junction-zone delay, for every controller.
+  (`gridlock_cause_3x.md` §"Share of 3x total delay that is 'elsewhere + unfinished +
+  backlog'".)
+- **The junction is below capacity at 3x.** Sum of critical flow ratios Y = 0.297 versus the
+  C=90 s feasibility limit 0.900. (`demand_saturation.md` §"Summary — demand level vs. sum
+  of critical flow ratios Y".)
+- **Uncontrolled signals.** All 6 uncontrolled traffic lights run netconvert-generated
+  programs (program `0`, `tls.guess-signals` + `tls.default-type=actuated`); 4 of them
+  control a top-10 halting edge. (`gridlock_cause_3x.md` §Task 3c.)
+- **Consequence.** Earlier statements in this file that rank controllers by total delay at
+  3x (including "actuated(y3+skip) has the lowest 3x total delay") must **not** be read as a
+  comparison of controllers at this junction: the 3x total delay is dominated by the
+  upstream ramp artifact, not by signal control at the target junction. The earlier sections
+  are kept unchanged; a one-line pointer to this addendum was added directly under each such
+  statement (see the list at the end of this addendum).
+- **Open observation (no interpretation).** The share of gridlocked 3x episodes differs by
+  controller even though the junction is downstream of the jam: V2mg40_mask 22%, V4a_mask
+  18%, V4b_mask 27%, V2mg40_nomask 28%, V4a_nomask 10%, V4b_nomask 8%, V2s1 23%,
+  maxpressure_mg40 30%, maxpressure_mg60 25%, actuated_y3 15%, actuated_y3s 5%,
+  dqn_domain_random_s1 35%. (`gridlock_cause_3x.md` §Task 1, Density 3x.) Cause not
+  established.
+
+Pointers to this addendum were added under the statements in the following sections: the
+N-task "total delay balloons … best all-rounder" line (§N-Task), the Stage-1 outcome "all
+variants have higher total delay than actuated(y3+skip)" bullet (§"Stage-1 outcome
+(factual)"), the S3 "RL variants lose on total delay" line (§S3), the T1 "lowest 3x total
+delay … max_green = 40 s" line (§T1), and the Stage-2 outcome "actuated(y3+skip) still has
+the lowest 3x total delay/veh" bullet (§"Stage-2 outcome (factual)").
+
+---
+
 ## Official Models
 
 Two validated models serve different purposes:
@@ -3458,6 +3510,8 @@ wide CI); Max-Pressure gridlocks 2/10, actuated(y3) 0/10. Net: Max-Pressure(head
 is the best all-rounder (near-best car E3 AND tram ~11–33 s AND fewest pressure-
 controller gridlocks); the DQNs win marginally on cars only by ignoring trams.
 
+> ⚠️ Confounded at 3x — see "Addendum (2026-10-02): 3x total delay is confounded by a network artifact". Do not read the 3x total-delay/gridlock comparison as a controller comparison at this junction.
+
 ### N2 — Training diagnostics
 
 N2.1 hyperparameters (differences marked *):
@@ -3767,6 +3821,7 @@ amb_h7_south_t890   115.0   116.0    84.0   115.0
   the best all-round non-RL baseline (good car E3 + tram ~10–35 s), gridlocking 5/20
   at 3x. Total delay differences vs Max-Pressure are not significant for any variant;
   all variants have higher total delay than actuated(y3+skip) (p<0.05).
+  > ⚠️ Confounded at 3x — see "Addendum (2026-10-02): 3x total delay is confounded by a network artifact". The 3x total-delay ranking is withdrawn; do not read it as a controller comparison at this junction.
 - 3x gridlock counts (of 60/40/20): V1 26, V2 14, V3 4, dqn_dr_s1 7, MP 5,
   actuated(y3) 3, actuated(y3+skip) 1.
 - Ambulance halt times are within a few seconds across models (no preemption; EPL
@@ -3980,6 +4035,8 @@ more stuck: V1 28% unfinished (102 s/veh), and dqn_domain_random_s1 42% + Max-Pr
 on total delay specifically by not clearing the 3x network (unfinished/backlog), not by
 worse junction-zone delay.
 
+> ⚠️ Confounded at 3x — see "Addendum (2026-10-02): 3x total delay is confounded by a network artifact". The 3x unfinished/backlog delay is dominated by the upstream ramp artifact; do not read this as a controller comparison at this junction.
+
 ### S4 — Pareto (per controller × density; mean, 95% CI, n) — `results/pareto_stage1.csv`
 
 ```
@@ -4128,6 +4185,8 @@ Chosen max_green for stage-2 V4 = **40 s**: lowest 3x total delay for the masked
 controllers with ≤+1 s 1x car E3 vs 60 s (V2_s0 3x 78.6 vs 130.8; V2_s2 93.8 vs 108.8;
 MP 97.1 vs 103.5; 1x car E3 within +0.3 s). 30 s was mixed (better for MP, worse for
 V2_s2). Full per-episode data: `results/t1_maxgreen.csv`.
+
+> ⚠️ Confounded at 3x — see "Addendum (2026-10-02): 3x total delay is confounded by a network artifact". The 3x total-delay figures used to pick max_green are dominated by the upstream ramp artifact; do not read them as a controller comparison at this junction.
 
 ### T2 — V3 Q-values at tram-waiting steps (tram in zone AND stopped at line)
 
@@ -4316,6 +4375,7 @@ Within a few seconds across models (no preemption; EPL off).
   But it still cannot serve trams without the mask.
 - Max-Pressure(headlink) remains the strongest all-rounder (best car E3 among tram-serving
   controllers + tram ~33 s at 3x); actuated(y3+skip) still has the lowest 3x total delay/veh.
+  > ⚠️ Confounded at 3x — see "Addendum (2026-10-02): 3x total delay is confounded by a network artifact". "actuated(y3+skip) has the lowest 3x total delay" is withdrawn as a controller comparison: 3x total delay is dominated by the upstream ramp artifact, not by control at this junction.
 - Practical implication for tram priority here: use the runtime mask (or Max-Pressure); the
   DQN reward signal alone (weight up to 50) does not learn to serve trams — consistent with
   S6 (break-even w≈2.1) and T2 (Q ranks the tram phase last): it is a value-learning /
