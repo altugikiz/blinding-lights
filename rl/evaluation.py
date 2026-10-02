@@ -83,12 +83,18 @@ CONTROLLER_SPECS = {
 
 # Golden regression values — actuated(y3+skip), 1x, seed 42, 08:00-09:00, w/ trams.
 # Recorded from the fixed module (see golden_check). Tolerances are absolute.
+# e3_mean corrected 8.75 -> 8.73: the consolidated module has deterministically
+# produced 8.73 since it was introduced in commit 5c1d242 ("consolidate evaluation
+# into one self-checking module"), whose own message records "car E3 8.73s (PASS)".
+# The 8.75 was a stale transcription from the pre-consolidation eval scripts and
+# never matched the committed module. Tolerances tightened now that the exact
+# deterministic values are pinned (arrived ±0, tram ±0.05, e3 ±0.05).
 GOLDEN = {
     "controller": "actuated_y3s",
     "density": "1x", "seed": 42,
-    "arrived": 821,          "arrived_tol": 5,
-    "tram_delay_mean": 20.65, "tram_delay_tol": 3.0,
-    "e3_mean": 8.75,          "e3_tol": 2.0,
+    "arrived": 821,          "arrived_tol": 0,
+    "tram_delay_mean": 20.65, "tram_delay_tol": 0.05,
+    "e3_mean": 8.73,          "e3_tol": 0.05,
 }
 
 
