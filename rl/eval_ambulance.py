@@ -32,6 +32,10 @@ from max_pressure import MaxPressureController
 from sumo_rl import SumoEnvironment
 from junction_control_delay import JunctionControlDelayTracker
 from approach_defs import TARGET_TLS, GREEN_PHASE_STATES
+from signal_safety import check_states
+
+_GREENS = set(GREEN_PHASE_STATES.values())
+_MIN_GREEN = {"actuated_y3s": 5}   # y3s tram-phase minDur; RL/MP masked envs use 10
 from ambulance_rule import AmbulanceRule
 import make_ambulance_routes as mar
 
@@ -65,6 +69,7 @@ def run_episode(controller, density, rule_on, seed, D, H, model_label=None,
     mode = "tls" if controller == "actuated_y3s" else "action"
     rule = AmbulanceRule(D=D, H=H, mode=mode, enabled=rule_on)
     jcd = {"t": None}
+    _states = []   # per-second (t, ryg) for the per-link signal-safety check
 
     get_tram_waiting = lambda: False
 
@@ -119,12 +124,15 @@ def run_episode(controller, density, rule_on, seed, D, H, model_label=None,
         rule.observe(self.sumo, t, tram_waiting=get_tram_waiting())
         if mode == "tls":
             rule.actuated_apply(self.sumo, t)
-        if state_log is not None:
-            try:
-                state_log.append((t, self.sumo.trafficlight.getRedYellowGreenState(
-                    TARGET_TLS)))
-            except Exception:
-                pass
+        # record the signal state every sim second (passive; for the per-link safety
+        # check recorded in every episode, and for the optional caller state_log)
+        try:
+            ryg = self.sumo.trafficlight.getRedYellowGreenState(TARGET_TLS)
+            _states.append((int(t), ryg))
+            if state_log is not None:
+                state_log.append((t, ryg))
+        except Exception:
+            pass
     inner._sumo_step = types.MethodType(patched, inner)
 
     obs = env.reset()
@@ -177,6 +185,8 @@ def run_episode(controller, density, rule_on, seed, D, H, model_label=None,
     amb_halt_mean = (sum(halts) / len(halts)) if halts else float("nan")
     amb_tl_mean = (sum(tlos) / len(tlos)) if tlos else float("nan")
 
+    safety = check_states(_states, _MIN_GREEN.get(controller, 10), _GREENS)
+
     episode = {
         "controller": controller, "model": model_label or "", "density": density,
         "rule": "on" if rule_on else "off", "seed": seed, "D": D, "H": H,
@@ -185,6 +195,9 @@ def run_episode(controller, density, rule_on, seed, D, H, model_label=None,
         "n_amb_reached": len(reached), "n_amb_passed": n_passed,
         "car_e3": car_e3, "tram_delay": tram_delay, "n_cars": n_cars,
         "n_trams": n_trams, **interv,
+        "safety_a": safety["counts"]["a"], "safety_b": safety["counts"]["b"],
+        "safety_c": safety["counts"]["c"], "safety_d": safety["counts"]["d"],
+        "safety_total": safety["total"],
     }
     return episode, amb_rows
 

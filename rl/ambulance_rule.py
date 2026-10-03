@@ -315,6 +315,9 @@ class AmbulanceRule:
 
     # GREEN_PHASE_STATES index -> y3s program phase index (0 Meltem, 2 Tram, 4 Baha)
     _PROG_PHASE = {0: 0, 1: 2, 2: 4}
+    # y3s green-phase minimum durations (GREEN_PHASE_STATES idx -> minDur seconds):
+    # Meltem 13, Tram 5, Baha 13 (from sumo/tls_actuated_y3_skip.add.xml)
+    _PROG_MINDUR = {0: 13, 1: 5, 2: 13}
 
     def _end_request(self, sumo, t):
         if self.mode == "tls" and self._seized:
@@ -327,6 +330,19 @@ class AmbulanceRule:
                 # the handback does not drop a green to red without a yellow.
                 if cur_idx is not None:
                     sumo.trafficlight.setPhase(TARGET_TLS, self._PROG_PHASE[cur_idx])
+                    # ADAPTER FIX (Deviation 4): setPhase resets the phase's green clock
+                    # to its full default, so the actuated program granted a SECOND
+                    # fresh max-green on the phase the rule just held (seed 48 2x: Baha
+                    # ran 67 s, cross traffic starved 73 s vs 35 s OFF). Set the
+                    # remaining duration so the held green ENDS respecting the program's
+                    # own minimum green (no re-extension to max-green, and not cut below
+                    # min-green) and then the program resumes via its own yellow/next
+                    # logic. Decision logic and D/H/min-green/yellow are unchanged.
+                    r = self.records.get(self.active)
+                    held = (t - r.hold_clock_start) if (r and r.hold_clock_start
+                                                        is not None) else 1e9
+                    remaining = max(0.0, self._PROG_MINDUR.get(cur_idx, 10) - held)
+                    sumo.trafficlight.setPhaseDuration(TARGET_TLS, remaining)
             except Exception:
                 pass
         self._seized = False

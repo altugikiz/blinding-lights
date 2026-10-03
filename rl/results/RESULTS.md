@@ -4413,8 +4413,10 @@ episode; RL (V2mg40) pools its 3 final models (n = 30 pairs), others n = 10.
 | V2mg40 | 2x | 3.55 [2.82,4.29] | 0.56 [0.37,0.75] | **−2.99 [−3.71,−2.27]** | — | **−4.10 [−4.93,−3.26]** | 8.57 | 8.68 | +0.12 [+0.01,+0.22] | 66.7 | 68.4 | +1.70 [+0.98,+2.42] |
 | maxpressure_mg60 | 1x | 2.84 [2.23,3.44] | 0.65 [0.39,0.91] | **−2.19 [−2.98,−1.39]** | — | **−3.44 [−4.92,−1.96]** | 5.62 | 5.64 | +0.01 [−0.16,+0.18] | 8.7 | 7.6 | −1.17 [−3.56,+1.23] |
 | maxpressure_mg60 | 2x | 3.08 [1.42,4.73] | 0.56 [0.29,0.84] | **−2.51 [−4.16,−0.86]** | — | **−3.49 [−5.41,−1.58]** | 6.74 | 6.79 | +0.04 [−0.10,+0.18] | 23.2 | 30.6 | +7.47 [+2.56,+12.38] |
-| actuated_y3s | 1x | 4.54 [3.13,5.94] | 0.42 [0.12,0.73] | **−4.11 [−5.57,−2.66]** | — | **−5.77 [−7.59,−3.96]** | 8.33 | 8.05 | −0.28 [−0.62,+0.06] | 23.5 | 25.2 | +1.73 [−2.57,+6.02] |
-| actuated_y3s | 2x | 4.76 [2.52,7.01] | 0.66 [0.32,1.01] | **−4.10 [−6.29,−1.91]** | — | **−5.58 [−8.35,−2.81]** | 9.64 | 12.79 [5.95,19.62] | +3.15 [−3.75,+10.04] | 25.2 | 28.6 | +3.44 [−0.62,+7.49] |
+| actuated_y3s | 1x | 4.54 [3.13,5.94] | 0.36 [0.13,0.60] | **−4.17 [−5.50,−2.85]** | — | **−5.48 [−6.65,−4.31]** | 8.33 | 8.31 | −0.03 [−0.57,+0.51] | 23.5 | 24.1 | +0.55 [−4.80,+5.90] |
+| actuated_y3s | 2x | 4.76 [2.52,7.01] | 0.56 [−0.01,1.13] | **−4.20 [−6.37,−2.03]** | — | **−5.44 [−8.35,−2.53]** | 9.64 | 12.75 [6.01,19.50] | +3.11 [−3.70,+9.93] | 25.2 | 26.8 | +1.63 [−2.70,+5.95] |
+
+(actuated_y3s rows updated after the Deviation-4 hand-back fix; old values are kept in Deviation 4 below. RL and Max-Pressure rows are unchanged — the fix touches only the actuated `tls`-mode adapter.)
 
 Halt time = seconds with speed < 0.1 m/s in the 200 m measurement zone; zone timeloss =
 Δ SUMO timeLoss over the zone (full per-controller means in `rl/results/ambulance_summary.csv`
@@ -4428,8 +4430,8 @@ Halt time = seconds with speed < 0.1 m/s in the 200 m measurement zone; zone tim
 | V2mg40 | 2x | 8.0 | 0.0 | 98 | 5.7 | 8.0 |
 | maxpressure_mg60 | 1x | 8.0 | 0.0 | 98 | 0 | 8.0 |
 | maxpressure_mg60 | 2x | 8.0 | 0.1 | 97 | 0 | 8.0 |
-| actuated_y3s | 1x | 8.0 | 0.0 | 92 | 0 | 8.0 |
-| actuated_y3s | 2x | 8.0 | 0.2 | 100 | 0 | 8.0 |
+| actuated_y3s | 1x | 8.0 | 0.0 | 95 | 0 | 8.0 |
+| actuated_y3s | 2x | 8.0 | 0.2 | 97 | 0 | 8.0 |
 
 OFF: all 8 ambulances passed the junction in every episode (0 granted, 0 override). "Tram
 postponed" is counted only for RL (the only controller with a tram-service rule).
@@ -4440,7 +4442,7 @@ postponed" is counted only for RL (the only controller with a tram-service rule)
 |---|---|---|---|
 | V2mg40 | 0.19 | 6.00 | 7.28 |
 | maxpressure_mg60 | 0.09 | 5.84 | 7.45 |
-| actuated_y3s | 0.12 | 5.38 | 7.86 |
+| actuated_y3s | 0.17 | 5.77 | 7.64 |
 
 ### Sensitivity — D = 100 m vs D = 200 m (1x, ON, ambulance halt s)
 
@@ -4448,7 +4450,7 @@ postponed" is counted only for RL (the only controller with a tram-service rule)
 |---|---|---|
 | V2mg40 | 1.41 [0.99,1.83] | 0.58 [0.35,0.81] |
 | maxpressure_mg60 | 1.11 [0.62,1.60] | 0.65 [0.39,0.91] |
-| actuated_y3s | 1.25 [0.68,1.82] | 0.42 [0.12,0.73] |
+| actuated_y3s | 1.45 [0.92,1.98] | 0.36 [0.13,0.60] |
 
 ### Step-3 checks
 
@@ -4479,14 +4481,78 @@ H, control returns next decision step, EPL never active.
 - Otherwise the evaluation follows the frozen protocol exactly (H = 15 s, D = 200 m,
   sensitivity D = 100 m, seeds 42–51, paired design, RL n = 30 / others n = 10).
 
+### Deviation 4 — actuated hand-back fix + per-link safety check (2026-10-02)
+
+**Defect (seed-48 diagnosis, `rl/analysis/ambulance_followup.py` + a seed-48 trace).** The
+actuated (`tls`-mode) hand-back aligned the resumed program with `setPhase(idx)`, which
+**resets that phase's green clock to its full default**, so the SUMO actuated program then
+granted a SECOND fresh max-green on the phase the rule had just held. On seed 48 (2x) two
+back-to-back ambulances (amb_1 Meltem, amb_2 Baha) expired at H=15 s; after hand-back the
+program re-extended Baha to a continuous 67 s, and the longest any approach went without
+green reached 73 s ON vs 35 s OFF — the queue growth and the +30 s car-E3 spike on that
+seed. This is mechanism (a) (wrong remaining duration after hand-back). The remaining
+seed-48 spike after the fix is mechanism (d) (the held greens themselves during a 2x
+congestion window on the ramp-chain approach); (d) is inherent to giving priority and was
+**not** changed.
+
+**Fix (`rl/ambulance_rule.py` `_end_request`, tls branch).** After `setProgram("y3s")` +
+`setPhase(idx)` (alignment, which prevents green→red-without-yellow), set the current green's
+remaining duration to `max(0, program_minDur[phase] − held)` (`setPhaseDuration`), where
+`held` is how long the rule already showed that green. The held green therefore ends
+respecting the program's own minimum green (13 s Meltem/Baha, 5 s Tram) — no re-extension to
+max-green, and not cut below min-green — then the actuated program resumes via its own
+yellow/next-phase logic. Decision logic and D / H / min-green / yellow are unchanged; the
+RL and Max-Pressure paths are untouched (verified bit-identical, below).
+
+**Per-link safety check made permanent** (`rl/signal_safety.py`): compares each signal link
+between consecutive 1 s states — no 'G'/'g'→'r' without an intervening 'y'; no green shorter
+than the controller's minimum green cut to a different green; only defined states. It
+replaces the old whole-state (run-length) check and is run in every ambulance episode, which
+now records `safety_a/b/c/d/total` columns in the raw CSV.
+
+**Re-run.** Golden PASS unchanged. All actuated_y3s ON episodes (1x, 2x, sensitivity; 30)
+re-run; RL and Max-Pressure ON re-run only to populate the new safety columns (metrics
+verified identical). Spot check: 2 actuated OFF, 2 V2mg40 ON, 2 Max-Pressure ON are
+bit-identical to the stored values on every shared metric. **Per-link safety over all 150 ON
+episodes: 0 violations** (vs the 2 found before the fix in `ambulance_followup.md`).
+
+**Old vs new actuated numbers (OFF unchanged; ON mean [95% CI]):**
+
+| density | metric | OLD (pre-fix) | NEW (post-fix) |
+|---|---|---|---|
+| 1x ON | amb halt | 0.425 | 0.36 [0.13,0.60] |
+| 1x ON | car E3 | 8.052 | 8.31 [7.94,8.67] |
+| 1x ON | tram delay | 25.223 | 24.1 [18.2,29.9] |
+| 1x ON | override (s) | 92.5 | 95 |
+| 2x ON | amb halt | 0.662 | 0.56 [−0.01,1.13] |
+| 2x ON | car E3 | 12.786 | 12.75 [6.01,19.50] |
+| 2x ON | tram delay | 28.613 | 26.8 [22.4,31.2] |
+| 2x ON | override (s) | 100.0 | 97 |
+| sens 1x | amb halt | 1.25 | 1.45 [0.92,1.98] |
+
+(2x ON car E3 stays ~12.75 because seed 48 remains ~39.6 s — mechanism (d), unchanged.)
+
+### Why a straight/left movement has no protected phase (seed-independent)
+
+The junction's **three-phase plan is netconvert-generated** (`sumo/osm.netccfg:29‑30`,
+`tls.guess-signals` + `tls.default-type=actuated`; OSM carries no signal timing), recorded
+PROVISIONAL in CLAUDE.md. In that plan **baha_south straight (link 13) and meltem_west left
+(link 19) have no protected 'G' in any phase**: by the net foe matrix link 13 yields to
+baha_north U-turn (green with it in the Baha phase) and link 19 yields to oncoming
+meltem_east straight (green with it in the Meltem phase), so both are permissive 'g' only.
+Therefore the ambulance rule covers **two of the four ambulance movements tested**
+(baha_north straight, meltem_east straight); the other two are unsupported and excluded.
+(Full link/foe tables: `rl/results/ambulance_followup.md`.)
+
 ### Factual outcome (numbers only)
 
-With the rule ON, mean ambulance halt time in the measurement zone falls from 2.8–4.8 s
-(OFF) to 0.4–0.7 s (ON) for every controller and density; the paired reduction is
-−2.2 to −4.1 s with 95% intervals excluding 0 in all six controller×density cells, and
-ambulance zone time-loss falls by 3.4–5.8 s (intervals excluding 0). Car E3 paired
-differences are within [−0.28, +0.15] s except actuated_y3s at 2x (+3.15 s, 95% CI
-[−3.75, +10.04], driven by one gridlocked episode with an expiry). Tram delay rises
+All numbers here are post-fix (Deviation 4). With the rule ON, mean ambulance halt time in
+the measurement zone falls from 2.8–4.8 s (OFF) to 0.36–0.65 s (ON) for every controller and
+density; the paired reduction is −2.2 to −4.2 s with 95% intervals excluding 0 in all six
+controller×density cells, and ambulance zone time-loss falls by 3.4–5.8 s (intervals
+excluding 0). Car E3 paired differences are within [−0.03, +0.15] s except actuated_y3s at
+2x (+3.11 s, 95% CI [−3.70, +9.93], driven by one episode — seed 48 — whose two back-to-back
+expiries seed a queue the actuated program then clears with its own long greens). Tram delay rises
 +1.0 to +1.7 s for RL (intervals excluding 0) and +7.47 s for Max-Pressure at 2x; other
 tram differences have intervals spanning 0. All 8 ambulances were granted priority per ON
 episode; expiries occurred in 0.1/episode (MP 2x) and 0.2/episode (actuated 2x) and 0
