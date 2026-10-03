@@ -51,3 +51,4 @@ venv/
 # aggregated result tables cited in RESULTS.md (pareto_*.csv, *_selection.csv,
 # e_results.csv, ...), and rl/results/replays_final/ (final viz replays).
 rl/results/v2net/
+rl/results/v2net_b/

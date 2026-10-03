@@ -58,6 +58,17 @@ If the source or date is unknown, leave it null and say so. Do not fill it with 
   is off (`sumo/osm.ambulance_hard.rou.xml:9`, `has.bluelight.device="false"`). No
   controller gives ambulances priority in stage 1 or stage 2 (no emergency term in the RL
   obs/reward/mask, Max-Pressure, or the actuated programs).
+- **The 1.5x–3x clone files are not uniformly scaled, and all stage-1/2 results at those
+  levels used them (branch `v2-junction-only` finding).** `osm.passenger.rush2x`/`rush3x` are
+  the 1x base plus tight clone pairs/triplets departing **+2.13 s** after each base vehicle
+  (so vehicles arrive in near-simultaneous bursts); `rush1p5x`/`rush2p5x` add a FIXED,
+  non-uniform 422-vehicle subset shifted by 24–48 min (per-approach ratios 1.44–1.57× /
+  2.44–2.57×, not a clean ×1.5/×2.5), and every evaluation seed shares the same arrival
+  times. **All stage-1 and stage-2 results at 1.5x/2x/2.5x/3x were produced with these
+  files.** Evidence: `rl/results/v2net_checks.md`. A properly generated alternative
+  (per-movement uniform scaling, independent random arrivals, seed-specific) exists for the
+  junction-only network only: `rl/make_v2_demand.py` (branch), see RESULTS.md "Junction-only
+  network with generated demand".
 - **Naming rule:** until measured counts exist, call the 3x scenario **"3x demand stress
   test"**, never "rush hour", in docs, results, figures and replay labels. (The code
   scenario key `rush_3x` and existing filenames are kept for stability.)
