@@ -97,3 +97,69 @@ case.
 To proceed, Step 1's identity requirement would have to be relaxed to allow the boundary
 approach lanes (meltem_west, tram T3:0) to lengthen by a few metres where their upstream
 traffic light is removed — a decision for the task owner, not taken here.
+
+---
+
+# Step 1 — ACCEPTANCE (re-run under the revised rule), ACCEPTED
+
+The earlier "everything identical" STOP is superseded by the acceptance rule (junction
+identical; differences allowed only at upstream ends of edges whose upstream node was
+another traffic light). The reduced net `sumo/v2/osm.net.xml.gz` was rebuilt and then the
+three lengthened lanes had their **logical `length` attribute restored to the original**
+(the extra geometry is a cosmetic upstream-shape remainder >200 m from the stop line; SUMO
+uses the `length` attribute for lane length, `getLanePosition`, car-following, and travel
+time). Verified with `netconvert` + a TraCI load.
+
+## 1a — must be identical (all PASS)
+
+| item | result |
+|---|---|
+| controlled TLS id | identical (`…#4more`) |
+| number of links | 21 = 21 |
+| link index → from-lane/to-lane (all 21) | identical |
+| 3 green phase strings | identical (`rrrrGGGGggrrrrrGGGggr`, `GrrgGrrrrrGGrrgGrrrrG`, `GGggrrrrrrrGGggrrrrrr`) |
+| 3 yellow states | identical (`rrrrGyyyyyrrrrrGyyyyr`, `GrrgyrrrrryGrrgyrrrry`, `yyyyrrrrrrryyyyrrrrrr`) = `approach_defs.YELLOW_STATES` |
+| controlled lane ids and order (9) | identical |
+| nlanes / lane width / speed of every approach & departure edge | identical (0 diffs) |
+| stop-line coordinates of all 9 controlled lanes | identical (max Δ < 1 cm) |
+| controlled-junction internal lanes (29): ids, lengths, shapes | identical (0 diffs) |
+| approach/departure/tram lane **lengths** (after length-attribute restore) | identical (0 diffs) |
+
+## 1b — allowed upstream-only differences (cosmetic shape; logical length restored)
+
+| lane | orig len | reduced geometric shape | reduced **logical length** | where |
+|---|---|---|---|---|
+| `91763916#5` (meltem_east) | 145.52 | 145.62 (+0.10) | **145.52** (restored) | from-node is a kept priority node; +0.10 is a junction-radius recompute |
+| `963338738#0` (meltem_west) | 208.24 | 211.25 (+3.01) | **208.24** (restored) | upstream node was a traffic light → dead-end; extra 3.01 m is at the upstream start (downstream/last-200 m geometry identical) |
+| `963340892#11` (tram T3:0) | 541.09 | 550.00 (+8.91) | **541.09** (restored) | upstream node was a traffic light → dead-end; extra at upstream start |
+
+The 200 m E3/obs zone of every approach lies fully inside each lane (longest-restored-length
+approach is 208.24 m ≥ 200 m; shorter approaches use unchanged upstream feeder edges).
+
+## 1c — effect of lane length / lane-start positions on every dependent quantity
+
+With the logical `length` restored to the original on all affected lanes, every
+length-/position-dependent quantity is **0 % changed** and nothing moves relative to the
+stop line:
+
+| quantity (file:line) | depends on | original | reduced | Δ |
+|---|---|---|---|---|
+| E3 free-flow baseline `rl/junction_control_delay.py:38,98,128` (`_LANE_META` + `lane_len/free_spd`) | hardcoded lane length | e.g. meltem_west 208.2/27.8 = 7.49 s | identical (hardcoded) | 0 % |
+| RL incoming-zone boundary `rl/tls_env.py:181` (`zone_start=ap.length_m−zone_m`, membership via `getLanePosition`) | `approach_defs` length (hardcoded) + live lane length | zone boundary 200.0 m from stop line | 200.0 m (live length restored to 208.24) | 0 % |
+| tram zone / dist-to-stop-line `rl/tls_env.py:207,219,236–245` (`getLength−pos`) | live `getLength` | stop-line-anchored | identical (getLength restored) | 0 % |
+| `approach_defs.APPROACHES[].length_m` used in zone + `upstream_density_queue` `rl/tls_env.py:284–286` | hardcoded | unchanged | unchanged | 0 % |
+| tram Meltem stop → stop-line distance (`rl/make_tram_routes.py:52–55`, stop endPos) | lane length | 186.6 m (T3:0) | 186.6 m (length restored) | 0 % |
+
+No observation normalisation constant changes by >2 %; no quantity measured from the lane
+start moves relative to the stop line. **Step 1c passes (no STOP).**
+
+## 1d — tram Meltem stop
+
+The Meltem stop is referenced in `rl/make_tram_routes.py` by a position from the lane start
+(T3:0 stop start 329.50 m on `963340892#11`, stop end 354.50 m). Because the lane's logical
+length was restored to 541.09 m, the stop-end → junction-stop-line distance is **186.6 m**,
+exactly the original; no re-anchoring of the stop position was needed. (Tram ROUTES are still
+regenerated/cut for the reduced net in Step 2 because the far downstream edges `#16/#17`,
+`#8/#9` are not kept; the near geometry and timing are unchanged.)
+
+**Verdict: Step 1 ACCEPTED — proceeding to Steps 2–7.**

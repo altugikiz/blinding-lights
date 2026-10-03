@@ -4597,3 +4597,116 @@ Assets (sha256):
 - `stage_raw_episode_csvs_20260930.tar.gz` (2.4 MB) — `7e49f288c80cc89ea5ea3263331ddeca91f77cd8af06337caa799fa47d2cbf35`
 
 Local backup copies: `~/blinding-lights-model-backup/`.
+
+---
+
+## Junction-only network, zero-shot (exploratory, branch v2-junction-only)
+
+Pre-registered in `rl/configs/PROTOCOL_V2NET.md` (committed before the run). **Exploratory,
+on branch `v2-junction-only`; not merged to main. No retraining.** The reduced network
+`sumo/v2/osm.net.xml.gz` keeps only the controlled junction + its approach/departure roads
++ the two tram tracks; it removes the six other traffic lights and all `-AddedOn/OffRamp`
+edges. This isolates the controlled junction from the outside-the-junction effects in the
+2026-10-02 addendum. All demand is synthetic (PROVISIONAL); 3x ≈ the municipal peak-hour
+level for Meltem Bulvarı only under the `demand_reality_check.md` assumptions.
+
+### Step 1 — acceptance (identity) and measured effect
+
+The controlled junction is **identical**: TLS id, 21 links + from/to-lane mapping, 3 green
+(`rrrrGGGGggrrrrrGGGggr`, `GrrgGrrrrrGGrrgGrrrrG`, `GGggrrrrrrrGGggrrrrrr`) + 3 yellow
+states, 9 controlled lanes/order, every approach & departure edge's lane count / width /
+speed, all 9 stop-line coordinates (Δ<1 cm), and all 29 internal lanes (shape+length). Only
+cosmetic upstream shape remains on three boundary lanes whose upstream traffic light was
+removed (meltem_east +0.10 m, meltem_west +3.01 m, tram T3:0 +8.91 m); their logical
+`length` attribute was restored to the original, so **every length-/position-dependent
+quantity is 0 % changed and nothing moves relative to the stop line** (E3 free-flow
+baseline, the 200 m RL/E3 zone, the tram Meltem-stop→stop-line distance 186.6 m). meltem_west
+keeps only 208.2 m upstream (its upstream node is a traffic light), the single approach under
+300 m. Full detail: `rl/results/v2net_step1_identity.md`.
+
+### Step 2 — demand and tram checks
+
+Per-approach junction-crossing counts in the cut route files EQUAL the
+`demand_saturation.md` "crossing the junction" counts for every demand level (exact):
+
+| level | baha_north | meltem_east | baha_south | meltem_west |
+|---|---|---|---|---|
+| 1x | 68 | 156 | 77 | 145 |
+| 1.5x | 98 | 243 | 121 | 213 |
+| 2x | 136 | 312 | 154 | 290 |
+| 2.5x | 166 | 399 | 198 | 358 |
+| 3x | 204 | 468 | 231 | 435 |
+
+(per-movement also preserved — each cut vehicle keeps its exact original approach→out pair.)
+Tram routes cut to the reduced net; tram arrival time at the Meltem stop matches the full
+network **Δ 0.0 s** for all 10/11 trams (both windows). Routes produced by
+`rl/make_v2net_routes.py` (free-flow depart shift via the original net; header comments in
+each `sumo/v2/v2.passenger.*.rou.xml`).
+
+### Step 5 — pre-run checks
+
+(a) one 1x episode per controller ran to the end with **0 teleports and 0 signal-safety
+violations**; (b) vehicles entering each approach's 200 m zone match the cut file to within
+the 3600 s end-of-window truncation (≤3 veh/approach; the 1x cut file has 39 departs after
+3400 s, max 3662 s) — no demand loss; (c) ~10 s per 4-wide batch → ~23 min for Step 6.
+
+### Step 6 — results (zero-shot, reduced net; means [95% CI]; n = 60 for V2mg40 pooling 3 models, 20 otherwise; both windows)
+
+Car E3 junction-zone control delay (s) and tram delay (s), with gridlocked-episode share
+(arrived cars < 90 % of scheduled), teleports (summed), and per-link safety violations
+(summed):
+
+| controller | 1x E3 | 2x E3 | 2.5x E3 | 3x E3 | 1x tram | 2x tram | 2.5x tram | 3x tram | gridlock | tele | safety |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| V2mg40 (mask) | 5.59 [±0.10] | 7.40 [±0.10] | 7.00 [±0.08] | 10.96 [±0.16] | 65.5 | 66.0 | 66.7 | 66.5 | 0 % | 8 | 0 |
+| Max-Pressure mg40 | 5.02 [±0.11] | 6.22 [±0.11] | 6.44 [±0.10] | 9.03 [±0.14] | 10.2 | 29.2 | 35.2 | 40.1 | 0 % | 0 | 0 |
+| Max-Pressure mg60 | 4.90 [±0.12] | 5.82 [±0.09] | 6.37 [±0.08] | 8.59 [±0.15] | 10.9 | 30.7 | 36.2 | 36.1 | 0 % | 2 | 0 |
+| actuated_y3 | 8.96 [±0.15] | 10.72 [±0.19] | 10.57 [±0.13] | 14.81 [±0.23] | 14.6 | 15.2 | 14.4 | 14.6 | 0 % | 2 | 0 |
+| actuated_y3s | 7.38 [±0.14] | 8.47 [±0.13] | 8.00 [±0.14] | 12.18 [±0.18] | 21.7 | 27.6 | 42.2 | 32.6 | 0 % | 3 | 0 |
+
+**Gridlock share is 0 % for every controller at every density, including 3x.** Total-delay
+decomposition (zone / elsewhere / unfinished / backlog, car-seconds summed per episode) and
+insertion backlog are in `rl/results/v2net_summary.csv`; insertion-backlog-delay (d) = 0 and
+unfinished (c) is small at every level (e.g. 3x V2mg40 a/b/c/d = 14511 / 6973 / 128 / 0).
+
+### Comparison: reduced (junction-only) vs full-network stage-2 (same controller, car E3 s)
+
+(full-net values from `pareto_stage2.csv`, 1x/2x/3x; 2.5x has no full-net counterpart.)
+
+| controller | 1x red→full | 2x red→full | 3x red→full |
+|---|---|---|---|
+| V2mg40 (mask) | 5.59 → 6.82 (−1.23) | 7.40 → 8.55 (−1.15) | 10.96 → 12.07 (−1.11) |
+| Max-Pressure mg40 | 5.02 → 5.89 (−0.87) | 6.22 → 6.95 (−0.73) | 9.03 → 9.77 (−0.74) |
+| Max-Pressure mg60 | 4.90 → 5.58 (−0.68) | 5.82 → 6.71 (−0.89) | 8.59 → 9.63 (−1.04) |
+| actuated_y3 | 8.96 → 9.91 (−0.95) | 10.72 → 11.64 (−0.92) | 14.81 → 15.89 (−1.08) |
+| actuated_y3s | 7.38 → 8.28 (−0.90) | 8.47 → 9.58 (−1.11) | 12.18 → 12.81 (−0.63) |
+
+Tram delay reduced vs full (s): V2mg40 ~65–67 both; Max-Pressure mg40 10/29/40 vs 7/23/33,
+mg60 11/31/36 vs 10/27/35; actuated_y3 ~15 both; actuated_y3s 22/28/33 vs 22/26/34.
+Gridlock at 3x: **reduced 0 % for all controllers**, vs the full-network stage-2 where 3x
+episodes gridlocked (the jam originating at the upstream ramp artifact; addendum 2026-10-02).
+
+### Deviations from the protocol
+
+- The three boundary approach lanes' logical `length` was restored to the original (via the
+  lane `length` attribute) rather than left at the netconvert-cut geometric length; this
+  makes every length-dependent quantity identical (Step 1 acceptance) and is the only edit
+  beyond the netconvert cut. A cosmetic upstream shape remainder (>200 m from the stop line)
+  is retained.
+- Step 5b matches the cut file only to within the 3600 s end-of-window truncation (≤3
+  veh/approach), not exactly — an inherent 1-hour-cutoff effect, not demand loss.
+- Otherwise the run follows the frozen protocol exactly (controllers, 1x/2x/2.5x/3x, seeds
+  42–51, both windows, metrics, gridlock rule).
+
+### Factual outcome (numbers only)
+
+On the junction-only network, zero-shot, no controller gridlocked at any density (0 % of
+560 episodes), teleports were ≤3 per controller×density cell, and there were 0 per-link
+signal-safety violations. Car E3 was lower than on the full network for every controller and
+each of 1x/2x/3x, by 0.63–1.23 s. Max-Pressure (mg60) had the lowest car E3 at every density
+(1x 4.90, 3x 8.59 s); actuated_y3 the highest (3x 14.81 s); V2mg40 (mask) 3x 10.96 s with
+tram delay ~66 s via the mask; the actuated and Max-Pressure controllers served trams at
+10–42 s. Tram delay on the reduced net was within a few seconds of the full network for
+V2mg40 and the actuated programs, and up to ~7 s higher for Max-Pressure at 2x–3x. The
+2.5x car E3 was at or below the 2x value for V2mg40 and actuated_y3/y3s (different route
+files, not a monotonic series).

@@ -178,7 +178,9 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
                 model=None, mp_ctrl=None, tripinfo_path: Optional[str] = None,
                 sim_seconds: int = 3600,
                 tram_service_mask: bool = False, tram_t_max: float = 60.0,
-                max_green: int = 60, tram_force: bool = True) -> dict:
+                max_green: int = 60, tram_force: bool = True,
+                net_file_override: Optional[str] = None,
+                route_file_override: Optional[str] = None) -> dict:
     """Run one evaluation episode. Returns a full metrics dict (see keys below).
 
     tram_service_mask/tram_t_max: set True for V2 models (29-dim obs + tram mask).
@@ -191,7 +193,8 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
     if controller not in CONTROLLER_SPECS:
         raise ValueError(f"unknown controller '{controller}'")
     spec = CONTROLLER_SPECS[controller]
-    route_file = ROUTE_BY_DENSITY[density]
+    route_file = route_file_override or ROUTE_BY_DENSITY[density]
+    _net = net_file_override or NET_FILE
 
     # tripinfo is mandatory (it is the only arrivals source). Create a temp one
     # if the caller did not ask to keep it.
@@ -209,7 +212,7 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
 
     if fixed_ts:
         env = SumoEnvironment(
-            net_file=NET_FILE, route_file=f"{route_file},{tram_route}",
+            net_file=_net, route_file=f"{route_file},{tram_route}",
             use_gui=False, num_seconds=sim_seconds, delta_time=5,
             yellow_time=3, min_green=10, single_agent=True, sumo_seed=seed,
             sumo_warnings=False, add_system_info=True, add_per_agent_info=False,
@@ -229,7 +232,7 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
             sumo_seed=seed, use_trams=False,
             tram_service_mask=tram_service_mask, tram_t_max=tram_t_max,
         )
-        env = TLSEnv(net_file=NET_FILE, route_file=route_file, cfg=cfg,
+        env = TLSEnv(net_file=_net, route_file=route_file, cfg=cfg,
                      tram_route_file=tram_route)
         env._inner.additional_sumo_cmd = extra_cmd
         inner = env._inner

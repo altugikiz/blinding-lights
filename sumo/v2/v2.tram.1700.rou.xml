@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Junction-only (branch v2-junction-only) cut of generated tram_t3 (17:00-18:00).
+     Produced by rl/make_v2net_routes.py from source /tmp/tram_1700.rou.xml
+     onto reduced net sumo/v2/osm.net.xml.gz; departs free-flow shifted using
+     orig net sumo/osm.net.xml.gz. Each vehicle = its kept contiguous run
+     containing the junction crossing. PROVISIONAL synthetic demand. -->
+<routes>
+  <vType id="pt_tram_local" vClass="tram" length="33.0" maxSpeed="19.44" accel="1.0" decel="3.0" guiShape="rail" />
+  <vehicle id="tram_T3_1_000" type="pt_tram_local" depart="221.70" departLane="best" departSpeed="max">
+    <route edges="963340891#3 963340891#6"/>
+  </vehicle>
+  <vehicle id="tram_T3_0_001" type="pt_tram_local" depart="383.10" departLane="best" departSpeed="max">
+    <route edges="963340892#11 963340892#14"/>
+  </vehicle>
+  <vehicle id="tram_T3_1_002" type="pt_tram_local" depart="881.70" departLane="best" departSpeed="max">
+    <route edges="963340891#3 963340891#6"/>
+  </vehicle>
+  <vehicle id="tram_T3_0_003" type="pt_tram_local" depart="1043.10" departLane="best" departSpeed="max">
+    <route edges="963340892#11 963340892#14"/>
+  </vehicle>
+  <vehicle id="tram_T3_1_004" type="pt_tram_local" depart="1541.70" departLane="best" departSpeed="max">
+    <route edges="963340891#3 963340891#6"/>
+  </vehicle>
+  <vehicle id="tram_T3_0_005" type="pt_tram_local" depart="1703.10" departLane="best" departSpeed="max">
+    <route edges="963340892#11 963340892#14"/>
+  </vehicle>
+  <vehicle id="tram_T3_1_006" type="pt_tram_local" depart="2201.70" departLane="best" departSpeed="max">
+    <route edges="963340891#3 963340891#6"/>
+  </vehicle>
+  <vehicle id="tram_T3_0_007" type="pt_tram_local" depart="2363.10" departLane="best" departSpeed="max">
+    <route edges="963340892#11 963340892#14"/>
+  </vehicle>
+  <vehicle id="tram_T3_1_008" type="pt_tram_local" depart="2861.70" departLane="best" departSpeed="max">
+    <route edges="963340891#3 963340891#6"/>
+  </vehicle>
+  <vehicle id="tram_T3_0_009" type="pt_tram_local" depart="3023.10" departLane="best" departSpeed="max">
+    <route edges="963340892#11 963340892#14"/>
+  </vehicle>
+  <vehicle id="tram_T3_1_010" type="pt_tram_local" depart="3521.70" departLane="best" departSpeed="max">
+    <route edges="963340891#3 963340891#6"/>
+  </vehicle>
+</routes>

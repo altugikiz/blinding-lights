@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Equal-yellow actuated baseline: same 6 phases as native program '0',
+     yellow duration reduced from 6 s to 3 s. Green minDur/maxDur unchanged.
+     programID "y3" so it does not clash with native "0" or sumo-rl "online". -->
+<additional>
+  <tlLogic id="cluster_1066429535_1066429547_3431898807_3431898808_#4more"
+           type="actuated" programID="y3" offset="0">
+    <!-- Phase 0: Meltem through (rrrrGGGGggrrrrrGGGggr) -->
+    <phase duration="24" minDur="13" maxDur="50" state="rrrrGGGGggrrrrrGGGggr"/>
+    <!-- Phase 1: yellow → Tram + right turns, 3 s -->
+    <phase duration="3" state="rrrrGyyyyyrrrrrGyyyyr"/>
+    <!-- Phase 2: Tram + right turns (GrrgGrrrrrGGrrgGrrrrG) -->
+    <phase duration="24" minDur="5" maxDur="50" state="GrrgGrrrrrGGrrgGrrrrG"/>
+    <!-- Phase 3: yellow → Baha Sürelsan through, 3 s -->
+    <phase duration="3" state="GrrgyrrrrryGrrgyrrrry"/>
+    <!-- Phase 4: Baha Sürelsan through (GGggrrrrrrrGGggrrrrrr) -->
+    <phase duration="24" minDur="13" maxDur="50" state="GGggrrrrrrrGGggrrrrrr"/>
+    <!-- Phase 5: yellow → Meltem through, 3 s -->
+    <phase duration="3" state="yyyyrrrrrrryyyyrrrrrr"/>
+  </tlLogic>
+</additional>
