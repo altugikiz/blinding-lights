@@ -1,0 +1,11 @@
+# Source: Antalya Büyükşehir Belediyesi, Antalya İli Gürültü Eylem Planı,
+#   "EK-5 Seçilen Gürültü Azaltım Senaryolarının Teknik Açıklaması"
+# URL: https://www.antalya.bel.tr/Content/UserFiles/Files/Ekstra_Sayfalar%2FSe%C3%A7ilen%20G%C3%BCr%C3%BClt%C3%BC%20Azalt%C4%B1m%20Senaryolar%C4%B1n%C4%B1n%20Teknik%20A%C3%A7%C4%B1klamas%C4%B1..pdf
+# retrieved: 2026-10-03
+# sha256: f70c189c536f192dacd7bf66443f32bd3875f5913e4832268d5e61b007e64731
+# Table: Tablo 3 (GYA-R03), page 8. Values copied verbatim; decimal/thousands
+#   separators as printed (Turkish: "." = thousands, so 11.016 = 11016).
+# heavy_veh_share_pct is Gündüz/Akşam/Gece (day/evening/night) as printed.
+area_code	road	yillik_ortalama_gunluk_trafik	yol_uzunlugu_m	hiz_hafif_agir_kmh	agir_tasit_orani_pct_gunduz_aksam_gece	page
+GYA-R03	Meltem Bulvarı	11.016	930	50/50	29/35/28	8
+GYA-R03	Dumlupınar Bulvarı	62.736	1.020	50/50	22/27/21	8

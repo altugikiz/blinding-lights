@@ -64,6 +64,19 @@ If the source or date is unknown, leave it null and say so. Do not fill it with 
 - **Pending real-data request:** traffic counts and the current signal plan have been
   requested from Antalya Büyükşehir Belediyesi via CİMER (4982 information request).
   Status: pending.
+- **One real corridor-level figure exists (does not replace the above).** Antalya
+  Büyükşehir Belediyesi *Gürültü Eylem Planı*, EK-5 "Seçilen Gürültü Azaltım
+  Senaryolarının Teknik Açıklaması", Tablo 3 (GYA-R03), p.8, gives a **real, municipal,
+  road-section annual-average-daily-traffic total for Meltem Bulvarı = 11.016 veh/day**
+  (930 m section; heavy-vehicle share 29/35/28 gündüz/akşam/gece; speed 50/50). Saved to
+  `sumo/data/aadt_noise_action_plan.tsv`; reality check in
+  `rl/results/demand_reality_check.md`. **Limits:** it is a daily section total — **not
+  hourly, not per approach, no turning movements**; there is **nothing for Baha Sürelsan
+  Caddesi** (the N–S street). Year, collection method, and whether the figure is one- or
+  two-directional are **not found** in the fetched documents (the strategic noise maps for
+  Antalya were prepared by TÜBİTAK MAM ÇTÜE under Ministry coordination, per a TÜBİTAK news
+  page, but that does not state the GYA-R03 figures' year/method/direction). This figure is
+  recorded for context only; **no demand level was rescaled or relabelled.**
 
 ## Network provenance
 
