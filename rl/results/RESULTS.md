@@ -4462,6 +4462,17 @@ green-cut minimum ON == OFF (12 s RL/MP, 5 s native y3s tram phase); (d) rule co
 grant→green ≤ 18 s, no second request while one active, each request ends at clearance or
 H, control returns next decision step, EPL never active.
 
+### Max-Pressure max-green: evaluation vs replays
+
+The evaluation used Max-Pressure at **max green 60 s** (`rl/eval_ambulance.py:90,96`
+`max_green=60`; protocol `rl/configs/PROTOCOL_AMBULANCE.md:106` "Max-Pressure headlink, max
+green 60"), whereas the visualization replays used **max green 40 s**
+(`rl/record_replay_ambulance.py:83` `mg = 40`; metadata of
+`rl/results/replays_final/replay_ambulance_preempt_maxpressure.json` = `"max_green": 40`).
+**These differ:** the replays' Max-Pressure runs at 40 s max green, not the 60 s used for the
+evaluation numbers above (the replays were kept consistent with the stage-2 replay set, which
+uses 40 s); nothing was re-recorded.
+
 ### Deviations from the protocol
 
 - **Signal-safety fix found at replay time.** The actuated (`tls`-mode) takeover initially
@@ -4490,10 +4501,14 @@ granted a SECOND fresh max-green on the phase the rule had just held. On seed 48
 back-to-back ambulances (amb_1 Meltem, amb_2 Baha) expired at H=15 s; after hand-back the
 program re-extended Baha to a continuous 67 s, and the longest any approach went without
 green reached 73 s ON vs 35 s OFF — the queue growth and the +30 s car-E3 spike on that
-seed. This is mechanism (a) (wrong remaining duration after hand-back). The remaining
-seed-48 spike after the fix is mechanism (d) (the held greens themselves during a 2x
-congestion window on the ramp-chain approach); (d) is inherent to giving priority and was
-**not** changed.
+seed. This is mechanism (a) (wrong remaining duration after hand-back).
+
+**Seed 48 after the fix (raw per-episode CSVs, `rl/results/ambulance/`, 2x, car E3 s):**
+actuated_y3s is still **9.42 OFF vs 39.59 ON**; the same seed at 2x for the other two
+controllers is V2mg40 8.46/8.36/8.70 OFF → 8.88/8.53/9.18 ON (models s0/s1/s2) and
+Max-Pressure 7.09 OFF → 7.23 ON. The cause of the actuated seed-48 ON spike **is not
+established**. The actuated ON result at 2x reported above (**12.75 [6.01, 19.50]**) is
+driven by this single episode; the other nine 2x seeds are within ±1.1 s of OFF.
 
 **Fix (`rl/ambulance_rule.py` `_end_request`, tls branch).** After `setProgram("y3s")` +
 `setPhase(idx)` (alignment, which prevents green→red-without-yellow), set the current green's
@@ -4530,7 +4545,8 @@ episodes: 0 violations** (vs the 2 found before the fix in `ambulance_followup.m
 | 2x ON | override (s) | 100.0 | 97 |
 | sens 1x | amb halt | 1.25 | 1.45 [0.92,1.98] |
 
-(2x ON car E3 stays ~12.75 because seed 48 remains ~39.6 s — mechanism (d), unchanged.)
+(2x ON car E3 stays ~12.75 because the single seed-48 episode remains 39.59 s ON vs 9.42 s
+OFF; cause not established — see the seed-48 note above.)
 
 ### Why a straight/left movement has no protected phase (seed-independent)
 
@@ -4551,8 +4567,8 @@ the measurement zone falls from 2.8–4.8 s (OFF) to 0.36–0.65 s (ON) for ever
 density; the paired reduction is −2.2 to −4.2 s with 95% intervals excluding 0 in all six
 controller×density cells, and ambulance zone time-loss falls by 3.4–5.8 s (intervals
 excluding 0). Car E3 paired differences are within [−0.03, +0.15] s except actuated_y3s at
-2x (+3.11 s, 95% CI [−3.70, +9.93], driven by one episode — seed 48 — whose two back-to-back
-expiries seed a queue the actuated program then clears with its own long greens). Tram delay rises
+2x (+3.11 s, 95% CI [−3.70, +9.93], driven by one episode — seed 48, 39.59 s ON vs 9.42 s
+OFF, cause not established). Tram delay rises
 +1.0 to +1.7 s for RL (intervals excluding 0) and +7.47 s for Max-Pressure at 2x; other
 tram differences have intervals spanning 0. All 8 ambulances were granted priority per ON
 episode; expiries occurred in 0.1/episode (MP 2x) and 0.2/episode (actuated 2x) and 0
