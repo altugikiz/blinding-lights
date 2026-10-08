@@ -59,10 +59,15 @@ class _VehicleEntry:
 class JunctionControlDelayTracker:
     """Attach to a sumo-rl environment and track approach-lane control delay."""
 
-    def __init__(self, sumo_client):
+    def __init__(self, sumo_client, lane_free_spd=None):
         self._sumo = sumo_client
         self._active: dict[str, _VehicleEntry] = {}  # vid -> entry info
         self._results: list[dict] = []
+        # optional per-lane free-flow speed override (m/s). Default None -> use the
+        # hardcoded _LANE_META speed, so the original-net E3 (and the golden test) stay
+        # bit-identical. The corrected-speed junction-only network passes the sourced
+        # 50 km/h car-lane speeds so the free-flow baseline matches the lane limit.
+        self._free_spd = dict(lane_free_spd) if lane_free_spd else {}
 
     def step(self, t: float) -> None:
         """Call once per simulation second with current sim time."""
@@ -95,6 +100,7 @@ class JunctionControlDelayTracker:
                 accum_now = entry.accum_wait_at_entry
 
             lane_len, free_spd = _LANE_META.get(entry.lane_id, (100.0, 13.9))
+            free_spd = self._free_spd.get(entry.lane_id, free_spd)
             free_flow_t = lane_len / free_spd
             time_on_lane = t - entry.entry_time
             control_delay = max(0.0, time_on_lane - free_flow_t)
@@ -125,6 +131,7 @@ class JunctionControlDelayTracker:
             except Exception:
                 accum_now = entry.accum_wait_at_entry
             lane_len, free_spd = _LANE_META.get(entry.lane_id, (100.0, 13.9))
+            free_spd = self._free_spd.get(entry.lane_id, free_spd)
             free_flow_t = lane_len / free_spd
             time_on_lane = t - entry.entry_time
             control_delay = max(0.0, time_on_lane - free_flow_t)

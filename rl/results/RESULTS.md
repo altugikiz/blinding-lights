@@ -4794,3 +4794,128 @@ every controller. Paired, V2mg40 had higher car E3 than Max-Pressure mg60 by 0.3
 1xâ2.5x (3x CI spans 0) and lower car E3 than actuated_y3s by 0.99â1.29 s at 1xâ2.5x (3x CI
 spans 0); V2mg40 tram delay was 21â60 s higher than both (it serves trams via the mask at
 ~66 s; Max-Pressure and actuated served trams at 6â48 s).
+
+---
+
+## Junction-only network, generated demand, corrected speed limits (branch v2-junction-only)
+
+Pre-registered in `rl/configs/PROTOCOL_V2NET_C.md` (committed before the run). **Exploratory,
+branch only; no training.** Same controllers, generated demand (the 50 v2net_b files), levels
+1x–3x, seeds 42–51, both windows, paired design as v2net_b — the ONLY change is the network
+speed limits. RL models are **zero-shot and were trained on the old 100 km/h network.**
+
+### Step 0 — audit (netconvert-default speeds)
+
+Car edges on the junction-only network carried **netconvert type defaults**: Meltem Bulvarı
+(`highway.primary`) and Baha Sürelsan / 8 Caddesi (`highway.secondary`) at **27.78 m/s
+(100 km/h)**; residential feeders and tram tracks at 13.89 m/s (50 km/h). Typemap
+(`$SUMO_HOME/data/typemap/osmNetconvert.typ.xml`): `highway.primary speed="27.78"`,
+`highway.secondary speed="27.78"`, `highway.residential speed="13.89"`. No OSM `maxspeed`
+tag on any car edge. (0a) The full network has the same speeds on the corresponding edges.
+(0b) vType `veh_passenger` (`sumo/v2/v2.passenger.1x.rou.xml:8`) is minimal (`vClass="passenger"`
+→ SUMO defaults: decel 4.5, emergencyDecel 9, accel 2.6, tau 1, minGap 2.5, speedFactor
+normc(1,0.1)); tram `pt_tram_local` (`sumo/tram_t3_routes.rou.xml:6`, maxSpeed 19.44, accel
+1.0, decel 3.0); ambulance (`sumo/osm.ambulance_hard.rou.xml:3`, speedFactor 1.4, maxSpeed
+22.2, emergencyDecel 9) — not used here. (0c) at 1x cars entered the 200 m zone at
+mean 21–27 m/s (76–98 km/h), p95 28–32 m/s. (0d) lane speed enters the metrics only via the
+E3 free-flow baseline (`junction_control_delay.py:38` `_LANE_META`, hardcoded 27.8 for car
+lanes; `:104,:135` `free_flow_t = lane_len/free_spd`); obs/reward use only absolute speed
+thresholds (`tls_env.py` stopped < 0.1/0.5 m/s), not lane-speed normalisation. (0e) the one
+gridlocked B episode was **V2mg40_s2, seed 51, window 1700, 3x** — no collision, no teleport;
+meltem_east and meltem_west queues grew to 56 and 54 and never cleared (peak t≈3445–3460,
+final at sim end), with phase-1 (tram) share 0.25 (tram over-service) starving Meltem.
+
+### Step 1 — corrected speeds (sources)
+
+| edges | old → new | source |
+|---|---|---|
+| Meltem Bulvarı `91763916#3/#5/#7`, `963338738#0/#3` | 100 → **50 km/h** | EK-5 Table 3 (`sumo/data/aadt_noise_action_plan.tsv`, Meltem Bulvarı 50/50) |
+| Baha Sürelsan `336112873#0/#1/#3/#4/#8`, `91763930#0/#1/#2/#6`; 8 Caddesi `91764170#1` | 100 → **50 km/h** | Karayolları Trafik Yönetmeliği Madde 100: "Otomobil (M1)… Yerleşim Yeri İçinde **50**" km/saat (urban, no OSM maxspeed). https://www.mevzuat.gov.tr/MevzuatMetin/yonetmelik/7.5.8182.pdf (retrieved 2026-10-08) |
+| residential `336128150`,`662641801#3`,`91763900#0`; tram tracks | 50 → 50 | unchanged (residential default = 50; tram vType maxSpeed 19.44 > lane, timetable matched) |
+
+### Step 2 — identity + yellow-time check
+
+Corrected net `sumo/v2s/osm.net.xml.gz` changes **only the lane `speed` attribute** of 23 car
+lanes (27.78→13.89). Verified identical vs `sumo/v2/osm.net.xml.gz`: TLS id, 21 links + order,
+phase states, controlled lanes, lane counts/widths, stop-line coordinates, internal lane
+shapes/lengths, edge lengths (0 diffs; only 23 lane speeds differ). Tram arrival at the
+Meltem stop unchanged (Δ 0.0 s). The E3 free-flow baseline is overridden per-net to 13.89 m/s
+for the car lanes (`run_episode(jcd_free_spd=…)`); original path + golden bit-identical
+(golden PASS 821/20.65/8.73). **Yellow check (passenger decel 4.5 m/s²):** at 50 km/h stop
+time 3.09 s / stop distance 21.4 m (≈ the 3 s yellow); at 100 km/h 6.17 s / 85.7 m (the large
+dilemma zone that produced the B collisions).
+
+### Step 6 — results (corrected speeds; car E3 & tram delay, s; means [95% CI]; n=60 V2mg40 / 20 others)
+
+| controller | 1x E3 | 1.5x E3 | 2x E3 | 2.5x E3 | 3x E3 | 3x tram | gridlock | collisions | safety |
+|---|---|---|---|---|---|---|---|---|---|
+| V2mg40 (mask) | 6.20 [±0.11] | 6.58 [±0.11] | 7.05 [±0.09] | **87.15 [±101.7]** | **62.26 [±76.4]** | 131.9 | 2.5x 5%, 3x 3.3% | 0 | 0 |
+| Max-Pressure mg40 | 5.76 [±0.17] | 6.31 [±0.12] | 6.99 [±0.13] | 7.51 [±0.14] | 9.78 [±3.46] | 85.8 | 3x 5% | 0 | 0 |
+| Max-Pressure mg60 | 5.53 [±0.14] | 6.13 [±0.10] | 6.89 [±0.14] | 7.30 [±0.12] | 7.97 [±0.18] | 99.3 | 0% | 0 | 0 |
+| actuated_y3 | 8.76 [±0.23] | 9.18 [±0.16] | 9.73 [±0.17] | 10.36 [±0.18] | 11.30 [±0.22] | 16.0 | 0% | 0 | 0 |
+| actuated_y3s | 7.21 [±0.18] | 7.42 [±0.16] | 7.64 [±0.15] | 8.10 [±0.13] | 8.80 [±0.14] | 35.4 | 0% | 0 | 0 |
+
+**0 collisions, 0 teleports, 0 signal-safety violations in all 700 episodes** (vs B, which had
+collisions; the speed correction removed them). V2mg40 gridlocks at 2.5x (3/60) and 3x (2/60)
+— spillback, inflating its E3 cell means/CIs. Full tram and decomposition in
+`rl/results/v2net_c_summary.csv`.
+
+### Episodes with car E3 > 3 SD above cell mean (what happened)
+
+| episode | car E3 | cell mean / SD | cause |
+|---|---|---|---|
+| V2mg40_s1 2.5x s44 0809 | 2101.9 | 87.2 / 390.5 | gridlock (in-net 341), no collision/teleport — Meltem spillback |
+| V2mg40_s1 2.5x s44 1700 | 2228.1 | 87.2 / 390.5 | gridlock (in-net 341) |
+| V2mg40_s1 3x s49 0809 | 1476.9 | 62.3 / 293.3 | gridlock (in-net 352) |
+| V2mg40_s1 3x s49 1700 | 1791.2 | 62.3 / 293.3 | gridlock (in-net 351) |
+| maxpressure_mg40 3x s45 0809 | 41.1 | 9.8 / 7.2 | gridlock (in-net 180) |
+
+All are queue/backlog gridlock (0 collisions, 0 teleports); the zero-shot RL (trained at
+100 km/h) and, once, Max-Pressure mg40 saturate the junction at the lower 50 km/h capacity.
+
+### Paired differences (same seed+window; V2mg40 = mean of its 3 models; n=20)
+
+| pair | metric | 1x | 1.5x | 2x | 2.5x | 3x |
+|---|---|---|---|---|---|---|
+| V2mg40 − MP mg60 | car E3 | +0.67 [+0.53,+0.82] | +0.45 [+0.32,+0.59] | +0.16 [+0.03,+0.30] | +79.9 [−23.8,+183.5] | +54.3 [−24.2,+132.8] |
+| V2mg40 − MP mg60 | tram | +47.6 | +24.3 | +13.1 | +70.3 [−21.9,+162.4] | +32.6 [−55.5,+120.8] |
+| V2mg40 − actuated_y3s | car E3 | −1.01 [−1.20,−0.81] | −0.84 [−0.99,−0.69] | −0.59 [−0.80,−0.38] | +79.1 [−24.6,+182.7] | +53.5 [−25.1,+132.0] |
+| V2mg40 − actuated_y3s | tram | +43.2 | +34.6 | +32.6 | +108.8 [+15.4,+202.2] | +96.6 [+3.6,+189.5] |
+
+At 1x–2x V2mg40 car E3 is +0.16–0.67 s vs MP mg60 and −0.59 to −1.01 s vs actuated_y3s; at
+2.5x/3x the V2mg40 gridlock episodes make the paired car-E3 differences large with CIs
+spanning 0.
+
+### C (corrected 50 km/h) vs B (netconvert 100 km/h) — car E3
+
+| controller | 1x | 1.5x | 2x | 2.5x | 3x |
+|---|---|---|---|---|---|
+| V2mg40 | +0.37 | +0.50 | +0.56 | **+80.15** | **+53.90** |
+| Max-Pressure mg40 | +0.64 | +0.58 | +0.74 | +0.87 | +2.57 |
+| Max-Pressure mg60 | +0.58 | +0.51 | +0.76 | +0.72 | +0.89 |
+| actuated_y3 | +0.07 | +0.02 | +0.06 | −0.20 | −0.15 |
+| actuated_y3s | +0.09 | +0.12 | +0.16 | +0.06 | +0.08 |
+
+Away from the gridlock cells, corrected-speed car E3 is 0.0–0.9 s higher than the
+100 km/h network (the 50 km/h free-flow lengthens approach travel). The large V2mg40
+2.5x/3x (and Max-Pressure mg40 3x) deltas are the gridlock episodes above.
+
+### Deviations from the protocol
+
+- The E3 free-flow baseline (`_LANE_META`, hardcoded 27.8) is overridden to 13.89 m/s for the
+  corrected-net car lanes via an optional `jcd_free_spd` parameter; without it a free-flowing
+  car would register a spurious ~5 s "delay". Original-net path and golden are bit-identical.
+- Otherwise follows the frozen protocol exactly.
+
+### Factual outcome (numbers only)
+
+With sourced 50 km/h car speeds, there were **0 collisions, 0 teleports and 0 signal-safety
+violations across all 700 episodes** (the 100 km/h network produced collisions). Car E3 at
+1x–2x rose 0.0–0.9 s vs the 100 km/h network for every controller (slower free-flow). At 2.5x
+and 3x the zero-shot V2mg40 gridlocked 3/60 and 2/60 episodes (car E3 up to 2228 s, in-net up
+to 352, no collision/teleport), inflating its means to 87.2 and 62.3 s; Max-Pressure mg40
+gridlocked 1/20 at 3x (41.1 s). Max-Pressure mg60, actuated_y3 and actuated_y3s gridlocked 0
+episodes and kept monotonic car E3 (mg60 5.53→7.97, actuated_y3 8.76→11.30, actuated_y3s
+7.21→8.80 from 1x→3x). Tram delay rose with density for Max-Pressure (mg60 18→99 s) and stayed
+~14–36 s for the actuated controllers; V2mg40 served trams via the mask at ~66 s except in its
+gridlocked cells.

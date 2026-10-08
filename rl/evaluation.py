@@ -180,7 +180,8 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
                 tram_service_mask: bool = False, tram_t_max: float = 60.0,
                 max_green: int = 60, tram_force: bool = True,
                 net_file_override: Optional[str] = None,
-                route_file_override: Optional[str] = None) -> dict:
+                route_file_override: Optional[str] = None,
+                jcd_free_spd: Optional[dict] = None) -> dict:
     """Run one evaluation episode. Returns a full metrics dict (see keys below).
 
     tram_service_mask/tram_t_max: set True for V2 models (29-dim obs + tram mask).
@@ -274,7 +275,7 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
     inner._sumo_step = types.MethodType(_patched, inner)
 
     obs, info = env.reset()
-    jcd = JunctionControlDelayTracker(inner.sumo)
+    jcd = JunctionControlDelayTracker(inner.sumo, lane_free_spd=jcd_free_spd)
     verify_program(inner.sumo, spec["program_id"])  # fail fast
     if spec["kind"] == "mp" and mp_ctrl is not None:
         mp_ctrl.reset()

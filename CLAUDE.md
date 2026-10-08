@@ -103,6 +103,16 @@ If the source or date is unknown, leave it null and say so. Do not fill it with 
   `tls.default-type=actuated` in `sumo/osm.netccfg:29-30`); 4 of them control a top-10
   halting edge. These are **not real signal plans**. (`rl/results/gridlock_cause_3x.md`
   §Task 3c.)
+- **Car-edge speed limits = netconvert type defaults, not measured/regulated speeds.**
+  On both the full network and the junction-only network (`sumo/v2/`), the main car edges
+  carried netconvert typemap defaults: Meltem Bulvarı (`highway.primary`) and Baha Sürelsan /
+  8 Caddesi (`highway.secondary`) at **27.78 m/s (100 km/h)**; residential feeders and tram
+  tracks at 13.89 m/s (50 km/h). No OSM `maxspeed` tag exists on any car edge. **All
+  stage-1, stage-2, ambulance, v2net and v2net_b results were produced with these 100 km/h
+  defaults.** The branch `v2-junction-only` corrects these to a sourced 50 km/h in
+  `sumo/v2s/` (Meltem via EK-5 Table 3; Baha/8 Caddesi via Karayolları Trafik Yönetmeliği
+  Madde 100), evaluated in the RESULTS.md "corrected speed limits" section — exploratory,
+  branch only, not merged to main.
 
 ## Metric policy
 

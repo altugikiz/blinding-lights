@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Equal-yellow actuated with skip of "Tram + right turns" phase (7 phases).
+     Phase 0 (Meltem through) carries next="1 6":
+       next=1  normal path (→ yellow → "Tram + right turns" green)
+       next=6  skip path  (→ skip-yellow → "Baha Sürelsan through" directly)
+     The actuated controller picks based on detector demand on the skip candidates.
+     If "Tram + right turns" links have no detected demand, phase 6 is chosen.
+
+     Phase 5 carries next="0" to close the cycle back to "Meltem through".
+     Phase 6 carries next="4" to enter "Baha Sürelsan through" from the skip path.
+
+     Skip-yellow state rrrryyyyyyrrrrryyyyyr is the Meltem-through-to-Baha-Sürelsan-through
+     pairwise yellow (y where green in "Meltem through" AND red in "Baha Sürelsan through"). -->
+<additional>
+  <tlLogic id="cluster_1066429535_1066429547_3431898807_3431898808_#4more"
+           type="actuated" programID="y3s" offset="0">
+    <!-- Phase 0: Meltem through, next allows normal (1) or skip (6) -->
+    <phase duration="24" minDur="13" maxDur="50" state="rrrrGGGGggrrrrrGGGggr" next="1 6"/>
+    <!-- Phase 1: yellow → Tram + right turns, 3 s (normal path) -->
+    <phase duration="3" state="rrrrGyyyyyrrrrrGyyyyr"/>
+    <!-- Phase 2: Tram + right turns -->
+    <phase duration="24" minDur="5" maxDur="50" state="GrrgGrrrrrGGrrgGrrrrG"/>
+    <!-- Phase 3: yellow → Baha Sürelsan through, 3 s -->
+    <phase duration="3" state="GrrgyrrrrryGrrgyrrrry"/>
+    <!-- Phase 4: Baha Sürelsan through -->
+    <phase duration="24" minDur="13" maxDur="50" state="GGggrrrrrrrGGggrrrrrr"/>
+    <!-- Phase 5: yellow → Meltem through, 3 s, next="0" closes cycle -->
+    <phase duration="3" state="yyyyrrrrrrryyyyrrrrrr" next="0"/>
+    <!-- Phase 6: skip-path yellow Meltem-through → Baha-Sürelsan-through, 3 s, next="4" -->
+    <phase duration="3" state="rrrryyyyyyrrrrryyyyyr" next="4"/>
+  </tlLogic>
+</additional>
