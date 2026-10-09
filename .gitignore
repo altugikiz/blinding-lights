@@ -56,3 +56,6 @@ rl/results/v2net_c/
 rl/models/stage3/
 rl/results/stage3/
 rl/stage3_pids.txt
+rl/models/stage3b/
+rl/results/stage3b/
+rl/stage3b_pids.txt

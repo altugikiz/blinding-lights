@@ -5064,3 +5064,133 @@ sorting all vehicles by departure (`:84`). No validation episode used an evaluat
 file: validation files are `results/stage3/val_demand/val_<level>_<seed>.rou.xml` with seeds
 {101,102} only, evaluation uses `gen_<level>_<seed>` with seeds {42–51} — disjoint sets,
 different filename prefixes.
+
+---
+
+## Stage 3b: reward scaling (branch v2-junction-only)
+
+Pre-registered in `rl/configs/PROTOCOL_STAGE3B.md` (committed `5efae14` before training).
+**Exploratory, branch only; not merged to main.** Identical to stage 3 in every respect
+(environment, demand, seed wiring 0/1/2, hyperparameters, obs, masks, tram rule, selection
+rule incl. the earliest-step tie-break, evaluation) **except the training reward is scaled
+`r' = r/σ`** via the existing `EnvConfig.reward_scale` field (`tls_env.py:709-710`; reward
+function and accumulation unchanged). Variants **V3bmg60** (max green 60) and **V3bmg40**
+(max green 40). Stability (collapse, |Q|) and traffic performance are reported separately; a
+change in collapse frequency is an **association under this setup, not proof of cause**.
+
+### σ and its source
+
+**σ = 3.2080.** Raw per-step rewards were not logged in stage 3, so σ was computed from a probe
+(provenance: Step-1 run, documented in PROTOCOL_STAGE3B.md): 5 episodes with the selected
+stage-3 **V3mg40_s0** (`ck_40000`), one per level 1x–3x, demand seeds **500000/500001/500002/
+500003/500004** (training range [500000,999999]; disjoint from val {101,102} and eval {42–51}),
+08:00 window, `reward_scale=1.0`. σ = std (ddof=1) of all **3600** raw per-decision rewards;
+mean −2.4753, min −18.0, max 7.0. σ > 1. Fixed for all six runs.
+
+### Collapse flag and probe
+
+`rl/analysis/collapse_check.py` (shared by stage 3 and 3b): one probe episode (2x, val seed
+101, 08:00, same setup as selection), reporting the unmasked-argmax action distribution, the
+applied-action distribution, mean |Q|, Q range, and **collapse flag = unmasked argmax is the
+same action in ≥95 % of decisions**. Run on all 120 stage-3 (`rl/results/stage3_collapse.csv`)
+and all 120 stage-3b (`rl/results/stage3b_collapse.csv`) checkpoints.
+
+### Stability — collapse, stage 3 vs stage 3b (provenance: the two collapse CSVs)
+
+| variant | collapsed checkpoints | selected-ckpt collapsed runs | mean \|Q\| range over ckpts |
+|---|---|---|---|
+| stage3 V3mg60 | 54/60 (s0 15, s1 19, s2 20) | 2/3 (s1, s2) | 88 – 15 804 |
+| stage3 V3mg40 | 22/60 (s0 2, s1 9, s2 11) | 0/3 | 56 – 7 102 |
+| **stage3b V3bmg60** | **6/60 (s0 0, s1 3, s2 3)** | **0/3** | 24 – 2 750 |
+| **stage3b V3bmg40** | **4/60 (s0 0, s1 3, s2 1)** | **0/3** | 17 – 1 156 |
+
+Selected-checkpoint probe (unmasked argmax ph0/ph1/ph2, mean |Q|, flag): stage3 V3mg60 s1/s2
+= 100/0/0, |Q| 136/165, **collapsed**; all four stage-3 "learned" and **all six stage-3b**
+selected models split ≈50/0/50–78/1/21 with |Q| 54–276, **not collapsed**. TD-loss ranges fell
+(e.g. V3mg60_s1 292 → V3bmg60_s1 105; V3mg60_s2 216 → V3bmg60_s2 320 but its other seeds ≤54).
+
+### Training summaries per seed (stage 3b; provenance: `rl/results/stage3b_<run>_train.csv`, `_collapse.csv`)
+
+| run | raw reward (last-20) | scaled reward (last-20) | TD-loss range | mean \|Q\| range over ckpts |
+|---|---|---|---|---|
+| V3bmg40_s0 | −2126 | −663 | 0.6 – 7.9 | 17 – 56 |
+| V3bmg40_s1 | −1751 | −546 | 3.3 – 38.2 | 40 – 1156 |
+| V3bmg40_s2 | −1761 | −549 | 1.5 – 14.5 | 39 – 606 |
+| V3bmg60_s0 | −1986 | −619 | 1.1 – 53.5 | 24 – 1338 |
+| V3bmg60_s1 | −1721 | −536 | 2.9 – 104.7 | 48 – 2051 |
+| V3bmg60_s2 | −12680 | −3952 | 3.4 – 320.2 | 50 – 2750 |
+
+(raw = scaled × σ. V3bmg60_s2 still has a high last-20 reward magnitude and 18.1% training
+gridlock, but its selected `ck_40000` is not collapsed.)
+
+### Selection (Step 5; pre-registered rule, earliest-step tie-break)
+
+| run | zero-gridlock ckpts | selected ckpt | val mean car E3 (s) | selected collapsed? |
+|---|---|---|---|---|
+| V3bmg60_s0 | 17/20 | ck_200000 | 7.00 | no |
+| V3bmg60_s1 | 19/20 | ck_130000 | 7.41 | no |
+| V3bmg60_s2 | 15/20 | ck_40000 | 7.58 | no |
+| V3bmg40_s0 | 20/20 | ck_190000 | 6.71 | no |
+| V3bmg40_s1 | 16/20 | ck_200000 | 7.37 | no |
+| V3bmg40_s2 | 18/20 | ck_180000 | 7.00 | no |
+
+Per-run validation CSVs `rl/results/stage3b_val_*.csv`; selected models copied to
+`rl/models/final/` (`V3bmg{60,40}_s*_ck_*.zip`, sha256 in its README); manifest
+`rl/results/stage3b_selected.json`; no existing final model overwritten. **Golden regression
+on the original net: PASS** (821/20.65/8.73), unchanged.
+
+### Traffic results (Step 6; pooled 3 seeds, n=60/cell; car E3 & tram delay, s, mean [95% CI])
+
+| variant | 1x E3 | 1.5x E3 | 2x E3 | 2.5x E3 | 3x E3 | 3x tram | gridlock (per cell) | coll | tele | safety |
+|---|---|---|---|---|---|---|---|---|---|---|
+| V3bmg40 | 6.30 [±0.13] | 6.43 [±0.09] | 6.87 [±0.08] | 78.29 [±99.6] | 11.14 [±6.34] | 66.1 | 2.5x 2, 3x 1 | 0 | 0 | 0 |
+| V3bmg60 | 6.39 [±0.13] | 6.73 [±0.12] | 7.09 [±0.09] | 7.52 [±0.09] | 21.24 [±26.3] | 58.6 | 3x 1 | 0 | 0 | 0 |
+
+0 collisions / 0 teleports / 0 safety across all 600. Per-seed gridlock (count/20): V3bmg40_s0
+2.5x 2, 3x 1 (seed-0 high-demand gridlock); V3bmg60_s1 3x 1; all other seed×level cells 0.
+Trams served via the mask (~39 s V3bmg60, ~59–66 s V3bmg40). Full per-(seed,level) table in
+`rl/results/stage3b_summary.csv`.
+
+### Comparisons — paired car E3 differences (same seed+window, n=20; RL pools 3 seeds)
+
+| pair | 1x | 1.5x | 2x | 2.5x | 3x |
+|---|---|---|---|---|---|
+| V3bmg60 − V3mg60 | −3.88 [−4.1,−3.7] | −4.58 [−4.9,−4.3] | −9.95 [−19.6,−0.3] | −7.36 [−7.8,−6.9] | −4.89 [−32.7,+23.0] |
+| V3bmg40 − V3mg40 | −0.59 [−0.7,−0.5] | −0.73 [−0.9,−0.6] | −0.56 [−0.7,−0.4] | +70.42 [−31.9,+172.7] | +2.72 [−3.9,+9.4] |
+| V3bmg60 − MP mg60 | +0.86 [+0.7,+1.0] | +0.60 [+0.5,+0.7] | +0.21 [+0.1,+0.3] | +0.23 [+0.1,+0.4] | +13.27 [−14.3,+40.9] |
+| V3bmg60 − actuated_y3s | −0.82 [−1.0,−0.6] | −0.69 [−0.8,−0.5] | −0.55 [−0.7,−0.4] | −0.58 [−0.7,−0.4] | +12.44 [−15.1,+40.0] |
+| V3bmg40 − MP mg40 | +0.54 [+0.3,+0.7] | +0.12 [−0.0,+0.3] | −0.11 [−0.3,+0.1] | +70.77 [−31.5,+173.1] | +1.36 [−6.2,+9.0] |
+| V3bmg40 − actuated_y3s | −0.91 [−1.1,−0.7] | −0.99 [−1.1,−0.8] | −0.77 [−1.0,−0.6] | +70.19 [−32.1,+172.5] | +2.34 [−4.3,+9.0] |
+
+Tram-delay paired diffs (s): V3bmg60 − MP mg60 +21.3/−3.0/−15.6/−33.3/−40.7;
+V3bmg40 − MP mg40 +43.5/+27.3/+8.9/+65.5/−19.7; V3bmg60 − actuated_y3s
++17.0/+7.3/+3.9/+5.2/+23.2; V3bmg40 − actuated_y3s +36.4/+27.7/+25.3/+91.0/+30.7.
+
+### Deviations
+
+- σ computed from a probe (raw per-step rewards were not logged in stage 3), with seeds and
+  probe details pre-registered in the protocol — as that protocol's Step 1 specified, not a
+  departure.
+- Selection reused the shared `select_stage3.py` (unchanged rule); its per-run validation CSVs
+  were renamed `stage3_val_V3b*` → `stage3b_val_*` for clarity (no change to selection).
+- Otherwise followed the frozen protocol exactly.
+
+### Factual outcome (stability and traffic kept separate; numbers only)
+
+**Stability.** Under the fixed scale σ = 3.2080, the number of collapsed checkpoints (unmasked
+argmax one action ≥95 %) fell from 54/60 (V3mg60) and 22/60 (V3mg40) in stage 3 to **6/60
+(V3bmg60) and 4/60 (V3bmg40)** in stage 3b; selected-checkpoint collapsed runs fell from 2/3
+(V3mg60) to **0/3** for both 3b variants; the mean |Q| range over checkpoints fell from up to
+15 804 (stage 3) to ≤ 2 750 (stage 3b). This is an association under this setup, not a proven
+cause. **Traffic.** All six stage-3b selected models are non-collapsed and give car E3
+≈6.3–7.1 s at 1x–2x; 0 collisions/teleports/safety in all 600 episodes; trams served via the
+mask (~39 s V3bmg60, ~59–66 s V3bmg40). Gridlock did not vanish: V3bmg40_s0 gridlocked 2/20 at
+2.5x and 1/20 at 3x and V3bmg60_s1 gridlocked 1/20 at 3x, inflating those pooled cells
+(V3bmg40 2.5x 78.3 s, V3bmg60 3x 21.2 s). Against the reused v2net_c controllers, V3bmg60 car
+E3 is within +0.2 to +0.9 s of Max-Pressure mg60 and −0.6 to −0.8 s vs actuated_y3s at 1x–2.5x;
+V3bmg40 is within ±0.5 s of Max-Pressure mg40 and −0.8 to −1.0 s vs actuated_y3s at 1x–2x; at
+3x and the gridlocked 2.5x cells the differences are large with CIs spanning 0. Stage-3b models
+are candidates only and replace no existing model.
+
+**Backup:** `rl/models/stage3b/` archived to `~/blinding-lights-model-backup/stage3b_models.tar.gz`
+( 12M), sha256 `842707ca3dd5457af0fc75dc552347dd7b0b6ba5f4338557f95ad8bcb4fa37b2`.

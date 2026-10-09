@@ -33,3 +33,10 @@ hypothetical passenger-equivalent, not Antalya occupancy data.
 | stage3 | V3mg40 | 0 | 40000 | V3mg40_s0_ck_40000.zip | d6b0801f12f0f50022623b38922f029d6f02a4bb1e04bd97f232993d71bb710c |
 | stage3 | V3mg40 | 1 | 130000 | V3mg40_s1_ck_130000.zip | 34f418d2ee07bfae28e701d1bfa03932c24e0260a7b14655a92effffda9d8461 |
 | stage3 | V3mg40 | 2 | 160000 | V3mg40_s2_ck_160000.zip | 935886deb8b4812cfaae598eb7bb6ac1586caab22a175317a359539431da88e7 |
+
+| stage3b | V3bmg60 | 0 | 200000 | V3bmg60_s0_ck_200000.zip | 7a42656b8b5a92d5bb31511005969c83a0d116a001615e0d5b1931455e572c4e |
+| stage3b | V3bmg60 | 1 | 130000 | V3bmg60_s1_ck_130000.zip | 6aa348d2fdf62db0cd0b353bd2eb0e3dbb6652c2c5121eb2b5083250cffbbc50 |
+| stage3b | V3bmg60 | 2 | 40000 | V3bmg60_s2_ck_40000.zip | 0379a1803cb238bc377ad529686dd3156ff83b0566c75b34621a8c802713d6c0 |
+| stage3b | V3bmg40 | 0 | 190000 | V3bmg40_s0_ck_190000.zip | 9167e2bdb935a1a97da445322a6d177f646dfc9babc472b1bf138d9697237ab4 |
+| stage3b | V3bmg40 | 1 | 200000 | V3bmg40_s1_ck_200000.zip | 13de8b964188df6da49cd19b1e1aa0772c793ed7fa8a73c8428e10793cdeb721 |
+| stage3b | V3bmg40 | 2 | 180000 | V3bmg40_s2_ck_180000.zip | ae90e057250e154e93aafe3000bf7f7ef7511d019e47beaddde5a7c2c2b7c0b3 |

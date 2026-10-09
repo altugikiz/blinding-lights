@@ -165,6 +165,17 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   (seed 0 good ~6.6→8.2 s, seeds 1/2 degenerate ~12→35 s). Candidates only; selected models
   in `rl/models/final/` (`V3mg*_s*_ck_*.zip`); golden PASS unchanged. See RESULTS.md
   "Stage 3: RL retrained in the corrected junction-only environment". **Not merged to main.**
+- **Stage 3b (branch only, exploratory) DONE** — same as stage 3 with one change, a fixed
+  training reward scale `r' = r/σ`, σ = 3.2080 (std of raw per-step reward from a 5-episode
+  probe), via the existing `EnvConfig.reward_scale`; pre-registered `PROTOCOL_STAGE3B.md`
+  (commit 5efae14). Shared collapse probe `rl/analysis/collapse_check.py` (flag = unmasked
+  argmax one action ≥95%). **Stability:** collapsed checkpoints fell 54/60→6/60 (mg60) and
+  22/60→4/60 (mg40); selected-ckpt collapsed runs 2/3→0/3; mean |Q| range ≤2750 (was ≤15804)
+  — reported as an association, not proven cause. **Traffic:** all 6 selected models
+  non-collapsed, car E3 ≈6.3–7.1 s at 1x–2x, 0 collisions/teleports/safety in 600 episodes,
+  trams served via mask; gridlock persists per-seed at 2.5x/3x (V3bmg40_s0, V3bmg60_s1).
+  Candidates only; selected models in `rl/models/final/` (`V3bmg*_s*_ck_*.zip`); golden PASS.
+  See RESULTS.md "Stage 3b: reward scaling". **Not merged to main.**
 - **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
   (see "Demand provenance" above); the network is also PROVISIONAL (see "Network provenance").
 - **Pending real data** (CİMER request for real counts + signal plan). **Planned next
