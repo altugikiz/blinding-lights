@@ -155,6 +155,16 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   mechanism. Two movements (baha_south straight, meltem_west left) are unsupported
   (permissive 'g' only). PROVISIONAL network/demand/ambulance params. See RESULTS.md
   "Ambulance priority rule (provisional network)".
+- **Stage 3 (branch `v2-junction-only` only, exploratory) DONE** — RL retrained AND
+  evaluated in the corrected junction-only environment (net `sumo/v2s/` 50 km/h, generated
+  demand, cut T3 trams), pre-registered in `rl/configs/PROTOCOL_STAGE3.md` (commit c17caa1).
+  Variants V3mg60 (max green 60) and V3mg40 (max green 40), seeds 0/1/2, same
+  algo/obs/reward/mask as V2mg40. **All 600 eval episodes: 0 gridlock, 0 collisions,
+  0 teleports, 0 safety** (vs zero-shot V2mg40's 5%/3.3% gridlock at 2.5x/3x). V3mg40 car E3
+  6.89→8.41 s (1x→3x), trams ~65–66 s, consistent across seeds; V3mg60 seed-unreliable
+  (seed 0 good ~6.6→8.2 s, seeds 1/2 degenerate ~12→35 s). Candidates only; selected models
+  in `rl/models/final/` (`V3mg*_s*_ck_*.zip`); golden PASS unchanged. See RESULTS.md
+  "Stage 3: RL retrained in the corrected junction-only environment". **Not merged to main.**
 - **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
   (see "Demand provenance" above); the network is also PROVISIONAL (see "Network provenance").
 - **Pending real data** (CİMER request for real counts + signal plan). **Planned next

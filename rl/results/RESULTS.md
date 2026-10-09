@@ -4919,3 +4919,148 @@ episodes and kept monotonic car E3 (mg60 5.53→7.97, actuated_y3 8.76→11.30, 
 7.21→8.80 from 1x→3x). Tram delay rose with density for Max-Pressure (mg60 18→99 s) and stayed
 ~14–36 s for the actuated controllers; V2mg40 served trams via the mask at ~66 s except in its
 gridlocked cells.
+
+---
+
+## Stage 3: RL retrained in the corrected junction-only environment (branch v2-junction-only)
+
+Pre-registered in `rl/configs/PROTOCOL_STAGE3.md` (committed `c17caa1` before any training).
+**Exploratory, branch only; not merged to main.** The RL controller is trained AND evaluated
+in the same corrected env (network `sumo/v2s/`, 50 km/h car speeds; demand from
+`rl/make_v2_demand.py`; cut T3 trams; E3 free-flow override as in `eval_v2net_c.py`), instead
+of the zero-shot V2mg40 transferred from the old 100 km/h full-network clone-demand regime.
+Algorithm/hyperparameters/obs/reward/mask/T_max/total-timesteps/checkpoint-interval identical
+to V2mg40; the only differences are the environment and the variant max_green. Two variants:
+**V3mg60** (max green 60, main) and **V3mg40** (max green 40). Training seeds 0/1/2.
+
+### Timing (Step 2) and what was trained
+
+20k-step benchmark = **8.9 s / 1k steps → 29.7 min per 200k-step seed**; 6 seeds ≈ 178 min of
+compute (~1 h wall at 4 workers), well under the 10 h gate, so **both variants were trained**
+(3 seeds each). Trainer `rl/train_stage3.py`; launcher `rl/launch_stage3.sh` (4 workers, PID
+tracking, no pgrep polling).
+
+### Training curves (per seed; 277 episodes each, demand level drawn uniform over 1x–3x)
+
+| run | final reward (last-20 mean) | TD-loss range | gridlocked training episodes |
+|---|---|---|---|
+| V3mg40_s0 | −7054 | 3.05 – 75.07 | 2.2% |
+| V3mg40_s1 | −1901 | 10.89 – 111.46 | 3.2% |
+| V3mg40_s2 | −10598 | 8.32 – 399.76 | 13.0% |
+| V3mg60_s0 | −4443 | 3.82 – 398.05 | 13.4% |
+| V3mg60_s1 | −12241 | 12.40 – 292.09 | 18.4% |
+| V3mg60_s2 | −51775 | 11.46 – 216.08 | 67.9% |
+
+(Reward is not comparable across rows: each episode's reward depends on the randomly drawn
+demand level.) The V3mg60 seeds had markedly higher training-gridlock shares than the V3mg40
+seeds.
+
+### Checkpoint selection (Step 4; rule verbatim from PROTOCOL_STAGE3.md, applied exactly)
+
+Validation 1x/2x/3x × seeds 101,102 (seed = SUMO seed and demand seed), window 08:00–09:00,
+mask active, E3 override; among zero-gridlock checkpoints the lowest mean car E3.
+
+| run | zero-gridlock ckpts | selected ckpt | val mean car E3 (s) |
+|---|---|---|---|
+| V3mg60_s0 | 16/20 | ck_40000 | 7.58 |
+| V3mg60_s1 | 19/20 | ck_10000 | 21.02 |
+| V3mg60_s2 | 7/20 | ck_10000 | 21.02 |
+| V3mg40_s0 | 20/20 | ck_40000 | 7.56 |
+| V3mg40_s1 | 14/20 | ck_130000 | 7.58 |
+| V3mg40_s2 | 10/20 | ck_160000 | 7.99 |
+
+For V3mg60 s1 and s2, the lowest-E3 zero-gridlock value (21.02, by-level {1x 12.1, 2x 15.5,
+3x 35.4}) is a **tie across many checkpoints** (the greedy policy is degenerate and
+checkpoint-invariant); the earliest tied checkpoint (ck_10000) was taken. V3mg60_s0 reached a
+far lower sub-8 s policy. Per-run validation CSVs: `rl/results/stage3_val_*.csv`. Selected
+models copied to `rl/models/final/` as `V3mg60_s{0,1,2}_ck_*.zip`, `V3mg40_s{0,1,2}_ck_*.zip`
+(sha256 in `rl/models/final/README.md`); manifest `rl/results/stage3_selected.json`. No
+existing final model was overwritten. **Golden regression on the original net: PASS** (arrived
+821, tram 20.65, E3 8.73 — unchanged).
+
+### Results (Step 5; pooled over 3 seeds, n=60/cell; car E3 & tram delay, s, mean [95% CI])
+
+| variant | 1x E3 | 1.5x E3 | 2x E3 | 2.5x E3 | 3x E3 | 3x tram | gridlock | collisions | teleports | safety |
+|---|---|---|---|---|---|---|---|---|---|---|
+| V3mg40 | 6.89 [±0.14] | 7.16 [±0.08] | 7.43 [±0.09] | 7.87 [±0.09] | 8.41 [±0.10] | 66.2 | 0 | 0 | 0 | 0 |
+| V3mg60 | 10.26 [±0.69] | 11.31 [±0.82] | 17.04 [±6.68] | 14.88 [±1.34] | 26.13 [±3.54] | 66.5 | 0 | 0 | 0 | 0 |
+
+**0 gridlocked episodes, 0 collisions, 0 teleports, 0 signal-safety violations across all 600
+episodes.** Trams served via the mask at ~65–66 s at every level for both variants. Full
+per-(seed,level) table in `rl/results/stage3_summary.csv`.
+
+Per-seed car E3 (shows the variance): V3mg40 s0/s1 6.6→8.3, s2 7.5→8.7 (consistent);
+V3mg60 s0 6.6→8.2 (good), but **s1 and s2 identical at 12.1→35.1** (the degenerate ck_10000
+policy), which drives the V3mg60 pooled means and the wide 2x CI.
+
+### Comparisons (reused v2net_c controllers; paired on same seed+window, n=20; car E3)
+
+The v2net_c results for Max-Pressure mg40/mg60, actuated_y3s and zero-shot V2mg40 are reused
+unchanged (identical environment). Reference cells from the "corrected speed limits" section:
+MP mg40 1x 5.76 / 3x 9.78 (3x gridlock 5%); MP mg60 1x 5.53 / 3x 7.97 (0%); actuated_y3s 1x
+7.21 / 3x 8.80; zero-shot V2mg40 1x 6.20 / 2.5x 87.15 (gridlock 5%) / 3x 62.26 (gridlock 3.3%).
+
+| pair | 1x | 1.5x | 2x | 2.5x | 3x |
+|---|---|---|---|---|---|
+| V3mg40 − MP mg40 | +1.13 [+0.97,+1.29] | +0.85 [+0.70,+1.00] | +0.44 [+0.32,+0.57] | +0.35 [+0.17,+0.53] | −1.36 [−4.84,+2.12] |
+| V3mg40 − V3mg60 | −3.37 [−3.60,−3.15] | −4.15 [−4.40,−3.90] | −9.61 [−19.31,+0.09] | −7.01 [−7.46,−6.56] | −17.71 [−19.67,−15.75] |
+| V3mg60 − MP mg60 | +4.73 [+4.49,+4.98] | +5.19 [+4.85,+5.53] | +10.15 [+0.48,+19.83] | +7.58 [+7.04,+8.13] | +18.16 [+16.23,+20.10] |
+| V3mg60 − actuated_y3s | +3.06 [+2.73,+3.38] | +3.89 [+3.58,+4.20] | +9.40 [−0.27,+19.06] | +6.78 [+6.27,+7.30] | +17.33 [+15.39,+19.27] |
+| V3mg60 − zero-shot V2mg40 | +4.06 [+3.83,+4.29] | +4.73 [+4.50,+4.97] | +9.99 [+0.29,+19.69] | −72.27 [−175.71,+31.17] | −36.14 [−114.84,+42.57] |
+
+Tram-delay paired diffs (same pairs, s): V3mg40 − MP mg40 +49.4/+33.1/+14.8/+7.0/−19.5
+(1x→3x); V3mg40 − V3mg60 ≈ 0 at every level (−0.3 to −5.6); V3mg60 − MP mg60
++47.0/+23.6/+17.3/−6.2/−32.8; V3mg60 − actuated_y3s +42.6/+33.9/+36.8/+32.3/+31.1;
+V3mg60 − zero-shot V2mg40 −0.6/−0.8/+4.2/−76.5/−65.5 (wide at 2.5x/3x from V2mg40's gridlock).
+
+### Gridlocked / anomalous evaluation episodes
+
+**None** — 0 gridlocked episodes and 0 collisions/teleports in all 600. The only elevated-delay
+cells are V3mg60 s1/s2 (the degenerate but non-gridlocking ck_10000 policy); their episodes are
+high-but-finite car delay (3x per-seed mean ~35 s), not gridlock.
+
+### Deviations from the protocol
+
+- **Tie-break (implementation detail, protocol is silent):** when several zero-gridlock
+  checkpoints tie on the lowest mean car E3 (V3mg60 s1/s2), the earliest (lowest-step)
+  checkpoint is selected (pandas stable sort on E3). The protocol specifies only "lowest mean
+  car E3"; this deterministic tie-break is noted, not a departure from the rule.
+- Otherwise the frozen protocol was followed exactly (environment, seeds, windows, grid,
+  metrics, mask-active evaluation, reused comparison controllers).
+
+### Factual outcome (numbers only)
+
+Retrained in the corrected junction-only environment, both variants produced **0 gridlocked
+episodes, 0 collisions, 0 teleports and 0 signal-safety violations across all 600 evaluation
+episodes** (the zero-shot V2mg40 in the same environment gridlocked 5% of 2.5x and 3.3% of 3x
+episodes). **V3mg40** gave monotonic car E3 6.89→8.41 s from 1x→3x with trams served ~65–66 s;
+its car E3 is +0.35 to +1.13 s vs Max-Pressure mg40 at 1x–2.5x and −1.36 s [−4.84,+2.12] at 3x
+(where MP mg40 gridlocked 5%). **V3mg60** had large between-seed variance: seed 0 matched
+V3mg40 (6.6→8.2 s) but seeds 1 and 2 converged to a degenerate non-gridlocking policy
+(12.1→35.1 s), so the V3mg60 pooled car E3 (10.26→26.13 s) is worse than Max-Pressure mg60,
+actuated_y3s and V3mg40 at every level. The stage-3 models are candidates only and do not
+replace any existing final model.
+
+**Backup:** `rl/models/stage3/` archived to `~/blinding-lights-model-backup/stage3_models.tar.gz`
+(11 MB), sha256 `e8038eb96b003a80f027fa7aa5bdcfcbbbbd5d201124a01cda47572f26c0ac9b`.
+
+### TraCI "Vehicle … is not known" audit
+
+Count of `Error: ... Vehicle '<id>' is not known` lines: **2628** during selection (720
+validation episodes) and **2400** during evaluation (600 episodes). They are raised when
+`JunctionControlDelayTracker` queries a departed vehicle's accumulated-wait/type (TraCI
+vehicle-variable command `0xa4`) at `junction_control_delay.py:81` (new-vehicle path), `:98`
+(departed-vehicle path in `step`) and `:130` (`flush_active`); each is wrapped in
+`try/except Exception` at `:84`, `:99`, `:131`, and on catch falls back to the entry-time
+accumulated wait (so `wait_time_s`→0) while **`control_delay_s` is computed only from
+`time_on_lane` and lane geometry** (`:104-106`, `:135-137`), never from the failed query.
+The `Error:` text is SUMO's stderr print; the Python `TraCIException` is swallowed. Re-running
+all 600 evaluation episodes with stderr captured reproduced **identical car E3 and gridlock in
+every episode** (0/600 differed), confirming the caught errors cannot change any recorded metric.
+
+The generated vehicle-id prefix `g<N>_<M>` (`make_v2_demand.py:85`) is: `g`=generated,
+`N`=movement index (sorted distinct first/last-edge movement, `:67`), `M`=global index after
+sorting all vehicles by departure (`:84`). No validation episode used an evaluation-seed demand
+file: validation files are `results/stage3/val_demand/val_<level>_<seed>.rou.xml` with seeds
+{101,102} only, evaluation uses `gen_<level>_<seed>` with seeds {42–51} — disjoint sets,
+different filename prefixes.

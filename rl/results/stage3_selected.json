@@ -1,0 +1,32 @@
+{
+  "V3mg60_s0": {
+    "path": "models/final/V3mg60_s0_ck_40000.zip",
+    "max_green": 60,
+    "ckpt": 40000
+  },
+  "V3mg60_s1": {
+    "path": "models/final/V3mg60_s1_ck_10000.zip",
+    "max_green": 60,
+    "ckpt": 10000
+  },
+  "V3mg60_s2": {
+    "path": "models/final/V3mg60_s2_ck_10000.zip",
+    "max_green": 60,
+    "ckpt": 10000
+  },
+  "V3mg40_s0": {
+    "path": "models/final/V3mg40_s0_ck_40000.zip",
+    "max_green": 40,
+    "ckpt": 40000
+  },
+  "V3mg40_s1": {
+    "path": "models/final/V3mg40_s1_ck_130000.zip",
+    "max_green": 40,
+    "ckpt": 130000
+  },
+  "V3mg40_s2": {
+    "path": "models/final/V3mg40_s2_ck_160000.zip",
+    "max_green": 40,
+    "ckpt": 160000
+  }
+}

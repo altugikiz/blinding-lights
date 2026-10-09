@@ -53,3 +53,6 @@ venv/
 rl/results/v2net/
 rl/results/v2net_b/
 rl/results/v2net_c/
+rl/models/stage3/
+rl/results/stage3/
+rl/stage3_pids.txt
