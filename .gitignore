@@ -59,3 +59,6 @@ rl/stage3_pids.txt
 rl/models/stage3b/
 rl/results/stage3b/
 rl/stage3b_pids.txt
+rl/models/stage4/
+rl/results/stage4/
+rl/stage4_pids.txt

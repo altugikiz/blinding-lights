@@ -1,0 +1,32 @@
+{
+  "V4mg60_s0": {
+    "path": "models/final/V4mg60_s0_ck_180000.zip",
+    "max_green": 60,
+    "ckpt": 180000
+  },
+  "V4mg60_s1": {
+    "path": "models/final/V4mg60_s1_ck_70000.zip",
+    "max_green": 60,
+    "ckpt": 70000
+  },
+  "V4mg60_s2": {
+    "path": "models/final/V4mg60_s2_ck_170000.zip",
+    "max_green": 60,
+    "ckpt": 170000
+  },
+  "V4mg40_s0": {
+    "path": "models/final/V4mg40_s0_ck_180000.zip",
+    "max_green": 40,
+    "ckpt": 180000
+  },
+  "V4mg40_s1": {
+    "path": "models/final/V4mg40_s1_ck_170000.zip",
+    "max_green": 40,
+    "ckpt": 170000
+  },
+  "V4mg40_s2": {
+    "path": "models/final/V4mg40_s2_ck_190000.zip",
+    "max_green": 40,
+    "ckpt": 190000
+  }
+}

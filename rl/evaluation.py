@@ -181,7 +181,8 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
                 max_green: int = 60, tram_force: bool = True,
                 net_file_override: Optional[str] = None,
                 route_file_override: Optional[str] = None,
-                jcd_free_spd: Optional[dict] = None) -> dict:
+                jcd_free_spd: Optional[dict] = None,
+                obs_outgoing: bool = False) -> dict:
     """Run one evaluation episode. Returns a full metrics dict (see keys below).
 
     tram_service_mask/tram_t_max: set True for V2 models (29-dim obs + tram mask).
@@ -232,6 +233,7 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
             yellow_time=3, delta_time=5, sim_seconds=sim_seconds,
             sumo_seed=seed, use_trams=False,
             tram_service_mask=tram_service_mask, tram_t_max=tram_t_max,
+            obs_outgoing=obs_outgoing,  # stage 4: 38-dim obs for outgoing-lane models
         )
         env = TLSEnv(net_file=_net, route_file=route_file, cfg=cfg,
                      tram_route_file=tram_route)

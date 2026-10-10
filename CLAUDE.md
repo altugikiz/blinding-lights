@@ -176,6 +176,18 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   trams served via mask; gridlock persists per-seed at 2.5x/3x (V3bmg40_s0, V3bmg60_s1).
   Candidates only; selected models in `rl/models/final/` (`V3bmg*_s*_ck_*.zip`); golden PASS.
   See RESULTS.md "Stage 3b: reward scaling". **Not merged to main.**
+- **Stage 4 (branch only, exploratory) DONE** — the single change vs stage 3b: the observation
+  appends the outgoing-lane occupancy the reward's `N_out` uses (`EnvConfig.obs_outgoing`, obs
+  29→38, 9 departure lanes incl. the two tram exits); reward/σ/masks/selection unchanged.
+  Pre-registered `PROTOCOL_STAGE4.md` (commit 032b9ef). Identity verified (obs[0:29] + masks
+  bit-identical; golden PASS with flag off). **Collapse rose** (collapsed checkpoints 17/60
+  mg60, 20/60 mg40 vs 6/4 in 3b) but all 6 selected models non-collapsed. **Traffic:** V4mg40
+  gridlocked 0/300 at every level incl. 3x (3b had 2.5x/3x gridlock), car E3 6.53→8.04 s,
+  within ±0.1 s of Max-Pressure mg40 at 2x–2.5x; V4mg60 had one weak seed (s2) → pooled car E3
+  9.0→15.4 s, 2 gridlocked 3x episodes. Pre-registered wording rule: **no "lower car delay than
+  Max-Pressure" claim holds at any level** (CIs never entirely below 0). Candidates only;
+  selected models in `rl/models/final/` (`V4mg*_s*_ck_*.zip`). See RESULTS.md "Stage 4:
+  outgoing-lane observation". **Not merged to main.**
 - **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
   (see "Demand provenance" above); the network is also PROVISIONAL (see "Network provenance").
 - **Pending real data** (CİMER request for real counts + signal plan). **Planned next

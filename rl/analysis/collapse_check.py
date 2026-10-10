@@ -45,10 +45,15 @@ def _max_green_from_path(p: str) -> int:
 
 def probe(ckpt: str, max_green: int) -> dict:
     model = MaskedDQN.load(str(REPO / "rl" / ckpt) if not os.path.isabs(ckpt) else ckpt)
+    # Auto-detect the model's observation dimension so the probe env matches it:
+    # stage 3/3b models are 29-dim (obs_outgoing off); stage-4 models are 38-dim
+    # (obs_outgoing on). The 29-dim path is unchanged (stage 3/3b results unaffected).
+    obs_dim = int(model.observation_space.shape[0])
+    outgoing = obs_dim > 29
     cfg = EnvConfig(obs_zone_m=200.0, reward_zone_m=200.0, enforce_max_green=True,
                     max_green=max_green, min_green=10, yellow_time=3, delta_time=5,
                     sim_seconds=3600, sumo_seed=101, use_trams=False,
-                    tram_service_mask=True, tram_t_max=60.0)
+                    tram_service_mask=True, tram_t_max=60.0, obs_outgoing=outgoing)
     env = TLSEnv(net_file=V2SNET, route_file=str(VAL2X_101), cfg=cfg,
                  tram_route_file=E2.TRAM["0809"])
     obs, _ = env.reset()

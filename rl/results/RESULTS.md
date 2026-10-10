@@ -5213,3 +5213,144 @@ are candidates only and replace no existing model.
 
 **Backup:** `rl/models/stage3b/` archived to `~/blinding-lights-model-backup/stage3b_models.tar.gz`
 ( 12M), sha256 `842707ca3dd5457af0fc75dc552347dd7b0b6ba5f4338557f95ad8bcb4fa37b2`.
+
+---
+
+## Stage 4: outgoing-lane observation (branch v2-junction-only)
+
+Pre-registered in `rl/configs/PROTOCOL_STAGE4.md` (committed `032b9ef` before training).
+**Exploratory, branch only; not merged to main.** The single change from stage 3b: the
+observation appends the outgoing-lane occupancy the reward's `N_out` term uses
+(`EnvConfig.obs_outgoing=True`); everything else identical to PROTOCOL_STAGE3B.md (reward
+`N_out − N_in`, σ = 3.2080, demand, speeds, actions, masks, tram rule, hyperparameters,
+timesteps, seed wiring, selection rule). Design reference: PressLight (Wei et al., KDD 2019).
+
+### The appended observation (obs dim 29 → 38)
+
+After index 28, one normalised density per departure lane
+(`tls_env.DEPARTURE_LANES`, = `getControlledLinks` out-lanes, incl. the two tram exits),
+computed as vehicles within 200 m downstream / that 200 m segment's capacity, using the SAME
+normalisation as the incoming densities (`ZoneFeatureComputer.outgoing_density`). Order
+(obs[29..37]): `91763916#7_0`, `336112873#8_0`, `963338738#3_1`, `91763930#6_0`,
+`91763916#7_1`, `91763916#7_2`, `963340892#14_0` (tram T3:0 exit), `963338738#3_0`,
+`963340891#6_0` (tram T3:1 exit).
+
+### Step-1 identity checks
+
+- With `obs_outgoing=True` vs the stage-3b setup on a 720-step fixed-action probe (2x / seed
+  101 / 08:00): **`obs[0:29]` bit-identical at every step (max abs diff 0.0) and
+  `action_masks()` identical at every step (0 mismatches)**; `DEPARTURE_LANES` order equals
+  `ZoneFeatureComputer._departure_lanes`.
+- Flag default False → **golden regression PASS** (821 / 20.65 / 8.73, unchanged).
+- Benchmark 9.3 s/1k steps → ~31 min per 200k-step seed; all 6 runs trained.
+
+### Collapse — stage 3b vs stage 4 (provenance: `results/stage3b_collapse.csv`, `results/stage4_collapse.csv`)
+
+| variant | collapsed checkpoints | selected-ckpt collapsed runs | mean \|Q\| range |
+|---|---|---|---|
+| stage3b V3bmg60 | 6/60 (s0 0, s1 3, s2 3) | 0/3 | 24 – 2 750 |
+| stage3b V3bmg40 | 4/60 (s0 0, s1 3, s2 1) | 0/3 | 17 – 1 156 |
+| stage4 V4mg60 | 17/60 (s0 0, s1 4, s2 13) | 0/3 | 27 – 2 693 |
+| stage4 V4mg40 | 20/60 (s0 0, s1 15, s2 5) | 0/3 | 23 – 2 511 |
+
+Adding the outgoing-lane features **increased** the number of collapsed checkpoints
+(17/60 and 20/60 vs 6/60 and 4/60), but the selection still found a non-collapsed checkpoint
+for every run; all 6 selected stage-4 models are non-collapsed (unmasked argmax split
+≈51–83 % / 0–4 % / 17–49 %, |Q| 50–778).
+
+### Selection (pre-registered rule, earliest-step tie-break)
+
+| run | zero-gridlock ckpts | selected ckpt | val mean car E3 (s) | collapsed? |
+|---|---|---|---|---|
+| V4mg60_s0 | 20/20 | ck_180000 | 6.91 | no |
+| V4mg60_s1 | 14/20 | ck_70000 | 7.58 | no |
+| V4mg60_s2 | 2/20 | ck_170000 | 17.09 | no |
+| V4mg40_s0 | 20/20 | ck_180000 | 7.00 | no |
+| V4mg40_s1 | 5/20 | ck_170000 | 7.58 | no |
+| V4mg40_s2 | 15/20 | ck_190000 | 7.38 | no |
+
+Selected models copied to `rl/models/final/` (`V4mg{60,40}_s*_ck_*.zip`, sha256 in its
+README); manifest `rl/results/stage4_selected.json`; no existing file overwritten. Golden
+regression on the original net after copying: **PASS**.
+
+### Traffic results (pooled 3 seeds, n=60/cell; car E3 & tram, s, mean [95% CI])
+
+| variant | metric | 1x | 1.5x | 2x | 2.5x | 3x |
+|---|---|---|---|---|---|---|
+| V4mg40 | car E3 (all) | 6.53 [±0.19] | 6.74 [±0.12] | 7.05 [±0.11] | 7.53 [±0.10] | 8.04 [±0.11] |
+| V4mg40 | car E3 (no gridlock) | 6.53 | 6.74 | 7.05 | 7.53 | 8.04 |
+| V4mg40 | tram | 52.6 | 55.4 | 56.8 | 58.9 | 60.0 |
+| V4mg40 | gridlock / coll / safety | 0 / 0 / 0 | 0/0/0 | 0/0/0 | 0/0/0 | **0** / 0 / 0 |
+| V4mg60 | car E3 (all) | 9.00 [±1.04] | 9.62 [±1.14] | 10.22 [±1.19] | 11.16 [±1.35] | 15.40 [±5.27] |
+| V4mg60 | car E3 (no gridlock) | 9.00 | 9.62 | 10.22 | 11.16 | 12.07 (n=58) |
+| V4mg60 | tram | 45.7 | 46.0 | 46.3 | 47.2 | 53.8 |
+| V4mg60 | gridlock / coll / safety | 0/0/0 | 0/0/0 | 0/0/0 | 0/0/0 | **2** / 0 / 0 |
+
+**V4mg40 gridlocked 0 of 300 episodes (0 at every level, including 3x)** — unlike stage-3b
+V3bmg40 (2 at 2.5x, 1 at 3x). V4mg60 gridlocked 2/60 at 3x (both from seed 2). 0 collisions /
+teleports / safety in all 600. Full per-(seed,level) table in `rl/results/stage4_summary.csv`.
+
+Per-seed car E3 / tram (shows the spread): V4mg40 s0 5.7→7.7 / tram 25→45, s1 6.6→8.3 /
+tram 65→67, s2 7.2→8.1 / tram 68; V4mg60 s0 5.8→7.9 / tram 9→13, s1 6.7→8.3 / tram 65→67,
+**s2 14.6→30.0 / tram 63→81** (the weak seed that drives the V4mg60 pooled means and CIs).
+
+### Comparisons — paired car E3 differences (same seed+window, n=20; RL pools 3 seeds)
+
+| pair | 1x | 1.5x | 2x | 2.5x | 3x |
+|---|---|---|---|---|---|
+| V4mg60 − V3bmg60 | +2.62 [+2.5,+2.7] | +2.89 [+2.8,+3.0] | +3.13 [+3.0,+3.3] | +3.63 [+3.5,+3.8] | −5.84 [−34.2,+22.5] |
+| V4mg40 − V3bmg40 | +0.22 [+0.1,+0.4] | +0.31 [+0.2,+0.4] | +0.18 [+0.1,+0.3] | −70.75 [−173.0,+31.5] | −3.10 [−9.7,+3.5] |
+| V4mg60 − MP mg60 | +3.47 [+3.3,+3.7] | +3.49 [+3.3,+3.7] | +3.33 [+3.1,+3.6] | +3.86 [+3.6,+4.1] | +7.43 [+2.6,+12.2] |
+| V4mg60 − actuated_y3s | +1.79 [+1.6,+2.0] | +2.20 [+2.0,+2.4] | +2.58 [+2.4,+2.8] | +3.06 [+2.9,+3.2] | +6.60 [+1.7,+11.5] |
+| V4mg40 − MP mg40 | +0.76 [+0.6,+0.9] | +0.43 [+0.3,+0.6] | +0.06 [−0.1,+0.2] | +0.02 [−0.1,+0.2] | −1.73 [−5.2,+1.7] |
+
+Tram-delay paired diffs (s): V4mg60 − MP mg60 +27.3/+4.0/−7.5/−25.2/−45.5;
+V4mg60 − actuated_y3s +22.9/+14.3/+12.0/+13.3/+18.4; V4mg40 − MP mg40
++36.9/+23.3/+6.1/−0.5/−25.8.
+
+### Application of the pre-registered wording rule (per level)
+
+Rule: "lower car delay than Max-Pressure" at a level only if the paired car-E3 diff over all
+episodes has a 95 % CI entirely below 0 AND the variant has ≤ Max-Pressure's gridlocked
+episodes at that level.
+
+- **V4mg40 vs MP mg40:** car-E3 CI is **not entirely below 0 at any level** (1x +0.76, 1.5x
+  +0.43 are above 0; 2x +0.06 and 2.5x +0.02 span 0; 3x −1.73 [−5.2,+1.7] spans 0). Therefore
+  V4mg40 is **not** described as "lower car delay than Max-Pressure mg40" at any level. As
+  measured: within ±0.1 s of MP mg40 at 2x–2.5x, +0.4–0.8 s at 1x–1.5x, −1.7 s (CI spans 0) at
+  3x where V4mg40 has 0 gridlocked episodes vs MP mg40's 1. Tram: +37/+23/+6/−0.5/−26 s.
+- **V4mg60 vs MP mg60:** car-E3 CI is entirely **above** 0 at every level (+3.3 to +7.4) →
+  V4mg60 is **not** lower (it is higher) at any level. Tram: +27/+4/−7/−25/−46 s.
+
+No "lower car delay than Max-Pressure" claim is made at any level for either variant.
+
+### Deviations
+
+- **Evaluation infrastructure (not the reward/masks/selection rule):** `run_episode` gained an
+  `obs_outgoing` passthrough (default False, golden-safe) so a 38-dim model can be fed the
+  38-dim observation; stage-4 selection/eval use `select_stage4.py` / `eval_stage4.py` (copies
+  of the stage-3b drivers) that pass `obs_outgoing=True`. `collapse_check.py` was made to
+  auto-detect the model's obs dimension (29 → flag off, 38 → on); the 29-dim path is unchanged,
+  so stage-3/3b collapse results are unaffected.
+- A transient TraCI socket error ("Bad file descriptor") occurred when the collapse probe ran
+  concurrently with selection/eval (and, separately, when a 38-dim model was fed a 29-dim env
+  before the passthrough was added); the affected jobs were re-run in isolation. All 120
+  checkpoints and 600 evaluation episodes are present; results are deterministic.
+- Otherwise the frozen protocol was followed exactly.
+
+### Factual outcome (numbers only)
+
+Adding the outgoing-lane observation (obs 29→38) with everything else fixed: **collapsed
+checkpoints rose** to 17/60 (V4mg60) and 20/60 (V4mg40) from 6/60 and 4/60 in stage 3b, but
+all 6 selected models are non-collapsed. **V4mg40** gridlocked **0 of 300 episodes at every
+level including 3x** (stage-3b V3bmg40 had 2 at 2.5x and 1 at 3x) and gave monotonic car E3
+6.53→8.04 s with trams served 52.6–60.0 s; its car E3 is +0.0 to +0.8 s vs Max-Pressure mg40
+at 1x–2.5x (CI spans 0 at 2x–2.5x) and −1.73 s [−5.2,+1.7] at 3x. **V4mg60** had one weak seed
+(s2, car E3 14.6→30.0 s) that lifted its pooled car E3 to 9.0→15.4 s and produced 2 gridlocked
+3x episodes; its car E3 is +3.3 to +7.4 s above Max-Pressure mg60 at every level. Against stage
+3b: V4mg40 is +0.2–0.3 s at 1x–2x and removed V3bmg40's 2.5x gridlock (paired 2.5x −70.75 s,
+CI spans 0); V4mg60 is +2.6–3.6 s at 1x–2.5x. Stage-4 models are candidates only and replace no
+existing model.
+
+**Backup:** `rl/models/stage4/` archived to `~/blinding-lights-model-backup/stage4_models.tar.gz`
+( 12M), sha256 `8a80bbbcee5b75c8b6f0147d3bbbabd9b1fb1c82f94f2ab3c53e6b86b20f6b2b`.
