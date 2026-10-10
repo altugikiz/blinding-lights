@@ -22,6 +22,14 @@ class EnvConfig:
     # 200.0 → zone-based: density + queue over 200 m upstream zone per approach group,
     #         crossing edge boundaries; normalised by zone capacity
 
+    obs_outgoing: bool = False
+    # Stage 4: if True, append one feature per departure (outgoing) lane used by the
+    # reward (tls_env.DEPARTURE_LANES, from getControlledLinks incl. the two tram
+    # exits): vehicles within 200 m downstream / that lane's 200 m capacity, normalised
+    # exactly as the incoming densities. Default False → obs identical to stage 3/3b and
+    # the golden test. Appended AFTER index 28 so the masks (obs[3],obs[4],obs[28]) are
+    # unchanged.
+
     # ── Reward ────────────────────────────────────────────────────────────────
     reward_zone_m: float = 0.0
     # 0.0 → legacy: sumo-rl pressure reward (approach-lane halting count)

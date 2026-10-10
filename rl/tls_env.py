@@ -61,6 +61,23 @@ CAR_LANE_ORDER = [
     "963338738#0_1",   # meltem_west L1
 ]
 
+# Departure (outgoing) lanes of TARGET_TLS used by the reward's N_out term, in
+# getControlledLinks dedup order (= ZoneFeatureComputer._departure_lanes). Includes
+# the two tram exit lanes (963340892#14_0, 963340891#6_0). Used ONLY by the stage-4
+# outgoing-lane observation (cfg.obs_outgoing). Provenance: getControlledLinks on
+# sumo/v2s/osm.net.xml.gz, queried 2026-10-10 (asserted == _departure_lanes at runtime).
+DEPARTURE_LANES = [
+    "91763916#7_0",     # meltem exit L0
+    "336112873#8_0",    # baha_north/U exit
+    "963338738#3_1",    # meltem_west exit L1
+    "91763930#6_0",     # baha_south/right exit
+    "91763916#7_1",     # meltem exit L1
+    "91763916#7_2",     # meltem exit L2
+    "963340892#14_0",   # tram T3:0 exit
+    "963338738#3_0",    # meltem_west exit L0
+    "963340891#6_0",    # tram T3:1 exit
+]
+
 TRAM_DIST_NORM = 600.0   # normalisation distance for tram-to-stop-line distance
 
 OBS_V2_SIZE = 28
@@ -277,6 +294,24 @@ class ZoneFeatureComputer:
             return min(1.0, n / cap), min(1.0, h / cap)
         except Exception:
             return 0.0, 0.0
+
+    def outgoing_density(self, lane_id: str, zone_m: float) -> float:
+        """Stage-4 obs: vehicles within zone_m downstream of the junction on an outgoing
+        lane, normalised by that 200 m segment's capacity — identical normalisation to
+        per_lane_density_queue (cap = segment_len / (MIN_GAP + mean_veh_len), min 1.0).
+        Counting mirrors _outgoing_zone_count (lane position <= zone_m)."""
+        try:
+            length = self._sumo.lane.getLength(lane_id)
+            mean_len = self._sumo.lane.getLastStepLength(lane_id)
+            if mean_len <= 0:
+                mean_len = 5.0
+            seg = min(length, zone_m)
+            cap = max(1.0, seg / (self.MIN_GAP + mean_len))
+            n = sum(1 for v in self._sumo.lane.getLastStepVehicleIDs(lane_id)
+                    if self._sumo.vehicle.getLanePosition(v) <= zone_m)
+            return min(1.0, n / cap)
+        except Exception:
+            return 0.0
 
     def upstream_density_queue(self, approach_name: str, zone_m: float) -> tuple[float, float]:
         """(density, queue) for the upstream-only portion of zone for a short approach."""
@@ -645,6 +680,8 @@ class TLSEnv(gym.Env):
     def _make_obs_space(self):
         if self.cfg.obs_zone_m > 0:
             size = OBS_V2_SIZE + (1 if self.cfg.tram_service_mask else 0)
+            if self.cfg.obs_outgoing:
+                size += len(DEPARTURE_LANES)
             return gym.spaces.Box(
                 low=0.0, high=1.0, shape=(size,), dtype=np.float32
             )
@@ -732,9 +769,16 @@ class TLSEnv(gym.Env):
             if self.cfg.tram_service_mask:
                 w = min(1.0, self._tram_max_wait_s / max(1e-6, self.cfg.tram_t_max))
                 obs = np.concatenate([obs, np.array([w], dtype=np.float32)])
+            if self.cfg.obs_outgoing:
+                # append AFTER index 28 (masks read obs[3],obs[4],obs[28] only)
+                og = np.array([self._zone_feats.outgoing_density(l, self.cfg.obs_zone_m)
+                               for l in DEPARTURE_LANES], dtype=np.float32)
+                obs = np.concatenate([obs, og])
             return obs
         except Exception:
             size = OBS_V2_SIZE + (1 if self.cfg.tram_service_mask else 0)
+            if self.cfg.obs_outgoing:
+                size += len(DEPARTURE_LANES)
             return np.zeros(size, dtype=np.float32)
 
     # ── action masking ─────────────────────────────────────────────────────────
