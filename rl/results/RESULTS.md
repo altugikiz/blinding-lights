@@ -5430,3 +5430,31 @@ The faithful PressLight movement-pressure reward (capacity-normalised, absolute-
 has per-step σ5 = 0.2667 ≤ 1 on this junction; under the pre-registered scale rule stage 5 is
 halted and no stage-5 model or MP-full result exists. Stages 3, 3b and 4 remain the
 single-junction RL results.
+
+---
+
+## Stage 5: PressLight reward analysis (halted, no training)
+
+This closes stage 5. **PressLight definitions** (Wei et al., KDD 2019, p.3): movement pressure
+(Def 3.4, Eq 1) `w(l,m) = x(l)/xmax(l) − x(m)/xmax(m)`; intersection pressure (Eq 2)
+`Pi = |Σ_(l,m)∈i w(l,m)|` — the **absolute value of the sum** (Fig-2 Case B = `|−2+1| = 1`,
+not `|−2|+|+1|`); reward (Eq 3) `ri = −Pi`. Max-pressure policy (Def 5.3, p.5)
+`θ(Ã,X) = Σ_(l,m):a(l,m)=1 w̃(l,m)` with raw `w̃(l,m) = x(l) − x(m)`, choose argmax.
+
+**Why this reward is essentially the stage-3b/4 aggregate reward.** By linearity of the sum,
+`Σ_m w(l,m) = Σ_m q_in,m/cap_in,m − Σ_m q_out,m/cap_out,m`. The movement decomposition
+partitions each incoming lane's zone count exactly across its movements, so `Σ_m q_in,m/cap`
+is just the total incoming density; likewise `Σ_m q_out,m/cap` is the total outgoing density
+(with each outgoing lane counted once per movement feeding it). Hence
+`Pi = |total_in_density − total_out_density|` — an **absolute, capacity-normalised difference
+between total incoming and outgoing density**, i.e. essentially the stage-3b/4 aggregate reward
+`N_out − N_in` up to sign, the absolute value, and the per-lane capacity normalisation. The
+per-movement split therefore changes the **Max-Pressure phase scores** (which sum
+`q_in,m − q_out,m` only over a phase's green movements — see MP-full below) but **not** this
+summed reward.
+
+**σ5 and the gate.** σ5 (std of the raw per-step reward over the 5 probe episodes, V4mg40_s0
+`ck_180000`, levels 1x–3x, seeds 500000–500004, 08:00) = **0.2667**. The pre-registered scale
+rule (stages 3b/4: "if σ ≤ 1, STOP; do not choose another constant") halted stage 5 at STEP 2.
+**Stage 5 is not resumed** (no protocol frozen, no RL trained). The movement-pressure helpers in
+`rl/pressure.py` remain for the MP-full baseline (`mp_full_phase_scores`), evaluated next.
