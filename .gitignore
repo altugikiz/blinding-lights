@@ -50,3 +50,17 @@ venv/
 # NOTE: keep in-tree — code, configs, PROTOCOL*.md, RESULTS.md, MODEL_HASHES.md,
 # aggregated result tables cited in RESULTS.md (pareto_*.csv, *_selection.csv,
 # e_results.csv, ...), and rl/results/replays_final/ (final viz replays).
+rl/results/v2net/
+rl/results/v2net_b/
+rl/results/v2net_c/
+rl/models/stage3/
+rl/results/stage3/
+rl/stage3_pids.txt
+rl/models/stage3b/
+rl/results/stage3b/
+rl/stage3b_pids.txt
+rl/models/stage4/
+rl/results/stage4/
+rl/stage4_pids.txt
+rl/refs/
+rl/results/mpfull/

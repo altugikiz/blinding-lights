@@ -58,6 +58,17 @@ If the source or date is unknown, leave it null and say so. Do not fill it with 
   is off (`sumo/osm.ambulance_hard.rou.xml:9`, `has.bluelight.device="false"`). No
   controller gives ambulances priority in stage 1 or stage 2 (no emergency term in the RL
   obs/reward/mask, Max-Pressure, or the actuated programs).
+- **The 1.5x–3x clone files are not uniformly scaled, and all stage-1/2 results at those
+  levels used them (branch `v2-junction-only` finding).** `osm.passenger.rush2x`/`rush3x` are
+  the 1x base plus tight clone pairs/triplets departing **+2.13 s** after each base vehicle
+  (so vehicles arrive in near-simultaneous bursts); `rush1p5x`/`rush2p5x` add a FIXED,
+  non-uniform 422-vehicle subset shifted by 24–48 min (per-approach ratios 1.44–1.57× /
+  2.44–2.57×, not a clean ×1.5/×2.5), and every evaluation seed shares the same arrival
+  times. **All stage-1 and stage-2 results at 1.5x/2x/2.5x/3x were produced with these
+  files.** Evidence: `rl/results/v2net_checks.md`. A properly generated alternative
+  (per-movement uniform scaling, independent random arrivals, seed-specific) exists for the
+  junction-only network only: `rl/make_v2_demand.py` (branch), see RESULTS.md "Junction-only
+  network with generated demand".
 - **Naming rule:** until measured counts exist, call the 3x scenario **"3x demand stress
   test"**, never "rush hour", in docs, results, figures and replay labels. (The code
   scenario key `rush_3x` and existing filenames are kept for stability.)
@@ -92,6 +103,16 @@ If the source or date is unknown, leave it null and say so. Do not fill it with 
   `tls.default-type=actuated` in `sumo/osm.netccfg:29-30`); 4 of them control a top-10
   halting edge. These are **not real signal plans**. (`rl/results/gridlock_cause_3x.md`
   §Task 3c.)
+- **Car-edge speed limits = netconvert type defaults, not measured/regulated speeds.**
+  On both the full network and the junction-only network (`sumo/v2/`), the main car edges
+  carried netconvert typemap defaults: Meltem Bulvarı (`highway.primary`) and Baha Sürelsan /
+  8 Caddesi (`highway.secondary`) at **27.78 m/s (100 km/h)**; residential feeders and tram
+  tracks at 13.89 m/s (50 km/h). No OSM `maxspeed` tag exists on any car edge. **All
+  stage-1, stage-2, ambulance, v2net and v2net_b results were produced with these 100 km/h
+  defaults.** The branch `v2-junction-only` corrects these to a sourced 50 km/h in
+  `sumo/v2s/` (Meltem via EK-5 Table 3; Baha/8 Caddesi via Karayolları Trafik Yönetmeliği
+  Madde 100), evaluated in the RESULTS.md "corrected speed limits" section — exploratory,
+  branch only, not merged to main.
 
 ## Metric policy
 
@@ -107,6 +128,16 @@ If the source or date is unknown, leave it null and say so. Do not fill it with 
 ## Current state (as of 2026-10-01)
 
 Claims below cite RESULTS.md headings; no new conclusions are drawn here.
+
+- **Read this first (environment validity).** Results before the junction-only network —
+  stages 1–2, the ambulance-rule evaluation, v2net and v2net_b — were produced with known
+  defects (full-network ramp artifact + 6 generated signal programs, clone-pair 2x/3x demand,
+  100 km/h default car speeds) and are kept **unchanged as legacy for traceability** (raw
+  files, protocols and git history remain; only labelled — see RESULTS.md "Read this first").
+  The **valid environment is `sumo/v2s/` with generated demand, from `PROTOCOL_V2NET_C.md`
+  onward**; the consolidated comparison is RESULTS.md "Single-junction controllers, all stages".
+  **The ambulance-priority rule has not yet been re-evaluated in the corrected `sumo/v2s/`
+  environment** (its results are from the legacy full network).
 
 - **Stage 1 and stage 2 are finished and frozen.** (RESULTS.md "Stage-1 outcome (factual)",
   "Stage-2 outcome (factual)"; stage-2 protocol `rl/configs/PROTOCOL_STAGE2.md` is FROZEN.)
@@ -134,6 +165,58 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   mechanism. Two movements (baha_south straight, meltem_west left) are unsupported
   (permissive 'g' only). PROVISIONAL network/demand/ambulance params. See RESULTS.md
   "Ambulance priority rule (provisional network)".
+- **Stage 3 (branch `v2-junction-only` only, exploratory) DONE** — RL retrained AND
+  evaluated in the corrected junction-only environment (net `sumo/v2s/` 50 km/h, generated
+  demand, cut T3 trams), pre-registered in `rl/configs/PROTOCOL_STAGE3.md` (commit c17caa1).
+  Variants V3mg60 (max green 60) and V3mg40 (max green 40), seeds 0/1/2, same
+  algo/obs/reward/mask as V2mg40. **All 600 eval episodes: 0 gridlock, 0 collisions,
+  0 teleports, 0 safety** (vs zero-shot V2mg40's 5%/3.3% gridlock at 2.5x/3x). V3mg40 car E3
+  6.89→8.41 s (1x→3x), trams ~65–66 s, consistent across seeds; V3mg60 seed-unreliable
+  (seed 0 good ~6.6→8.2 s, seeds 1/2 degenerate ~12→35 s). Candidates only; selected models
+  in `rl/models/final/` (`V3mg*_s*_ck_*.zip`); golden PASS unchanged. See RESULTS.md
+  "Stage 3: RL retrained in the corrected junction-only environment". **Not merged to main.**
+- **Stage 3b (branch only, exploratory) DONE** — same as stage 3 with one change, a fixed
+  training reward scale `r' = r/σ`, σ = 3.2080 (std of raw per-step reward from a 5-episode
+  probe), via the existing `EnvConfig.reward_scale`; pre-registered `PROTOCOL_STAGE3B.md`
+  (commit 5efae14). Shared collapse probe `rl/analysis/collapse_check.py` (flag = unmasked
+  argmax one action ≥95%). **Stability:** collapsed checkpoints fell 54/60→6/60 (mg60) and
+  22/60→4/60 (mg40); selected-ckpt collapsed runs 2/3→0/3; mean |Q| range ≤2750 (was ≤15804)
+  — reported as an association, not proven cause. **Traffic:** all 6 selected models
+  non-collapsed, car E3 ≈6.3–7.1 s at 1x–2x, 0 collisions/teleports/safety in 600 episodes,
+  trams served via mask; gridlock persists per-seed at 2.5x/3x (V3bmg40_s0, V3bmg60_s1).
+  Candidates only; selected models in `rl/models/final/` (`V3bmg*_s*_ck_*.zip`); golden PASS.
+  See RESULTS.md "Stage 3b: reward scaling". **Not merged to main.**
+- **Stage 4 (branch only, exploratory) DONE** — the single change vs stage 3b: the observation
+  appends the outgoing-lane occupancy the reward's `N_out` uses (`EnvConfig.obs_outgoing`, obs
+  29→38, 9 departure lanes incl. the two tram exits); reward/σ/masks/selection unchanged.
+  Pre-registered `PROTOCOL_STAGE4.md` (commit 032b9ef). Identity verified (obs[0:29] + masks
+  bit-identical; golden PASS with flag off). **Collapse rose** (collapsed checkpoints 17/60
+  mg60, 20/60 mg40 vs 6/4 in 3b) but all 6 selected models non-collapsed. **Traffic:** V4mg40
+  gridlocked 0/300 at every level incl. 3x (3b had 2.5x/3x gridlock), car E3 6.53→8.04 s,
+  within ±0.1 s of Max-Pressure mg40 at 2x–2.5x; V4mg60 had one weak seed (s2) → pooled car E3
+  9.0→15.4 s, 2 gridlocked 3x episodes. Pre-registered wording rule: **no "lower car delay than
+  Max-Pressure" claim holds at any level** (CIs never entirely below 0). Candidates only;
+  selected models in `rl/models/final/` (`V4mg*_s*_ck_*.zip`). See RESULTS.md "Stage 4:
+  outgoing-lane observation". **Not merged to main.**
+- **Stage 5 (branch only, exploratory) HALTED at the scale gate.** Planned: a PressLight-style
+  movement-pressure reward (`r = −|Σ_m (q_in,m/cap − q_out,m/cap)|`, Wei et al. KDD 2019
+  Eq 1–3; intersection pressure is the absolute value OF THE SUM, per their Eq 2 + Fig-2 Case B
+  = |−2+1|=1) plus a full Max-Pressure baseline. Movement split verified exact (0 mismatches).
+  Per the pre-registered scale rule (as stages 3b/4: if σ ≤ 1, STOP), stage 5 was halted:
+  **σ5 = 0.2667 ≤ 1** (capacity-normalised abs-of-sum reward is <1 in magnitude). No stage-5
+  protocol frozen, no RL trained, MP-full not evaluated. `rl/pressure.py` gained inert
+  movement-pressure helpers; golden PASS. Single-junction RL results remain stages 3/3b/4. See
+  RESULTS.md "Stage 5: … HALTED at the pre-registered scale gate". **Not merged to main.**
+- **Single-junction RL experiments CLOSED (branch only, exploratory).** Stages 3/3b/4 trained
+  and evaluated; stage 5 halted at the scale gate; the full Max-Pressure baseline (MP-full,
+  PressLight Def 5.3, `MaxPressureController(mode="full")`) is evaluated. All reported together
+  in RESULTS.md "Single-junction controllers, all stages"; none selected post hoc. Headline:
+  **no RL variant is "lower car delay than Max-Pressure" at any level** by the pre-registered
+  rule; headlink Max-Pressure has the lowest car E3 (mg60 3x 7.97 s) but highest tram delay
+  (85–99 s at 3x); **MP-full** gives low tram delay (~10–21 s) but higher car E3 and 3/20
+  gridlock at 2.5x; **V4mg40** is the only RL variant with 0 gridlock at every level (car E3
+  6.53→8.04 s, trams ~52–60 s via the mask). Pre-registered `PROTOCOL_MPFULL.md`; golden PASS;
+  `mpfull_summary.csv`. **Not merged to main.**
 - **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
   (see "Demand provenance" above); the network is also PROVISIONAL (see "Network provenance").
 - **Pending real data** (CİMER request for real counts + signal plan). **Planned next

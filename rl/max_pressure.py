@@ -108,8 +108,15 @@ class MaxPressureController:
         return int(np.argmax(masked_scores))
 
     def _compute_phase_pressures(self) -> np.ndarray:
-        """Movement-aware phase pressure (see pressure.compute_phase_pressure)."""
+        """Movement-aware phase pressure (see pressure.compute_phase_pressure).
+        mode="full" uses the PressLight Def-5.3 per-phase score
+        (pressure.mp_full_phase_scores): raw sum over a phase's green movements of
+        q_in,m − q_out,m with route-split incoming counts. headlink/shared unchanged."""
         try:
+            if self.mode == "full":
+                from pressure import mp_full_phase_scores
+                scores, _ = mp_full_phase_scores(self.zone_m)
+                return scores
             scores, _ = compute_phase_pressure(self.zone_m, mode=self.mode)
             return scores
         except Exception:

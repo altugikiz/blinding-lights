@@ -1,7 +1,34 @@
 # Experiment Results
 
+## Read this first
+
+Results produced **before the junction-only network** — **stages 1–2, the ambulance-rule
+evaluation, v2net and v2net_b** — were run in an environment with **known defects** and are
+kept **unchanged as legacy, for traceability**:
+
+- **Full-network artifacts:** a netconvert `ramps.guess` ramp artifact (edge
+  `91763916#1-AddedOnRampEdge`) and **6 netconvert-generated signal programs** on the other
+  traffic lights (see "Network provenance" in CLAUDE.md).
+- **Clone-pair demand** at 2x/3x (tight +2.13 s clone pairs/triplets; 1.5x/2.5x a fixed
+  non-uniform 422-vehicle subset) — not uniformly scaled, all seeds sharing arrival times
+  (see "Demand provenance" in CLAUDE.md and `rl/results/v2net_checks.md`).
+- **100 km/h default car speeds** (netconvert typemap defaults, no OSM `maxspeed`).
+
+Those legacy raw files, protocols and git history **remain in place and are not edited, moved
+or deleted** — only labelled here.
+
+**The valid environment** is the junction-only network **`sumo/v2s/`** (sourced 50 km/h car
+speeds) with **generated demand** (`rl/make_v2_demand.py`), from **`PROTOCOL_V2NET_C.md`
+onward** (corrected speed limits; then stages 3, 3b, 4, 5 and the MP-full baseline). The
+consolidated comparison of every controller in that corrected environment is the section
+**"Single-junction controllers, all stages"** (near the end of this file).
+
+**Not yet done:** the ambulance-priority rule has **not** been re-evaluated in the corrected
+`sumo/v2s/` environment (its results are from the legacy full network).
+
+
 **Project:** RL-based adaptive traffic signal control  
-**Target junction:** Baha Sürelsan Caddesi × Meltem Bulvarı, Antalya  
+**Target junction:** Baha SÃ¼relsan Caddesi Ã Meltem BulvarÄ±, Antalya  
 **TLS ID:** `cluster_1066429535_1066429547_3431898807_3431898808_#4more`  
 **Simulation:** SUMO 1.27.1, `osm.passenger.rou.xml`, 844 vehicles, 3600 s
 
@@ -16,27 +43,27 @@ Every claim cites its source file and section.
 - **Where the 3x jam starts.** The jam at 3x begins at edge `91763916#1-AddedOnRampEdge`,
   which is a netconvert `ramps.guess` artifact (`sumo/osm.netccfg:34`) built over OSM way
   `91763916` (`highway=primary`, `lanes=3`) with a 1-lane `primary_link` (OSM way
-  `985634010`) merging in. (`gridlock_cause_3x.md` §Task 2a, §Task 3a, §Task 3b;
+  `985634010`) merging in. (`gridlock_cause_3x.md` Â§Task 2a, Â§Task 3a, Â§Task 3b;
   `gridlock_diag_3x.md` names `91763916#1-AddedOnRampEdge` as the worst halting edge in the
   Max-Pressure run.)
 - **What the head vehicle waits for.** The head-of-queue vehicle on that edge is stopped at
   a **green** signal of the uncontrolled traffic light
   `cluster_1066429395_355835185_9203015709_9203015710`, i.e. blocked by the lane-drop merge
-  downstream of the green, not by a red. (`gridlock_cause_3x.md` §Task 2b, §Conclusion.)
+  downstream of the green, not by a red. (`gridlock_cause_3x.md` Â§Task 2b, Â§Conclusion.)
 - **The controlled junction is downstream and not involved.** In every instrumented run the
-  meltem_east approach (`91763916#5`) queue reached at most 38–72 m of the 145.5 m lane and
+  meltem_east approach (`91763916#5`) queue reached at most 38â72 m of the 145.5 m lane and
   never spilled back to the jammed edge; verdict: the controlled junction is not the cause.
-  (`gridlock_cause_3x.md` §Task 2d, §Conclusion.)
-- **Most 3x delay is outside the junction zone.** 90–96% of 3x total delay is
+  (`gridlock_cause_3x.md` Â§Task 2d, Â§Conclusion.)
+- **Most 3x delay is outside the junction zone.** 90â96% of 3x total delay is
   elsewhere + unfinished + backlog, not junction-zone delay, for every controller.
-  (`gridlock_cause_3x.md` §"Share of 3x total delay that is 'elsewhere + unfinished +
+  (`gridlock_cause_3x.md` Â§"Share of 3x total delay that is 'elsewhere + unfinished +
   backlog'".)
 - **The junction is below capacity at 3x.** Sum of critical flow ratios Y = 0.297 versus the
-  C=90 s feasibility limit 0.900. (`demand_saturation.md` §"Summary — demand level vs. sum
+  C=90 s feasibility limit 0.900. (`demand_saturation.md` Â§"Summary â demand level vs. sum
   of critical flow ratios Y".)
 - **Uncontrolled signals.** All 6 uncontrolled traffic lights run netconvert-generated
   programs (program `0`, `tls.guess-signals` + `tls.default-type=actuated`); 4 of them
-  control a top-10 halting edge. (`gridlock_cause_3x.md` §Task 3c.)
+  control a top-10 halting edge. (`gridlock_cause_3x.md` Â§Task 3c.)
 - **Consequence.** Earlier statements in this file that rank controllers by total delay at
   3x (including "actuated(y3+skip) has the lowest 3x total delay") must **not** be read as a
   comparison of controllers at this junction: the 3x total delay is dominated by the
@@ -47,15 +74,15 @@ Every claim cites its source file and section.
   controller even though the junction is downstream of the jam: V2mg40_mask 22%, V4a_mask
   18%, V4b_mask 27%, V2mg40_nomask 28%, V4a_nomask 10%, V4b_nomask 8%, V2s1 23%,
   maxpressure_mg40 30%, maxpressure_mg60 25%, actuated_y3 15%, actuated_y3s 5%,
-  dqn_domain_random_s1 35%. (`gridlock_cause_3x.md` §Task 1, Density 3x.) Cause not
+  dqn_domain_random_s1 35%. (`gridlock_cause_3x.md` Â§Task 1, Density 3x.) Cause not
   established.
 
 Pointers to this addendum were added under the statements in the following sections: the
-N-task "total delay balloons … best all-rounder" line (§N-Task), the Stage-1 outcome "all
-variants have higher total delay than actuated(y3+skip)" bullet (§"Stage-1 outcome
-(factual)"), the S3 "RL variants lose on total delay" line (§S3), the T1 "lowest 3x total
-delay … max_green = 40 s" line (§T1), and the Stage-2 outcome "actuated(y3+skip) still has
-the lowest 3x total delay/veh" bullet (§"Stage-2 outcome (factual)").
+N-task "total delay balloons â¦ best all-rounder" line (Â§N-Task), the Stage-1 outcome "all
+variants have higher total delay than actuated(y3+skip)" bullet (Â§"Stage-1 outcome
+(factual)"), the S3 "RL variants lose on total delay" line (Â§S3), the T1 "lowest 3x total
+delay â¦ max_green = 40 s" line (Â§T1), and the Stage-2 outcome "actuated(y3+skip) still has
+the lowest 3x total delay/veh" bullet (Â§"Stage-2 outcome (factual)").
 
 ---
 
@@ -63,23 +90,23 @@ the lowest 3x total delay/veh" bullet (§"Stage-2 outcome (factual)").
 
 Two validated models serve different purposes:
 
-### Model 1 — Fixed-density baseline (normal traffic)
+### Model 1 â Fixed-density baseline (normal traffic)
 
 **`rl/models/dqn_target_tls_v2_seed0.zip`**
 
-DQN, stable-baselines3 2.9.0 · 100 000 timesteps · seed 0  
-Reward: `pressure` · `min_green=10` · `delta_time=5` · `single_agent=True`
+DQN, stable-baselines3 2.9.0 Â· 100 000 timesteps Â· seed 0  
+Reward: `pressure` Â· `min_green=10` Â· `delta_time=5` Â· `single_agent=True`
 
-Trained and validated on the nominal 844-vehicle scenario. Achieves −63% mean junction waiting time
+Trained and validated on the nominal 844-vehicle scenario. Achieves â63% mean junction waiting time
 vs actuated baseline. Use for single-density comparisons and as the ambulance-priority reference.
 Generalizes cleanly to 2x traffic density but enters gridlock at 3x (see Generalization Boundary).
 
-### Model 2 — Density-generalised (recommended for production)
+### Model 2 â Density-generalised (recommended for production)
 
-**`rl/models/dqn_domain_random_s1.zip`** ← recommended seed
+**`rl/models/dqn_domain_random_s1.zip`** â recommended seed
 
-DQN, stable-baselines3 2.9.0 · 200 000 timesteps · seed 1  
-Warm-start: `dqn_target_tls_v2_seed0.zip` · domain randomization: 5 density levels (1x–3x)
+DQN, stable-baselines3 2.9.0 Â· 200 000 timesteps Â· seed 1  
+Warm-start: `dqn_target_tls_v2_seed0.zip` Â· domain randomization: 5 density levels (1xâ3x)
 
 Seed 1 selected as official over seed 0: 3x mean_wait 6.63s vs 7.36s (seed 0), while all other
 metrics are equivalent. Both seeds pass all four success criteria; seed 1 has the lower worst-case.
@@ -87,25 +114,25 @@ metrics are equivalent. Both seeds pass all four success criteria; seed 1 has th
 `rl/models/dqn_domain_random_s0.zip` retained as secondary validated model.
 
 Ambulance-aware experimental models are stored in `rl/models/experiments/` and are **not valid**
-(all exhibit phase lock — see Ambulance-Aware Reward Shaping section below).
+(all exhibit phase lock â see Ambulance-Aware Reward Shaping section below).
 
 ---
 
-## Summary Table — Normal Traffic
+## Summary Table â Normal Traffic
 
 | Experiment | Mean wait (s) | Max wait (s) | Mean queue (veh) | Max queue (veh) | Speed (norm) | Sys wait (s) | Trips / 844 | Notes |
 |---|---|---|---|---|---|---|---|---|
 | **Baseline** (actuated TLS) | 39.51 | 447 | 0.99 | 7 | 0.42 | 167.93 | 813 | No RL; SUMO built-in actuated program |
-| **v1** (diff-waiting-time) | 89 596 | 136 530 | 108.6 | 137 | 0.03 | 239 352 | 371 | **FAILED** — gridlock; agent phase-locked on Faz 1 (75%) |
-| **v2 seed 0** ⭐ | **14.67** | **166** | **0.15** | **3** | **0.71** | **144.76** | **814** | Official model |
+| **v1** (diff-waiting-time) | 89 596 | 136 530 | 108.6 | 137 | 0.03 | 239 352 | 371 | **FAILED** â gridlock; agent phase-locked on Faz 1 (75%) |
+| **v2 seed 0** â­ | **14.67** | **166** | **0.15** | **3** | **0.71** | **144.76** | **814** | Official model |
 | v2 seed 1 | 17.00 | 286 | 0.14 | 4 | 0.73 | 152.88 | 815 | |
 | v2 seed 2 | 16.74 | 448 | 0.16 | 3 | 0.70 | 149.86 | 814 | |
-| **v2 seed mean ± std** | **16.14 ± 1.28** | 300 ± 142 | 0.15 ± 0.01 | 3.3 ± 0.6 | 0.71 ± 0.02 | 149.17 ± 4.1 | 814 ± 1 | Low variance (CV = 7.9%) |
-| v2 400k timesteps | 17.02 | 234 | 0.25 | 3 | 0.66 | 152.36 | 813 | **REJECTED** — Faz 0 phase-lock (76.7%); no meaningful gain over 100k |
+| **v2 seed mean Â± std** | **16.14 Â± 1.28** | 300 Â± 142 | 0.15 Â± 0.01 | 3.3 Â± 0.6 | 0.71 Â± 0.02 | 149.17 Â± 4.1 | 814 Â± 1 | Low variance (CV = 7.9%) |
+| v2 400k timesteps | 17.02 | 234 | 0.25 | 3 | 0.66 | 152.36 | 813 | **REJECTED** â Faz 0 phase-lock (76.7%); no meaningful gain over 100k |
 
 ### vs. Baseline (official model, seed 0)
 
-> **⚠ Unequal yellow (DQN 2 s vs actuated 6 s):** sumo-rl installs a custom TLS program with
+> **â  Unequal yellow (DQN 2 s vs actuated 6 s):** sumo-rl installs a custom TLS program with
 > `yellow_time=2 s` while SUMO's native actuated program uses 6 s yellows. The actuated baseline
 > spends ~36% of simulation time in yellow vs ~9% for the DQN. Part of the headline advantage
 > measured here is confounded by this structural difference. See the **Yellow-time Fairness**
@@ -113,56 +140,56 @@ Ambulance-aware experimental models are stored in `rl/models/experiments/` and a
 
 | Metric | Baseline | DQN v2 seed 0 | Change |
 |---|---|---|---|
-| Mean junction waiting time | 39.51 s | 14.67 s | **−63%** |
-| Max junction waiting time | 447 s | 166 s | **−63%** |
-| Mean junction queue | 0.99 veh | 0.15 veh | **−85%** |
-| Max junction queue | 7 veh | 3 veh | **−57%** |
+| Mean junction waiting time | 39.51 s | 14.67 s | **â63%** |
+| Max junction waiting time | 447 s | 166 s | **â63%** |
+| Mean junction queue | 0.99 veh | 0.15 veh | **â85%** |
+| Max junction queue | 7 veh | 3 veh | **â57%** |
 | Mean junction speed (norm.) | 0.42 | 0.71 | **+69%** |
-| Mean network-wide waiting | 167.93 s | 144.76 s | **−14%** |
-| Trip completion | 813 / 844 | 814 / 844 | ≈ same |
-| Mean travel time | ~137 s | 132.3 s | **−4%** |
+| Mean network-wide waiting | 167.93 s | 144.76 s | **â14%** |
+| Trip completion | 813 / 844 | 814 / 844 | â same |
+| Mean travel time | ~137 s | 132.3 s | **â4%** |
 
 ---
 
 ## Experiment Log
 
-### Baseline — `rl/baseline.py`
+### Baseline â `rl/baseline.py`
 
 SUMO's built-in `tlType=actuated` program runs without any RL intervention (`fixed_ts=True`).  
 Metrics file: `baseline_metrics.csv`
 
-### v1 — `rl/train_dqn.py` (first run)
+### v1 â `rl/train_dqn.py` (first run)
 
 - Reward: `diff-waiting-time` (sumo-rl default)
 - `min_green=5` (sumo-rl default), `delta_time=5`
 - **Outcome: catastrophic failure.** Agent converged to holding Faz 1 ~75% of the time,
-  causing gridlock. Training reward worsened over time (first-20-ep mean −0.34 → last-20 −13.6).
+  causing gridlock. Training reward worsened over time (first-20-ep mean â0.34 â last-20 â13.6).
 - Root cause: `diff-waiting-time` is near-zero most of the time at this junction (sparse signal);
   agent could not distinguish good from bad phases.
 - Model: `dqn_target_tls.zip` (kept for reference, do not use)
 
-### v2 — `rl/train_dqn.py` (second run) + `rl/train_seeds.py`
+### v2 â `rl/train_dqn.py` (second run) + `rl/train_seeds.py`
 
 Two changes from v1:
-1. **`reward_fn="pressure"`** — returns `#veh_out − #veh_in` at junction every step; non-zero
+1. **`reward_fn="pressure"`** â returns `#veh_out â #veh_in` at junction every step; non-zero
    even when few vehicles are present, giving the agent a clear signal at every timestep.
-2. **`min_green=10`** — phase change is mechanically blocked for `yellow_time + min_green = 12 s`
+2. **`min_green=10`** â phase change is mechanically blocked for `yellow_time + min_green = 12 s`
    (2 steps at `delta_time=5`), preventing rapid single-phase exploitation.
 
-Training reward improved monotonically: mean −588 (first 20 ep) → +18 (last 20 ep) in 100k run.
+Training reward improved monotonically: mean â588 (first 20 ep) â +18 (last 20 ep) in 100k run.
 
 Multi-seed test (seeds 0/1/2, each 100k timesteps):
-- All three seeds beat the baseline by 57–63% on mean junction waiting time.
+- All three seeds beat the baseline by 57â63% on mean junction waiting time.
 - Low inter-seed variance (CV = 7.9%): the result is not seed-dependent.
 - **Seed 0 selected as official model** (best mean waiting time: 14.67 s).
 
 Phase distribution (seed 0, deterministic eval):
-- Meltem-through (phase 0): 29.4%, Tram+right-turns (phase 1): ~0%, Baha-Sürelsan-through (phase 2): 70.6% — no single-phase lock (threshold: >60%)
+- Meltem-through (phase 0): 29.4%, Tram+right-turns (phase 1): ~0%, Baha-SÃ¼relsan-through (phase 2): 70.6% â no single-phase lock (threshold: >60%)
 
-### v2 400k — `rl/train_long.py`
+### v2 400k â `rl/train_long.py`
 
 Same v2 settings, extended to 400 000 timesteps (~555 episodes).  
-Convergence: last-20% reward std dropped to 39.7 vs 54.9 at 100k — technically more stable.  
+Convergence: last-20% reward std dropped to 39.7 vs 54.9 at 100k â technically more stable.  
 **However:** deterministic eval showed Faz 0 phase-lock at 76.7%, a degenerate policy  
 that happened to score well on this specific scenario but is structurally fragile.  
 Decision: **rejected**. 100k is sufficient; 400k overfits to a single-phase preference.  
@@ -170,9 +197,9 @@ Model kept as `dqn_long.zip` for reference.
 
 ---
 
-## Adım A — Ambulance Priority: Main Finding
+## AdÄ±m A â Ambulance Priority: Main Finding
 
-**Goal:** Measure emergency vehicle delay at the Baha Sürelsan × Meltem junction under worst-case timing
+**Goal:** Measure emergency vehicle delay at the Baha SÃ¼relsan Ã Meltem junction under worst-case timing
 (ambulance guaranteed to arrive during a red window), and compare actuated TLS against the DQN v2 model.
 
 This is the project's primary ambulance-priority result, validated across 8 hard scenarios and confirmed
@@ -180,39 +207,39 @@ in three separate evaluation conditions.
 
 ### Methodology
 
-1. Run 3600 s actuated simulation, log `getRedYellowGreenState()` every 5 s → `tls_phase_log.csv`.
-2. Identify red windows ≥ 12 s per approach direction (72 windows/direction, mean ~20 s, max 26 s).
-3. Compute ambulance travel time from departure edge to approach lane (sumolib edge lengths ÷ speed×1.4).
-4. Set `depart_t = red_window_start + 8 s − travel_time` → ambulance guaranteed to arrive mid-red.
-5. Run 8 scenarios × 2 conditions (actuated / DQN seed0 unaware) = 16 simulations.
-6. All simulations use `has.bluelight.device="false"` — no automatic TLS preemption.
+1. Run 3600 s actuated simulation, log `getRedYellowGreenState()` every 5 s â `tls_phase_log.csv`.
+2. Identify red windows â¥ 12 s per approach direction (72 windows/direction, mean ~20 s, max 26 s).
+3. Compute ambulance travel time from departure edge to approach lane (sumolib edge lengths Ã· speedÃ1.4).
+4. Set `depart_t = red_window_start + 8 s â travel_time` â ambulance guaranteed to arrive mid-red.
+5. Run 8 scenarios Ã 2 conditions (actuated / DQN seed0 unaware) = 16 simulations.
+6. All simulations use `has.bluelight.device="false"` â no automatic TLS preemption.
 
-### Condition A: Preemption OFF (`has.bluelight.device="false"`) — Primary Result
+### Condition A: Preemption OFF (`has.bluelight.device="false"`) â Primary Result
 
-| Scenario | Red dur | Actuated halt | DQN v2 halt | Δ halt |
+| Scenario | Red dur | Actuated halt | DQN v2 halt | Î halt |
 |---|---|---|---|---|
-| NORTH t≈150 | 26 s | 4.0 s | 0.0 s | −4.0 s |
-| WEST  t≈150 | 26 s | 0.0 s | 0.0 s | 0.0 s |
-| EAST  t≈484 | 22 s | **81.0 s** | 0.0 s | −81.0 s |
-| SOUTH t≈486 | 22 s | 0.0 s | 0.0 s | 0.0 s |
-| NORTH t≈561 | 25 s | 0.0 s | 0.0 s | 0.0 s |
-| WEST  t≈561 | 25 s | 1.0 s | 0.0 s | −1.0 s |
-| EAST  t≈888 | 23 s | 0.0 s | 2.0 s | +2.0 s |
-| SOUTH t≈890 | 23 s | 0.0 s | 0.0 s | 0.0 s |
-| **MEAN** | | **10.8 s** | **0.2 s** | **−10.5 s** |
-| **MAX**  | | **81.0 s** | **2.0 s** | **−79.0 s** |
+| NORTH tâ150 | 26 s | 4.0 s | 0.0 s | â4.0 s |
+| WEST  tâ150 | 26 s | 0.0 s | 0.0 s | 0.0 s |
+| EAST  tâ484 | 22 s | **81.0 s** | 0.0 s | â81.0 s |
+| SOUTH tâ486 | 22 s | 0.0 s | 0.0 s | 0.0 s |
+| NORTH tâ561 | 25 s | 0.0 s | 0.0 s | 0.0 s |
+| WEST  tâ561 | 25 s | 1.0 s | 0.0 s | â1.0 s |
+| EAST  tâ888 | 23 s | 0.0 s | 2.0 s | +2.0 s |
+| SOUTH tâ890 | 23 s | 0.0 s | 0.0 s | 0.0 s |
+| **MEAN** | | **10.8 s** | **0.2 s** | **â10.5 s** |
+| **MAX**  | | **81.0 s** | **2.0 s** | **â79.0 s** |
 
-DQN better: 3/8 · Tie: 4/8 · DQN worse: 1/8  
+DQN better: 3/8 Â· Tie: 4/8 Â· DQN worse: 1/8  
 Files: `ambulance_hard.csv`, `ambulance_hard_summary.csv`
 
 **Interpretation:** The DQN v2 policy, trained purely on normal traffic pressure reward with no
 knowledge of emergency vehicles, incidentally achieves far lower ambulance halt times than the
 actuated controller. The actuated controller has no mechanism to anticipate or react to approaching
 emergency vehicles; its fixed-timing transitions can leave an ambulance waiting up to 81 s at a red
-light. The DQN policy's dynamic phase switching — driven by queue pressure — happens to resolve
+light. The DQN policy's dynamic phase switching â driven by queue pressure â happens to resolve
 red windows before ambulances arrive in 7 of 8 hard scenarios.
 
-### Condition B: Preemption ON (`has.bluelight.device="true"`) — Secondary Reference
+### Condition B: Preemption ON (`has.bluelight.device="true"`) â Secondary Reference
 
 Included for thesis context only. `actuated` TLS automatically grants green to approaching emergency
 vehicles; this is SUMO's built-in rule-based preemption mechanism.
@@ -225,13 +252,13 @@ vehicles; this is SUMO's built-in rule-based preemption mechanism.
 Files: `ambulance_hard_preemption_on.csv`, `ambulance_hard_summary_preemption_on.csv`
 
 **Thesis framing:** The DQN v2 policy (trained without any ambulance-specific logic) outperforms
-SUMO's hardcoded preemption on mean halt (1.1 s vs 2.4 s) while simultaneously maintaining a −63%
+SUMO's hardcoded preemption on mean halt (1.1 s vs 2.4 s) while simultaneously maintaining a â63%
 improvement in general junction waiting time. Rule-based preemption optimises solely for the
 emergency vehicle and ignores queue lengths, cycle timing, and network-wide throughput.
 
 ---
 
-## Ambulance-Aware Reward Shaping — Negative Result
+## Ambulance-Aware Reward Shaping â Negative Result
 
 **Summary:** Multiple attempts to train an ambulance-aware DQN via reward shaping all resulted in
 Phase 0 = 100% phase lock across every seed and training configuration tested. The approach is
@@ -241,7 +268,7 @@ documented here as a negative result.
 
 **Reward function:**
 ```python
-r = pressure(ts) + λ · amb_term
+r = pressure(ts) + Î» Â· amb_term
 # amb_term = +1.0 per ambulance with green approach within 150 m
 # amb_term = -1.0 per ambulance with red approach within 150 m
 ```
@@ -251,16 +278,16 @@ r = pressure(ts) + λ · amb_term
 
 Four distinct training configurations were tested across ~15 training runs:
 
-| Configuration | λ | Seeds | Steps | Ambulance schedule | Result |
+| Configuration | Î» | Seeds | Steps | Ambulance schedule | Result |
 |---|---|---|---|---|---|
-| From-scratch, v1 attempt | 15 | 1 | 100k | 8 paired simultaneous | Phase lock (contradictory ±15 gradient) |
+| From-scratch, v1 attempt | 15 | 1 | 100k | 8 paired simultaneous | Phase lock (contradictory Â±15 gradient) |
 | From-scratch, v2 attempt | 5 | 3 (0,1,2) | 100k | 4 single-direction, spaced >400 s | Phase 0: 100% all 3 seeds |
 | Two-stage fine-tune | 5 | 3 (0,1,2) | 50k from v2 warm-start | 4 shuffled (WEST/NORTH first) | Phase 0: 100% all 3 seeds |
 | Forced-switch fine-tune (CVLight) | 5 | 3 (0,1,2) | 50k from v2 warm-start | 4 spaced hard scenarios | 2/3 seeds borderline; seed 2 locked at 64.7% |
 
 **Total training runs: ~15. Conclusively successful runs: 0.**
 
-### Results — Fine-Tune Seeds (Reward-Shaping Attempts, Phase-Locked)
+### Results â Fine-Tune Seeds (Reward-Shaping Attempts, Phase-Locked)
 
 Phase distribution check (deterministic eval, no ambulances):
 
@@ -272,11 +299,11 @@ Phase distribution check (deterministic eval, no ambulances):
 
 The low mean_wait values are an artefact of the lock: Phase 0 (Meltem through) permanently
 serves Meltem Blvd. approaches (the dominant traffic directions), so those vehicles never wait.
-Baha Sürelsan Caddesi approaches are blocked
+Baha SÃ¼relsan Caddesi approaches are blocked
 indefinitely but do not accumulate in the passenger route file in sufficient numbers to raise the
 per-step average.
 
-### Results — Forced-Switch Fine-Tune Seeds (CVLight Mechanism)
+### Results â Forced-Switch Fine-Tune Seeds (CVLight Mechanism)
 
 **Mechanism:** A `ForcedSwitchWrapper` intercepted `env.step()` before each action reached the
 environment. If `ts.time_since_last_phase_change >= 40` simulation seconds, the agent's chosen
@@ -287,12 +314,12 @@ Phase distribution and normal traffic (deterministic eval, no ambulances):
 
 | Seed | Phase 0 (policy-only) | Phase 2 | Locked? | mean_wait | max_wait | WN/ES ratio |
 |---|---|---|---|---|---|---|
-| 0 | 55.1% | 44.9% | NO ✓ | 1.68 s ⚠️ | 28.0 s | 0.3 |
-| 1 | 56.4% | 43.6% | NO ✓ | 1.71 s ⚠️ | 34.6 s | 0.4 |
-| 2 | **64.7%** | 35.3% | **YES 🔴** | 1.74 s ⚠️ | 30.9 s | 0.4 |
-| **Mean ± std** | — | — | — | **1.71 ± 0.03 s** | 31.2 ± 2.7 s | 0.37 |
+| 0 | 55.1% | 44.9% | NO â | 1.68 s â ï¸ | 28.0 s | 0.3 |
+| 1 | 56.4% | 43.6% | NO â | 1.71 s â ï¸ | 34.6 s | 0.4 |
+| 2 | **64.7%** | 35.3% | **YES ð´** | 1.74 s â ï¸ | 30.9 s | 0.4 |
+| **Mean Â± std** | â | â | â | **1.71 Â± 0.03 s** | 31.2 Â± 2.7 s | 0.37 |
 
-Eğitim sırasındaki toplam override sayısı: Seed 0: 272, Seed 1: 386, Seed 2: 307.
+EÄitim sÄ±rasÄ±ndaki toplam override sayÄ±sÄ±: Seed 0: 272, Seed 1: 386, Seed 2: 307.
 
 Per-direction waiting (mean across eval episode):
 
@@ -302,8 +329,8 @@ Per-direction waiting (mean across eval episode):
 | 1 | 2.70 s | 2.54 s | 0.75 s | 1.47 s |
 | 2 | 2.61 s | 2.93 s | 0.30 s | 1.67 s |
 
-Baha Sürelsan mean ≈ 0.95 s vs Meltem Blvd. mean ≈ 2.7 s (WN/ES ratio 0.37). This is the inverse
-of Meltem-through (phase 0) dominance but still asymmetric: Baha-Sürelsan-through (phase 2) runs
+Baha SÃ¼relsan mean â 0.95 s vs Meltem Blvd. mean â 2.7 s (WN/ES ratio 0.37). This is the inverse
+of Meltem-through (phase 0) dominance but still asymmetric: Baha-SÃ¼relsan-through (phase 2) runs
 long enough to over-serve those approaches relative to their traffic volume.
 
 Ambulance performance:
@@ -311,20 +338,20 @@ Ambulance performance:
 | Seed | Val mean halt | Val max halt | Hard mean halt | Hard max halt |
 |---|---|---|---|---|
 | 0 | 2.50 s | 5.0 s | 0.25 s | 2.0 s |
-| 1 | 6.75 s | **27.0 s** ⚠️ | 0.38 s | 3.0 s |
+| 1 | 6.75 s | **27.0 s** â ï¸ | 0.38 s | 3.0 s |
 | 2 | 0.00 s | 0.0 s | 0.88 s | 5.0 s |
-| **Mean ± std** | **3.08 ± 2.84 s** | — | **0.50 ± 0.27 s** | — |
+| **Mean Â± std** | **3.08 Â± 2.84 s** | â | **0.50 Â± 0.27 s** | â |
 
-Val ambulance std (2.84 s) is nearly as large as the mean (3.08 s) — high variance across seeds.
+Val ambulance std (2.84 s) is nearly as large as the mean (3.08 s) â high variance across seeds.
 Seed 1 produced a WEST val halt of 27 s (single outlier, likely timing collision with phase cycle).
 
 **Outcome:** Inconclusive. The forced-switch mechanism partially broke the phase lock in 2/3 seeds,
 but seed 2 remained locked at 64.7% despite 307 overrides during training. Ambulance performance
 shows high inter-seed variance. The mechanism addresses phase lock post-hoc (at deployment time)
 rather than during training, so the learned Q-values still reflect the Meltem-through (phase 0)
-attractor — the forced switch is a runtime patch, not a cure.
+attractor â the forced switch is a runtime patch, not a cure.
 
-### Known Methodological Limitation — `trips` Counter
+### Known Methodological Limitation â `trips` Counter
 
 In `check_normal_traffic()` and related eval functions, `trips` was accumulated via
 `env.env.sumo.simulation.getArrivedNumber()` called once per 5-second `delta_time` step. This
@@ -332,9 +359,9 @@ returns only the vehicles that completed their trip during that specific 5-secon
 whose trips span a step boundary are not double-counted; vehicles whose trips complete between
 metric-collection calls may be undercounted due to accumulator reset timing.
 
-Observed effect: forced-switch eval reported `trips ≈ 172` across all three seeds, compared to
+Observed effect: forced-switch eval reported `trips â 172` across all three seeds, compared to
 v2's `trips = 814`. The route file contains 844 vehicles. The discrepancy is purely a measurement
-artefact — the simulation completes normally and all vehicles depart and arrive as expected.
+artefact â the simulation completes normally and all vehicles depart and arrive as expected.
 **Do not use `trips` from `getArrivedNumber()` accumulation as a throughput metric without
 verifying the accumulator covers every timestep without gaps.**
 
@@ -342,14 +369,14 @@ verifying the accumulator covers every timestep without gaps.**
 
 **1. Traffic asymmetry amplified by pressure reward.**  
 EAST and SOUTH carry dominant traffic volume at this junction. The `pressure` reward
-(`#veh_out − #veh_in`) returns higher values when phase 0 (Meltem through, the dominant approach)
+(`#veh_out â #veh_in`) returns higher values when phase 0 (Meltem through, the dominant approach)
 is active. This creates a strong structural pull toward Meltem-through that exists independently
 of any ambulance signal.
 
-**2. λ=5 ambulance bonus insufficient to counter the asymmetry.**  
-With typical pressure values of ±5–10, the ambulance bonus (±5 per vehicle) is the same order of
+**2. Î»=5 ambulance bonus insufficient to counter the asymmetry.**  
+With typical pressure values of Â±5â10, the ambulance bonus (Â±5 per vehicle) is the same order of
 magnitude as the background reward. During the 95%+ of timesteps with no ambulance present, the
-agent optimises purely on pressure — which favours Meltem-through (phase 0). The ambulance term
+agent optimises purely on pressure â which favours Meltem-through (phase 0). The ambulance term
 fires too rarely to reshape the Q-value landscape away from the Meltem-through attractor.
 
 **3. `max_green` not implemented in sumo-rl 1.4.5.**  
@@ -367,7 +394,7 @@ This library limitation removed a key tool for constraining phase-locking behavi
 architectural changes.
 
 **4. Warm-start did not protect phase distribution.**  
-The v2 model (Meltem-through 29.4%, Baha-Sürelsan-through 70.6%) was used as a warm-start. After 50k fine-tuning
+The v2 model (Meltem-through 29.4%, Baha-SÃ¼relsan-through 70.6%) was used as a warm-start. After 50k fine-tuning
 steps, all three seeds converged to Meltem-through (phase 0): 100%. The ambulance reward gradient was sufficient to
 destroy the balanced phase distribution inherited from v2, but not sufficient to learn a useful
 ambulance-aware policy.
@@ -376,27 +403,27 @@ ambulance-aware policy.
 Overriding the agent's action every 40 s at runtime prevents indefinite Meltem-through hold during
 inference, but the Q-values learned during training still encode a strong Meltem-through preference.
 Two of three
-seeds showed borderline phase distribution (55–57%) rather than true lock; the third remained above
+seeds showed borderline phase distribution (55â57%) rather than true lock; the third remained above
 the 60% lock threshold. Because the learning objective was never modified, the mechanism is fragile
-— it works against the trained policy rather than with it.
+â it works against the trained policy rather than with it.
 
 ### Why This Is a Valuable Negative Result
 
-Naive reward shaping — adding a scalar bonus/penalty term to an existing reward signal — is an
+Naive reward shaping â adding a scalar bonus/penalty term to an existing reward signal â is an
 intuitive first approach to constraint satisfaction in RL. This experiment demonstrates concretely
 that it fails when the base reward has a strong structural attractor that is orthogonal to the
-desired constraint. Across ~15 training runs spanning four configurations (two λ values, warm-start
+desired constraint. Across ~15 training runs spanning four configurations (two Î» values, warm-start
 fine-tuning, and CVLight-style forced-switch), no run produced a conclusively valid ambulance-aware
 policy.
 
-### Future Work — Recommended Approaches
+### Future Work â Recommended Approaches
 
 Two concrete alternatives to reward shaping are recommended:
 
 **1. Fairness term in reward (direction-level waiting-time variance).**  
 Add a term penalising the standard deviation of per-direction mean waiting times:
 ```python
-r = pressure(ts) + λ_amb · amb_term − λ_fair · std([wait_E, wait_S, wait_W, wait_N])
+r = pressure(ts) + Î»_amb Â· amb_term â Î»_fair Â· std([wait_E, wait_S, wait_W, wait_N])
 ```
 This directly penalises the asymmetric phase allocation that drives Phase 0 lock, independently of
 whether an ambulance is present. It does not require ambulance detection and could stabilise phase
@@ -422,24 +449,24 @@ See `rl/models/experiments/README.md` for the full file list.
 
 ---
 
-## Generalization Boundary — 3x demand stress test
+## Generalization Boundary â 3x demand stress test
 
 **Goal:** Evaluate whether `dqn_target_tls_v2_seed0.zip` generalises to higher traffic densities
 without retraining. Route files were generated by interleaving N copies of the base vehicle set
-(2x: 1688 vehicles, ≈2.13 s mean gap; 3x: 2532 vehicles, ≈1.42 s mean gap), preserving uniform
+(2x: 1688 vehicles, â2.13 s mean gap; 3x: 2532 vehicles, â1.42 s mean gap), preserving uniform
 flow throughout the 3600 s simulation. No training was performed.
 
-> **⚠ Unequal yellow (DQN 2 s vs actuated 6 s):** see Yellow-time Fairness section.
+> **â  Unequal yellow (DQN 2 s vs actuated 6 s):** see Yellow-time Fairness section.
 > The table below uses the native actuated program (6 s yellow) vs DQN (2 s yellow).
 
 | Density | Controller | mean_wait | max_wait | mean_queue | speed (norm.) | trips |
 |---|---|---|---|---|---|---|
-| 1x — 844 veh | actuated | 4.49 s | 14.24 s | 1.02 | 0.409 | 816 |
-| 1x — 844 veh | DQN v2 | 4.69 s | 17.65 s | **0.06** | **0.762** | 819 |
-| 2x — 1688 veh | actuated | 5.13 s | 16.51 s | 2.37 | 0.348 | 1617 |
-| 2x — 1688 veh | DQN v2 | 5.12 s | 15.16 s | **0.28** | **0.637** | 1623 |
-| 3x — 2532 veh | actuated | 6.47 s | 19.53 s | 5.07 | 0.229 | 2416 |
-| 3x — 2532 veh | DQN v2 | **203.53 s** | **793.14 s** | 0.65 | 0.557 | **1992** |
+| 1x â 844 veh | actuated | 4.49 s | 14.24 s | 1.02 | 0.409 | 816 |
+| 1x â 844 veh | DQN v2 | 4.69 s | 17.65 s | **0.06** | **0.762** | 819 |
+| 2x â 1688 veh | actuated | 5.13 s | 16.51 s | 2.37 | 0.348 | 1617 |
+| 2x â 1688 veh | DQN v2 | 5.12 s | 15.16 s | **0.28** | **0.637** | 1623 |
+| 3x â 2532 veh | actuated | 6.47 s | 19.53 s | 5.07 | 0.229 | 2416 |
+| 3x â 2532 veh | DQN v2 | **203.53 s** | **793.14 s** | 0.65 | 0.557 | **1992** |
 
 Metric: `system_mean_waiting_time` (network-wide instantaneous mean per step). Not directly
 comparable to the junction-level accumulated waiting time used in the Summary Table above.
@@ -447,19 +474,19 @@ comparable to the junction-level accumulated waiting time used in the Summary Ta
 **Key findings:**
 
 - **Up to 2x density: no retraining needed.** DQN v2 matches actuated on mean_wait (5.12 s vs
-  5.13 s, Δ=0.01 s) while maintaining substantially lower queue (0.28 vs 2.37 veh) and higher
+  5.13 s, Î=0.01 s) while maintaining substantially lower queue (0.28 vs 2.37 veh) and higher
   speed (0.637 vs 0.348). The policy generalises cleanly to twice the training density.
 
 - **At 3x density: clean collapse.** DQN v2 mean_wait jumps from 5.12 s (2x) to 203.53 s (3x);
   max_wait reaches 793 s. Trip completion drops to 1992/2532 (79%) vs actuated's 2416/2532 (95%).
   SUMO active-vehicle count grows from ~70 at t=100 s to 467 at t=3600 s with an expanding
-  insertion buffer — the junction enters gridlock.
+  insertion buffer â the junction enters gridlock.
 
 - **Root cause: out-of-distribution (OOD) density.** The model was trained exclusively on the 844-
   vehicle scenario. At 3x, the queue pressure values and lane occupancy patterns exceed the range
   seen during training. The agent's Q-values no longer correspond to valid action rankings, and the
   policy defaults to a phase allocation that cannot drain the growing queues. The actuated controller
-  degrades gracefully (6.47 s → no gridlock) because its rule-based gap detection responds
+  degrades gracefully (6.47 s â no gridlock) because its rule-based gap detection responds
   reactively to current detector readings regardless of density.
 
 **Implication:** Retraining is unnecessary for moderate density increases (up to ~2x). A dedicated
@@ -470,7 +497,7 @@ Files: `rush_hour_test.csv`, `sumo/osm.passenger.rush2x.rou.xml`, `sumo/osm.pass
 
 ---
 
-## 3x demand stress test — Generalization via Domain Randomization
+## 3x demand stress test â Generalization via Domain Randomization
 
 **Motivation:** `dqn_target_tls_v2_seed0` entered gridlock at 3x traffic density
 (mean_wait 203 s, trips 1992/2532). The generalization boundary test identified 3x as an
@@ -479,7 +506,7 @@ out-of-distribution (OOD) density that required a dedicated training response.
 ### Method
 
 Episode-level domain randomization: before each `env.reset()`, one of five route files is chosen
-uniformly at random — 1x (844 veh), 1.5x (1266), 2x (1688), 2.5x (2110), 3x (2532). The
+uniformly at random â 1x (844 veh), 1.5x (1266), 2x (1688), 2.5x (2110), 3x (2532). The
 `DomainRandomWrapper` patches `SumoEnvironment._route` before `_start_simulation()` is called, so
 SUMO re-reads the correct route file each episode without rebuilding the environment object.
 
@@ -491,8 +518,8 @@ temporal offsets (`sumo/osm.passenger.rush1p5x.rou.xml`, `rush2p5x.rou.xml`).
 
 1. 3x mean_wait < 20 s
 2. 3x trips completed > 2200 (from baseline 1992)
-3. 1x mean_wait ≤ 5.39 s (v2 reference 4.69 s × 1.15)
-4. 2x mean_wait ≤ 5.89 s (v2 reference 5.12 s × 1.15)
+3. 1x mean_wait â¤ 5.39 s (v2 reference 4.69 s Ã 1.15)
+4. 2x mean_wait â¤ 5.89 s (v2 reference 5.12 s Ã 1.15)
 
 ### Results
 
@@ -509,15 +536,15 @@ Criteria results:
 
 | Criterion | Seed 0 | Seed 1 |
 |---|---|---|
-| 3x mean_wait < 20 s | 7.36 s — **PASS** | 6.63 s — **PASS** |
-| 3x trips > 2200 | 2427 — **PASS** | 2425 — **PASS** |
-| 1x not worse | 4.60 s — **PASS** | 4.74 s — **PASS** |
-| 2x not worse | 5.10 s — **PASS** | 5.49 s — **PASS** |
+| 3x mean_wait < 20 s | 7.36 s â **PASS** | 6.63 s â **PASS** |
+| 3x trips > 2200 | 2427 â **PASS** | 2425 â **PASS** |
+| 1x not worse | 4.60 s â **PASS** | 4.74 s â **PASS** |
+| 2x not worse | 5.10 s â **PASS** | 5.49 s â **PASS** |
 | **Overall** | **4/4** | **4/4** |
 
 ### Phase Distribution and Direction Analysis
 
-Phase 0 usage at ~65–68% across both seeds and all densities (technically above the >60% lock
+Phase 0 usage at ~65â68% across both seeds and all densities (technically above the >60% lock
 threshold used in earlier experiments). This is qualitatively different from the ambulance
 reward-shaping failures where Phase 0 reached 100%.
 
@@ -529,15 +556,15 @@ times were measured at 3x density:
 | Seed 0 | 14.44 s | 10.85 s | 6.69 s | 13.77 s | **0.81** |
 | Seed 1 | 12.30 s | 10.48 s | 7.58 s | 13.40 s | **0.92** |
 
-WN/ES ratio 0.81–0.92 at 3x: all four directions are served. WEST and NORTH wait less than EAST
+WN/ES ratio 0.81â0.92 at 3x: all four directions are served. WEST and NORTH wait less than EAST
 consistent with Meltem-through (phase 0) running slightly longer because Meltem Blvd. approaches
 carry higher traffic volume at this junction. This contrasts with the ambulance reward-shaping
-failures, where WN/ES reached 0.3–0.4 (Baha Sürelsan Caddesi waiting 3× longer than Meltem Blvd.)
+failures, where WN/ES reached 0.3â0.4 (Baha SÃ¼relsan Caddesi waiting 3Ã longer than Meltem Blvd.)
 indicating genuine starvation.
 
 **Conclusion:** The ~67% Meltem-through (phase 0) preference is a legitimate traffic-weighted policy, not phase
 lock in the degenerate sense. Domain randomization succeeded in generalising the policy across the
-full 1x–3x density range without sacrificing normal-traffic performance.
+full 1xâ3x density range without sacrificing normal-traffic performance.
 
 Files: `domain_random_eval.csv`, `domain_random_eval_s1.csv`, `domain_random_train_log.csv`,
 `domain_random_train_log_s1.csv`, `train_domain_random.py`, `analyze_dr_model.py`
@@ -557,22 +584,22 @@ Only addition: `policy_kwargs={"optimizer_kwargs": {"weight_decay": 1e-4}}`.
 Trained from scratch (not warm-start). Checkpoints saved every 20k steps; best checkpoint
 selected by lowest mean_wait among non-locked checkpoints.
 
-**Why 1e-4:** `weight_decay / lr = 1e-4 / 1e-3 = 0.1` — L2 penalty is 10% of gradient scale.
+**Why 1e-4:** `weight_decay / lr = 1e-4 / 1e-3 = 0.1` â L2 penalty is 10% of gradient scale.
 `1e-3` would match learning rate (too aggressive); `1e-5` would be negligible.
 
 ### Checkpoint Evaluation
 
-> **⚠️ Metric note:** `mean_wait` below is `system_mean_waiting_time` (network-wide
+> **â ï¸ Metric note:** `mean_wait` below is `system_mean_waiting_time` (network-wide
 > instantaneous mean per 5 s step), **not** the junction-level accumulated waiting time used
 > in the Summary Table (14.67 s for v2_seed0). These two metrics are **not directly comparable
-> in magnitude.** The mean_wait values of ~4–5 s here do not mean "3× better than v2's 14.67 s."
+> in magnitude.** The mean_wait values of ~4â5 s here do not mean "3Ã better than v2's 14.67 s."
 
-**Seed 0** (checkpoints listed in eval order — lexicographic, not chronological):
+**Seed 0** (checkpoints listed in eval order â lexicographic, not chronological):
 
 | Checkpoint | mean_wait | Phase 0 | Phase 2 | Locked? | Selected? |
 |---|---|---|---|---|---|
 | 100k | 5.01 s | 54.3% | 45.7% | NO | |
-| 20k | **4.84 s** | 55.0% | 45.0% | NO | ✓ |
+| 20k | **4.84 s** | 55.0% | 45.0% | NO | â |
 | 40k | 4.70 s | 66.2% | 33.8% | **LOCK** | |
 | 60k | 4.75 s | 65.7% | 34.3% | **LOCK** | |
 | 80k | 4.91 s | 55.8% | 44.2% | NO | |
@@ -582,7 +609,7 @@ selected by lowest mean_wait among non-locked checkpoints.
 | Checkpoint | mean_wait | Phase 0 | Phase 2 | Locked? | Selected? |
 |---|---|---|---|---|---|
 | 100k | 4.90 s | 56.8% | 43.2% | NO | |
-| 20k | **4.59 s** | 56.5% | 43.5% | NO | ✓ |
+| 20k | **4.59 s** | 56.5% | 43.5% | NO | â |
 | 40k | 4.88 s | 47.5% | 52.5% | NO | |
 | 60k | 4.73 s | 66.9% | 33.1% | **LOCK** | |
 | 80k | 4.94 s | 45.3% | 54.7% | NO | |
@@ -592,7 +619,7 @@ selected by lowest mean_wait among non-locked checkpoints.
 Both seeds exhibit phase lock at 60k or 80k steps, resolving by 100k. This is consistent with
 DQN's known non-monotonic convergence behaviour (target network periodic hard updates, replay
 buffer state changing as older transitions age out). Whether L2 contributes to this pattern
-cannot be determined without a no-L2 control run at identical hyperparameters — the 400k v2
+cannot be determined without a no-L2 control run at identical hyperparameters â the 400k v2
 experiment also produced phase lock (76.7%) at longer training, suggesting phase-lock tendency
 exists independently. **Checkpoint selection was necessary precisely because training was
 non-monotonic; the selected model is not the final checkpoint in either seed.**
@@ -601,8 +628,8 @@ non-monotonic; the selected model is not the final checkpoint in either seed.**
 
 | | last-20 reward std | Reference |
 |---|---|---|
-| L2 seed 0 | **34.3** | — |
-| L2 seed 1 | **38.0** | — |
+| L2 seed 0 | **34.3** | â |
+| L2 seed 1 | **38.0** | â |
 | v2 seed 0 (actual log) | 45.9 | from `seed_0_train_log.csv` |
 | v2 seed 1 (actual log) | 43.5 | from `seed_1_train_log.csv` |
 | v2 seed 2 (actual log) | 38.5 | from `seed_2_train_log.csv` |
@@ -610,21 +637,21 @@ non-monotonic; the selected model is not the final checkpoint in either seed.**
 > **Reference value correction:** The training script used `V2_LAST20_STD = 54.9` as the v2
 > reference, which was taken from the 400k training comparison in this document ("std 39.7 vs
 > 54.9 at 100k"), not from the v2 seed logs directly. The actual v2 seeds' last-20 std is
-> 38–46, not 54.9. The 60.4 pass threshold (54.9 × 1.1) was therefore ~30% looser than the
+> 38â46, not 54.9. The 60.4 pass threshold (54.9 Ã 1.1) was therefore ~30% looser than the
 > correct v2 reference. L2's scores of 34.3 and 38.0 pass even the corrected threshold
-> (~47–51), so the criterion outcome is unchanged — but the reference was incorrect.
+> (~47â51), so the criterion outcome is unchanged â but the reference was incorrect.
 
 ### Criteria Results
 
 | Criterion | Seed 0 | Seed 1 |
 |---|---|---|
-| mean_wait ≤ v2 (same metric basis) | 4.84 s — **PASS** | 4.59 s — **PASS** |
-| last-20 std < corrected v2 range (38–46) | 34.3 — **PASS** | 38.0 — borderline (≈ v2 lower bound) |
-| No phase lock at selected checkpoint | NO — **PASS** | NO — **PASS** |
+| mean_wait â¤ v2 (same metric basis) | 4.84 s â **PASS** | 4.59 s â **PASS** |
+| last-20 std < corrected v2 range (38â46) | 34.3 â **PASS** | 38.0 â borderline (â v2 lower bound) |
+| No phase lock at selected checkpoint | NO â **PASS** | NO â **PASS** |
 
-**Summary:** L2 regularization reduces training variance (last-20 std 34–38 vs v2's 38–46)
+**Summary:** L2 regularization reduces training variance (last-20 std 34â38 vs v2's 38â46)
 and the selected checkpoints are phase-lock-free. However: (1) checkpoint selection was
-required — training was non-monotonic with temporary phase lock at 60–80k; (2) the selected
+required â training was non-monotonic with temporary phase lock at 60â80k; (2) the selected
 checkpoint in both seeds is the 20k step, suggesting the improvement may reflect early
 convergence rather than L2 per se; (3) a no-L2 control at identical hyperparameters was not
 run, so L2's isolated contribution is not confirmed.
@@ -639,28 +666,28 @@ To separate the two techniques tested above, a control run was performed: identi
 hyperparameters, CheckpointCallback every 20k steps, **no weight decay**. Results compared
 against (a) v2 final checkpoint and (b) L2 + checkpoint selection.
 
-| Config | Seed | Best step | mean_wait† | last-20 std | Phase lock |
+| Config | Seed | Best step | mean_waitâ  | last-20 std | Phase lock |
 |---|---|---|---|---|---|
-| v2 — final ckpt, no WD | 0 | 100k | N/A (junction metric) | 45.9 | NO — Ph0:29.4% Ph2:70.6% |
-| v2 — final ckpt, no WD | 1 | 100k | N/A (junction metric) | 43.5 | NO |
-| ckpt selection only, no WD | 0 | 80k | 4.60 s | 45.9 | NO — Ph0:56.4% Ph2:43.6% |
-| ckpt selection only, no WD | 1 | 40k | 4.66 s | 43.5 | NO — Ph0:45.6% Ph2:54.4% |
-| ckpt selection + L2 (1e-4) | 0 | 20k | 4.84 s | **34.3** | NO — Ph0:55.0% Ph2:45.0% |
-| ckpt selection + L2 (1e-4) | 1 | 20k | 4.59 s | **38.0** | NO — Ph0:56.5% Ph2:43.5% |
+| v2 â final ckpt, no WD | 0 | 100k | N/A (junction metric) | 45.9 | NO â Ph0:29.4% Ph2:70.6% |
+| v2 â final ckpt, no WD | 1 | 100k | N/A (junction metric) | 43.5 | NO |
+| ckpt selection only, no WD | 0 | 80k | 4.60 s | 45.9 | NO â Ph0:56.4% Ph2:43.6% |
+| ckpt selection only, no WD | 1 | 40k | 4.66 s | 43.5 | NO â Ph0:45.6% Ph2:54.4% |
+| ckpt selection + L2 (1e-4) | 0 | 20k | 4.84 s | **34.3** | NO â Ph0:55.0% Ph2:45.0% |
+| ckpt selection + L2 (1e-4) | 1 | 20k | 4.59 s | **38.0** | NO â Ph0:56.5% Ph2:43.5% |
 
-† system_mean_waiting_time — not comparable in magnitude to v2's junction-level 14.67 s.
+â  system_mean_waiting_time â not comparable in magnitude to v2's junction-level 14.67 s.
 
 ### Checkpoint Selection Alone
 
 Checkpoint selection does not reduce training variance: last-20 std for ckpt_only (45.9 / 43.5)
-is identical to v2's (45.9 / 43.5). This is expected — the same hyperparameters, same seeds,
+is identical to v2's (45.9 / 43.5). This is expected â the same hyperparameters, same seeds,
 same training dynamics. Selecting the best checkpoint picks a good point from a volatile
 trajectory but does not change the trajectory's volatility. Checkpoint selection has no
 independent regularization effect; it is a selection mechanism, not a stabilisation mechanism.
 
 Additionally, the ckpt_only runs produced **no phase lock at any checkpoint** (all five
 checkpoints across both seeds stayed below 60%). The L2 runs produced phase lock at 60k or 80k
-in both seeds. The instability at 60–80k observed in the L2 experiment is therefore specific to
+in both seeds. The instability at 60â80k observed in the L2 experiment is therefore specific to
 L2, not a property of this training setup in general.
 
 ### L2 Weight Decay
@@ -668,29 +695,29 @@ L2, not a property of this training setup in general.
 L2 reduces training variance: last-20 std drops from 45.9/43.5 (no WD) to 34.3/38.0 (WD=1e-4).
 This is the only technique tested here that changes the variance of the training trajectory.
 
-L2 also introduces a risk not present without it: phase lock at 60–80k in both seeds. This
+L2 also introduces a risk not present without it: phase lock at 60â80k in both seeds. This
 instability did not appear in the no-WD control. L2 is therefore a **trade-off**: it improves
 average training stability while creating periodic instability windows that did not exist before.
-These are not independent effects that can be accepted or rejected separately — they come together.
+These are not independent effects that can be accepted or rejected separately â they come together.
 
 ### Combined Effect and Complementarity
 
 Checkpoint selection's value is not variance reduction. Its value is **risk detection**: it is
 what allows L2's own instability to be caught before deployment. Without checkpoint selection,
-the L2 models at 60k or 80k — which are phase-locked — would be the deployed models. The two
+the L2 models at 60k or 80k â which are phase-locked â would be the deployed models. The two
 techniques are complementary, not redundant: L2 improves average training stability, and
 checkpoint selection guards against L2's own failure modes.
 
 ### Observation on Phase Distribution
 
-v2's final checkpoint (no WD, no ckpt selection) shows Ph0:29.4% / Ph2:70.6% — a clear
+v2's final checkpoint (no WD, no ckpt selection) shows Ph0:29.4% / Ph2:70.6% â a clear
 Phase 2 preference. Both ckpt_only and L2+ckpt converge to a more balanced distribution
-(Ph0 ~45–57%, Ph2 ~43–55%). This pattern is consistent across seeds and both configurations.
+(Ph0 ~45â57%, Ph2 ~43â55%). This pattern is consistent across seeds and both configurations.
 It is not explained by weight decay alone (ckpt_only shows the same shift) nor by checkpoint
 selection alone (both configs use it, but the shift relative to v2 appears independent of
 which checkpoint is selected). Whether this reflects a systematic effect of rerunning
-training on the same environment — e.g., a different random seed trajectory, or an artefact
-of the eval seed — is unknown. Left as future work.
+training on the same environment â e.g., a different random seed trajectory, or an artefact
+of the eval seed â is unknown. Left as future work.
 
 Files: `ckpt_only_checkpoints.csv`, `train_checkpoint_only.py`, `models/dqn_ckpt_only_s{0,1}.zip`
 
@@ -700,10 +727,10 @@ Files: `ckpt_only_checkpoints.csv`, `train_checkpoint_only.py`, `models/dqn_ckpt
 
 **Configuration:** v2 hyperparameters + `DropoutDQNPolicy(dropout_rate=0.1)`, no weight decay.
 Checkpoint selection every 20k steps. `nn.Dropout(p=0.1)` inserted after each hidden layer
-(`Linear → Dropout → ReLU → Linear → Dropout → ReLU → Linear`). Custom policy subclasses
+(`Linear â Dropout â ReLU â Linear â Dropout â ReLU â Linear`). Custom policy subclasses
 `QNetwork` and `DQNPolicy`; serialization verified (save/load Q-value diff = 0.00e+00).
 
-> **⚠️ Metric note:** `mean_wait` is `system_mean_waiting_time` — not comparable to v2's 14.67 s.
+> **â ï¸ Metric note:** `mean_wait` is `system_mean_waiting_time` â not comparable to v2's 14.67 s.
 
 **Seed 0** checkpoint eval:
 
@@ -712,7 +739,7 @@ Checkpoint selection every 20k steps. `nn.Dropout(p=0.1)` inserted after each hi
 | 100k | 4.84 s | 55.1% | 44.9% | NO | |
 | 20k | 4.82 s | 55.0% | 45.0% | NO | |
 | 40k | 4.97 s | 55.1% | 44.9% | NO | |
-| **60k** | **4.73 s** | 55.4% | 44.6% | NO | ✓ |
+| **60k** | **4.73 s** | 55.4% | 44.6% | NO | â |
 | 80k | 4.74 s | 65.6% | 34.4% | **LOCK** | |
 
 **Seed 1** checkpoint eval:
@@ -720,7 +747,7 @@ Checkpoint selection every 20k steps. `nn.Dropout(p=0.1)` inserted after each hi
 | Checkpoint | mean_wait | Phase 0 | Phase 2 | Locked? | Selected? |
 |---|---|---|---|---|---|
 | 100k | 4.71 s | 67.2% | 32.8% | **LOCK** | |
-| **20k** | **4.69 s** | 54.0% | 46.0% | NO | ✓ |
+| **20k** | **4.69 s** | 54.0% | 46.0% | NO | â |
 | 40k | 4.70 s | 62.8% | 37.2% | **LOCK** | |
 | 60k | 5.06 s | 54.4% | 45.6% | NO | |
 | 80k | 4.94 s | 45.1% | 54.9% | NO | |
@@ -741,26 +768,26 @@ This table consolidates results from four configurations. It constitutes a compl
 study over the regularization choices tested in this project and can be used directly in the
 thesis Methods / Experimental Results section.
 
-> **⚠️ Metric note:** mean_wait values are `system_mean_waiting_time` (network-wide
+> **â ï¸ Metric note:** mean_wait values are `system_mean_waiting_time` (network-wide
 > instantaneous mean). v2's 14.67 s is a junction-level accumulated metric. **These columns
 > are not comparable across the v2 row and the remaining rows.**
 
-| Config | Seed | Best step | mean_wait† | last-20 std | Phase lock at best ckpt | Lock rate |
+| Config | Seed | Best step | mean_waitâ  | last-20 std | Phase lock at best ckpt | Lock rate |
 |---|---|---|---|---|---|---|
-| v2 — no ckpt sel, no WD | 0 | 100k (final) | N/A† | 45.9 | NO — Ph0:29.4% Ph2:70.6% | 0/1 |
-| v2 — no ckpt sel, no WD | 1 | 100k (final) | N/A† | 43.5 | NO | 0/1 |
-| ckpt selection only, no WD | 0 | 80k | 4.60 s | 45.9 | NO — Ph0:56.4% Ph2:43.6% | 0/5 |
-| ckpt selection only, no WD | 1 | 40k | 4.66 s | 43.5 | NO — Ph0:45.6% Ph2:54.4% | 0/5 |
-| ckpt selection + L2 (1e-4) | 0 | 20k | 4.84 s | **34.3** | NO — Ph0:55.0% Ph2:45.0% | 1/5 |
-| ckpt selection + L2 (1e-4) | 1 | 20k | 4.59 s | **38.0** | NO — Ph0:56.5% Ph2:43.5% | 1/5 |
-| ckpt selection + dropout (0.1) | 0 | 60k | 4.73 s | 38.6 | NO — Ph0:55.4% Ph2:44.6% | 1/5 |
-| ckpt selection + dropout (0.1) | 1 | 20k | 4.69 s | 40.0 | NO — Ph0:54.0% Ph2:46.0% | 2/5 |
+| v2 â no ckpt sel, no WD | 0 | 100k (final) | N/Aâ  | 45.9 | NO â Ph0:29.4% Ph2:70.6% | 0/1 |
+| v2 â no ckpt sel, no WD | 1 | 100k (final) | N/Aâ  | 43.5 | NO | 0/1 |
+| ckpt selection only, no WD | 0 | 80k | 4.60 s | 45.9 | NO â Ph0:56.4% Ph2:43.6% | 0/5 |
+| ckpt selection only, no WD | 1 | 40k | 4.66 s | 43.5 | NO â Ph0:45.6% Ph2:54.4% | 0/5 |
+| ckpt selection + L2 (1e-4) | 0 | 20k | 4.84 s | **34.3** | NO â Ph0:55.0% Ph2:45.0% | 1/5 |
+| ckpt selection + L2 (1e-4) | 1 | 20k | 4.59 s | **38.0** | NO â Ph0:56.5% Ph2:43.5% | 1/5 |
+| ckpt selection + dropout (0.1) | 0 | 60k | 4.73 s | 38.6 | NO â Ph0:55.4% Ph2:44.6% | 1/5 |
+| ckpt selection + dropout (0.1) | 1 | 20k | 4.69 s | 40.0 | NO â Ph0:54.0% Ph2:46.0% | 2/5 |
 
 ### Findings
 
 **1. Variance reduction ranking.**
-L2 (last-20 std 34.3–38.0) ≈ dropout (38.6–40.0) > ckpt_only (43.5–45.9).
-Checkpoint selection alone does not reduce training variance — ckpt_only values are
+L2 (last-20 std 34.3â38.0) â dropout (38.6â40.0) > ckpt_only (43.5â45.9).
+Checkpoint selection alone does not reduce training variance â ckpt_only values are
 identical to v2's. Both L2 and dropout reduce variance to a comparable degree.
 
 **2. Instability trade-off.**
@@ -773,7 +800,7 @@ Neither instability pattern appeared in ckpt_only (0/10 locks).
 Across all three configurations that used checkpoint selection (ckpt_only, L2, dropout),
 training variance was unchanged by the selection mechanism itself. However, in every
 configuration that introduced regularization (L2 and dropout), the final checkpoint was
-locked in at least one seed — checkpoint selection was what caught this before deployment.
+locked in at least one seed â checkpoint selection was what caught this before deployment.
 Checkpoint selection's role is risk detection: it makes regularization-induced failures
 visible and avoidable. It is a safety net, not a regularization technique.
 
@@ -785,13 +812,13 @@ this work and is left as future work.
 
 **5. Note on mean_wait.**
 All three re-trained configurations (ckpt_only, L2, dropout) produce mean_wait values of
-4.59–4.97 s under the system-level metric. These values are not directly comparable to v2's
+4.59â4.97 s under the system-level metric. These values are not directly comparable to v2's
 14.67 s (junction-level metric). Within the re-trained configs the values are internally
-consistent and show no meaningful difference across configurations — regularization choice
+consistent and show no meaningful difference across configurations â regularization choice
 does not appear to affect mean_wait at this metric granularity.
 
 **6. Learning rate search (added after lr sensitivity experiment).**
-A sweep over lr ∈ {5e-4, 1e-3, 2e-3} confirmed lr=1e-3 as the best default and showed that
+A sweep over lr â {5e-4, 1e-3, 2e-3} confirmed lr=1e-3 as the best default and showed that
 lr tuning alone cannot match the variance reduction achieved by L2 or dropout (best lr
 aggregate last-20 std = 43.6 vs L2 36.2). Hyperparameter tuning does not substitute for
 architectural-level regularization.
@@ -804,13 +831,13 @@ architectural-level regularization.
 whether changing lr alone can match the variance reduction achieved by L2 or dropout.
 
 **Configuration:** v2 hyperparameters, no weight decay, no dropout, checkpoint selection every
-20k steps. lr ∈ {5e-4, 1e-3, 2e-3}. 2 seeds × 3 lr values = 6 runs, 100k timesteps each.
+20k steps. lr â {5e-4, 1e-3, 2e-3}. 2 seeds Ã 3 lr values = 6 runs, 100k timesteps each.
 
-> **⚠️ Metric note:** mean_wait is `system_mean_waiting_time` — not comparable to v2's 14.67 s.
+> **â ï¸ Metric note:** mean_wait is `system_mean_waiting_time` â not comparable to v2's 14.67 s.
 
 ### Aggregated Results (mean across 2 seeds)
 
-| lr | mean last-20 std | lock_rate (total) | mean mean_wait† |
+| lr | mean last-20 std | lock_rate (total) | mean mean_waitâ  |
 |---|---|---|---|
 | 5e-4 | **51.0** | 2/10 | 4.66 s |
 | 1e-3 (v2 default) | 44.7 | **0/10** | **4.63 s** |
@@ -827,15 +854,15 @@ whether changing lr alone can match the variance reduction achieved by L2 or dro
 | 2e-3 | 0 | 20k | 4.75 s | 49.7 | 2/5 |
 | 2e-3 | 1 | 40k | 4.74 s | 37.5 | 1/5 |
 
-Phase distributions at selected checkpoints: all lr values produce Ph0 ~45–58%, Ph2 ~42–55%
-— balanced, consistent with the pattern seen across all re-trained configurations.
+Phase distributions at selected checkpoints: all lr values produce Ph0 ~45â58%, Ph2 ~42â55%
+â balanced, consistent with the pattern seen across all re-trained configurations.
 
 ### Observations
 
 **lr=5e-4 produces the highest variance (51.0), contradicting the "lower lr = more stable"
 intuition.** A lower learning rate is conventionally expected to produce smoother, more stable
 updates. The result here is the opposite. A plausible explanation (not confirmed): at lr=5e-4,
-the DQN policy does not converge sufficiently within 100k timesteps — the measured variance
+the DQN policy does not converge sufficiently within 100k timesteps â the measured variance
 reflects incomplete learning rather than training instability. The distinction between these
 two sources of high variance would require longer training runs (e.g., 200k or 400k timesteps
 at lr=5e-4). This was not tested; left as future work.
@@ -866,7 +893,7 @@ Files: `lr_search_checkpoints.csv`, `train_lr_search.py`, `models/dqn_lr*_s{0,1}
 
 The previous ambulance-priority attempts (~15 runs across reward shaping, warm-start, forced-switch)
 all operated exclusively on the reward signal. The agent's observation space never contained any
-ambulance information — it could not distinguish a timestep with an approaching ambulance from one
+ambulance information â it could not distinguish a timestep with an approaching ambulance from one
 without. This experiment tests whether making the ambulance state **visible to the agent** produces
 meaningful priority behaviour.
 
@@ -879,24 +906,24 @@ meaningful priority behaviour.
 |---|---|---|
 | +0 | `ambulance_present` | {0, 1} |
 | +1 | `ambulance_dist_norm` | [0=at junction, 1=far/absent] |
-| +2–+5 | `direction_onehot` [EAST, SOUTH, WEST, NORTH] | {0, 1} |
+| +2â+5 | `direction_onehot` [EAST, SOUTH, WEST, NORTH] | {0, 1} |
 
 Detection radius: 150 m. When multiple ambulances are present, the closest determines `dist_norm`
 and direction one-hot.
 
-**Reward:** `pressure(ts) + λ * ambulance_bonus`, λ = 3 (green for approaching ambulance → +3;
-red → -3).
+**Reward:** `pressure(ts) + Î» * ambulance_bonus`, Î» = 3 (green for approaching ambulance â +3;
+red â -3).
 
 **Training:** v2_seed0 warm-start (first-layer weights zero-padded for 6 new dims),
-ForcedSwitchWrapper (≥40 s → forced phase switch), 3 seeds × 100k timesteps, lr=1e-3.
+ForcedSwitchWrapper (â¥40 s â forced phase switch), 3 seeds Ã 100k timesteps, lr=1e-3.
 
 ### Results
 
 | Seed | Phase lock | Phase dist | WN/ES | WN/ES OK | Hard halt (mean) | Halt OK | Pass all |
 |---|---|---|---|---|---|---|---|
-| 0 | No | Ph0:55.6% Ph2:44.4% | 0.55 | ✓ | 1.00 s | ✓ | **PASS** |
-| 1 | No | Ph0:47.2% Ph2:52.8% | 0.42 | ✗ | 0.00 s | ✓ | FAIL |
-| 2 | No | Ph0:54.6% Ph2:45.4% | 0.47 | ✗ | 0.00 s | ✓ | FAIL |
+| 0 | No | Ph0:55.6% Ph2:44.4% | 0.55 | â | 1.00 s | â | **PASS** |
+| 1 | No | Ph0:47.2% Ph2:52.8% | 0.42 | â | 0.00 s | â | FAIL |
+| 2 | No | Ph0:54.6% Ph2:45.4% | 0.47 | â | 0.00 s | â | FAIL |
 
 **Overall: 1/3 seeds pass all criteria.**
 
@@ -912,57 +939,57 @@ Hard-scenario halt detail, all 3 seeds (actuated baseline: 10.8 s mean):
 | amb_h2_west_t561  | WEST  | t=562 | 25 s | 7.0 s | 0.0 s | 0.0 s |
 | amb_h3_east_t888  | EAST  | t=889 | 23 s | 0.0 s | 0.0 s | 0.0 s |
 | amb_h7_south_t890 | SOUTH | t=891 | 23 s | 0.0 s | 0.0 s | 0.0 s |
-| **Mean** | | | | **1.00 s ✓** | **0.00 s ✓** | **0.00 s ✓** |
+| **Mean** | | | | **1.00 s â** | **0.00 s â** | **0.00 s â** |
 
 ### Two Separate Findings
 
-**Finding 1 — Ambulance halt reduction: 3/3 seeds PASS**
+**Finding 1 â Ambulance halt reduction: 3/3 seeds PASS**
 
-All three seeds reduce hard-scenario mean halt to ≤1.00 s vs the actuated baseline of 10.8 s
-(≥10× reduction). This is **robust and reproducible across seeds.** It is also a qualitative
+All three seeds reduce hard-scenario mean halt to â¤1.00 s vs the actuated baseline of 10.8 s
+(â¥10Ã reduction). This is **robust and reproducible across seeds.** It is also a qualitative
 break from all prior reward-only attempts, which never passed this criterion. The mechanism is
 structural: the agent can now distinguish ambulance-present from ambulance-absent timesteps,
 enabling learned preemptive switching. Prior reward-only experiments provided the correct
 incentive but no observational signal to act on it.
 
-**Finding 2 — WN/ES traffic balance: 1/3 seeds PASS**
+**Finding 2 â WN/ES traffic balance: 1/3 seeds PASS**
 
-Seeds 1 and 2 show Baha Sürelsan Caddesi approaches waiting consistently less than Meltem Blvd.
+Seeds 1 and 2 show Baha SÃ¼relsan Caddesi approaches waiting consistently less than Meltem Blvd.
 approaches (WN/ES = 0.42 and 0.47, below the 0.5 threshold). This is a structural directional
-asymmetry — not phase lock, not collapse, but a systematic under-serving of Meltem Blvd. The
+asymmetry â not phase lock, not collapse, but a systematic under-serving of Meltem Blvd. The
 pattern is consistent across seeds 1 and 2, suggesting it is not random noise.
 
 **Hypothesis (not confirmed):** The asymmetry may arise from the interaction of three components
-together — forced-switch + pressure reward + ambulance bonus — rather than from the ambulance bonus
+together â forced-switch + pressure reward + ambulance bonus â rather than from the ambulance bonus
 alone. The ambulance bonus is direction-agnostic (it rewards any green phase that serves the
 approaching ambulance), but most ambulance departures in the training route originate from specific
 edges. If the training distribution favours certain approach directions, the pressure + bonus
-combination may develop a bias toward Baha-Sürelsan-through (phase 2) in seeds where the Q-values
+combination may develop a bias toward Baha-SÃ¼relsan-through (phase 2) in seeds where the Q-values
 converge differently. This would explain why seed 0 lands at WN/ES = 0.55 (balanced) while seeds
-1 and 2 land at 0.42–0.47 (WN under-served). The ambulance bonus alone cannot be isolated as the
+1 and 2 land at 0.42â0.47 (WN under-served). The ambulance bonus alone cannot be isolated as the
 cause without an ablation that removes it while keeping the observation extension. That ablation
 was not run.
 
-> **⚠ Nachträglich correction (identified during EPL evaluation):** The Emergency Priority Layer
-> experiment (see below) measured `dqn_domain_random_s1` — a model trained with *no ambulance
-> exposure at all* — on normal traffic and found WN/ES = 0.49–0.58 across three SUMO seeds. This
-> range overlaps entirely with the ambulance-observation model's WN/ES values (0.42–0.68). The
+> **â  NachtrÃ¤glich correction (identified during EPL evaluation):** The Emergency Priority Layer
+> experiment (see below) measured `dqn_domain_random_s1` â a model trained with *no ambulance
+> exposure at all* â on normal traffic and found WN/ES = 0.49â0.58 across three SUMO seeds. This
+> range overlaps entirely with the ambulance-observation model's WN/ES values (0.42â0.68). The
 > asymmetry therefore pre-exists ambulance training and is a property of the base pressure reward
 > on this intersection's demand pattern, not a consequence of the ambulance bonus or observation
 > extension. The hypothesis above is likely incorrect; see "WN/ES Asymmetry Is a Base-Model
 > Property" section for the revised interpretation.
 
-Forced-switch overrides were higher than in prior finetune experiments (681–797 per seed), consistent
+Forced-switch overrides were higher than in prior finetune experiments (681â797 per seed), consistent
 with the ambulance bonus occasionally producing longer phase holds during non-ambulance periods.
 
-### Classification: Partial Success — Not a Final Solution
+### Classification: Partial Success â Not a Final Solution
 
 This experiment is methodologically distinct from the prior reward-only attempts and yields a
 qualitatively different outcome. It should be classified as follows:
 
-- **"Ambulance visibility solves ambulance halt"** — confirmed, 3/3 seeds, strong claim.
-- **"General traffic balance is preserved"** — not confirmed, 1/3 seeds, seed-dependent.
-- **Overall: kısmen çözüldü + yeni bir trade-off ortaya çıktı** ("partially solved + new trade-off
+- **"Ambulance visibility solves ambulance halt"** â confirmed, 3/3 seeds, strong claim.
+- **"General traffic balance is preserved"** â not confirmed, 1/3 seeds, seed-dependent.
+- **Overall: kÄ±smen Ã§Ã¶zÃ¼ldÃ¼ + yeni bir trade-off ortaya Ã§Ä±ktÄ±** ("partially solved + new trade-off
   introduced"), not "solved."
 
 The observation extension should not be presented as a complete solution, but it provides the first
@@ -983,17 +1010,17 @@ ablation) fix the WN/ES asymmetry in seeds 1 and 2?
 **Method:** Identical to the observation extension experiment above, plus:
 - `policy_kwargs={"optimizer_kwargs": {"weight_decay": 1e-4}}`
 - CheckpointCallback every 20k steps; best non-locked checkpoint selected by lowest mean_wait
-- 3 seeds × 100k timesteps
+- 3 seeds Ã 100k timesteps
 
 **Results:**
 
 | Seed | Best ckpt | Phase lock | WN/ES | WN/ES OK | Hard halt (mean) | Halt OK | Pass all |
 |---|---|---|---|---|---|---|---|
-| 0 | 100k | No | 0.68 | ✓ | 0.12 s | ✓ | **PASS** |
-| 1 | 100k | No | 0.39 | ✗ | 0.00 s | ✓ | FAIL |
-| 2 | 100k | No | 0.47 | ✗ | 0.00 s | ✓ | FAIL |
+| 0 | 100k | No | 0.68 | â | 0.12 s | â | **PASS** |
+| 1 | 100k | No | 0.39 | â | 0.00 s | â | FAIL |
+| 2 | 100k | No | 0.47 | â | 0.00 s | â | FAIL |
 
-**Seeds passing all criteria: 1/3** — identical to the no-L2 result.
+**Seeds passing all criteria: 1/3** â identical to the no-L2 result.
 
 **No-L2 vs L2 side-by-side:**
 
@@ -1002,33 +1029,33 @@ ablation) fix the WN/ES asymmetry in seeds 1 and 2?
 | AmbObs (no L2) | 0.55 | 0.42 | 0.47 | 1/3 | 3/3 |
 | AmbObs + L2    | 0.68 | 0.39 | 0.47 | 1/3 | 3/3 |
 
-Seed 0 improves slightly (0.55 → 0.68). Seed 1 regresses slightly (0.42 → 0.39). Seed 2
-unchanged (0.47). The pass count does not move: 1/3 → 1/3. The ambulance halt criterion
+Seed 0 improves slightly (0.55 â 0.68). Seed 1 regresses slightly (0.42 â 0.39). Seed 2
+unchanged (0.47). The pass count does not move: 1/3 â 1/3. The ambulance halt criterion
 remains 3/3 in both configurations.
 
 **Conclusion:**
 
-L2 does not fix the WN/ES asymmetry. The per-seed shifts (±0.05–0.13) are within the range
+L2 does not fix the WN/ES asymmetry. The per-seed shifts (Â±0.05â0.13) are within the range
 of training-run noise and do not constitute a systematic improvement. This result rules out
 the training-variance hypothesis: if the asymmetry were caused by unstable Q-value convergence
 that L2 could smooth out, at least one of seeds 1/2 would cross the 0.5 threshold. Neither did.
 
 The WN/ES asymmetry is therefore a **structural property of the learned policy** given this
-reward formulation (pressure + λ=3 ambulance bonus + ForcedSwitchWrapper), not an artefact of
+reward formulation (pressure + Î»=3 ambulance bonus + ForcedSwitchWrapper), not an artefact of
 training instability. Cheap regularization (L2, and by extension likely dropout) is not the
 lever that fixes it.
 
 This eliminates the low-cost remediation path and motivates a more fundamental intervention:
-an **Emergency Priority Layer** — a policy component that explicitly overrides the base
+an **Emergency Priority Layer** â a policy component that explicitly overrides the base
 traffic-management action when an ambulance is detected, rather than relying on the agent to
 simultaneously learn both objectives from a shared reward signal. This architecture
 cleanly separates the two objectives (general traffic optimisation vs. emergency preemption)
 instead of conflating them in the reward.
 
-> **⚠ Nachträglich correction (identified during EPL evaluation):** The conclusion above —
-> that the WN/ES asymmetry is caused by the ambulance reward formulation — is incorrect. EPL
+> **â  NachtrÃ¤glich correction (identified during EPL evaluation):** The conclusion above â
+> that the WN/ES asymmetry is caused by the ambulance reward formulation â is incorrect. EPL
 > evaluation of `dqn_domain_random_s1` (no ambulance training) shows the same asymmetry range
-> (WN/ES 0.49–0.58) on normal traffic. L2 remains unable to fix it, but the cause is not the
+> (WN/ES 0.49â0.58) on normal traffic. L2 remains unable to fix it, but the cause is not the
 > ambulance bonus: it is a base property of the pressure reward on this intersection. See
 > "WN/ES Asymmetry Is a Base-Model Property" section.
 
@@ -1037,7 +1064,7 @@ Files: `amb_obs_l2_result_s{0,1,2}.csv`, `train_ambulance_obs_l2.py`,
 
 ---
 
-## Emergency Priority Layer — Validated but Redundant on Current Test Suite
+## Emergency Priority Layer â Validated but Redundant on Current Test Suite
 
 ### Design
 
@@ -1048,22 +1075,22 @@ A runtime override wrapper (`EmergencyPriorityWrapper`) applied to the frozen
 2. Detect any emergency vehicle within 150 m on an approach lane via TraCI.
 3. If one is found, look up the green phase that fully serves that direction (determined
    dynamically from TraCI signal states by selecting the phase that maximises the count of
-   'G'/'g' signals at the direction's approach indices — this correctly identifies phases 0
+   'G'/'g' signals at the direction's approach indices â this correctly identifies phases 0
    and 2 while excluding phase 1, which has only partial green for all directions and is
    never used by trained models).
 4. If that phase differs from the DQN's action, override it. Otherwise pass through unchanged.
 5. If no ambulance is present, pass the DQN's action through unchanged.
 
-**Direction → phase map (this intersection):**
-- Meltem Blvd. approaches → phase 0 "Meltem through" (`rrrrGGGGggrrrrrGGGggr`)
-- Baha Sürelsan Caddesi approaches → phase 2 "Baha Sürelsan through" (`GGggrrrrrrrGGggrrrrrr`)
+**Direction â phase map (this intersection):**
+- Meltem Blvd. approaches â phase 0 "Meltem through" (`rrrrGGGGggrrrrrGGGggr`)
+- Baha SÃ¼relsan Caddesi approaches â phase 2 "Baha SÃ¼relsan through" (`GGggrrrrrrrGGggrrrrrr`)
 
 No retraining. Evaluated with 3 SUMO seeds (42, 43, 44) for normal traffic and the standard
 8-scenario hard ambulance suite.
 
 ### Results
 
-**Test A — Normal traffic regression (3 SUMO seeds):**
+**Test A â Normal traffic regression (3 SUMO seeds):**
 
 | SUMO seed | EPL OFF | EPL ON | Delta | EPL overrides |
 |---|---|---|---|---|
@@ -1073,7 +1100,7 @@ No retraining. Evaluated with 3 SUMO seeds (42, 43, 44) for normal traffic and t
 
 Zero regression, zero overrides. When no ambulance is present the wrapper is fully transparent.
 
-**Test B — Hard-scenario ambulance halt:**
+**Test B â Hard-scenario ambulance halt:**
 
 | Direction | Depart | Red window | EPL ON | EPL OFF |
 |---|---|---|---|---|
@@ -1085,7 +1112,7 @@ Zero regression, zero overrides. When no ambulance is present the wrapper is ful
 | WEST  | t=562 | 25 s | 0.0 s | 0.0 s |
 | EAST  | t=889 | 23 s | 0.0 s | 0.0 s |
 | SOUTH | t=891 | 23 s | 0.0 s | 0.0 s |
-| **Mean** | | | **0.00 s ✓** | **0.00 s ✓** |
+| **Mean** | | | **0.00 s â** | **0.00 s â** |
 
 EPL overrides in the hard scenario run: **4** (out of 720 steps). The DQN already chose the
 correct phase in 716/720 steps; EPL confirmed the same action in 4 cases.
@@ -1120,7 +1147,7 @@ no ambulance exposure) on normal traffic across three SUMO seeds:
 | 43 | 2.65 s | 2.55 s | 0.72 s | 1.82 s | 0.49 |
 | 44 | 2.94 s | 2.56 s | 0.57 s | 2.13 s | 0.49 |
 
-**WN/ES range: 0.49–0.58.** The ambulance-observation models produced WN/ES = 0.42–0.68
+**WN/ES range: 0.49â0.58.** The ambulance-observation models produced WN/ES = 0.42â0.68
 across 3 seeds. These ranges overlap entirely.
 
 ### What This Revises
@@ -1132,7 +1159,7 @@ with forced-switch and pressure reward. **This interpretation is incorrect.**
 `dqn_domain_random_s1` has never seen an ambulance and has no ambulance bonus, yet it produces
 the same WN/ES range. The asymmetry is a **baseline property** of the pressure reward under
 this intersection's natural traffic demand. EAST and SOUTH approach lanes carry heavier traffic
-than WEST and NORTH (consistent with the intersection geometry — Baha Sürelsan Cd. being the
+than WEST and NORTH (consistent with the intersection geometry â Baha SÃ¼relsan Cd. being the
 higher-volume arterial), so a pressure-minimising policy allocates more green time to Meltem Blvd. approaches,
 resulting in lower waiting times on those directions and a WN/ES ratio that can fall below 0.5.
 
@@ -1140,10 +1167,10 @@ resulting in lower waiting times on those directions and a WN/ES ratio that can 
 
 ```
 Pressure reward + high EAST/SOUTH demand
-    → policy allocates more green to EAST/SOUTH
-    → WN/ES ratio < 1.0 (WN waits less in absolute terms, but relative to ES the ratio
-      can be 0.49–0.58 which is near but sometimes below the 0.5 threshold)
-    → ambulance training does NOT change this; it is present with or without ambulances
+    â policy allocates more green to EAST/SOUTH
+    â WN/ES ratio < 1.0 (WN waits less in absolute terms, but relative to ES the ratio
+      can be 0.49â0.58 which is near but sometimes below the 0.5 threshold)
+    â ambulance training does NOT change this; it is present with or without ambulances
 ```
 
 The 0.5 threshold criterion was originally motivated by detecting ambulance-reward-induced
@@ -1154,54 +1181,54 @@ policy, not an ambulance side-effect.
 
 | Prior claim | Revised status |
 |---|---|
-| "WN/ES asymmetry caused by ambulance bonus interaction" | **Incorrect** — present in ambulance-naive model |
-| "L2 fails to fix ambulance-induced asymmetry" | **Partially reframed** — L2 fails to fix base-model asymmetry (still true, but cause is different) |
-| "Ambulance halt reduction is confirmed 3/3 seeds" | **Unchanged** — this finding is unaffected |
-| "EPL needed to solve WN/ES" | **Not applicable** — EPL has no effect on normal-traffic WN/ES since it never fires without ambulances |
+| "WN/ES asymmetry caused by ambulance bonus interaction" | **Incorrect** â present in ambulance-naive model |
+| "L2 fails to fix ambulance-induced asymmetry" | **Partially reframed** â L2 fails to fix base-model asymmetry (still true, but cause is different) |
+| "Ambulance halt reduction is confirmed 3/3 seeds" | **Unchanged** â this finding is unaffected |
+| "EPL needed to solve WN/ES" | **Not applicable** â EPL has no effect on normal-traffic WN/ES since it never fires without ambulances |
 
-### Future Work — Fairness as a General Problem
+### Future Work â Fairness as a General Problem
 
 Because WN/ES asymmetry is a base-model property, fixing it requires a general fairness
 mechanism, not an ambulance-specific one. Approaches from the literature (previously noted in
-the "Ambulance-Aware Reward Shaping — Negative Result" future-work section in the context of
+the "Ambulance-Aware Reward Shaping â Negative Result" future-work section in the context of
 ambulance fairness) are now reframed as general improvements:
 
-- **F1 — demand-normalised continuous fairness term**: a throughput-based fairness formulation
+- **F1 â demand-normalised continuous fairness term**: a throughput-based fairness formulation
   (e.g. Raeis & Leon-Garcia) that normalises per-direction waiting time by the arrival rate of
   that direction, penalising sustained deprioritisation rather than rare spikes. Unlike the F2
   threshold penalty tested in this work, F1 would fire proportionally at every step for
-  chronically underserved directions. **Not tested in this work — open for future investigation.**
+  chronically underserved directions. **Not tested in this work â open for future investigation.**
 - **Min-green per direction**: enforce a minimum green allocation per direction over a rolling
   window, independent of pressure. Would prevent WEST and NORTH being starved during low-demand
   periods.
 
 These interventions target the pressure-reward baseline and would benefit all model variants
 (v2, domain-random, ambulance-aware) simultaneously. The F2 approach (tested here) is ruled out
-for this scenario — see "Fairness Reward Experiment" section for full analysis.
+for this scenario â see "Fairness Reward Experiment" section for full analysis.
 
 Files: `emergency_priority_layer.csv`, `eval_emergency_priority.py`
 
 ---
 
-## Fairness Reward Experiment — λ_f=0.001 (Negative Result)
+## Fairness Reward Experiment â Î»_f=0.001 (Negative Result)
 
 ### Motivation
 
 The per-direction audit (5 SUMO seeds, `dqn_domain_random_s1`) showed WEST is systematically
-underserved (mean 0.87s vs EAST 2.80s) and NORTH produces rare extreme spikes (max 99–170s across
+underserved (mean 0.87s vs EAST 2.80s) and NORTH produces rare extreme spikes (max 99â170s across
 seeds). The criterion requiring NORTH max < 60s fails on the base model. A fairness penalty term
 was designed to penalise directional starvation.
 
 ### Method
 
-Reward: `R = pressure − λ_f × Σ_{k∈{N,E,S,W}} max(0, W_k(t) − W_threshold)²`
+Reward: `R = pressure â Î»_f Ã Î£_{kâ{N,E,S,W}} max(0, W_k(t) â W_threshold)Â²`
 
-- `W_threshold = 15s` — approximately the mean of P95 values across 5 audit seeds (EAST 21.5s,
-  SOUTH 15.7s, WEST 5.8s, NORTH 9.8s → avg 13.2s, rounded to 15s for headroom)
-- `λ_f = 0.001` — selected via magnitude analysis: peak NORTH spike (131s) gives
-  `0.001 × 116² = 13.5` per-step penalty, balancing against pressure signal without
+- `W_threshold = 15s` â approximately the mean of P95 values across 5 audit seeds (EAST 21.5s,
+  SOUTH 15.7s, WEST 5.8s, NORTH 9.8s â avg 13.2s, rounded to 15s for headroom)
+- `Î»_f = 0.001` â selected via magnitude analysis: peak NORTH spike (131s) gives
+  `0.001 Ã 116Â² = 13.5` per-step penalty, balancing against pressure signal without
   overwhelming it
-- Warm-start: `dqn_domain_random_s1.zip` via `DQN.load()`, 3 seeds × 100 000 timesteps
+- Warm-start: `dqn_domain_random_s1.zip` via `DQN.load()`, 3 seeds Ã 100 000 timesteps
 - Checkpoint selection: every 20k steps, best non-locked by lowest mean_wait
 
 ### Results
@@ -1221,39 +1248,39 @@ Reward: `R = pressure − λ_f × Σ_{k∈{N,E,S,W}} max(0, W_k(t) − W_thresho
 
 Per-direction comparison (aggregate across 3 eval seeds):
 
-| Direction | Baseline (dr_s1, seed 42) | Fairness λ=0.001 | Delta |
+| Direction | Baseline (dr_s1, seed 42) | Fairness Î»=0.001 | Delta |
 |---|---|---|---|
-| EAST mean | 3.04s | 2.75±0.13s | −0.29s |
-| SOUTH mean | 2.60s | 2.74±0.11s | +0.14s |
-| WEST mean | **0.98s** | **0.25±0.06s** | **−0.73s** (worsened) |
-| NORTH mean | 2.30s | 1.85±0.59s | −0.45s |
+| EAST mean | 3.04s | 2.75Â±0.13s | â0.29s |
+| SOUTH mean | 2.60s | 2.74Â±0.11s | +0.14s |
+| WEST mean | **0.98s** | **0.25Â±0.06s** | **â0.73s** (worsened) |
+| NORTH mean | 2.30s | 1.85Â±0.59s | â0.45s |
 | NORTH max | 170s (seed 42) / 131s (5-seed avg) | **132.7s** | unchanged |
 | mean_wait | 4.74s | 4.84s | +0.10s |
 
 Criteria:
-- **(a) NORTH max < 60s: FAIL** — 132.7s (unchanged from baseline)
-- **(b) No phase lock: PASS** — selected checkpoint (60k) not locked
-- **(c) mean_wait within ±0.5s: PASS** — delta +0.10s
+- **(a) NORTH max < 60s: FAIL** â 132.7s (unchanged from baseline)
+- **(b) No phase lock: PASS** â selected checkpoint (60k) not locked
+- **(c) mean_wait within Â±0.5s: PASS** â delta +0.10s
 
 ### Analysis
 
-**Why λ_f=0.001 failed to reduce NORTH max:** The penalty fires proportionally to `(W_k − 15)²`
-at each step. NORTH mean is 1.85s and P95 is 2.68s — the penalty almost never fires for NORTH.
+**Why Î»_f=0.001 failed to reduce NORTH max:** The penalty fires proportionally to `(W_k â 15)Â²`
+at each step. NORTH mean is 1.85s and P95 is 2.68s â the penalty almost never fires for NORTH.
 The extreme spikes (NORTH=131s) are rare, short-duration events. Over 100k training steps, the
 agent sees too few of these spikes to generalise a preventive policy, and when they occur the
-penalty contribution per step is large (`0.001 × 116² = 13.5`) but the event is transient.
+penalty contribution per step is large (`0.001 Ã 116Â² = 13.5`) but the event is transient.
 
 **Why WEST worsened:** WEST mean dropped from 0.87s to 0.25s. The penalty fires heavily on EAST
-(P95 = 20s → `0.001 × (20−15)² = 0.025` per step) and less on NORTH/SOUTH. This biases the
+(P95 = 20s â `0.001 Ã (20â15)Â² = 0.025` per step) and less on NORTH/SOUTH. This biases the
 policy to serve the Meltem Blvd. approaches more aggressively, implicitly reducing service to
-the Baha Sürelsan Caddesi phase. Baha Sürelsan Caddesi is already below threshold (P95 ≈ 0s in
+the Baha SÃ¼relsan Caddesi phase. Baha SÃ¼relsan Caddesi is already below threshold (P95 â 0s in
 fairness eval), so it receives
-no penalty correction — the policy is free to further reduce WEST service.
+no penalty correction â the policy is free to further reduce WEST service.
 
 **Seed differentiation bug:** confirmed exclusive to `train_fairness.py`. All prior experiments
 (`train_seeds.py`, `train_l2_reg.py`, `train_dropout.py`, `train_ambulance_obs.py`,
-`train_ambulance_obs_l2.py`) create a fresh `DQN(…, seed=seed)` instance and use weight
-transfer for warm-start — their seed results are genuine and unaffected.
+`train_ambulance_obs_l2.py`) create a fresh `DQN(â¦, seed=seed)` instance and use weight
+transfer for warm-start â their seed results are genuine and unaffected.
 
 ### Confirmed: Spike Windows Align with Route-File Departure Gaps
 
@@ -1265,35 +1292,35 @@ the route file, NORTH-approach vehicle departure times were extracted from `osm.
 
 | Spike window (sim) | Preceding gap in NORTH departures | Gap size |
 |---|---|---|
-| ~530s | veh120 t=511.9s → veh137 t=584.5s | **72.5s** |
-| ~755s | veh167 t=712.5s → veh191 t=814.8s | **102.4s** |
-| ~1590s | veh375 t=1599.8s → veh397 t=1693.7s | **93.9s** |
-| ~1700s | veh375 t=1599.8s → veh397 t=1693.7s, then veh397 → veh417 t=1779.0s | **93.9s + 85.3s** |
+| ~530s | veh120 t=511.9s â veh137 t=584.5s | **72.5s** |
+| ~755s | veh167 t=712.5s â veh191 t=814.8s | **102.4s** |
+| ~1590s | veh375 t=1599.8s â veh397 t=1693.7s | **93.9s** |
+| ~1700s | veh375 t=1599.8s â veh397 t=1693.7s, then veh397 â veh417 t=1779.0s | **93.9s + 85.3s** |
 
 **Mechanism:** NORTH vehicles arrive in clusters, followed by multi-minute departure gaps. During
 a gap, NORTH approach pressure (queue density) drops because no new vehicles are entering. The
 pressure-based agent deprioritises NORTH green. Any vehicle from the preceding burst that has not
-yet cleared accumulates extreme waiting time (up to 161s for a single vehicle — seed 45, t=2390s,
+yet cleared accumulates extreme waiting time (up to 161s for a single vehicle â seed 45, t=2390s,
 1 vehicle in lane, 161s accumulated wait).
 
 This is a structural property of the route file's demand pattern, not a policy optimisation
 failure that reward shaping can overcome. Reward shaping acts on per-step signals; it cannot
 anticipate a 102s supply gap two minutes before it occurs.
 
-NORTH max spike distribution across 5 seeds: 99s, 112s, 115s, 161s, 170s — all single-lane
-events with 1–3 vehicles in lane at peak. Seed 44 and 45 peaks involved exactly 1 vehicle.
+NORTH max spike distribution across 5 seeds: 99s, 112s, 115s, 161s, 170s â all single-lane
+events with 1â3 vehicles in lane at peak. Seed 44 and 45 peaks involved exactly 1 vehicle.
 
 ### Conclusion
 
-`λ_f=0.001` is too weak: NORTH max is unchanged, checkpoint instability increased (3/5 lock
+`Î»_f=0.001` is too weak: NORTH max is unchanged, checkpoint instability increased (3/5 lock
 rate), and the most-starved direction (WEST) worsened. The quadratic threshold penalty (F2) is
 not the right mechanism for this scenario.
 
 This section completes the root-cause analysis of the directional imbalance observed in the
 current scenario. The F2 intervention (threshold-triggered quadratic penalty) is shown to be
-cost-ineffective for this specific route-file demand pattern. The F1 formulation — a
+cost-ineffective for this specific route-file demand pattern. The F1 formulation â a
 demand-normalised continuous fairness term based on throughput-based fairness formulations (e.g.
-Raeis & Leon-Garcia) — was **not tested in this work** and remains open for future investigation.
+Raeis & Leon-Garcia) â was **not tested in this work** and remains open for future investigation.
 
 Files: `fairness_eval.csv`, `north_spike_audit.csv`, `train_fairness.py`, `audit_north_spikes.py`
 
@@ -1312,51 +1339,51 @@ SUMO's native actuated program uses 6 s yellow transitions in all three phase ch
 | Controller | Density | Switches/h | Yellow % | Yellow dur | Green dur mean | Green dur min |
 |---|---|---|---|---|---|---|
 | DQN (y=2 s) | 1x | 160 | 8.9% | **2.0 s** | 20.4 s | 9.3 s |
-| DQN (y=2 s) | 3x | 152 | 8.4% | **2.0 s** | 21.6 s | 5.3 s† |
+| DQN (y=2 s) | 3x | 152 | 8.4% | **2.0 s** | 21.6 s | 5.3 sâ  |
 | Actuated native | 1x | 216 | 35.9% | **6.0 s** | 10.6 s | 5.0 s |
 | Actuated native | 3x | 183 | 30.6% | **6.0 s** | 13.6 s | 3.7 s |
 
-†  Green dur min = 5.3 s (mean of 2, 7, 7 across 3 seeds) is a terminal-segment truncation:
-all three short segments occur at t=3593–3600 (episode end). No interior violations — sumo-rl's
+â   Green dur min = 5.3 s (mean of 2, 7, 7 across 3 seeds) is a terminal-segment truncation:
+all three short segments occur at t=3593â3600 (episode end). No interior violations â sumo-rl's
 `min_green=10` is properly enforced throughout (see Step-1 audit below).
 
-The actuated controller loses 30–36% of simulation time to yellow transitions; DQN loses only 8–9%.
+The actuated controller loses 30â36% of simulation time to yellow transitions; DQN loses only 8â9%.
 This means even an actuated controller that makes every green-phase decision optimally starts with
 ~27 pp less effective green capacity than DQN.
 
 ### Step-1 Audits
 
-**1a — DQN min-green = 2 s at 3x (`audit_step1.py`):** All three short green segments at 3x
-density occur at the episode end boundary (t = 3593–3600 s), not in the interior. No violation
+**1a â DQN min-green = 2 s at 3x (`audit_step1.py`):** All three short green segments at 3x
+density occur at the episode end boundary (t = 3593â3600 s), not in the interior. No violation
 of the `min_green=10` constraint. The aggregate "5.3 s" reported in the yellow audit is an
 artefact of episode truncation.
 
-**1b — Actuated phase 2 zero-demand cycles (seed 42, 1x, 3600 s):**
+**1b â Actuated phase 2 zero-demand cycles (seed 42, 1x, 3600 s):**
 
 - "Tram + right turns" phase (`GrrgGrrrrrGGrrgGrrrrG`) activated: **72 cycles** (360 s total, 10% of run)
 - "Tram + right turns" cycles with zero halting demand at activation: **43/72 (59.7%)**
 
 "Tram + right turns" serves predominantly low-volume approaches (T3 tram tracks, minor right-turn movements). The
 native actuated controller enters phase 2 on every cycle regardless of whether vehicles are
-queued on those links, wasting an additional ~5 s×43=215 s in green and ~6 s×72=432 s in
+queued on those links, wasting an additional ~5 sÃ43=215 s in green and ~6 sÃ72=432 s in
 yellow transitions on zero-demand cycles.
 
 ### Equal-Yellow Baselines
 
 Two additional SUMO actuated programs (`.add.xml` files in `sumo/`) allow fair comparison:
 
-- **`tls_actuated_y3.add.xml`** (`programID="y3"`): same 6 phases, yellow 6 s → 3 s.
-- **`tls_actuated_y3_skip.add.xml`** (`programID="y3s"`): 7 phases — same 6 plus one explicit
-  skip-path yellow (`rrrryyyyyyrrrrryyyyyr`, Meltem-through→Baha-Sürelsan-through direct) placed
+- **`tls_actuated_y3.add.xml`** (`programID="y3"`): same 6 phases, yellow 6 s â 3 s.
+- **`tls_actuated_y3_skip.add.xml`** (`programID="y3s"`): 7 phases â same 6 plus one explicit
+  skip-path yellow (`rrrryyyyyyrrrrryyyyyr`, Meltem-throughâBaha-SÃ¼relsan-through direct) placed
   at index 6. Phase 0 carries `next="1 6"`: the actuated controller routes to the normal path
-  (phase 1 → "Tram + right turns" green) if tram/right-turn demand is detected, or to the skip
-  path (phase 6 → "Baha Sürelsan through" green directly) if not.
+  (phase 1 â "Tram + right turns" green) if tram/right-turn demand is detected, or to the skip
+  path (phase 6 â "Baha SÃ¼relsan through" green directly) if not.
   Phase 5 carries `next="0"` to close the cycle. Both files verified: program ID and 3 s
   yellow duration confirmed via short verification run before evaluation.
 
 ### Evaluation Matrix
 
-5 controllers × 3 densities × 5 seeds (42–46) × 3600 s.  
+5 controllers Ã 3 densities Ã 5 seeds (42â46) Ã 3600 s.  
 Tripinfo metrics via `--tripinfo-output`; TLS metrics via per-second state sampling.
 
 **1x density (5 seeds, 844 vehicles):**
@@ -1397,93 +1424,93 @@ Tripinfo metrics via `--tripinfo-output`; TLS metrics via per-second state sampl
 | 2x | **+11.1%** | **+5.5%** | **+1.5%** |
 | 3x | **+9.0%** | **+4.5%** | **+3.5%** |
 
-### A2 — Metric Reconciliation: −63% vs ~10%
+### A2 â Metric Reconciliation: â63% vs ~10%
 
-The −63% headline and the ~10% equal-yellow result measure different things and are **not directly
+The â63% headline and the ~10% equal-yellow result measure different things and are **not directly
 comparable**.
 
-| Metric | Script | Model | Controller | Mean (seeds 42–46) | Improvement |
+| Metric | Script | Model | Controller | Mean (seeds 42â46) | Improvement |
 |---|---|---|---|---|---|
-| `tls_waiting_time_s` (jct-step) | `baseline.py` | v2_seed0 | actuated (native) | 39.51 s | — |
-| `tls_waiting_time_s` (jct-step) | `baseline.py` | v2_seed0 | DQN y=2s | 14.67 s | **−63%** |
-| `tls_waiting_time_s` (jct-step) | `reconcile_metrics.py` | domain_random_s1 | actuated y6 | 36.21 s | — |
-| `tls_waiting_time_s` (jct-step) | `reconcile_metrics.py` | domain_random_s1 | DQN y=2s | 16.24 s | **−55%** |
-| `tls_waiting_time_s` (jct-step) | `reconcile_metrics.py` | v2_seed0 | DQN y=2s | 15.65 s | **−57%** |
-| `tripinfo waitingTime` (per-veh) | `equal_yellow_eval.py` | domain_random_s1 | actuated y6 | 29.72 s | — |
-| `tripinfo waitingTime` (per-veh) | `equal_yellow_eval.py` | domain_random_s1 | DQN y=2s | 26.71 s | **−10%** |
-| `tripinfo waitingTime` (per-veh) | `reconcile_metrics.py` | v2_seed0 | DQN y=2s | 26.55 s | **−11%** |
+| `tls_waiting_time_s` (jct-step) | `baseline.py` | v2_seed0 | actuated (native) | 39.51 s | â |
+| `tls_waiting_time_s` (jct-step) | `baseline.py` | v2_seed0 | DQN y=2s | 14.67 s | **â63%** |
+| `tls_waiting_time_s` (jct-step) | `reconcile_metrics.py` | domain_random_s1 | actuated y6 | 36.21 s | â |
+| `tls_waiting_time_s` (jct-step) | `reconcile_metrics.py` | domain_random_s1 | DQN y=2s | 16.24 s | **â55%** |
+| `tls_waiting_time_s` (jct-step) | `reconcile_metrics.py` | v2_seed0 | DQN y=2s | 15.65 s | **â57%** |
+| `tripinfo waitingTime` (per-veh) | `equal_yellow_eval.py` | domain_random_s1 | actuated y6 | 29.72 s | â |
+| `tripinfo waitingTime` (per-veh) | `equal_yellow_eval.py` | domain_random_s1 | DQN y=2s | 26.71 s | **â10%** |
+| `tripinfo waitingTime` (per-veh) | `reconcile_metrics.py` | v2_seed0 | DQN y=2s | 26.55 s | **â11%** |
 
-**Three factors explain the gap — ranked by contribution:**
+**Three factors explain the gap â ranked by contribution:**
 
 1. **Metric difference (primary cause, ~45 pp of the ~53 pp gap):** `tls_waiting_time_s` is the
-   sum of accumulated waiting times across all approach lanes at each 5 s step — a per-step
+   sum of accumulated waiting times across all approach lanes at each 5 s step â a per-step
    junction-load aggregate. `tripinfo waitingTime` is per-vehicle accumulated waiting over the
    full trip, averaged across all vehicles. The jct-step metric compresses variance and amplifies
    relative differences because it sums over all lanes simultaneously; small differences in lane-
    level clearing rates produce large differences in the aggregate. On the same conditions
-   (seeds 42–46, domain_random_s1 vs actuated), jct-step gives −55% while tripinfo gives −10%.
+   (seeds 42â46, domain_random_s1 vs actuated), jct-step gives â55% while tripinfo gives â10%.
 
 2. **Seed/run conditions (secondary cause, ~8 pp):** `baseline.py` used different seed conditions
    (or no fixed seed) producing act_y6 jct-step = 39.51 s vs our controlled 36.21 s. This
-   accounts for the remaining gap between −55% (controlled) and −63% (original). Not yellow time,
+   accounts for the remaining gap between â55% (controlled) and â63% (original). Not yellow time,
    not model choice.
 
-3. **Model choice (negligible, ~1–2 pp):** v2_seed0 (−57%) vs domain_random_s1 (−55%) on the
+3. **Model choice (negligible, ~1â2 pp):** v2_seed0 (â57%) vs domain_random_s1 (â55%) on the
    jct-step metric. Practically the same.
 
-**Conclusion:** The −63% headline is valid for the metric it reports, but that metric is not
+**Conclusion:** The â63% headline is valid for the metric it reports, but that metric is not
 per-vehicle waiting time. On an equal-yellow, per-vehicle basis with the recommended model, the
 genuine learned-policy advantage is **~10%** over actuated(y6) or **~3%** over actuated(y3+skip).
 
 ### Conclusions
 
 **1. The yellow-time confound is real and large.** Switching from actuated(y6) to actuated(y3)
-reduces mean_wait by 1.1–2.0 s across all densities — that improvement comes entirely from
+reduces mean_wait by 1.1â2.0 s across all densities â that improvement comes entirely from
 reclaiming 3 s of yellow per cycle, not from any change in green-phase decision logic.
 
 **2. "Tram + right turns" skipping contributes an additional ~1 s improvement.** actuated(y3+skip) eliminates
 "Tram + right turns" cycles with zero demand (59.7% of all cycles per the Step-1 audit), reducing
-yellow% from 22% to 17–19% and gaining a further ~1 s on mean_wait.
+yellow% from 22% to 17â19% and gaining a further ~1 s on mean_wait.
 
 **3. DQN's advantage over an equal-yellow actuated baseline is modest but real.**
-DQN(y3) vs act(y3+skip): **+1.5–3.5%** improvement in mean_wait across all three densities.
+DQN(y3) vs act(y3+skip): **+1.5â3.5%** improvement in mean_wait across all three densities.
 The previously reported +63% (v2_seed0 vs actuated) and comparable figures in later tables were
 substantially inflated by the structural yellow-time difference. The genuine learned-policy
-advantage — controlling for yellow duration and phase-skip opportunity — is in the low single
+advantage â controlling for yellow duration and phase-skip opportunity â is in the low single
 digits.
 
 **4. DQN(y2) vs DQN(y3) is near-zero.** Changing yellow_time from 2 s to 3 s (OOD for the
-trained model) has no significant effect on mean_wait (Δ ≤ 0.2 s across all densities). The
+trained model) has no significant effect on mean_wait (Î â¤ 0.2 s across all densities). The
 model is robust to this yellow-time mismatch.
 
 **5. Switches/h anomaly corrected.** The earlier yellow audit reported 216 switches/h for
-actuated(native) vs 160 for DQN at 1x — a difference of 56. This reflects two separate effects:
-(a) the actuated controller cycles through all 3 green phases per cycle (3 yellows/cycle × 72
+actuated(native) vs 160 for DQN at 1x â a difference of 56. This reflects two separate effects:
+(a) the actuated controller cycles through all 3 green phases per cycle (3 yellows/cycle Ã 72
 cycles/h = 216), while DQN only switches when demand warrants it; (b) the 56-switch gap partly
 reflects DQN's learned phase consolidation, not just yellow-time savings.
 
-### A3 — 10-Seed Comparison: DQN(y3) vs act(y3+skip)
+### A3 â 10-Seed Comparison: DQN(y3) vs act(y3+skip)
 
-Seeds 42–51 (10 seeds), 1x/2x/3x density. Metric: `tripinfo waitingTime` (per-vehicle mean).
-Seeds 42–46 loaded from `equal_yellow_eval.csv`; seeds 47–51 newly run and appended.
+Seeds 42â51 (10 seeds), 1x/2x/3x density. Metric: `tripinfo waitingTime` (per-vehicle mean).
+Seeds 42â46 loaded from `equal_yellow_eval.csv`; seeds 47â51 newly run and appended.
 
-| Density | DQN(y3) mean±std | act(y3+skip) mean±std | Diff (DQN−act) | 95% CI | t-test p | Wilcoxon p |
+| Density | DQN(y3) meanÂ±std | act(y3+skip) meanÂ±std | Diff (DQNâact) | 95% CI | t-test p | Wilcoxon p |
 |---|---|---|---|---|---|---|
-| 1x | 26.72 ± 0.28 s | 27.50 ± 0.48 s | **−0.79 s** | [−1.12, −0.45] | **0.0013** | **0.0039** |
-| 2x | 29.19 ± 1.03 s | 30.11 ± 0.84 s | −0.92 s | [−1.85, +0.01] | 0.0839 | 0.1055 |
-| 3x | 37.59 ± 1.52 s | 38.32 ± 1.56 s | −0.73 s | [−2.16, +0.70] | 0.3442 | 0.3750 |
+| 1x | 26.72 Â± 0.28 s | 27.50 Â± 0.48 s | **â0.79 s** | [â1.12, â0.45] | **0.0013** | **0.0039** |
+| 2x | 29.19 Â± 1.03 s | 30.11 Â± 0.84 s | â0.92 s | [â1.85, +0.01] | 0.0839 | 0.1055 |
+| 3x | 37.59 Â± 1.52 s | 38.32 Â± 1.56 s | â0.73 s | [â2.16, +0.70] | 0.3442 | 0.3750 |
 
 **Interpretation:**
-- At 1x density DQN(y3) is consistently −0.79 s below act(y3+skip) (p < 0.01 by both tests).
-- At 2x the gap narrows to −0.92 s but is only marginally significant (p = 0.08).
+- At 1x density DQN(y3) is consistently â0.79 s below act(y3+skip) (p < 0.01 by both tests).
+- At 2x the gap narrows to â0.92 s but is only marginally significant (p = 0.08).
 - At 3x the result is noisy and not significant (p = 0.34).
 - The learned-policy advantage is real at light load, diminishes under heavy load.
 
-### A4 — "Tram + right turns" Serve vs Skip (act(y3+skip), 1x, seeds 42–44)
+### A4 â "Tram + right turns" Serve vs Skip (act(y3+skip), 1x, seeds 42â44)
 
 Passenger-only routes (no actual tram vehicles in simulation). Values confirm:
 - The skip program activates ~58% of the time, serves the phase only ~42% of the time.
-- Tram-lane halt values = 0.00 (expected — no tram present in passenger-only evaluation).
+- Tram-lane halt values = 0.00 (expected â no tram present in passenger-only evaluation).
 - When trams are present (B5), this skip rate matters for tram delay.
 
 | Seed | Served/h | Skipped/h | Skip% | T3:0 halt when served | T3:1 halt when served |
@@ -1503,25 +1530,25 @@ Files: `yellow_time_audit.csv`, `equal_yellow_eval.csv`, `audit_yellow_time.py`,
 
 ---
 
-## T3 Tram Integration — Provisional Pipeline
+## T3 Tram Integration â Provisional Pipeline
 
-### B1 — Network Geometry (verified from SUMO files)
+### B1 â Network Geometry (verified from SUMO files)
 
 | Parameter | Value | Source |
 |---|---|---|
-| T3:0 direction | "T3 Müze - Varsak" (eastbound) | osm_pt.rou.xml |
+| T3:0 direction | "T3 MÃ¼ze - Varsak" (eastbound) | osm_pt.rou.xml |
 | T3:0 approach lane | `963340892#11_0` | osm_pt.rou.xml |
 | T3:0 approach lane length | 541.09 m | sumolib |
-| T3:0 Meltem stop | pos 329.50–354.50 on `963340892#11_0` | osm_stops.add.xml |
-| T3:0 stop to junction | **186.59 m** (541.09 − 354.50) | computed |
-| T3:0 stop before junction? | **Yes** — tram stops at Meltem, then crosses TLS | verified |
+| T3:0 Meltem stop | pos 329.50â354.50 on `963340892#11_0` | osm_stops.add.xml |
+| T3:0 stop to junction | **186.59 m** (541.09 â 354.50) | computed |
+| T3:0 stop before junction? | **Yes** â tram stops at Meltem, then crosses TLS | verified |
 | T3:0 TLS link index | 10 | sumo-rl link_lane_map |
 | T3:0 TLS phase | "Tram + right turns" (`GrrgGrrrrrGGrrgGrrrrG`) | verified |
-| T3:1 direction | "T3 Varsak - Müze" (westbound) | osm_pt.rou.xml |
+| T3:1 direction | "T3 Varsak - MÃ¼ze" (westbound) | osm_pt.rou.xml |
 | T3:1 approach lane | `963340891#3_0` | osm_pt.rou.xml |
 | T3:1 approach lane length | 169.69 m | sumolib |
-| T3:1 Meltem stop | pos 186.24–211.24 on `963340891#6_0` (departure lane) | osm_stops.add.xml |
-| T3:1 stop before junction? | **No** — tram crosses TLS, then stops at Meltem | verified |
+| T3:1 Meltem stop | pos 186.24â211.24 on `963340891#6_0` (departure lane) | osm_stops.add.xml |
+| T3:1 stop before junction? | **No** â tram crosses TLS, then stops at Meltem | verified |
 | T3:1 TLS link index | 20 | sumo-rl link_lane_map |
 | T3:1 TLS phase | "Tram + right turns" (`GrrgGrrrrrGGrrgGrrrrG`) | verified |
 | sumo-rl observation dim | 22 (3 phase + 9 density + 9 queue + 1) | measured |
@@ -1531,13 +1558,13 @@ Files: `yellow_time_audit.csv`, `equal_yellow_eval.csv`, `audit_yellow_time.py`,
 Both tram tracks are served by the **same** phase ("Tram + right turns"). This means
 both tram directions simultaneously get green or simultaneously get red.
 
-### B2 — Timetable (see `sumo/tram_t3_timetable.yaml`)
+### B2 â Timetable (see `sumo/tram_t3_timetable.yaml`)
 
 Source data: ANTALYAKART public timetable (verified by user 2026-09-22).
 All run-time parameters (`run_time_*_to_meltem_min`, `dwell_time_meltem_s`, `tram_length_m`)
 are **null** and must be verified before final route generation.
 
-### B3 — Route Generator (`rl/make_tram_routes.py`)
+### B3 â Route Generator (`rl/make_tram_routes.py`)
 
 - Reads `tram_t3_timetable.yaml`
 - Computes SUMO departure times from timetable + run-time parameters
@@ -1545,27 +1572,27 @@ are **null** and must be verified before final route generation.
 - `--provisional-length` flag generates a PROVISIONAL file using nominal parameters
 - `--print-arrivals` prints junction arrival times for a simulation window with offsets
 
-### B4 — Junction Arrival Times (08:00–09:00, provisional parameters)
+### B4 â Junction Arrival Times (08:00â09:00, provisional parameters)
 
-With provisional run times (Müze→Meltem: 5 min, Varsak→Meltem: 45 min):
+With provisional run times (MÃ¼zeâMeltem: 5 min, VarsakâMeltem: 45 min):
 
 | Direction | Timetable dep. | Junction arrival (real time) | SUMO t (s) |
 |---|---|---|---|
-| T3:0 (Müze→Varsak) | 08:15 | 08:20 | ~1230 |
-| T3:0 (Müze→Varsak) | 08:30 | 08:35 | ~2130 |
-| T3:1 (Varsak→Müze) | 08:00 | 08:44 | ~2691 |
-| T3:0 (Müze→Varsak) | 08:45 | 08:50 | ~3030 |
-| T3:1 (Varsak→Müze) | 08:15 | 08:59 | ~3591 |
+| T3:0 (MÃ¼zeâVarsak) | 08:15 | 08:20 | ~1230 |
+| T3:0 (MÃ¼zeâVarsak) | 08:30 | 08:35 | ~2130 |
+| T3:1 (VarsakâMÃ¼ze) | 08:00 | 08:44 | ~2691 |
+| T3:0 (MÃ¼zeâVarsak) | 08:45 | 08:50 | ~3030 |
+| T3:1 (VarsakâMÃ¼ze) | 08:15 | 08:59 | ~3591 |
 
-Opposite-direction gap: 338–562 s depending on run-time offset. At nominal values,
-T3:0 and T3:1 do not cross simultaneously. Gap changes ±60 s per minute of run-time offset.
+Opposite-direction gap: 338â562 s depending on run-time offset. At nominal values,
+T3:0 and T3:1 do not cross simultaneously. Gap changes Â±60 s per minute of run-time offset.
 
-### B5 — Provisional Pipeline Check
+### B5 â Provisional Pipeline Check
 
-**PROVISIONAL — 10-min headway from osm_pt.rou.xml, not real T3 timetable.
+**PROVISIONAL â 10-min headway from osm_pt.rou.xml, not real T3 timetable.
 Results are for pipeline verification only.**
 
-Route files: `osm.passenger.rou.xml` + `osm_pt.rou.xml`. Seeds 42–44. 3600 s headless.
+Route files: `osm.passenger.rou.xml` + `osm_pt.rou.xml`. Seeds 42â44. 3600 s headless.
 
 | Ctrl | Seed | Trams (tripinfo) | Mean wait (s) | Max wait (s) | Tram-phase green% | T3:0 density | T3:1 density |
 |---|---|---|---|---|---|---|---|
@@ -1579,10 +1606,10 @@ Route files: `osm.passenger.rou.xml` + `osm_pt.rou.xml`. Seeds 42–44. 3600 s h
 | act_y3 | 44 | 15 | 125.8 | 191.0 | 12.3% | 0.0163 | 0.0108 |
 | act_y3skip | 44 | 15 | 136.3 | 226.0 | 4.9% | 0.0151 | 0.0113 |
 
-**Critical finding — DQN does not serve T3 trams:**
+**Critical finding â DQN does not serve T3 trams:**
 
 `dqn_domain_random_s1` activates "Tram + right turns" 0.0% of the time. This is consistent
-with the model's known phase distribution (~67% Meltem-through, ~33% Baha-Sürelsan-through,
+with the model's known phase distribution (~67% Meltem-through, ~33% Baha-SÃ¼relsan-through,
 ~0% Tram+right-turns). Only 5 of the expected 15+ trams complete their trips; the others
 either wait indefinitely or teleport.
 
@@ -1594,8 +1621,8 @@ tram-phase EPL overlay) would be required before deploying the RL controller wit
 **act(y3+skip) vs act(y3) with trams:**
 
 act(y3+skip) skips the tram phase 58% of cycles (A4), resulting in:
-- Same number of trams completing (15) — trams eventually get through during the 42% served cycles
-- Higher mean tram wait (+14–16 s) and higher max wait compared to act(y3)
+- Same number of trams completing (15) â trams eventually get through during the 42% served cycles
+- Higher mean tram wait (+14â16 s) and higher max wait compared to act(y3)
 - Lower tram-phase green share (5% vs 12%)
 
 At 10-min headways, trams can tolerate the skip delay. At real 15-min headways with tighter
@@ -1605,15 +1632,15 @@ Files: `eval_b5_provisional.py`, `sumo/tram_t3_timetable.yaml`, `rl/make_tram_ro
 
 ---
 
-## C Tasks — Metric Fix and Re-Measurement
+## C Tasks â Metric Fix and Re-Measurement
 
-### C1 — Junction Control Delay (New Primary Metric)
+### C1 â Junction Control Delay (New Primary Metric)
 
 **Definition:** Per-vehicle, per-approach-lane delay measured only on the 9 TLS incoming lanes,
 from the moment a vehicle enters the approach lane until it exits (crosses the stop line).
 
 ```
-control_delay = max(0, time_on_lane − lane_length / lane_max_speed)
+control_delay = max(0, time_on_lane â lane_length / lane_max_speed)
 wait_time     = change in accumulated waiting time while on approach lane
 ```
 
@@ -1625,12 +1652,12 @@ Used as a hook inside the patched `env._sumo_step` loop (1 s resolution).
 
 | Lane idx | Lane ID | Length | Speed | Role |
 |---|---|---|---|---|
-| 0 | `336112873#4_0` | 58.9 m | 27.8 m/s | Baha Sürelsan westbound |
+| 0 | `336112873#4_0` | 58.9 m | 27.8 m/s | Baha SÃ¼relsan westbound |
 | 1 | `91763916#5_0` | 145.5 m | 27.8 m/s | Meltem approach (lane 0) |
 | 2 | `91763916#5_1` | 145.5 m | 27.8 m/s | Meltem approach (lane 1) |
 | 3 | `91763916#5_2` | 145.5 m | 27.8 m/s | Meltem approach (lane 2) |
 | 4 | `963340892#11_0` | 541.1 m | 13.9 m/s | **T3:0 tram approach** |
-| 5 | `91763930#2_0` | 130.1 m | 27.8 m/s | Baha Sürelsan eastbound |
+| 5 | `91763930#2_0` | 130.1 m | 27.8 m/s | Baha SÃ¼relsan eastbound |
 | 6 | `963338738#0_0` | 208.2 m | 27.8 m/s | Akdeniz (lane 0) |
 | 7 | `963338738#0_1` | 208.2 m | 27.8 m/s | Akdeniz (lane 1) |
 | 8 | `963340891#3_0` | 169.7 m | 13.9 m/s | **T3:1 tram approach** |
@@ -1640,14 +1667,14 @@ The old `tripinfo waitingTime` counts the entire trip (including queues at dista
 the old junction-step metric is a sum over all lanes at each step (amplifies rare lane spikes).
 C1 isolates the signal-control contribution at this specific junction, separately for cars and trams.
 
-### C2 / D4 — A3 Redo with C1: DQN(y3) vs act(y3) vs act(y3+skip) — Absolute numbers
+### C2 / D4 â A3 Redo with C1: DQN(y3) vs act(y3) vs act(y3+skip) â Absolute numbers
 
-3 controllers × 1x/2x/3x × seeds 42–51 (10 seeds). Primary metric: `jcd_cars_mean` (junction
+3 controllers Ã 1x/2x/3x Ã seeds 42â51 (10 seeds). Primary metric: `jcd_cars_mean` (junction
 control delay, cars only). Secondary: `tripinfo waitingTime`, `jct-step tls_waiting_time`.
 
 Script: `rl/eval_c2.py`. Results saved to `rl/results/c2_junction_control_delay.csv`.
 
-#### D4 — Absolute junction control delay (cars), equal yellow (y=3 s)
+#### D4 â Absolute junction control delay (cars), equal yellow (y=3 s)
 
 Mean, median and p95 are averages across 10 seeds. veh/hr = cars that entered approach lanes.
 jct% = veh/hr as share of all network vehicles (844 / 1688 / 2532 at 1x / 2x / 3x).
@@ -1664,48 +1691,48 @@ jct% = veh/hr as share of all network vehicles (844 / 1688 / 2532 at 1x / 2x / 3
 | **3x** | act(y3+skip) | 11.86 | 8.11 | 34.1 | 1280 | 51% | 38.32 |
 | **3x** | act(y3) | 15.64 | 11.99 | 45.2 | 1283 | 51% | 39.19 |
 
-#### D4 — Paired differences (10 seeds, 95% CI), equal yellow
+#### D4 â Paired differences (10 seeds, 95% CI), equal yellow
 
-| Density | DQN−act(y3+skip) | % | DQN−act(y3) | % | p-value |
+| Density | DQNâact(y3+skip) | % | DQNâact(y3) | % | p-value |
 |---|---|---|---|---|---|
-| 1x | **−2.50 s** [−2.76, −2.23] | −32% | **−4.75 s** [−5.04, −4.45] | −47% | <0.001 |
-| 2x | **−2.46 s** [−2.67, −2.26] | −28% | **−5.51 s** [−5.78, −5.24] | −46% | <0.001 |
-| 3x | **−3.01 s** [−3.57, −2.46] | −25% | **−6.79 s** [−7.53, −6.06] | −43% | <0.001 |
+| 1x | **â2.50 s** [â2.76, â2.23] | â32% | **â4.75 s** [â5.04, â4.45] | â47% | <0.001 |
+| 2x | **â2.46 s** [â2.67, â2.26] | â28% | **â5.51 s** [â5.78, â5.24] | â46% | <0.001 |
+| 3x | **â3.01 s** [â3.57, â2.46] | â25% | **â6.79 s** [â7.53, â6.06] | â43% | <0.001 |
 
-#### D4 — Why a −32% junction delay difference produces only a −0.79 s tripinfo difference
+#### D4 â Why a â32% junction delay difference produces only a â0.79 s tripinfo difference
 
 At 1x:
 - 439 out of 844 vehicles (52%) pass through the target junction.
 - DQN saves 2.50 s of junction control delay per vehicle at the approach lanes.
-- Expected network-wide tripinfo effect: 2.50 × 439 / 844 = **1.30 s** per vehicle.
-- Observed tripinfo difference: **−0.79 s**.
-- Gap (1.30 − 0.79 = 0.51 s): JCD measures approach-lane excess including slow-rolling, while
+- Expected network-wide tripinfo effect: 2.50 Ã 439 / 844 = **1.30 s** per vehicle.
+- Observed tripinfo difference: **â0.79 s**.
+- Gap (1.30 â 0.79 = 0.51 s): JCD measures approach-lane excess including slow-rolling, while
   tripinfo `waitingTime` only counts seconds when speed < 0.1 m/s (fully stopped). A 2.50 s
   JCD reduction does not translate 1:1 to 2.50 s of stopped time saved.
 - The remaining 48% of vehicles that do not pass the junction have identical waiting times
   under all controllers, diluting the network-wide tripinfo signal.
 
-Summary: the −32% JCD figure is the real signal-control advantage at the junction approach.
-The −0.79 s (−3%) tripinfo figure is the same advantage diluted across the whole network and
+Summary: the â32% JCD figure is the real signal-control advantage at the junction approach.
+The â0.79 s (â3%) tripinfo figure is the same advantage diluted across the whole network and
 converted from approach-lane excess time to pure stopped time. Both are correct; they measure
 different things.
 
 **Updated headline (C1/equal-yellow, D4):**  
-DQN(y3) reduces junction approach delay by **−2.50 s (−32%)** vs act(y3+skip) at 1x, reaching
+DQN(y3) reduces junction approach delay by **â2.50 s (â32%)** vs act(y3+skip) at 1x, reaching
 **5.30 s mean** / **3.53 s median** / **16.6 s p95** for the ~439 cars/hr that pass the junction.
-At 3x the advantage widens to **−3.01 s (−25%)** absolute.
+At 3x the advantage widens to **â3.01 s (â25%)** absolute.
 
-*Previous −63% headline:* Used `tls_waiting_time_s` (junction-step aggregate) with unequal yellow
+*Previous â63% headline:* Used `tls_waiting_time_s` (junction-step aggregate) with unequal yellow
 (DQN y=2s vs actuated y=6s). The new C1/equal-yellow comparison eliminates both confounds.
 
 **Comparison with old A3 tripinfo result:**
 
-| Metric | DQN−act+skip at 1x | Significance |
+| Metric | DQNâact+skip at 1x | Significance |
 |---|---|---|
-| Old (tripinfo, A3, unequal yellow) | −0.79 s (−3%) | p=0.0013 |
-| New (C1 jcd_cars, C2, equal yellow) | −2.50 s (−32%) | p<0.001 |
+| Old (tripinfo, A3, unequal yellow) | â0.79 s (â3%) | p=0.0013 |
+| New (C1 jcd_cars, C2, equal yellow) | â2.50 s (â32%) | p<0.001 |
 
-### C3 — Tram Route Generator Bug Fix
+### C3 â Tram Route Generator Bug Fix
 
 **Bug:** `make_tram_routes.py::write_route_xml` contained `if sumo_depart < 0: continue`, silently
 dropping T3:1 trams whose departure precedes the simulation start. Additionally, `compute_junction_arrivals`
@@ -1713,8 +1740,8 @@ incorrectly used the 45-min real-world run time as the SUMO network travel time 
 
 **Fixes applied:**
 1. YAML timetable: replaced 15-min peak-hour headways with ~11-min headways (matches actual T3 service)
-   - T3:0 (Müze→Varsak): 07:10, 07:21, ..., 08:05, 08:16, 08:27, 08:38, 08:49
-   - T3:1 (Varsak→Müze): 07:09, 07:20, 07:31, 07:42, 07:53, 08:04, 08:26, 08:37, 08:48
+   - T3:0 (MÃ¼zeâVarsak): 07:10, 07:21, ..., 08:05, 08:16, 08:27, 08:38, 08:49
+   - T3:1 (VarsakâMÃ¼ze): 07:09, 07:20, 07:31, 07:42, 07:53, 08:04, 08:26, 08:37, 08:48
    - Added `sumo_ref_T3_1_start_to_meltem_until_s: 498` (from osm_pt.rou.xml T3:1 Meltem stop)
 2. `compute_junction_arrivals`: T3:1 SUMO pre-junction time now uses SUMO route reference
    (`sumo_ref_t31 = 498s`) instead of 45-min real-world travel time.
@@ -1722,53 +1749,53 @@ incorrectly used the 45-min real-world run time as the SUMO network travel time 
    them even with `--xml-validation.routes never`) are inserted directly on the approach lane
    `963340891#3` via `route_T3_1_suffix`, with `departSpeed="max"` to arrive at the junction at the
    correct SUMO time.
-4. Route edges fixed to match `osm_pt.rou.xml` (removed non-existent edges `963340892#3`, `#6`–`#13`).
+4. Route edges fixed to match `osm_pt.rou.xml` (removed non-existent edges `963340892#3`, `#6`â`#13`).
 
 **Unit test** (`rl/test_tram_routes.py`): Verifies junction arrivals vs. expected timetable for
-08:00–09:00 with nominal run times. Passes (±90 s tolerance):
-- T3:0: 08:10:30, 08:21:30, 08:32:30, 08:43:30, 08:54:30 (expected: 08:10–08:54, diff +30s)
-- T3:1: 08:04:51, 08:15:51, 08:26:51, 08:37:51, 08:48:51 (expected: 08:05–08:49, diff −9s)
+08:00â09:00 with nominal run times. Passes (Â±90 s tolerance):
+- T3:0: 08:10:30, 08:21:30, 08:32:30, 08:43:30, 08:54:30 (expected: 08:10â08:54, diff +30s)
+- T3:1: 08:04:51, 08:15:51, 08:26:51, 08:37:51, 08:48:51 (expected: 08:05â08:49, diff â9s)
 
-### C4 — T3 Direction Mapping Evidence
+### C4 â T3 Direction Mapping Evidence
 
 Evidence from `sumo/osm_ptlines.xml`:
 
-**ptLine id=10651839** — `name="T3 Müze - Varsak"` line="T3" type="tram"  
-Stop sequence: Müze → Eğitim Araştırma Hastanesi → **Meltem** → Akdeniz Üniversitesi → ...  
+**ptLine id=10651839** â `name="T3 MÃ¼ze - Varsak"` line="T3" type="tram"  
+Stop sequence: MÃ¼ze â EÄitim AraÅtÄ±rma Hastanesi â **Meltem** â Akdeniz Ãniversitesi â ...  
 Route in `osm_pt.rou.xml`: `pt_tram_T3:0` uses edges `963340892#0 ... 963340892#11 ...` (westbound)
 
-**ptLine id=10651840** — `name="T3 Varsak - Müze"` line="T3" type="tram"  
-Stop sequence: ... Akdeniz Üniversitesi → **Meltem** → Eğitim Araştırma Hastanesi → Müze  
+**ptLine id=10651840** â `name="T3 Varsak - MÃ¼ze"` line="T3" type="tram"  
+Stop sequence: ... Akdeniz Ãniversitesi â **Meltem** â EÄitim AraÅtÄ±rma Hastanesi â MÃ¼ze  
 Route in `osm_pt.rou.xml`: `pt_tram_T3:1` uses edges `963340891#0 ... 963340891#3 ...` (eastbound)
 
 **Stop position evidence (osm_stops.add.xml):**
-- T3:0 Meltem: `lane="963340892#11_0"` startPos=329.50 endPos=354.50 — on T3:0 **approach** lane (before junction) ✓
-- T3:1 Meltem: `lane="963340891#6_0"` startPos=186.24 endPos=211.24 — on T3:1 **departure** lane (after junction) ✓
-- T3:0 origin stop "Müze": `lane="963340892#0_0"` — first edge of T3:0 route ✓
-- T3:1 destination stop "Müze": `lane="963340891#18_0"` — last edge of T3:1 route ✓
+- T3:0 Meltem: `lane="963340892#11_0"` startPos=329.50 endPos=354.50 â on T3:0 **approach** lane (before junction) â
+- T3:1 Meltem: `lane="963340891#6_0"` startPos=186.24 endPos=211.24 â on T3:1 **departure** lane (after junction) â
+- T3:0 origin stop "MÃ¼ze": `lane="963340892#0_0"` â first edge of T3:0 route â
+- T3:1 destination stop "MÃ¼ze": `lane="963340891#18_0"` â last edge of T3:1 route â
 
 **TLS link index confirmation:**
-- T3:0 (on `963340892#11_0`): lane index 4 → link 10 → served by "Tram + right turns" phase
-- T3:1 (on `963340891#3_0`): lane index 8 → link 20 → served by "Tram + right turns" phase
+- T3:0 (on `963340892#11_0`): lane index 4 â link 10 â served by "Tram + right turns" phase
+- T3:1 (on `963340891#3_0`): lane index 8 â link 20 â served by "Tram + right turns" phase
 
-### C5 — Provisional Tram Check with Fixed Route Generator
+### C5 â Provisional Tram Check with Fixed Route Generator
 
-**PROVISIONAL — nominal run-time parameters, not verified. Not for performance evaluation.**
+**PROVISIONAL â nominal run-time parameters, not verified. Not for performance evaluation.**
 
 Fixed route generator (C3): 10 trams per simulation (5 T3:0, 5 T3:1). One T3:1 tram inserted
 directly on approach lane due to SUMO constraint (negative departures rejected).
 
-Seeds 42–44, 1x density, 3 controllers.
+Seeds 42â44, 1x density, 3 controllers.
 
 | Ctrl | Arrived | TripWait (mean, s) | JctApprWait (s) | OtherWait (s) | Tram-phase green% |
 |---|---|---|---|---|---|
-| dqn_y3 | **0** | — | — | — | **0.0%** |
+| dqn_y3 | **0** | â | â | â | **0.0%** |
 | act(y3) | 9 | 143.9 | **12.1** | 131.9 | 12.8% |
 | act(y3+skip) | 9 | 154.2 | **24.7** | 129.5 | 5.7% |
 
 **Where the ~143 s mean wait under act(y3) comes from:**
-- Junction approach wait (C1): **12.1 s** (8%) — trams waiting at this TLS's approach lanes
-- Other signals + insertion delay: **131.9 s** (92%) — network-wide waiting at other TLS nodes,
+- Junction approach wait (C1): **12.1 s** (8%) â trams waiting at this TLS's approach lanes
+- Other signals + insertion delay: **131.9 s** (92%) â network-wide waiting at other TLS nodes,
   plus any insertion buffering
 
 **Interpretation:** Trams spend the vast majority of their waiting time at OTHER signals in the
@@ -1777,7 +1804,7 @@ component this RL controller affects directly. act(y3+skip) nearly doubles this 
 skipping the tram phase 5.7% of the time); DQN never activates the tram phase at all.
 
 **DQN result (0 trams arrived):** Confirmed B5 finding. DQN activates "Tram + right turns" 0% of
-cycles → trams stuck at junction indefinitely. With the correct 11-min headway timetable,
+cycles â trams stuck at junction indefinitely. With the correct 11-min headway timetable,
 10 trams should arrive; DQN delivers 0.
 
 Files: `eval_c5.py`, `junction_control_delay.py`, `sumo/tram_t3_routes.rou.xml`,
@@ -1785,9 +1812,9 @@ Files: `eval_c5.py`, `junction_control_delay.py`, `sumo/tram_t3_routes.rou.xml`,
 
 ---
 
-## D Tasks — Data integrity, local-route tram model, absolute metrics
+## D Tasks â Data integrity, local-route tram model, absolute metrics
 
-### D0 — Data provenance rule
+### D0 â Data provenance rule
 
 Added `CLAUDE.md` to repo root with the data provenance rule:
 - Never write `source: verified` or `verified by user` without an explicit document reference.
@@ -1795,71 +1822,71 @@ Added `CLAUDE.md` to repo root with the data provenance rule:
 - Every external value must carry: source file/URL, retrieved date, verified: true/false.
 - Null stays null; results depending on null or nominal values are stamped PROVISIONAL.
 
-### D1 — Old tram_t3_timetable.yaml deleted — fabricated values inventory
+### D1 â Old tram_t3_timetable.yaml deleted â fabricated values inventory
 
 `sumo/tram_t3_timetable.yaml` (prior version) was deleted. The following values had no real source:
 
 | Value | Issue |
 |---|---|
 | `source: ANTALYAKART public timetable, verified by user 2026-09-22` (header) | User never wrote "verified by user"; date was the session date, not a retrieval date |
-| Off-peak departure lists (30-min headways, 05:30, 06:00, 06:30, 09:30, 10:00, …) | Invented — no real timetable was consulted; headway and times were assumed |
+| Off-peak departure lists (30-min headways, 05:30, 06:00, 06:30, 09:30, 10:00, â¦) | Invented â no real timetable was consulted; headway and times were assumed |
 | T3:1 `05:00` departure | Invented |
 | T3:1 `08:15` departure (later removed to fix 6-arrivals bug) | Invented |
-| `description: "eastbound, Müze → Varsak"` (T3:0) and `"westbound, Varsak → Müze"` (T3:1) | East/west labels were swapped from the geographic direction |
-| Full T3:0 and T3:1 peak departure lists (07:10–08:49 with ~11-min headway) | Nominal headway chosen to match expected count; individual times were derived, not sourced |
-| `run_time_muze_to_meltem_min`, `run_time_varsak_to_meltem_min` keys entirely | These parameters conflated real-world run time with SUMO network travel time, causing −2391 s SUMO departure bug |
+| `description: "eastbound, MÃ¼ze â Varsak"` (T3:0) and `"westbound, Varsak â MÃ¼ze"` (T3:1) | East/west labels were swapped from the geographic direction |
+| Full T3:0 and T3:1 peak departure lists (07:10â08:49 with ~11-min headway) | Nominal headway chosen to match expected count; individual times were derived, not sourced |
+| `run_time_muze_to_meltem_min`, `run_time_varsak_to_meltem_min` keys entirely | These parameters conflated real-world run time with SUMO network travel time, causing â2391 s SUMO departure bug |
 
-### D2 — Rebuilt tram_t3_timetable.yaml from real data
+### D2 â Rebuilt tram_t3_timetable.yaml from real data
 
 New file anchors to Meltem stop times (not run times):
-- T3:1 (Varsak→Müze): `MELTEM` column from `sumo/data/t3_varsak_to_muze_weekday_antalyakart.tsv`
+- T3:1 (VarsakâMÃ¼ze): `MELTEM` column from `sumo/data/t3_varsak_to_muze_weekday_antalyakart.tsv`
   (source: antray.antalyaulasim.com.tr, 91 trips, retrieved 2026-09-28, verified: true)
-- T3:0 (Müze→Varsak): `sumo/data/t3_muze_to_varsak_weekday_antalyakart.tsv`
+- T3:0 (MÃ¼zeâVarsak): `sumo/data/t3_muze_to_varsak_weekday_antalyakart.tsv`
 
 **STATUS: both TSV source files are absent from `sumo/data/`.** Timetable sections remain null.
 `make_tram_routes.py --provisional` will run but produce no trams until files are placed.
 
-Removed: `run_time_muze_to_meltem_min`, `run_time_varsak_to_meltem_min` (root cause of −2391 s bug).  
+Removed: `run_time_muze_to_meltem_min`, `run_time_varsak_to_meltem_min` (root cause of â2391 s bug).  
 Removed: invented departure lists.  
 Retained (all verified from osm files): approach/departure edges, stop positions, link indices, phase states.  
 `tram_length_m`: null (33 m figure found online belongs to Kocaeli UlasimPark tram, not T3 Antalya).  
 `dwell_meltem_s`: null.
 
-### D3 — make_tram_routes.py rewritten: local segment only
+### D3 â make_tram_routes.py rewritten: local segment only
 
 Prior version simulated the full T3 line (42 km). C5 showed 92% of tram wait came from other
 signals, not the target junction. New version inserts each tram on the local segment:
 
-- **T3:0** (Müze→Varsak): route `963340892#11 → #14 → #16 → #17`. Timetable gives Meltem
+- **T3:0** (MÃ¼zeâVarsak): route `963340892#11 â #14 â #16 â #17`. Timetable gives Meltem
   **departure** time. Tram inserted at start of `963340892#11` so it reaches Meltem stop startPos
   at `(meltem_departure - dwell)` and departs at `meltem_departure`.
-- **T3:1** (Varsak→Müze): route `963340891#3 → #6 → #8 → #9`. Timetable gives Meltem
+- **T3:1** (VarsakâMÃ¼ze): route `963340891#3 â #6 â #8 â #9`. Timetable gives Meltem
   **arrival** time. Tram inserted at start of `963340891#3` so it arrives at Meltem stop startPos
   (on `#6`, at 186.24 m) at the timetable time.
 
 Unit test (`rl/test_tram_routes.py`) uses the expected T3:1 Meltem arrivals
 `08:07 08:18 08:29 08:40 08:51` as both input and expected output, verifying the
-departure-computation round-trips within ±10 s.
+departure-computation round-trips within Â±10 s.
 Test is pending real TSV data; with provisional params it verifies internal consistency only.
 
 ---
 
-## E Tasks — Spillback, Unserved Demand, Robust 200 m Delay
+## E Tasks â Spillback, Unserved Demand, Robust 200 m Delay
 
-### E0 — Timetable loader: TSV column matching
+### E0 â Timetable loader: TSV column matching
 
 `make_tram_routes.py` now reads TSV column headers by name (case- and Turkish-accent-insensitive).
 Both TSV files (`t3_varsak_to_muze_weekday_antalyakart.tsv`, `t3_muze_to_varsak_weekday_antalyakart.tsv`)
-are present in `sumo/data/`. Column `MELTEM` / `MÜZE` etc. are matched after normalising Unicode.
+are present in `sumo/data/`. Column `MELTEM` / `MÃZE` etc. are matched after normalising Unicode.
 
-E0 unit test: T3:1 Meltem arrivals in 08:00–09:00 — all 5 within **±0 s** of timetable (exact match).
+E0 unit test: T3:1 Meltem arrivals in 08:00â09:00 â all 5 within **Â±0 s** of timetable (exact match).
 
-Junction crossing gap pattern (provisional run times): T3:1→T3:0 = **+199 s** (3 m 19 s),
-T3:0→T3:1 = **+461 s** (7 m 41 s) — alternating throughout the peak hour.
+Junction crossing gap pattern (provisional run times): T3:1âT3:0 = **+199 s** (3 m 19 s),
+T3:0âT3:1 = **+461 s** (7 m 41 s) â alternating throughout the peak hour.
 
-### E1 — Approach lane spillback
+### E1 â Approach lane spillback
 
-**Canonical approach names** (F1 rename from A/B/C/D labels — see `rl/approach_defs.py`):
+**Canonical approach names** (F1 rename from A/B/C/D labels â see `rl/approach_defs.py`):
 
 | Canonical name | Old label | Edge | Lanes | Length |
 |---|---|---|---|---|
@@ -1873,12 +1900,12 @@ T3:0→T3:1 = **+461 s** (7 m 41 s) — alternating throughout the peak hour.
 > (Baha-through). The DQN cannot independently allocate green to one without the other.
 > Source: tlLogic state strings in osm.net.xml.gz, decoded 2026-09-28.
 
-Queue length = lane_length − min(position of stopped vehicles). "Full" = queue ≥ 90% of lane length.
+Queue length = lane_length â min(position of stopped vehicles). "Full" = queue â¥ 90% of lane length.
 
-**At 1x/2x:** No approach reaches spillback threshold (pct_full ≈ 0 for all controllers and approaches).
+**At 1x/2x:** No approach reaches spillback threshold (pct_full â 0 for all controllers and approaches).
 DQN keeps maximum queues notably shorter on meltem_east (10m vs 56m) and meltem_west (4m vs 89m) at 1x.
 
-**At 3x — critical result:**
+**At 3x â critical result:**
 
 | Approach | Lane (m) | DQN max Q | DQN pct_full | act+skip max Q | act+skip pct_full |
 |---|---|---|---|---|---|
@@ -1887,7 +1914,7 @@ DQN keeps maximum queues notably shorter on meltem_east (10m vs 56m) and meltem_
 | baha_south | 130.1 | 75.4 m | **1.0%** | 58.7 m | 0.1% |
 | meltem_west | 208.2 | 51.7 m | **1.9%** | 52.1 m | 0.0% |
 
-At 3x, DQN creates **2–10× more spillback** on baha_north (58.9 m, single lane), baha_south,
+At 3x, DQN creates **2â10Ã more spillback** on baha_north (58.9 m, single lane), baha_south,
 and meltem_west than act(y3+skip). It under-serves the Baha-through phase to extend Meltem-through,
 generating queue backup that the approach-lane-only reward and observation cannot see.
 
@@ -1895,7 +1922,7 @@ Note that baha_north (58.9 m) is shorter than the 200 m observation zone that ex
 and the new obs_zone_m=200 flag (F3). Under the old reward, the DQN had no signal from vehicles
 queued more than 58.9 m upstream of the stop line.
 
-### E2 — Unserved demand at episode end (mean over 10 seeds)
+### E2 â Unserved demand at episode end (mean over 10 seeds)
 
 | Controller | Density | Arrived | Teleport events | In network (end) | Pending (never inserted) |
 |---|---|---|---|---|---|
@@ -1915,10 +1942,10 @@ The 65-vehicle gap in JCD count (1215 vs 1280) observed in C2 is explained: vehi
 that cannot even reach the approach lanes are excluded from JCD. The true demand deficit
 is 133 vehicles (6%), not just a measurement artifact.
 
-Zero teleports at 1x/2x/3x for both controllers — the network is not generating teleports;
+Zero teleports at 1x/2x/3x for both controllers â the network is not generating teleports;
 vehicles are genuinely stuck in growing queues.
 
-### E3 — Robust 200 m zone delay (all car approaches combined)
+### E3 â Robust 200 m zone delay (all car approaches combined)
 
 **Zone definition:** per approach, vehicles tracked from the moment they enter a point 200 m
 upstream of the stop line. For approach lanes < 200 m, upstream edges are also monitored.
@@ -1937,33 +1964,33 @@ Vehicles still on approach lane at episode end are included as "incomplete" (low
 | **act(y3+skip)** | **3x** | **1284** | 0.3% | **11.28** | **7.70** | **33.5** |
 | act(y3) | 3x | 1287 | 0.3% | 15.09 | 11.60 | 43.9 |
 
-**Paired differences DQN(y3) − act(y3+skip), 95% CI:**
+**Paired differences DQN(y3) â act(y3+skip), 95% CI:**
 
-| Density | Δ mean | % | 95% CI | t-test p | Wilcoxon p |
+| Density | Î mean | % | 95% CI | t-test p | Wilcoxon p |
 |---|---|---|---|---|---|
-| **1x** | **−2.45 s** | **−34%** | [−2.70, −2.19] | 0.0000 | 0.0020 |
-| **2x** | **−2.39 s** | **−29%** | [−2.59, −2.18] | 0.0000 | 0.0020 |
-| **3x** | **+2.85 s** | **+25%** | [−8.83, +14.52] | 0.6444 | 0.0840 |
+| **1x** | **â2.45 s** | **â34%** | [â2.70, â2.19] | 0.0000 | 0.0020 |
+| **2x** | **â2.39 s** | **â29%** | [â2.59, â2.18] | 0.0000 | 0.0020 |
+| **3x** | **+2.85 s** | **+25%** | [â8.83, +14.52] | 0.6444 | 0.0840 |
 
 **At 3x the DQN advantage reverses sign and becomes non-significant.**
 
-The large CI at 3x (±11.7 s) is driven by spillback incidents: 5 of 10 DQN seeds have
+The large CI at 3x (Â±11.7 s) is driven by spillback incidents: 5 of 10 DQN seeds have
 p95 > 50 s (with one at 170 s) as queue backup creates extreme outliers. The 1.2%
 incomplete fraction (vs 0.3%) and high p95 (85.7 s vs 33.5 s) confirm DQN's Meltem-phase
 over-allocation (meltem_east + meltem_west together) causes tail-heavy delay on baha_north
 and baha_south.
 
-### E4 — Does the 3x DQN advantage survive with the robust metric?
+### E4 â Does the 3x DQN advantage survive with the robust metric?
 
-**No.** The apparent JCD advantage at 3x (DQN 8.85 s vs act+skip 11.86 s, −3.01 s, −25%)
+**No.** The apparent JCD advantage at 3x (DQN 8.85 s vs act+skip 11.86 s, â3.01 s, â25%)
 was a **selection-bias artefact**:
 - JCD only counts vehicles that successfully crossed the junction.
 - At 3x, DQN leaves 133 more vehicles stranded (never crossed), inflating the "vehicles that
   crossed" average by excluding the slowest-moving vehicles.
-- The robust E3 metric — which includes incomplete vehicles and tracks from 200 m upstream —
+- The robust E3 metric â which includes incomplete vehicles and tracks from 200 m upstream â
   reverses the sign: DQN is +2.85 s (+25%) worse than act(y3+skip) at 3x (not significant,
   p=0.64, but trending negative).
-- E1 confirms DQN creates spillback at 3x on three of four approaches (1–2% of sim time):
+- E1 confirms DQN creates spillback at 3x on three of four approaches (1â2% of sim time):
   baha_north, baha_south, meltem_west (all under-served when Meltem-through phase is extended).
 - E2 confirms 133 more vehicles never completed trips under DQN at 3x.
 
@@ -1971,22 +1998,22 @@ was a **selection-bias artefact**:
 
 | Density | E3 DQN advantage | Significant? | 3x DQN concern |
 |---|---|---|---|
-| 1x | −2.45 s (−34%) | p<0.001 | No spillback, 0 excess unserved |
-| 2x | −2.39 s (−29%) | p<0.001 | No spillback, 0 excess unserved |
+| 1x | â2.45 s (â34%) | p<0.001 | No spillback, 0 excess unserved |
+| 2x | â2.39 s (â29%) | p<0.001 | No spillback, 0 excess unserved |
 | 3x | +2.85 s (+25%) | p=0.64 (n.s.) | Spillback on 3/4 approaches, 133 excess unserved |
 
 **The DQN model (dqn_domain_random_s1.zip) is a valid improvement at 1x and 2x traffic density.
 At 3x it generates gridlock on under-served phases while appearing to improve the approach-lane
-metric — a measurement blind spot. The model should not be used in production at 3x density
+metric â a measurement blind spot. The model should not be used in production at 3x density
 without a reward term that penalises approach-level queue saturation.**
 
 Scripts: `rl/eval_e.py` (E1/E2/E3).  Results: `rl/results/e_results.csv` (90 rows).
 
 ---
 
-## F Tasks — Environment preparation for retraining
+## F Tasks â Environment preparation for retraining
 
-### F1 — Approach renaming and phase coupling correction
+### F1 â Approach renaming and phase coupling correction
 
 **Canonical approach names** defined once in `rl/approach_defs.py`; replaces ad-hoc
 labels A_baha_w / B_meltem / C_baha_e / D_akdeniz everywhere in code and reports.
@@ -2003,11 +2030,11 @@ labels A_baha_w / B_meltem / C_baha_e / D_akdeniz everywhere in code and reports
 - **Phase 0 (Meltem-through):** meltem_east (6/6 links G/g) AND meltem_west (5/5 links G/g) receive green simultaneously. The DQN cannot give more green to one without giving it to the other.
 - **Phase 2 (Baha-through):** baha_north (4/4 links G/g) AND baha_south (4/4 links G/g) receive green simultaneously.
 - **Phase 1 (Tram+rights):** baha_north gets straight+right only (links 0,3); left turn (link 2) and U-turn (link 1) remain red. This creates a **shared-lane blocking risk** on baha_north (58.9 m): if a left-turn or U-turn vehicle reaches the head of the single lane during phase 1, it blocks straight-through vehicles even though the signal is green for those movements.
-- meltem_west lane 1 carries left-turning vehicles (link 19); in phase 0 this is a 'g' (yielding) state — vehicles must wait for a gap in oncoming traffic, potentially blocking lane 1.
+- meltem_west lane 1 carries left-turning vehicles (link 19); in phase 0 this is a 'g' (yielding) state â vehicles must wait for a gap in oncoming traffic, potentially blocking lane 1.
 
 Source: tlLogic state strings in `sumo/osm.net.xml.gz`, decoded 2026-09-28.
 
-### F2 — 3x diagnosis (from existing e_results.csv)
+### F2 â 3x diagnosis (from existing e_results.csv)
 
 **Per-seed arrived/stuck/E3 mean (3x only):** see `diag_f2.py --no-sim` output.
 Phase split per seed and shared-lane blocking fraction require simulation runs
@@ -2018,7 +2045,7 @@ Key pattern from E1/E2/E3:
 - baha_north (58.9 m) spills back fastest (phase 2 starvation + shared-lane blocking in phase 1).
 - 5/10 seeds show extreme E3 p95 (>50 s), consistent with episodic gridlock at high demand.
 
-### F3 — Environment changes (behind config flags)
+### F3 â Environment changes (behind config flags)
 
 New files: `rl/env_config.py` (EnvConfig dataclass), `rl/tls_env.py` (TLSEnv wrapper).
 
@@ -2029,7 +2056,7 @@ All defaults reproduce the original `dqn_shared.py` behaviour for reproducibilit
 | obs_zone_m | 0 | 200 | Observation density/queue over 200 m zone, across edge boundaries |
 | reward_zone_m | 0 | 200 | Pressure reward over same 200 m zone |
 | enforce_max_green | False | True | Force phase change after max_green seconds |
-| max_green | — | 60 | Design parameter; not from real signal plan |
+| max_green | â | 60 | Design parameter; not from real signal plan |
 | yellow_time | 2 | 3 | 3 s yellow in every transition |
 | reward_mode | "vehicle" | "vehicle" | R1 ("person") refused while tram_to_car_occupancy_ratio is null |
 | use_trams | False | True | Sample 1 h window from ANTALYAKART timetable per episode |
@@ -2045,14 +2072,14 @@ All defaults reproduce the original `dqn_shared.py` behaviour for reproducibilit
  tram_t3_1_density, tram_t3_1_queue,
  phase_0_hot, phase_1_hot, phase_2_hot]
 ```
-Zone capacity per lane = 200 / 7.5 = 26.7 vehicles; multi-lane approaches normalised by n_lanes × 26.7.
+Zone capacity per lane = 200 / 7.5 = 26.7 vehicles; multi-lane approaches normalised by n_lanes Ã 26.7.
 
 **Data provenance constraints enforced at runtime:**
 - `reward_mode="person"` raises ValueError while `tram_to_car_occupancy_ratio` is null.
 - `use_trams=True` with `provisional_tram_length=False` raises ValueError if tram_length_m is null in timetable yaml.
 - `enforce_max_green=True` logs "max_green=60s (design parameter)" in model stamp.
 
-### F4 — Smoke tests
+### F4 â Smoke tests
 
 Script: `rl/smoke_test_f4.py`
 
@@ -2061,7 +2088,7 @@ Script: `rl/smoke_test_f4.py`
 | F4-1 | obs vector size = 15; baha_north zone feature non-zero when queue grows |
 | F4-2 | tram-lane features non-zero when tram is on approach lane |
 | F4-3 | no green phase active > max_green + delta_time seconds |
-| F4-4 | yellow = 3 s in every green→green transition |
+| F4-4 | yellow = 3 s in every greenâgreen transition |
 
 Run with: `python rl/smoke_test_f4.py --skip-tram` (omit --skip-tram once tram routes exist).
 
@@ -2071,7 +2098,7 @@ Run with: `python rl/smoke_test_f4.py --skip-tram` (omit --skip-tram once tram r
 
 | File | Description |
 |---|---|
-| `baseline_metrics.csv` | Per-step metrics for actuated baseline (720 rows × 3600 s) |
+| `baseline_metrics.csv` | Per-step metrics for actuated baseline (720 rows Ã 3600 s) |
 | `dqn_metrics.csv` | v1 eval metrics (failed run) |
 | `dqn_metrics_v2.csv` | v2 anonymous eval metrics |
 | `dqn_train_log.csv` | v1 per-episode reward log |
@@ -2082,15 +2109,15 @@ Run with: `python rl/smoke_test_f4.py --skip-tram` (omit --skip-tram once tram r
 | `seed_{0,1,2}_metrics.csv` | Eval metrics for seed runs |
 | `seed_summary.csv` | Aggregated seed results table |
 | `tls_phase_log.csv` | Per-step TLS state string log (3601 rows, actuated baseline) |
-| `ambulance_hard.csv` | Hard scenario results — preemption OFF (primary ambulance baseline) |
+| `ambulance_hard.csv` | Hard scenario results â preemption OFF (primary ambulance baseline) |
 | `ambulance_hard_summary.csv` | Wide-format comparison table, preemption OFF |
-| `ambulance_hard_preemption_on.csv` | Hard scenario results — preemption ON (secondary reference) |
+| `ambulance_hard_preemption_on.csv` | Hard scenario results â preemption ON (secondary reference) |
 | `ambulance_hard_summary_preemption_on.csv` | Wide-format comparison table, preemption ON |
 | `ambulance_ft_result_s{0,1,2}.csv` | Fine-tune seed results (phase-locked, invalid) |
 | `ambulance_fs_result_s{0,1,2}.csv` | Forced-switch fine-tune seed results (inconclusive) |
 | `rush_hour_test.csv` | v2_seed0 generalization boundary: 1x/2x/3x vs actuated |
-| `domain_random_eval.csv` | Domain-randomized model eval — seed 0 |
-| `domain_random_eval_s1.csv` | Domain-randomized model eval — seed 1 |
+| `domain_random_eval.csv` | Domain-randomized model eval â seed 0 |
+| `domain_random_eval_s1.csv` | Domain-randomized model eval â seed 1 |
 | `domain_random_train_log.csv` | Per-episode reward log, DR training seed 0 |
 | `domain_random_train_log_s1.csv` | Per-episode reward log, DR training seed 1 |
 | `l2_reg_checkpoints.csv` | Per-checkpoint eval: L2 + ckpt selection, seeds 0/1 |
@@ -2098,20 +2125,20 @@ Run with: `python rl/smoke_test_f4.py --skip-tram` (omit --skip-tram once tram r
 | `dropout_checkpoints.csv` | Per-checkpoint eval: dropout (p=0.1) + ckpt selection, seeds 0/1 |
 | `lr_search_checkpoints.csv` | Per-checkpoint eval: lr search (5e-4/1e-3/2e-3), seeds 0/1 |
 | `amb_obs_result_s{0,1,2}.csv` | Ambulance-obs extension results: phase dist, WN/ES, hard halt (3 seeds) |
-| `amb_obs_l2_result_s{0,1,2}.csv` | AmbObs + L2 results: same criteria, 3 seeds (WN/ES 1/3→1/3) |
+| `amb_obs_l2_result_s{0,1,2}.csv` | AmbObs + L2 results: same criteria, 3 seeds (WN/ES 1/3â1/3) |
 | `emergency_priority_layer.csv` | EPL normal-traffic regression test: 3 SUMO seeds, EPL ON/OFF |
 | `emergency_priority_hard.csv` | EPL hard-scenario halt: EPL ON vs OFF, 8 ambulance scenarios |
 | `direction_wait_audit.csv` | Per-direction audit: domain_random_s1, 5 SUMO seeds, N/E/S/W mean/max/p95 |
-| `fairness_eval.csv` | Fairness reward (λ_f=0.001) per-direction eval, 3 train seeds × 3 eval seeds |
-| `north_spike_audit.csv` | NORTH lane spike log: sim time, accumulated wait, veh count, phase — 5 seeds |
+| `fairness_eval.csv` | Fairness reward (Î»_f=0.001) per-direction eval, 3 train seeds Ã 3 eval seeds |
+| `north_spike_audit.csv` | NORTH lane spike log: sim time, accumulated wait, veh count, phase â 5 seeds |
 | `yellow_time_audit.csv` | Yellow/green duration stats: DQN vs actuated, 1x/3x density, 3 seeds |
-| `equal_yellow_eval.csv` | Equal-yellow matrix: 5 controllers × 3 densities × 5 seats, tripinfo + TLS metrics |
+| `equal_yellow_eval.csv` | Equal-yellow matrix: 5 controllers Ã 3 densities Ã 5 seats, tripinfo + TLS metrics |
 
 ---
 
-## G Tasks — Run verification of F1-F4 code (2026-09-28)
+## G Tasks â Run verification of F1-F4 code (2026-09-28)
 
-### G1 — Per-seed 3x diagnosis (diag_f2.py, seeds 42–51, DQN(y3) and act(y3+skip))
+### G1 â Per-seed 3x diagnosis (diag_f2.py, seeds 42â51, DQN(y3) and act(y3+skip))
 
 #### G1.1 Per-seed arrived / stuck / E3 delay
 
@@ -2122,7 +2149,7 @@ Run with: `python rl/smoke_test_f4.py --skip-tram` (omit --skip-tram once tram r
 | dqn_y3 | 44 | 2421 | 107 | 4 | 8.38 | 30.8 | |
 | dqn_y3 | 45 | 2426 | 103 | 3 | 8.27 | 28.8 | |
 | dqn_y3 | 46 | 2424 | 105 | 3 | 8.26 | 26.8 | |
-| **dqn_y3** | **47** | **1499** | **892** | **141** | **67.04** | **602.2** | **← GRIDLOCK** |
+| **dqn_y3** | **47** | **1499** | **892** | **141** | **67.04** | **602.2** | **â GRIDLOCK** |
 | dqn_y3 | 48 | 2422 | 104 | 6 | 8.64 | 27.8 | |
 | dqn_y3 | 49 | 2091 | 393 | 48 | 7.94 | 25.8 | |
 | dqn_y3 | 50 | 2424 | 103 | 5 | 8.12 | 29.8 | |
@@ -2131,32 +2158,32 @@ Run with: `python rl/smoke_test_f4.py --skip-tram` (omit --skip-tram once tram r
 | act_y3skip | 42 | 2321 | 201 | 10 | 11.47 | 35.8 | |
 | act_y3skip | 43 | 2428 | 101 | 3 | 11.05 | 30.8 | |
 | act_y3skip | 44 | 2430 | 96 | 6 | 10.83 | 30.8 | |
-| act_y3skip | 45 | 2161 | 331 | 40 | 11.03 | 31.8 | ← near-gridlock |
+| act_y3skip | 45 | 2161 | 331 | 40 | 11.03 | 31.8 | â near-gridlock |
 | act_y3skip | 46 | 2425 | 104 | 3 | 10.84 | 34.8 | |
 | act_y3skip | 47 | 2428 | 101 | 3 | 10.60 | 33.1 | |
-| act_y3skip | 48 | 2090 | 393 | 49 | 10.74 | 30.8 | ← near-gridlock |
+| act_y3skip | 48 | 2090 | 393 | 49 | 10.74 | 30.8 | â near-gridlock |
 | act_y3skip | 49 | 2428 | 101 | 3 | 11.91 | 33.8 | |
 | act_y3skip | 50 | 2420 | 107 | 5 | 11.68 | 35.8 | |
 | act_y3skip | 51 | 2416 | 109 | 7 | 12.63 | 37.8 | |
 | **act mean** | | **2355** | **164** | **13** | **11.28** | **33.5** | **2/10 near-gridlock** |
 
-**DQN seed 47** is a catastrophic outlier: 1499 arrived (1000 fewer than typical), 892 stuck in network, E3 p95=602s. The other 9 DQN seeds are well-behaved (arrived 1998–2426, E3 mean 7.94–8.64s). Note that actuated also has 2 degraded seeds (45 and 48, arrived 2090–2161), showing the 3x demand is at the edge of capacity for both controllers.
+**DQN seed 47** is a catastrophic outlier: 1499 arrived (1000 fewer than typical), 892 stuck in network, E3 p95=602s. The other 9 DQN seeds are well-behaved (arrived 1998â2426, E3 mean 7.94â8.64s). Note that actuated also has 2 degraded seeds (45 and 48, arrived 2090â2161), showing the 3x demand is at the edge of capacity for both controllers.
 
 #### G1.2 Phase split per seed (3x, queried at decision-step boundaries)
 
 | Controller | Seed | Phase 0 (Meltem) | Phase 1 (Tram+r) | Phase 2 (Baha) | Yellow |
 |---|---|---|---|---|---|
-| dqn_y3 | 42–46, 48–51 | 64–66% | **0%** | 34–36% | **0%** |
+| dqn_y3 | 42â46, 48â51 | 64â66% | **0%** | 34â36% | **0%** |
 | **dqn_y3** | **47 (gridlock)** | **55.7%** | **16.9%** | **27.4%** | **0%** |
-| act_y3skip | 42–51 | 43–45% | 1.5–2.6% | 37–39% | 9.1–10.6% |
+| act_y3skip | 42â51 | 43â45% | 1.5â2.6% | 37â39% | 9.1â10.6% |
 
 **Key findings:**
 - Normal DQN seeds: **65% Meltem / 35% Baha**, Phase 1 never used (0%). Yellow = 0% (yellow 3s < delta_time 5s; phase query happens inside a green, not during yellow).
-- Gridlock seed 47: DQN used Phase 1 at 16.9% — unusual; may indicate the DQN explored an unusual strategy under specific traffic patterns that triggered complete Baha starvation.
+- Gridlock seed 47: DQN used Phase 1 at 16.9% â unusual; may indicate the DQN explored an unusual strategy under specific traffic patterns that triggered complete Baha starvation.
 - Actuated: more balanced (44%:2%:38%), with expected 9-11% yellow.
 - **DQN gives Meltem-through 46% more time than actuated (65% vs 44%).** This directly starves baha_north and baha_south, which only get service in Phase 2.
 
-#### G1.3 Shared-lane blocking fraction (actuated y3+skip, 3x, seeds 42–51)
+#### G1.3 Shared-lane blocking fraction (actuated y3+skip, 3x, seeds 42â51)
 
 All lanes, all seeds: **frac_blocked = 0.000**
 
@@ -2164,14 +2191,14 @@ The test checked the fraction of relevant-phase steps where the head vehicle at 
 
 **Why the test returned zero:**
 1. `getNextLinks()` returns an empty list when the vehicle is at the very end of its route or is not near a controlled junction; `continue` is taken and the vehicle is not counted.
-2. At 3x with actuated control, baha_north queue is not continuously full during Phase 1 (Tram+rights). Phase 1 occupies only 1.5–2.6% of sim time; baha_north vehicles may have cleared from the stop line between Phase 2 grants.
+2. At 3x with actuated control, baha_north queue is not continuously full during Phase 1 (Tram+rights). Phase 1 occupies only 1.5â2.6% of sim time; baha_north vehicles may have cleared from the stop line between Phase 2 grants.
 3. The 5m stop-line proximity condition is strict; not all front vehicles meet it simultaneously with a stopped-and-red condition.
 
 **Conclusion on shared-lane hypothesis:** The shared-lane blocking mechanism (left-turn vehicles blocking straight-through vehicles in phase 1) was **not confirmed** by this test. The primary driver of DQN gridlock is **phase imbalance** (65% Meltem vs 35% Baha), not shared-lane blocking. The short baha_north approach (58.9m) simply runs out of space when starved of Baha-through green time.
 
 ---
 
-### G2 — Smoke test F4 (actual pass/fail output)
+### G2 â Smoke test F4 (actual pass/fail output)
 
 Run: `python smoke_test_f4.py --provisional-length 33`
 
@@ -2186,22 +2213,22 @@ Run: `python smoke_test_f4.py --provisional-length 33`
 [smoke_test] PROVISIONAL: tram_length_m=33.0 m (unverified, design placeholder).
               All F4-2 results are PROVISIONAL.
 
-─── F4-1  Observation vector size (obs_zone_m=200) ─────────────────────────
+âââ F4-1  Observation vector size (obs_zone_m=200) âââââââââââââââââââââââââ
   PASS  obs size = 15 (expected 15)
   Initial obs: [0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.]
-  step 46: baha_north zone density=0.038 queue=0.000  ← zone feature non-zero
+  step 46: baha_north zone density=0.038 queue=0.000  â zone feature non-zero
   PASS  baha_north zone feature became non-zero during episode
 
-─── F4-2  Tram-lane features non-zero when tram is present ─────────────────  [PROVISIONAL]
+âââ F4-2  Tram-lane features non-zero when tram is present âââââââââââââââââ  [PROVISIONAL]
   using tram route: sumo/tram_t3_routes.rou.xml
-  step 80: T3:0 d=0.000 q=0.000  T3:1 d=0.044 q=0.000  ← tram features non-zero
+  step 80: T3:0 d=0.000 q=0.000  T3:1 d=0.044 q=0.000  â tram features non-zero
   PASS  tram-lane features became non-zero when tram was on approach
 
-─── F4-3  max_green=30s enforced ───────────────────────────────────────────
+âââ F4-3  max_green=30s enforced âââââââââââââââââââââââââââââââââââââââââââ
   max observed continuous green: 30s (limit: 30+5=35s)
   PASS  no green phase exceeded max_green+delta_time=35s
 
-─── F4-4  Yellow duration = 3s in every transition ────────────────────────
+âââ F4-4  Yellow duration = 3s in every transition ââââââââââââââââââââââââ
   no phase transitions observed in 2000 steps
   PASS  no transitions captured (inconclusive)
 
@@ -2214,7 +2241,7 @@ All smoke tests PASSED.
 
 ---
 
-### G3 — Observation layout with obs_zone_m=200
+### G3 â Observation layout with obs_zone_m=200
 
 **Current layout (15 features):**
 
@@ -2228,13 +2255,13 @@ All smoke tests PASSED.
 | 5 | baha_south_queue | same | 26.7 |
 | 6 | meltem_west_density | 200m zone within approach lane | 53.3 (2 lanes) |
 | 7 | meltem_west_queue | same | 53.3 |
-| 8 | tram_t3_0_density | approach lane 963340892#11_0 (541m) | — |
-| 9 | tram_t3_0_queue | same | — |
-| 10 | tram_t3_1_density | approach lane 963340891#3_0 (170m) | — |
-| 11 | tram_t3_1_queue | same | — |
-| 12 | green_phase_0_hot | 1 if Phase 0 (Meltem-through) | — |
-| 13 | green_phase_1_hot | 1 if Phase 1 (Tram+rights) | — |
-| 14 | green_phase_2_hot | 1 if Phase 2 (Baha-through) | — |
+| 8 | tram_t3_0_density | approach lane 963340892#11_0 (541m) | â |
+| 9 | tram_t3_0_queue | same | â |
+| 10 | tram_t3_1_density | approach lane 963340891#3_0 (170m) | â |
+| 11 | tram_t3_1_queue | same | â |
+| 12 | green_phase_0_hot | 1 if Phase 0 (Meltem-through) | â |
+| 13 | green_phase_1_hot | 1 if Phase 1 (Tram+rights) | â |
+| 14 | green_phase_2_hot | 1 if Phase 2 (Baha-through) | â |
 
 **Information lost vs old 22-feature sumo-rl obs:**
 
@@ -2251,7 +2278,7 @@ The old obs was: [phase_0_hot, phase_1_hot, phase_2_hot, min_green_flag, 9 lane 
 ```
 [0-2]    green_phase_0/1/2_hot           (phase identity)
 [3]      min_green_flag                  (switch allowed?)
-[4]      time_in_phase_norm              (phase_elapsed / max_green, 0–1+)
+[4]      time_in_phase_norm              (phase_elapsed / max_green, 0â1+)
 [5-13]   9 lane densities in lane order: baha_north, me_L0, me_L1, me_L2,
                                           baha_south, mw_L0, mw_L1, tram_t30, tram_t31
 [14-22]  9 lane queues (same order)
@@ -2265,7 +2292,7 @@ Total: 28 features. Meltem approaches don't need upstream (145m and 208m > 200m 
 
 ---
 
-### G4 — MaxGreenEnforcer behaviour and recommendation
+### G4 â MaxGreenEnforcer behaviour and recommendation
 
 **Current implementation (tls_env.py):**
 
@@ -2277,7 +2304,7 @@ When `enforce_max_green=True` and the current green phase has been active for `m
 5. The agent cannot observe time_in_phase (not in observation).
 
 **Problems for learning:**
-- **Silent action override.** The agent selects action A, but action B executes. The (obs, A, reward, next_obs) tuple logged to the replay buffer is incorrect — the reward belongs to action B. This creates systematic corruption in off-policy learning.
+- **Silent action override.** The agent selects action A, but action B executes. The (obs, A, reward, next_obs) tuple logged to the replay buffer is incorrect â the reward belongs to action B. This creates systematic corruption in off-policy learning.
 - **No observation signal.** The agent cannot tell that it is about to be overridden, so it cannot learn to anticipate and stay in the correct phase.
 - **Cyclic switch.** `(gp + 1) % 3` always cycles; it doesn't choose the best phase, potentially forcing into an unnecessary third phase.
 
@@ -2285,21 +2312,21 @@ When `enforce_max_green=True` and the current green phase has been active for `m
 
 1. Add `time_in_phase_norm = min(1.0, phase_elapsed / max_green)` to the observation (always; even when enforce_max_green=False it provides useful timing signal).
 2. When `phase_elapsed >= max_green`, compute an action mask: `mask[current_phase] = 0` (cannot stay). Pass the mask to the agent. With MaskablePPO or DQN's masking wrapper, the agent selects from valid actions. No silent override.
-3. This ensures every (obs, action, reward, next_obs) tuple is consistent, and the agent can learn that `time_in_phase_norm ≈ 1.0` means it must switch.
+3. This ensures every (obs, action, reward, next_obs) tuple is consistent, and the agent can learn that `time_in_phase_norm â 1.0` means it must switch.
 4. The reward assignment stays correct: the agent chose a valid masked action, reward corresponds to that action.
 
 Implementation note: stable-baselines3's standard DQN does not support action masking natively. Use `sb3-contrib MaskableDQN` or apply the mask as a reward penalty for the current phase to incentivise switching without requiring library changes.
 
 ---
 
-### G5 — reward_zone_m implementation
+### G5 â reward_zone_m implementation
 
 **Code path when reward_zone_m=200:**
 
 ```python
 # TLSEnv.step()
 obs, reward, terminated, truncated, info = self._inner.step(action)
-# ← sumo-rl pressure reward in `reward` (incoming/outgoing halting counts)
+# â sumo-rl pressure reward in `reward` (incoming/outgoing halting counts)
 
 if self.cfg.reward_zone_m > 0 and self._zone_feats is not None:
     reward = self._zone_feats.zone_pressure(
@@ -2312,12 +2339,12 @@ if self.cfg.reward_zone_m > 0 and self._zone_feats is not None:
 **ZoneFeatureComputer.zone_pressure() formula:**
 
 ```
-total_in  = Σ_{approach ∈ APPROACHES} [queue_fraction × (n_lanes × 26.67)]
-total_out = Σ_{departure_lane not in APPROACHES} getLastStepHaltingNumber(lane)
+total_in  = Î£_{approach â APPROACHES} [queue_fraction Ã (n_lanes Ã 26.67)]
+total_out = Î£_{departure_lane not in APPROACHES} getLastStepHaltingNumber(lane)
 reward    = -(total_in - total_out)
 ```
 
-The outgoing lanes are resolved via `trafficlight.getControlledLinks(TARGET_TLS)` — the [1] element of each link tuple is the departure lane id.
+The outgoing lanes are resolved via `trafficlight.getControlledLinks(TARGET_TLS)` â the [1] element of each link tuple is the departure lane id.
 
 **Gap vs sumo-rl's pressure reward:**
 - sumo-rl: `reward = -|sum_halting_incoming - sum_halting_outgoing|` (takes abs).
@@ -2328,25 +2355,25 @@ The outgoing lanes are resolved via `trafficlight.getControlledLinks(TARGET_TLS)
 
 ---
 
-### G6 — Regression test (TLSEnv defaults vs eval_e.py baseline)
+### G6 â Regression test (TLSEnv defaults vs eval_e.py baseline)
 
 Run: DQN(y3), 1x, seed 42 through TLSEnv with all flags at defaults.
 
 | Metric | TLSEnv (defaults) | eval_e.py baseline |
 |---|---|---|
-| obs shape | (22,) | (22,) — same |
-| n_steps | 720 (3600s ÷ 5) | 720 — same |
-| n_in_net (end) | **29** | **29** — matches ✓ |
-| n_arrived (total) | 815 (via CSV) | 815 — same ✓ |
+| obs shape | (22,) | (22,) â same |
+| n_steps | 720 (3600s Ã· 5) | 720 â same |
+| n_in_net (end) | **29** | **29** â matches â |
+| n_arrived (total) | 815 (via CSV) | 815 â same â |
 | e3_mean (s) | not measured | 4.59 |
 
-`n_in_net_end=29` matches exactly. The TLSEnv with defaults is transparent — it does not alter obs, reward, or actions. Simulation outcomes are identical to the eval_e.py baseline.
+`n_in_net_end=29` matches exactly. The TLSEnv with defaults is transparent â it does not alter obs, reward, or actions. Simulation outcomes are identical to the eval_e.py baseline.
 
 **Note:** TLSEnv defaults use sumo-rl's "diff-waiting-time" reward (vs "pressure" in eval_e.py). Since DQN is run deterministically, reward differences don't affect actions. For training, the reward_fn should be explicitly set to "pressure" in `_build_inner()` for consistency with previous training.
 
 ---
 
-### G — Summary of bugs found and fixed
+### G â Summary of bugs found and fixed
 
 | Bug | File | Description | Fix |
 |---|---|---|---|
@@ -2358,7 +2385,7 @@ Run: DQN(y3), 1x, seed 42 through TLSEnv with all flags at defaults.
 
 ---
 
-## H — Pre-training fixes (H-tasks)
+## H â Pre-training fixes (H-tasks)
 
 ### H-A1: sumo-rl pressure reward definition (source read)
 
@@ -2450,14 +2477,14 @@ test_h.py::test_d1_transitions
   Transitions detected: 48
   Yellow durations (unique s): [3]
   PASS  yellow = 3 s in all 48 transitions
-  Green durations: min=7 max=42 mean=15.4 (limit: 10–65)
+  Green durations: min=7 max=42 mean=15.4 (limit: 10â65)
   PASS  48 transitions observed
-  PASS  no G→r without yellow
+  PASS  no Gâr without yellow
   PASS  min_green=10s respected
   PASS  max_green+delta=65s respected
 ```
 
-Note: min=7s green is the final truncated phase at t=894–900 (sim end); excluded from min_green check (boundary guard: phase must end with yellow transition to be checked).
+Note: min=7s green is the final truncated phase at t=894â900 (sim end); excluded from min_green check (boundary guard: phase must end with yellow transition to be checked).
 
 ### H-D2: queue visibility test (360 s, rush2p5x, hold action=0)
 
@@ -2492,13 +2519,13 @@ test_h.py::test_d2_queue_visibility
      240           8     60.0         1.0000        0.0000
      250           8     60.0         1.0000        0.0000
      260           8     60.0         1.0000        0.0000
-     270           8     60.0         1.0000        0.0532  ↑
+     270           8     60.0         1.0000        0.0532  â
      280           8     60.0         1.0000        0.0532
      290           8     60.0         1.0000        0.0532
-     300           8     60.0         1.0000        0.1595  ↑
+     300           8     60.0         1.0000        0.1595  â
      310           8     60.0         1.0000        0.1595
-     320           8     60.0         1.0000        0.2126  ↑
-     330           8     60.0         1.0000        0.2658  ↑
+     320           8     60.0         1.0000        0.2126  â
+     330           8     60.0         1.0000        0.2658  â
      340           8     60.0         1.0000        0.2658
      350           8     60.0         1.0000        0.2658
      360           8     60.0         1.0000        0.2658
@@ -2541,7 +2568,7 @@ test_h.py::test_d2_queue_visibility
 ### H-E1: shared-lane test (getNextTLS, 1s resolution, seeds 42-51)
 
 ```
-─── E1.1  Sanity check: 1x, seed 42, actuated ───
+âââ E1.1  Sanity check: 1x, seed 42, actuated âââ
   336112873#4_0           baha_north          frac_blocked=0.0000
   91763930#2_0            baha_south          frac_blocked=0.0000
   963338738#0_1           meltem_west_L1      frac_blocked=0.0000
@@ -2572,7 +2599,7 @@ act_y3skip       50        0.0029        0.0014        0.0000
 act_y3skip       51        0.0079        0.0007        0.0038
 ```
 
-Note: dqn_y3 seed 47 shows mw_L1=0.1682 (×50 higher than normal seeds) — meltem_west L1 shared-lane blocking consistent with gridlock.
+Note: dqn_y3 seed 47 shows mw_L1=0.1682 (Ã50 higher than normal seeds) â meltem_west L1 shared-lane blocking consistent with gridlock.
 
 ### H-E3: seed 47 DQN phase-1 decisions and OOD analysis
 
@@ -2591,20 +2618,20 @@ Note: dqn_y3 seed 47 shows mw_L1=0.1682 (×50 higher than normal seeds) — melt
      7      0.0403     0.0688     0.0380     0.0730   False
      8      0.0000     0.0000     0.0000     0.0000   False
      9      0.0612     0.0903     0.1971     0.3044   False
-    10      0.0324     0.0500     0.1766     0.3307    True ← OOD
-    11      0.0297     0.0454     0.2349     0.3782    True ← OOD
+    10      0.0324     0.0500     0.1766     0.3307    True â OOD
+    11      0.0297     0.0454     0.2349     0.3782    True â OOD
     12      0.0000     0.0000     0.0000     0.0000   False
     13      0.0468     0.1139     0.2256     0.3797   False
     14      0.0011     0.0097     0.0090     0.0330   False
     15      0.0016     0.0118     0.0071     0.0270   False
     16      0.0076     0.0279     0.0228     0.0619   False
     17      0.0000     0.0000     0.0000     0.0000   False
-    18      0.0220     0.0559     0.1635     0.3103    True ← OOD
-    19      0.0024     0.0131     0.1506     0.3361    True ← OOD
-    20      0.0036     0.0150     0.2143     0.3847    True ← OOD
+    18      0.0220     0.0559     0.1635     0.3103    True â OOD
+    19      0.0024     0.0131     0.1506     0.3361    True â OOD
+    20      0.0036     0.0150     0.2143     0.3847    True â OOD
     21      0.0000     0.0000     0.0000     0.0000   False
 
-  OOD features (seed 47 mean > 2σ from normal): [10, 11, 18, 19, 20]
+  OOD features (seed 47 mean > 2Ï from normal): [10, 11, 18, 19, 20]
   idx 10 = density_963338738#0_0  (meltem_west L0)
   idx 11 = density_963338738#0_1  (meltem_west L1)
   idx 18 = queue_963338738#0_0    (meltem_west L0)
@@ -2628,7 +2655,7 @@ Note: dqn_y3 seed 47 shows mw_L1=0.1682 (×50 higher than normal seeds) — melt
   phase 1 excessively early.
 ```
 
-### H — bugs fixed
+### H â bugs fixed
 
 | Bug | File | Fix |
 |---|---|---|
@@ -2644,7 +2671,7 @@ Note: dqn_y3 seed 47 shows mw_L1=0.1682 (×50 higher than normal seeds) — melt
 
 ## J-Task Raw Outputs
 
-### J1 — Vehicle Type Parameters and Provenance
+### J1 â Vehicle Type Parameters and Provenance
 
 ```
 vType: passenger car (SUMO default "passenger")
@@ -2677,7 +2704,7 @@ vType: tram T3 (pt_tram_local, vClass "tram")
 
 PROVISIONAL: tram_length_m=33 not verified for T3 Antalya.
 
-### J3 — V1 Pilot Training
+### J3 â V1 Pilot Training
 
 ```
 Budget: 40,000 steps (20% of 200,000-step dqn_domain_random_s1 budget)
@@ -2710,12 +2737,12 @@ Model saved: models/v1_pilot_s42.zip
 PROVISIONAL: tram_length_m=33 not verified for T3 Antalya.
 ```
 
-### J4 — Pilot Evaluation (08:00-09:00, seeds 42/43/44, 1x and 3x)
+### J4 â Pilot Evaluation (08:00-09:00, seeds 42/43/44, 1x and 3x)
 
-> **⛔ INVALID — SUPERSEDED (see L-Task).** Produced by the buggy
-> `eval_j4.run_episode`: arrivals via `getArrivedNumber()` (~5× undercount →
+> **â INVALID â SUPERSEDED (see L-Task).** Produced by the buggy
+> `eval_j4.run_episode`: arrivals via `getArrivedNumber()` (~5Ã undercount â
 > false "gridlock"), actuated == actuated_skip (add-file not applied), and a
-> naive tram-delay metric (1000–3000 s artifacts). Do not use. Corrected numbers
+> naive tram-delay metric (1000â3000 s artifacts). Do not use. Corrected numbers
 > are in the L4 table.
 
 ```
@@ -2773,7 +2800,7 @@ PROVISIONAL: tram_length_m=33 not verified for T3 Antalya.
   running actuated_skip_3x_s44 ...
     arrived=495  in_net=103  gridlock=GRIDLOCK  tram_delay_mean=1478.89s phase1_share=0.13  masked=0/720  invalid=0
 
---- Summary by controller × density (mean over 3 seeds) ---
+--- Summary by controller Ã density (mean over 3 seeds) ---
   actuated         1x  arrived=163  gridlock=3/3  tram_delay=1045.2s  ph1=0.17
   actuated         3x  arrived=495  gridlock=3/3  tram_delay=1224.4s  ph1=0.13
   actuated_skip    1x  arrived=163  gridlock=3/3  tram_delay=1045.2s  ph1=0.17
@@ -2796,16 +2823,16 @@ PROVISIONAL: tram_length_m=33 not verified for T3 Antalya.
 --- DQN masking ---
   masked_steps: 144/720 per episode (20.0% of decisions)
   invalid_actions: 0 across all runs
-  phase_1_share: 0.00 (DQN never chose phase 1 — tram+right-turn phase)
+  phase_1_share: 0.00 (DQN never chose phase 1 â tram+right-turn phase)
 
 --- Gridlock note ---
   All 24 runs gridlocked (arrived < 2300). All controllers are far from non-gridlock
-  in this 1h evaluation window — the 40k-step pilot is undertrained.
+  in this 1h evaluation window â the 40k-step pilot is undertrained.
 ```
 
-### J4 — Ambulance Check (8 hard scenarios)
+### J4 â Ambulance Check (8 hard scenarios)
 
-> **⛔ INVALID — SUPERSEDED (see L6).** Produced via the buggy eval path
+> **â INVALID â SUPERSEDED (see L6).** Produced via the buggy eval path
 > (wrong checkpoint by lexicographic sort; measurement bugs). Corrected in L6.
 
 ```
@@ -2828,9 +2855,9 @@ Note: pilot DQN (40k steps) shows higher halt times than dqn_domain_random_s1
 preemption-capable behaviour. Pilot is undertrained.
 ```
 
-### J5 — Tram Length Sensitivity (28 / 33 / 38 m)
+### J5 â Tram Length Sensitivity (28 / 33 / 38 m)
 
-> **⛔ INVALID — SUPERSEDED (see L5).** Same buggy eval path (naive tram-delay
+> **â INVALID â SUPERSEDED (see L5).** Same buggy eval path (naive tram-delay
 > metric; DQN tram delay was a constant 3087.5 s flush artifact). Corrected in L5.
 
 ```
@@ -2875,7 +2902,7 @@ PROVISIONAL: all tram_length_m values are provisional.
   running j5_actuated_skip_tl38_s44 ...
     tram_delay_mean=971.43s  arrived=170  gridlock=True
 
-  Summary by tram_length_m × controller (mean over 3 seeds):
+  Summary by tram_length_m Ã controller (mean over 3 seeds):
   tram_length=28m  actuated_skip     tram_delay=1347.5s  arrived=160
   tram_length=28m  dqn               tram_delay=3087.5s  arrived=155
   tram_length=33m  actuated_skip     tram_delay=1045.2s  arrived=163
@@ -2901,7 +2928,7 @@ PROVISIONAL: results valid only contingent on verified tram_length_m for T3 Anta
 | `n_arrived=0` after `env.close()` | eval_j4.py | Accumulate `n_arrived` inside step loop |
 | route-files conflict for actuated_skip | eval_j4.py | Bypass TLSEnv entirely for fixed_ts controllers; use SumoEnvironment directly |
 | Ambulance route-files conflict via additional_sumo_cmd | eval_j4.py | Pass passenger+ambulance as combined route_file to TLSEnv |
-| Ambulance obs dim mismatch (SumoEnvironment → 16-dim) | eval_j4.py | Use TLSEnv for ambulance check; infer obs_zone_m from model obs space |
+| Ambulance obs dim mismatch (SumoEnvironment â 16-dim) | eval_j4.py | Use TLSEnv for ambulance check; infer obs_zone_m from model obs space |
 | run_ambulance_check ran 8 episodes (1 per vid) | eval_j4.py | Run pilot once, s1 once; collect halt_times for all vehicles from each run |
 | J5 tram length not varied (same route for all lengths) | eval_j4.py, make_tram_routes.py | Added `--tram-length` CLI arg; generate per-length route in run_j5() |
 
@@ -2910,31 +2937,31 @@ PROVISIONAL: results valid only contingent on verified tram_length_m for T3 Anta
 ## K-Task: J4 Regression Investigation (root cause = measurement bugs)
 
 The J4 pilot results were not interpretable: actuated and Max-Pressure also
-"gridlocked", and actuated(y3+skip) showed 1000–1350 s tram delay, while C5
+"gridlocked", and actuated(y3+skip) showed 1000â1350 s tram delay, while C5
 measured ~12 s two days earlier. Investigation found the SIMULATION was healthy
 all along; three bugs were in `eval_j4.run_episode`'s MEASUREMENT code.
 
-### K0 — Foundational test outputs (re-run now)
+### K0 â Foundational test outputs (re-run now)
 
 ```
-═══ B3  Observation v2 layout ═══   → PASS (vector size = 28)
-═══ A2  zone_pressure(0) == sumo-rl pressure (600 s) ═══
-  n_steps=120  n_mismatch=0  max_abs_diff=0.00e+00   → PASS
-═══ A4  Regression test: DQN(y3) 1x seed 42 defaults ═══
+âââ B3  Observation v2 layout âââ   â PASS (vector size = 28)
+âââ A2  zone_pressure(0) == sumo-rl pressure (600 s) âââ
+  n_steps=120  n_mismatch=0  max_abs_diff=0.00e+00   â PASS
+âââ A4  Regression test: DQN(y3) 1x seed 42 defaults âââ
   n_steps=720  reward_fn=pressure  reward_mean=0.1542  sum=111.0
   baseline n_in_net_end=29  baseline e3_mean=4.59 s        (unchanged)
-═══ C4  Action masking ═══
+âââ C4  Action masking âââ
   n_steps=180 n_forced=50 n_excluded=2
-  force_violations=0 exclude_violations=0                  → PASS
+  force_violations=0 exclude_violations=0                  â PASS
 All tests PASSED.
 ```
 
-### K1 — J4 per-run table (ORIGINAL committed run) + gridlock rule
+### K1 â J4 per-run table (ORIGINAL committed run) + gridlock rule
 
 The committed `j4_eval_results.csv` values below are the BUGGY measurements.
 Gridlock rule as applied: the E2 rule `arrived < 2300` was defined for 3x only
-(3x schedules 2532 cars). At 1x (844 cars scheduled) it is meaningless — every
-1x run trivially has arrived < 2300. Correct 1x rule: arrived_cars < 0.7×844.
+(3x schedules 2532 cars). At 1x (844 cars scheduled) it is meaningless â every
+1x run trivially has arrived < 2300. Correct 1x rule: arrived_cars < 0.7Ã844.
 
 ```
 controller     dens seed  arrived(buggy)  in_net  pend  e3(travel)  tram_delay(naive)
@@ -2957,11 +2984,11 @@ actuated_skip  3x   42    502             115     3     160.97      1262.78   <-
 ...
 ```
 
-Two immediate tells: (1) actuated and actuated_skip rows are IDENTICAL — the
-skip add-file was never applied. (2) arrived≈170 at 1x while 844 cars are
-scheduled and n_pending≈0 → the arrived counter, not the sim, is wrong.
+Two immediate tells: (1) actuated and actuated_skip rows are IDENTICAL â the
+skip add-file was never applied. (2) arrivedâ170 at 1x while 844 cars are
+scheduled and n_pendingâ0 â the arrived counter, not the sim, is wrong.
 
-### K2 — Ablation (actuated y3+skip, 1x, seed 42, 3600 s)
+### K2 â Ablation (actuated y3+skip, 1x, seed 42, 3600 s)
 
 Reference: E-task act_y3skip 1x s42 = arrived 816, e3(control-delay) 6.27 s.
 All rows below measure arrived/e3 from tripinfo and tram delay via the C5
@@ -2975,15 +3002,15 @@ c) +new trams(default)       821   811   10   33     0    135.05      271.0
 d) +new trams(08-09)         821   811   10   33     0    135.05      271.0
 d') no add-file (J4 prog)    824   814   10   30     0    138.37      273.7
 
-Steps a–d are ALL healthy (arrived 816–824). Trams (old C5, new default, new
+Steps aâd are ALL healthy (arrived 816â824). Trams (old C5, new default, new
 08-09) and even removing the add-file do NOT break anything. The regression is
 NOT in the simulation.
 
-[e] step d through eval_j4.run_episode — BEFORE fix (buggy):
+[e] step d through eval_j4.run_episode â BEFORE fix (buggy):
     n_arrived (getArrivedNumber accum) = 172        <- ~5x undercount
     gridlock flag                      = True        <- false
     tram_delay_mean (naive)            = 1303.57     <- artifact
-[e] step d through eval_j4.run_episode — AFTER fix:
+[e] step d through eval_j4.run_episode â AFTER fix:
     n_arrived (tripinfo)               = 821  (cars=811)
     n_in_net                           = 33
     gridlock flag                      = False
@@ -2996,7 +3023,7 @@ NOT in the simulation.
 **The break is entirely in `eval_j4.run_episode`'s measurement code**, confirmed
 by feeding step e the SAME simulation as step d and getting 821 vs 172.
 
-### K3 — Per-second trace of one tram (tram_T3_0_009, actuated y3+skip, 1x, s42)
+### K3 â Per-second trace of one tram (tram_T3_0_009, actuated y3+skip, 1x, s42)
 
 ```
      t lane                  pos    spd    nextTLS            leader
@@ -3011,12 +3038,12 @@ by feeding step e the SAME simulation as step d and getting 821 vs 172.
 ```
 
 The tram runs the approach at free-flow with NO leader (dedicated tram track),
-stops at the red stop line at t≈3245, waits ~49 s for green (st=r→G at t=3294),
-then crosses normally. Real signal wait ≈49 s = the JCD control delay (51.1 s
+stops at the red stop line at tâ3245, waits ~49 s for green (st=râG at t=3294),
+then crosses normally. Real signal wait â49 s = the JCD control delay (51.1 s
 for this tram), NOT 3000 s. It waits because it arrived mid-cycle during a
 non-tram phase; one phase 2 (Tram+rights) green clears it.
 
-### K4 — Detector check on the actuated programs
+### K4 â Detector check on the actuated programs
 
 `tls_actuated_y3.add.xml` and `tls_actuated_y3_skip.add.xml` both use
 `type="actuated"` with NO explicit `<detector>` elements. SUMO auto-generates a
@@ -3024,20 +3051,20 @@ lane-area detector on every incoming controlled lane of the TLS. The two tram
 approach lanes are controlled connections (link index 10 = 963340892#11_0,
 link index 20 = 963340891#3_0), so both receive auto-detectors under y3 and y3s.
 The y3s skip logic (phase 0 `next="1 6"`) enters phase 2 (Tram+rights) when the
-tram/right links have detected demand, else skips via phase 6→4. Trams ARE
-detectable and served by both actuated programs. (The net's DEFAULT program —
-what buggy J4 actually ran — is also type=actuated and serves trams in its
+tram/right links have detected demand, else skips via phase 6â4. Trams ARE
+detectable and served by both actuated programs. (The net's DEFAULT program â
+what buggy J4 actually ran â is also type=actuated and serves trams in its
 phase index 2, `GrrgG...G`, 24 s per 90 s cycle.)
 
-### K5 — Time mapping (sim t=0 ≙ 08:00 for BOTH cars and trams)
+### K5 â Time mapping (sim t=0 â 08:00 for BOTH cars and trams)
 
 Cars: `osm.passenger.rou.xml` departs 844 vehicles over depart=[0.0, 3596.4]
 sim-seconds. By convention sim t=0 is the window start 08:00; the car load is
-the standard 0–3600 s profile (not wall-clock-shifted).
+the standard 0â3600 s profile (not wall-clock-shifted).
 
-Trams: `make_tram_routes.py` computes `jct_sumo_s = jct_real_s − sim_start_s`
-with `sim_start_s = hhmm_to_s("08:00") = 28800`, so 08:00 → sim t=0. First 5
-trams in the 08:00–09:00 window (no negative departures → no t=0 pile-up in
+Trams: `make_tram_routes.py` computes `jct_sumo_s = jct_real_s â sim_start_s`
+with `sim_start_s = hhmm_to_s("08:00") = 28800`, so 08:00 â sim t=0. First 5
+trams in the 08:00â09:00 window (no negative departures â no t=0 pile-up in
 this window):
 
 ```
@@ -3053,10 +3080,10 @@ this window):
 
 | # | Bug | Effect | Fix |
 |---|-----|--------|-----|
-| 1 | `n_arrived += getArrivedNumber()` once per env.step | env.step advances `delta_time`=5 sim seconds via 5 `simulationStep()` calls; `getArrivedNumber()` reports only the LAST second → ~5x undercount (172 vs 821) → false "gridlock" | Count arrived from tripinfo (`compute_e3_from_tripinfo`, like E-task) |
+| 1 | `n_arrived += getArrivedNumber()` once per env.step | env.step advances `delta_time`=5 sim seconds via 5 `simulationStep()` calls; `getArrivedNumber()` reports only the LAST second â ~5x undercount (172 vs 821) â false "gridlock" | Count arrived from tripinfo (`compute_e3_from_tripinfo`, like E-task) |
 | 2 | actuated used bare `fixed_ts=True`, no add-file | Both actuated and actuated_skip ran the net DEFAULT program (identical rows); neither ran its intended y3/y3s program | Pass `--additional-files tls_actuated_y3.add.xml` / `tls_actuated_y3_skip.add.xml` |
-| 3 | Naive tram delay (stopped ≤10 m of line) + flush-at-end | A tram that crossed and left the lane was never popped; flush added `sim_end − first_stop` ≈ 3000 s | Measure via `JunctionControlDelayTracker` stepped every SIM second (patched `_sumo_step`); `flush_active()` finalizes trams still blocked at sim end |
-| 4 | Gridlock rule `arrived<2300` applied at 1x | Meaningless at 1x (844 scheduled) | Density-aware: 3x uses arrived<2300; 1x uses arrived_cars < 0.7×844; both also flag in_net>300 |
+| 3 | Naive tram delay (stopped â¤10 m of line) + flush-at-end | A tram that crossed and left the lane was never popped; flush added `sim_end â first_stop` â 3000 s | Measure via `JunctionControlDelayTracker` stepped every SIM second (patched `_sumo_step`); `flush_active()` finalizes trams still blocked at sim end |
+| 4 | Gridlock rule `arrived<2300` applied at 1x | Meaningless at 1x (844 scheduled) | Density-aware: 3x uses arrived<2300; 1x uses arrived_cars < 0.7Ã844; both also flag in_net>300 |
 
 ### Corrected results (post-fix, 1x, seed 42; K2 confirmation)
 
@@ -3069,7 +3096,7 @@ dqn (pilot 40k)    813    813    40     False    1906.63 s        1864.80 s     
 ```
 
 actuated tram junction control delay = **12.07 s**, matching C5's ~12 s reference.
-actuated and actuated_skip are now DISTINCT. No controller gridlocks at 1x — the
+actuated and actuated_skip are now DISTINCT. No controller gridlocks at 1x â the
 earlier "gridlock" was the arrived-counting artifact. The one REAL finding
 survives: the 40k-step pilot DQN never selects phase 1 (Tram+rights), so it
 blocks trams (~1900 s) even though cars flow fine (813 arrived). tram delay is
@@ -3085,7 +3112,7 @@ PROVISIONAL: tram_length_m=33 not verified for T3 Antalya.
 The getArrivedNumber() undercount was a REPEAT bug, so evaluation is consolidated
 into one self-checking module before any further experiment.
 
-### L1 — Scope of the damage
+### L1 â Scope of the damage
 
 Scripts that used `eval_j4.run_episode` (the only source of the invalid tables):
 ```
@@ -3098,14 +3125,14 @@ Scripts containing a `getArrivedNumber()` call (grep):
   test_h.py, train_ambulance_obs.py, rush_hour_eval.py, train_dqn.py,
   train_fairness.py, eval_j4.py
   (rush_hour_eval.py only NAMES it in a comment saying it AVOIDS the bug via
-   tripinfo; train_*.py are training scripts — DO NOT train — their in-training
+   tripinfo; train_*.py are training scripts â DO NOT train â their in-training
    eval does not feed any RESULTS.md table.)
 ```
-RESULTS.md tables produced via `run_episode` — now marked **⛔ INVALID / SUPERSEDED**:
+RESULTS.md tables produced via `run_episode` â now marked **â INVALID / SUPERSEDED**:
 ```
-  ### J4 — Pilot Evaluation (08:00-09:00 ...)     -> superseded by L4
-  ### J4 — Ambulance Check (8 hard scenarios)     -> superseded by L6
-  ### J5 — Tram Length Sensitivity (28/33/38 m)   -> superseded by L5
+  ### J4 â Pilot Evaluation (08:00-09:00 ...)     -> superseded by L4
+  ### J4 â Ambulance Check (8 hard scenarios)     -> superseded by L6
+  ### J5 â Tram Length Sensitivity (28/33/38 m)   -> superseded by L5
 ```
 Confirmed produced by a DIFFERENT, correct path (tripinfo / JunctionControlDelay-
 Tracker, no getArrivedNumber): **C2 tables** (`eval_c2.py`, line 25/51/89:
@@ -3113,12 +3140,12 @@ JunctionControlDelayTracker + `--tripinfo-output`) and **E-series tables**
 (`eval_e.py`, line 345/424: arrived counted from tripinfo entries). These remain
 valid.
 
-### L2 — Checkpoint re-selection (fixed evaluation)
+### L2 â Checkpoint re-selection (fixed evaluation)
 
 Pilot training (`train_v1_pilot.py`) did NOT use `run_episode` for validation
 (only `CheckpointCallback` + a reward logger). But the old `find_best_checkpoint()`
 sorted filenames lexicographically and returned `..._8000_steps.zip` ("8000" >
-"40000" as strings) — an arbitrary, wrong pick. All 10 checkpoints re-evaluated
+"40000" as strings) â an arbitrary, wrong pick. All 10 checkpoints re-evaluated
 with the fixed module (1x & 3x, seeds 42/43):
 
 ```
@@ -3137,11 +3164,11 @@ with the fixed module (1x & 3x, seeds 42/43):
 RE-SELECTED best checkpoint: v1_pilot_s42_4000_steps.zip (gridlocks=0, car E3=9.78 s)
 ```
 Selection key = (fewest gridlocks, then lowest car E3). Every checkpoint has
-phase-1 share 0.00 — the 40k-step pilot never serves the tram phase regardless of
+phase-1 share 0.00 â the 40k-step pilot never serves the tram phase regardless of
 checkpoint (tram delay ~1907 s = blocked entire window; this is a genuine
 under-training result, not a metric artifact).
 
-### L3 — Consolidated module (`rl/evaluation.py`)
+### L3 â Consolidated module (`rl/evaluation.py`)
 
 - arrivals / travel time / total delay come ONLY from tripinfo; `getArrivedNumber`
   is not used anywhere in the module.
@@ -3150,7 +3177,7 @@ under-training result, not a metric artifact).
   net default program is `0`).
 - `golden_check()` runs at the start of every eval entry point:
 ```
-── GOLDEN regression: actuated(y3+skip), 1x, seed 42, 08:00-09:00, w/ trams ──
+ââ GOLDEN regression: actuated(y3+skip), 1x, seed 42, 08:00-09:00, w/ trams ââ
   metric                   got    golden    tol   status
   arrived                  821       821      5   PASS
   tram_delay_mean        20.65     20.65    3.0   PASS
@@ -3158,11 +3185,11 @@ under-training result, not a metric artifact).
   GOLDEN: PASS
 ```
 (Note: the user brief listed "tram junction delay 12.07 s" for actuated(y3+skip);
-12.07 s is the actuated(y3) value — y3+skip is 20.65 s because the skip path
+12.07 s is the actuated(y3) value â y3+skip is 20.65 s because the skip path
 serves the Tram+rights phase less often. Golden records the measured y3+skip
 value.)
 
-### L4 — J4 re-run (fixed module; checkpoint v1_pilot_s42_4000_steps.zip)
+### L4 â J4 re-run (fixed module; checkpoint v1_pilot_s42_4000_steps.zip)
 
 E3 = junction control delay for cars (JCD, C5 method); travel = tripinfo duration;
 tram = tram junction control delay. Gridlock rule: 1x arrived_cars<591 OR
@@ -3195,21 +3222,21 @@ in_net>300; 3x arrived_cars<2300 OR in_net>300.
   Max-Pressure      3x   43 2274  823 1451  268  True  1222.5  210.4 3198.8  2498762  144.2     10  670.9  1864.8    80.0 0.71 0.28 0.01
   Max-Pressure      3x   44 2517 1950  567   25  True   189.8   69.5  724.8   785530  259.4     10    5.3    29.8    30.0 0.32 0.61 0.07
 
-  gridlock rule — 1x: arrived_cars<591 OR in_net>300;  3x: arrived_cars<2300 OR in_net>300
+  gridlock rule â 1x: arrived_cars<591 OR in_net>300;  3x: arrived_cars<2300 OR in_net>300
 ```
 
 Findings (all controllers now interpretable):
 - No car gridlock at 1x for any controller; pilot DQN and actuated variants also
-  clear 3x. **Max-Pressure gridlocks at 3x** (in_net 567–1451, car E3 up to 1222 s):
-  it over-serves phase 1 (ph1 0.28–0.61) and starves the car phases at high density.
+  clear 3x. **Max-Pressure gridlocks at 3x** (in_net 567â1451, car E3 up to 1222 s):
+  it over-serves phase 1 (ph1 0.28â0.61) and starves the car phases at high density.
 - **Pilot DQN blocks trams** (ph1=0.00, tram delay 1906.6 s, 100% stopped) while
   moving cars competitively (E3 7.2 s at 1x, 12.2 s at 3x). Under-trained on the
   tram objective. tram_n=9 (one tram never reaches the approach detector zone
   within the window under the always-red tram phase).
 - actuated(y3) gives the lowest tram delay of the fixed programs (~12 s at 1x),
-  actuated(y3+skip) higher (~20–34 s) because it skips the Tram+rights phase.
+  actuated(y3+skip) higher (~20â34 s) because it skips the Tram+rights phase.
 
-### L5 — Tram-length sensitivity re-run (28/33/38 m, 1x, seeds 42-44)
+### L5 â Tram-length sensitivity re-run (28/33/38 m, 1x, seeds 42-44)
 
 ```
   Per-run:
@@ -3242,10 +3269,10 @@ Findings (all controllers now interpretable):
       38 actuated_y3s         823    8.38        25.5
       38 maxpressure          819   32.50         2.8
 ```
-Tram length 28→38 m has no monotonic effect beyond seed variance on either car E3
+Tram length 28â38 m has no monotonic effect beyond seed variance on either car E3
 or tram junction delay. PROVISIONAL: all tram_length_m values provisional.
 
-### L6 — Ambulance check re-run (8 hard scenarios, EPL off)
+### L6 â Ambulance check re-run (8 hard scenarios, EPL off)
 
 Halt time per scenario (seconds), pilot DQN (v1_pilot_s42_4000_steps.zip) vs
 dqn_domain_random_s1:
@@ -3271,7 +3298,7 @@ PROVISIONAL: tram_length_m=33 not verified for T3 Antalya.
 
 ## M-Task: Pre-training diagnostics
 
-### M1 — Full L4 table (all controllers, 1x/3x, seeds 42-44)
+### M1 â Full L4 table (all controllers, 1x/3x, seeds 42-44)
 
 E3 = car junction control delay (JCD); tram = tram junction control delay.
 ```
@@ -3301,10 +3328,10 @@ E3 = car junction control delay (JCD); tram = tram junction control delay.
   Max-Pressure       3x   43  823 1451  268   T     10     670.86   1864.8    80.0  0.715 0.278 0.007
   Max-Pressure       3x   44 1950  567   25   T     10       5.28     29.8    30.0  0.318 0.615 0.067
 ```
-Max-Pressure over-serves phase 1 (ph1 0.28–0.63) and starves phase 2 (ph2 0.01–0.07);
-at 3x this gridlocks (in_net 567–1451, backlog 25–268).
+Max-Pressure over-serves phase 1 (ph1 0.28â0.63) and starves phase 2 (ph2 0.01â0.07);
+at 3x this gridlocks (in_net 567â1451, backlog 25â268).
 
-### M2 — Max-Pressure gridlock: pressure decomposition and fix
+### M2 â Max-Pressure gridlock: pressure decomposition and fix
 
 Legacy "shared" Max-Pressure at 3x, seed 42. Decomposition at gridlock onset
 (getIDCount>300, sim t=1202 s). `serves_phases` = phases whose green discharges
@@ -3355,7 +3382,7 @@ Effect of the fix: 1x car E3 34.9 -> 5.7 s; phase shares rebalanced
 (arrived 2436/2440, E3 ~9.5 s vs previous gridlock at E3 821/1222 s); seed 42 still
 gridlocks but far milder (in_net 471 vs 1323, arrived 1994 vs 993).
 
-### M3 — Pilot training dynamics (why best checkpoint is early)
+### M3 â Pilot training dynamics (why best checkpoint is early)
 
 DQN hyperparameters actually used:
 ```
@@ -3391,7 +3418,7 @@ TDloss not logged during training (verbose=0, no logger; replay buffer not saved
 with checkpoints) -> not recoverable without retraining (DO NOT train); left null
 rather than fabricated.
 
-Reward scale — V1 zone reward (zone_m=200) vs old sumo-rl pressure (zone_m=0), same
+Reward scale â V1 zone reward (zone_m=200) vs old sumo-rl pressure (zone_m=0), same
 episode (actuated, 1x, s42, w/ trams, 720 steps):
 ```
    reward                          min     mean      max     std
@@ -3400,7 +3427,7 @@ episode (actuated, 1x, s42, w/ trams, 720 steps):
 ```
 Why the best checkpoint is at 4000/40000: the agent is **not learning**. Mean
 episode reward has no upward trend (-8642 at 4k, -5487 at 36k, -8654 at 40k) and
-validation car E3 fluctuates on noise (7.2–12.3 at 1x) with no improvement; 4000
+validation car E3 fluctuates on noise (7.2â12.3 at 1x) with no improvement; 4000
 (still epsilon 0.68, 68% random) happens to have the lowest E3 by chance. Cause: the
 vehicle-pressure reward has NO tram term (every checkpoint has phase-1 share 0.00,
 tram delay ~1907 s), and the car task under min/max-green masking is near-trivial
@@ -3408,7 +3435,7 @@ tram delay ~1907 s), and the car task under min/max-green masking is near-trivia
 this reward. Checkpoint selection now sorts numerically
 (`int(stem.split('_')[-2])`; numeric [-1]=40000 vs old lexicographic [-1]=8000).
 
-### M4 — Pre-registration (write-only; not executed)
+### M4 â Pre-registration (write-only; not executed)
 
 Config files (one per full-training variant), all pointing at the consolidated
 `rl/evaluation.py` protocol:
@@ -3447,17 +3474,17 @@ values, not calibrated to T3 Antalya field data.
 
 ## N-Task: Why the pilot did not learn; old model vs Max-Pressure
 
-### N0 — Reward has no per-phase attribution ("headlink" does not apply to it)
+### N0 â Reward has no per-phase attribution ("headlink" does not apply to it)
 
-The RL reward is total junction pressure: `zone_pressure = Σ(veh in 200 m downstream)
-− Σ(veh in 200 m upstream)` over ALL controlled/departure lanes (tls_env.py
+The RL reward is total junction pressure: `zone_pressure = Î£(veh in 200 m downstream)
+â Î£(veh in 200 m upstream)` over ALL controlled/departure lanes (tls_env.py
 `zone_pressure`, line 152-174). It is a single scalar; there is NO per-phase or
 per-movement attribution in it. The Max-Pressure "headlink" mode (M2) only changes
 which phase the *controller* selects; it cannot change this reward. Confirmed and
 the misleading `reward_mode: headlink` key was removed from all three configs
 (train_v1/v2/v3.yaml now state the reward is total pressure, no per-phase term).
 
-### N1 — Common comparison (rl/evaluation.py), trams, 08:00-09:00, 1x/2x/3x, seeds 42-51
+### N1 â Common comparison (rl/evaluation.py), trams, 08:00-09:00, 1x/2x/3x, seeds 42-51
 
 Mean over 10 seeds. E3 = car junction control delay; tram = tram junction delay.
 dqn_domain_random_s1 is run in its OWN env (22-dim obs, plain predict, yellow 3 s).
@@ -3481,38 +3508,38 @@ pilot DQN               3x   2354       2  12.24  10.88   31.00    238168   154.
 ```
 Paired t-test across seeds (negative diff = A lower/better):
 ```
-  Paired diff (e3_mean):  dqn_dr_s1  −  maxpressure
+  Paired diff (e3_mean):  dqn_dr_s1  â  maxpressure
     dens    mean_A    mean_B  diff(A-B)             95% CI    p (t-rel)
       1x      5.37      5.63      -0.26     [-0.50, -0.01]      0.04457
       2x      6.34      6.78      -0.44     [-0.63, -0.24]    0.0006226
       3x      8.96      9.57      -0.61      [-1.66, 0.44]       0.2229
-  Paired diff (e3_mean):  dqn_dr_s1  −  actuated_y3s
+  Paired diff (e3_mean):  dqn_dr_s1  â  actuated_y3s
     dens    mean_A    mean_B  diff(A-B)             95% CI    p (t-rel)
       1x      5.37      8.26      -2.89     [-3.21, -2.57]    7.306e-09
       2x      6.34      9.57      -3.23     [-3.52, -2.94]    1.238e-09
       3x      8.96     12.79      -3.83     [-4.70, -2.97]    3.494e-06
-  Paired diff (total_delay_s):  dqn_dr_s1  −  maxpressure
+  Paired diff (total_delay_s):  dqn_dr_s1  â  maxpressure
     dens    mean_A    mean_B  diff(A-B)                 95% CI    p (t-rel)
       1x  42859.70  42911.75     -52.05      [-483.71, 379.61]      0.7912
       2x  96275.23  97486.60   -1211.37    [-2028.13, -394.61]    0.008455
       3x 321371.21 261271.38   60099.83 [-116605.35, 236805.01]      0.4614
-  Paired diff (total_delay_s):  dqn_dr_s1  −  actuated_y3s
+  Paired diff (total_delay_s):  dqn_dr_s1  â  actuated_y3s
     dens    mean_A    mean_B  diff(A-B)                95% CI    p (t-rel)
       1x  42859.70  44261.47   -1401.77   [-1887.04, -916.50]   0.0001071
       2x  96275.23 101016.03   -4740.80  [-6257.90, -3223.70]   5.862e-05
       3x 321371.21 213793.36  107577.85 [-50104.57, 265260.27]      0.1571
 ```
 Reading: on CAR E3 the old model is statistically level with Max-Pressure (1x/2x
-diffs 0.3–0.4 s; NS at 3x) and clearly beats actuated(y3+skip) (~3 s, p<1e-5). BUT
-both DQN models (old and pilot) have phase-1 share 0.00 and tram delay ~1907 s —
+diffs 0.3â0.4 s; NS at 3x) and clearly beats actuated(y3+skip) (~3 s, p<1e-5). BUT
+both DQN models (old and pilot) have phase-1 share 0.00 and tram delay ~1907 s â
 they never serve the tram. At 3x the old model gridlocks 4/10 (total delay balloons,
 wide CI); Max-Pressure gridlocks 2/10, actuated(y3) 0/10. Net: Max-Pressure(headlink)
-is the best all-rounder (near-best car E3 AND tram ~11–33 s AND fewest pressure-
+is the best all-rounder (near-best car E3 AND tram ~11â33 s AND fewest pressure-
 controller gridlocks); the DQNs win marginally on cars only by ignoring trams.
 
-> ⚠️ Confounded at 3x — see "Addendum (2026-10-02): 3x total delay is confounded by a network artifact". Do not read the 3x total-delay/gridlock comparison as a controller comparison at this junction.
+> â ï¸ Confounded at 3x â see "Addendum (2026-10-02): 3x total delay is confounded by a network artifact". Do not read the 3x total-delay/gridlock comparison as a controller comparison at this junction.
 
-### N2 — Training diagnostics
+### N2 â Training diagnostics
 
 N2.1 hyperparameters (differences marked *):
 ```
@@ -3571,7 +3598,7 @@ N2.3 per-step reward scale (same episode: actuated 1x s42 w/ trams, 720 steps):
     sumo-rl pressure (zone=0) -46.00   -27.32   1.00    9.72
 ```
 
-### N3 — Learning sanity run (V1 env, fixed 1x, no trams, 40k, old-DR hyperparams)
+### N3 â Learning sanity run (V1 env, fixed 1x, no trams, 40k, old-DR hyperparams)
 
 Reference: Max-Pressure(headlink) 1x car E3 ~5.7 s; actuated(y3) ~10 s.
 ```
@@ -3586,7 +3613,7 @@ Reference: Max-Pressure(headlink) 1x car E3 ~5.7 s; actuated(y3) ~10 s.
    val E3 @1x: 4k=11.61 ...          val E3 @1x: 4k=11.61 8k=7.20
    12k=7.20 ... 40k=7.20 (ph1=0)     ...steady 7.20 (ph1=0)
 
-  === scaled seed 1 (÷72) ===       === scaled seed 2 (÷72) ===
+  === scaled seed 1 (Ã·72) ===       === scaled seed 2 (Ã·72) ===
    window   mean_rew  td_loss        window   mean_rew  td_loss
    0-4k       -16.67  0.0010         0-4k       -23.59   0.0029
    4-8k        -5.16  0.0005         4-8k        -4.96   0.0006
@@ -3595,7 +3622,7 @@ Reference: Max-Pressure(headlink) 1x car E3 ~5.7 s; actuated(y3) ~10 s.
    val E3 @1x: 4k=17.42 ...          val E3 @1x: 4k=7.14 8k=6.85 ...
    40k=19.08 (STUCK ~19s, ph1=0)     32k=6.64 40k=6.18 (reaches MP, ph1=0)
 ```
-Does either learn? YES — episode reward converges in all four runs (unscaled s1
+Does either learn? YES â episode reward converges in all four runs (unscaled s1
 -14763->-401; s2 -1192->-387; scaled s1 -16.7->-3.5; s2 -23.6->-3.3). This proves
 the RL setup CAN learn on this env; the pilot's apparent non-learning was an artifact
 of (a) domain randomization across 6 densities (per-episode reward variance swamps
@@ -3603,7 +3630,7 @@ the signal) and (b) the reward not rewarding trams.
 
 Does it reach Max-Pressure's 1x E3 (~5.7 s)? Almost. Unscaled converges to val
 E3 ~7.2 s (better than actuated's ~10 s, short of MP's 5.7 s). Scaled is seed-
-fragile: seed 2 reaches 6.2 s (≈ MP) but seed 1 gets stuck at ~19 s — dividing the
+fragile: seed 2 reaches 6.2 s (â MP) but seed 1 gets stuck at ~19 s â dividing the
 reward by ~72 shrinks the TD loss to ~1e-3, making optimisation unstable/seed-
 dependent. So reward normalisation to [-1,1] did NOT robustly help; unscaled at
 fixed density already learns to ~7.2 s. All runs keep phase-1 share 0.00 (no trams
@@ -3611,7 +3638,7 @@ in training, and the pressure reward gives no tram incentive).
 
 Implication for full training: (i) train per-density or normalise the reward by
 per-episode density scale so the signal is not swamped; (ii) trams need an explicit
-mechanism (V2 mask or V3 weight) — no vehicle-pressure reward will serve them.
+mechanism (V2 mask or V3 weight) â no vehicle-pressure reward will serve them.
 PROVISIONAL: tram_length_m=33 unverified.
 
 ---
@@ -3619,12 +3646,12 @@ PROVISIONAL: tram_length_m=33 unverified.
 ## Stage 1 results
 
 Protocol: `rl/configs/PROTOCOL.md` (frozen pre-launch). Evaluation module of record:
-`rl/evaluation.py` — golden check PASS (arrived 821, tram 20.65 s, car E3 8.73 s).
-9 runs = V1/V2/V3 × training seeds 0/1/2, 200k steps each.
+`rl/evaluation.py` â golden check PASS (arrived 821, tram 20.65 s, car E3 8.73 s).
+9 runs = V1/V2/V3 Ã training seeds 0/1/2, 200k steps each.
 PROVISIONAL: tram_length_m=33 unverified; V3 w_tram=50 is a hypothetical
 passenger-equivalent weight, not Antalya occupancy data.
 
-### Q0 — Completion check
+### Q0 â Completion check
 
 All 9 runs: `final.zip` present, 20 checkpoints each, `DONE` line present, 0
 errors/tracebacks. "teleport" lines are SUMO collision/congestion warnings at high
@@ -3656,10 +3683,10 @@ V3_s1  [-49928,-79474,-90760] [-175941,-172841,-184934][76.78,157.57,180.21,174.
 V3_s2  [-54483,-75458,-88039] [-37876,-69657,-80717]  [114.61,98.29,95.39,96.00]
 ```
 V1 reward improves strongly; V2 mixed; V3 magnitudes huge (w_tram=50) and V3_s1
-diverges late (reward → -1.8e5, TD loss ~174).
+diverges late (reward â -1.8e5, TD loss ~174).
 
-### Q1 — Checkpoint selection (PROTOCOL rule: among zero-gridlock checkpoints,
-lowest mean car E3; validation 1x/2x/3x × seeds 101/102, 08:00-09:00)
+### Q1 â Checkpoint selection (PROTOCOL rule: among zero-gridlock checkpoints,
+lowest mean car E3; validation 1x/2x/3x Ã seeds 101/102, 08:00-09:00)
 
 E3 = validation car junction control delay (s). Tram delay & ph1 are OUTCOMES only,
 NOT selection criteria.
@@ -3675,14 +3702,14 @@ V3      0          80000          21.14   11.53 17.66 34.21  1906.6        3184.
 V3      1          40000          21.14   11.53 17.66 34.21  1906.6        3184.8       100.0       0.000    selected
 V3      2          (none)         -       -     -     -      -             -            -           -        NO zero-gridlock checkpoint -> NOT selected
 ```
-V2 serves trams (val tram delay 19.5–66 s, ph1≈0.04); V1 and V3 never serve trams
-(tram delay ≈1907 s, ph1=0). **V3_s2 is excluded** (every checkpoint gridlocked in
-validation; its least-gridlocked checkpoints had 4/6 gridlocks, car E3 ≈673 s).
+V2 serves trams (val tram delay 19.5â66 s, ph1â0.04); V1 and V3 never serve trams
+(tram delay â1907 s, ph1=0). **V3_s2 is excluded** (every checkpoint gridlocked in
+validation; its least-gridlocked checkpoints had 4/6 gridlocks, car E3 â673 s).
 
-### R1 — V3 reward-weight diagnostic (does not change protocol or selection)
+### R1 â V3 reward-weight diagnostic (does not change protocol or selection)
 
 R1.A per-step decomposition on a V3 episode confirms w_tram=50 IS applied: env
-reward == raw_pressure − (w−1)·n_tram for every tram-in-zone step (12/12 exact, 0
+reward == raw_pressure â (wâ1)Â·n_tram for every tram-in-zone step (12/12 exact, 0
 mismatches). Example rows (n_tram=1, so weighted incoming tram contribution = 50):
 ```
    t n_tram w*n_tram tot_in tot_out raw_press V3_reward env_reward match
@@ -3699,11 +3726,11 @@ training actions were not logged and the replay buffer was not saved with
 checkpoints, so this is a faithful proxy using the final policy, not the exact
 training-time count.
 
-### Q2 — Final evaluation (1x/2x/3x × seeds 42-51 × windows 08:00-09:00 and
+### Q2 â Final evaluation (1x/2x/3x Ã seeds 42-51 Ã windows 08:00-09:00 and
 17:00-18:00). 8 selected models + dqn_domain_random_s1, Max-Pressure(headlink),
 actuated(y3), actuated(y3+skip). E3 = car junction control delay.
 
-Q2.A per controller (per training seed) × density; n=20 (10 seeds × 2 windows);
+Q2.A per controller (per training seed) Ã density; n=20 (10 seeds Ã 2 windows);
 grid = gridlock count / 20:
 ```
 group                dens  n  arr grid E3_mn E3_md E3_p95 totDelay travel tramMn tramMx tram%st ph0  ph1  ph2
@@ -3745,7 +3772,7 @@ maxpressure          2x   20 1631   0   6.71  4.44  20.2   97412   139.9    26.5
 maxpressure          3x   20 2340   5   9.63  5.58  29.7  261698   152.9    35.2  132.3  68.9  0.60 0.14 0.25
 ```
 
-Q2.B variant-aggregated (V1/V2/V3 over training seeds; V3 = s0+s1 only) × density:
+Q2.B variant-aggregated (V1/V2/V3 over training seeds; V3 = s0+s1 only) Ã density:
 ```
 group        dens  n   arr grid E3_mn E3_md E3_p95 totDelay travel tramMn tramMx tram%st ph0  ph1  ph2
 V1           1x   60   814   0   8.69  5.09  28.3   44561  135.0  1996.6 3274.8 100.0  0.60 0.00 0.40
@@ -3795,7 +3822,7 @@ V2 vs actuated(y3+skip)       tram_delay      50.7      27.4       23.3    [21.0
 V3 vs actuated(y3+skip)       tram_delay    1996.6      27.4     1969.2    [1945.8, 1992.6]        7.46e-81
 ```
 
-Q2 ambulance — 8 hard scenarios, EPL off, halt time (s) per scenario; V1/V2/V3
+Q2 ambulance â 8 hard scenarios, EPL off, halt time (s) per scenario; V1/V2/V3
 best-by-validation seeds (V1_s1, V2_s0, V3_s0) and dqn_domain_random_s1:
 ```
 scenario            V1_s1   V2_s0   V3_s0   dqn_domain_random_s1
@@ -3812,16 +3839,16 @@ amb_h7_south_t890   115.0   116.0    84.0   115.0
 ### Stage-1 outcome (factual)
 
 - **V2 (tram-service mask, T_max=60) is the only RL variant that serves trams**:
-  tram junction delay ~20–66 s (best seed s2 ≈20 s) vs ≈1997 s for V1/V3, while its
-  car E3 is competitive — statistically better than actuated(y3+skip) on car E3
-  (−0.76 s, p=0.014) and only +2.16 s vs Max-Pressure.
-- **V1 and V3 never serve the tram** (ph1=0, tram ≈1997 s). V3's w_tram=50 entered
+  tram junction delay ~20â66 s (best seed s2 â20 s) vs â1997 s for V1/V3, while its
+  car E3 is competitive â statistically better than actuated(y3+skip) on car E3
+  (â0.76 s, p=0.014) and only +2.16 s vs Max-Pressure.
+- **V1 and V3 never serve the tram** (ph1=0, tram â1997 s). V3's w_tram=50 entered
   the reward correctly (R1) but did not induce tram service.
 - On cars alone, dqn_domain_random_s1 and Max-Pressure remain best; Max-Pressure is
-  the best all-round non-RL baseline (good car E3 + tram ~10–35 s), gridlocking 5/20
+  the best all-round non-RL baseline (good car E3 + tram ~10â35 s), gridlocking 5/20
   at 3x. Total delay differences vs Max-Pressure are not significant for any variant;
   all variants have higher total delay than actuated(y3+skip) (p<0.05).
-  > ⚠️ Confounded at 3x — see "Addendum (2026-10-02): 3x total delay is confounded by a network artifact". The 3x total-delay ranking is withdrawn; do not read it as a controller comparison at this junction.
+  > â ï¸ Confounded at 3x â see "Addendum (2026-10-02): 3x total delay is confounded by a network artifact". The 3x total-delay ranking is withdrawn; do not read it as a controller comparison at this junction.
 - 3x gridlock counts (of 60/40/20): V1 26, V2 14, V3 4, dqn_dr_s1 7, MP 5,
   actuated(y3) 3, actuated(y3+skip) 1.
 - Ambulance halt times are within a few seconds across models (no preemption; EPL
@@ -3831,18 +3858,18 @@ amb_h7_south_t890   115.0   116.0    84.0   115.0
 
 ## Stage 1 analysis (S1-S6)
 
-Evaluation module of record: `rl/evaluation.py` — golden check PASS (arrived 821,
+Evaluation module of record: `rl/evaluation.py` â golden check PASS (arrived 821,
 tram 20.65 s, car E3 8.73 s). PROVISIONAL: tram_length_m=33 unverified; V3 w_tram=50
 is a hypothetical passenger-equivalent, not Antalya occupancy data.
 
-### S1 — Model backup
+### S1 â Model backup
 
 sha256 of dqn_domain_random_s1, all 8 selected checkpoints and all 9 final.zip are in
 `rl/results/MODEL_HASHES.md` (training git commit cab8a8e, per-run config/seed/steps).
 Backup tarball (outside repo): `~/blinding-lights-model-backup/stage1_models_20260930.tar.gz`
 (17 MB; contains all of `models/stage1/`), plus a copy of `dqn_domain_random_s1.zip`.
 
-### S2 — Q2 breakdown per density × window, per controller, with paired tests
+### S2 â Q2 breakdown per density Ã window, per controller, with paired tests
 
 delay/veh = total_delay_s / (arrived+in_net); grid = gridlocks per 10 eval seeds.
 Paired diffs: variant averaged over training seeds, paired by eval seed; neg = variant
@@ -3852,7 +3879,7 @@ S2  Q2 BREAKDOWN per density x window, per controller (variant-aggregated over t
     delay/veh = total_delay_s / (arrived+in_net); grid = gridlocks per 10 eval seeds
 ====================================================================================================================================
 
-── density 1x  window 08:00 ──
+ââ density 1x  window 08:00 ââ
   controller               n   arr grid/10  E3_mn delay/veh  tramMn  tramMx  ph0  ph1  ph2
   V1                      10   814     0.0   8.57      52.1  1906.6  3184.8 0.59 0.00 0.41
   V2                      10   824     0.0   6.75      51.3    50.0    58.8 0.55 0.04 0.41
@@ -3875,7 +3902,7 @@ S2  Q2 BREAKDOWN per density x window, per controller (variant-aggregated over t
      V3 vs actuated_y3s  E3        diff=    3.78 CI=[   3.43,   4.13] p=1.7e-09 (n=10)
      V3 vs actuated_y3s  delay/veh diff=    1.95 CI=[   1.13,   2.78] p=0.000461 (n=10)
 
-── density 1x  window 17:00 ──
+ââ density 1x  window 17:00 ââ
   controller               n   arr grid/10  E3_mn delay/veh  tramMn  tramMx  ph0  ph1  ph2
   V1                      10   814     0.0   8.81      52.4  2086.6  3364.8 0.60 0.00 0.40
   V2                      10   824     0.0   7.10      51.3    50.4    58.7 0.55 0.04 0.40
@@ -3898,7 +3925,7 @@ S2  Q2 BREAKDOWN per density x window, per controller (variant-aggregated over t
      V3 vs actuated_y3s  E3        diff=    3.67 CI=[   3.47,   3.88] p=1.74e-11 (n=10)
      V3 vs actuated_y3s  delay/veh diff=    1.91 CI=[   1.23,   2.58] p=0.000122 (n=10)
 
-── density 2x  window 08:00 ──
+ââ density 2x  window 08:00 ââ
   controller               n   arr grid/10  E3_mn delay/veh  tramMn  tramMx  ph0  ph1  ph2
   V1                      10  1621     0.0  11.40      59.8  1906.6  3184.8 0.60 0.00 0.40
   V2                      10  1629     0.0   8.37      59.2    51.0    58.5 0.56 0.04 0.40
@@ -3921,7 +3948,7 @@ S2  Q2 BREAKDOWN per density x window, per controller (variant-aggregated over t
      V3 vs actuated_y3s  E3        diff=    7.88 CI=[   7.21,   8.56] p=7.33e-10 (n=10)
      V3 vs actuated_y3s  delay/veh diff=    3.25 CI=[   2.78,   3.72] p=8.07e-08 (n=10)
 
-── density 2x  window 17:00 ──
+ââ density 2x  window 17:00 ââ
   controller               n   arr grid/10  E3_mn delay/veh  tramMn  tramMx  ph0  ph1  ph2
   V1                      10  1621     0.0  11.80      59.7  2086.6  3364.8 0.60 0.00 0.40
   V2                      10  1632     0.0   8.62      58.5    50.4    58.6 0.56 0.04 0.40
@@ -3944,7 +3971,7 @@ S2  Q2 BREAKDOWN per density x window, per controller (variant-aggregated over t
      V3 vs actuated_y3s  E3        diff=    8.00 CI=[   7.26,   8.74] p=1.59e-09 (n=10)
      V3 vs actuated_y3s  delay/veh diff=    3.24 CI=[   2.35,   4.12] p=1.7e-05 (n=10)
 
-── density 3x  window 08:00 ──
+ââ density 3x  window 08:00 ââ
   controller               n   arr grid/10  E3_mn delay/veh  tramMn  tramMx  ph0  ph1  ph2
   V1                      10  2277     4.0  19.50     121.8  1906.6  3184.8 0.60 0.00 0.40
   V2                      10  2311     3.3  12.38     112.5    51.4    61.4 0.56 0.04 0.40
@@ -3967,7 +3994,7 @@ S2  Q2 BREAKDOWN per density x window, per controller (variant-aggregated over t
      V3 vs actuated_y3s  E3        diff=   21.82 CI=[  21.01,  22.62] p=4.25e-13 (n=10)
      V3 vs actuated_y3s  delay/veh diff=    2.93 CI=[ -22.81,  28.66] p=0.803 (n=10)
 
-── density 3x  window 17:00 ──
+ââ density 3x  window 17:00 ââ
   controller               n   arr grid/10  E3_mn delay/veh  tramMn  tramMx  ph0  ph1  ph2
   V1                      10  2257     4.7  19.67     129.7  2086.6  3364.8 0.60 0.00 0.40
   V2                      10  2364     1.3  13.56      97.8    50.9    61.2 0.56 0.04 0.40
@@ -3993,7 +4020,7 @@ S2  Q2 BREAKDOWN per density x window, per controller (variant-aggregated over t
 ====================================================================================================
 ```
 
-### S3 — Total-delay decomposition (mean per episode; seeds 42-44, window 08:00)
+### S3 â Total-delay decomposition (mean per episode; seeds 42-44, window 08:00)
 
 a=junction-zone delay of completed trips, b=delay elsewhere in network (completed),
 c=delay of vehicles unfinished at end (in-net), d=insertion backlog. a+b+c+d = total.
@@ -4028,16 +4055,16 @@ c=delay of vehicles unfinished at end (in-net), d=insertion backlog. a+b+c+d = t
 ```
 Where the RL variants lose: at 1x/2x every controller is within ~50-63 s/veh and delay
 is dominated by (b) network travel; the junction (a) is small. **At 3x the discriminator
-is (c) unfinished + (d) backlog** — i.e. gridlock. actuated(y3) leaves only 3% of delay
+is (c) unfinished + (d) backlog** â i.e. gridlock. actuated(y3) leaves only 3% of delay
 unfinished (per-veh 72 s); actuated(y3+skip) 9% (77 s). The RL/old controllers leave far
 more stuck: V1 28% unfinished (102 s/veh), and dqn_domain_random_s1 42% + Max-Pressure
 41% (123-127 s/veh). V2 is intermediate (27% unfinished, 97 s/veh). So RL variants lose
 on total delay specifically by not clearing the 3x network (unfinished/backlog), not by
 worse junction-zone delay.
 
-> ⚠️ Confounded at 3x — see "Addendum (2026-10-02): 3x total delay is confounded by a network artifact". The 3x unfinished/backlog delay is dominated by the upstream ramp artifact; do not read this as a controller comparison at this junction.
+> â ï¸ Confounded at 3x â see "Addendum (2026-10-02): 3x total delay is confounded by a network artifact". The 3x unfinished/backlog delay is dominated by the upstream ramp artifact; do not read this as a controller comparison at this junction.
 
-### S4 — Pareto (per controller × density; mean, 95% CI, n) — `results/pareto_stage1.csv`
+### S4 â Pareto (per controller Ã density; mean, 95% CI, n) â `results/pareto_stage1.csv`
 
 ```
 controller,density,n,car_e3_mean,car_e3_lo,car_e3_hi,total_delay_per_veh_mean,total_delay_per_veh_lo,total_delay_per_veh_hi,tram_delay_mean,tram_delay_lo,tram_delay_hi
@@ -4064,10 +4091,10 @@ actuated_y3s,2x,20,9.58,9.43,9.73,59.4,59.03,59.76,26.32,23.17,29.46
 actuated_y3s,3x,20,12.81,12.56,13.06,78.71,67.12,90.31,33.52,29.18,37.85
 ```
 
-### S5 — V2 tram-service breakdown (all Q2 episodes: 3 dens × seeds 42-51 × 2 windows)
+### S5 â V2 tram-service breakdown (all Q2 episodes: 3 dens Ã seeds 42-51 Ã 2 windows)
 
 Per tram, classified by max consecutive stop-line wait: incidental (<2 s), voluntary
-(2 s ≤ wait < T_max=60), mask_forced (≥60 s). Tram delay = JCD control delay.
+(2 s â¤ wait < T_max=60), mask_forced (â¥60 s). Tram delay = JCD control delay.
 ```
 == V2_s0 == n_trams=630  delay min=61.1 median=64.8 mean=65.8 max=81.1
    incidental    0  ( 0.0%)
@@ -4089,16 +4116,16 @@ Aggregate (n=1890): incidental 13 (0.7%)  voluntary 1128 (59.7%)  mask_forced 74
 ```
 Why the mean (~51 s) is below T_max=60: two of three V2 seeds (s0, s1) rely on the mask
 and clear trams at ~65 s (slightly ABOVE T_max, since the mask fires at 60 s and yellow
-+ discharge add a few seconds); their "voluntary" cases sit at max_wait≈59 s, i.e. right
++ discharge add a few seconds); their "voluntary" cases sit at max_waitâ59 s, i.e. right
 at the threshold. But **V2_s2 learned genuinely proactive service** (~21 s, 97.9%
 voluntary, 0 mask-forced), and it pulls the 3-seed mean below 60. The median (61 s) still
 reflects the mask-driven s0/s1 majority.
 
-### S6 — Cost of a mask-forced Tram+rights phase (V2)
+### S6 â Cost of a mask-forced Tram+rights phase (V2)
 
 Forced event = the mask forces phase 1 while the policy's base-preferred action
-(argmax Q over the min/max-green mask, no tram force) ≠ phase 1. dQ = Q[base_pref] −
-Q[tram] (reward units). Break-even weight w_be = 1 + dQ/H, H = Σ_{k=0}^{11} γ^k = 11.36
+(argmax Q over the min/max-green mask, no tram force) â  phase 1. dQ = Q[base_pref] â
+Q[tram] (reward units). Break-even weight w_be = 1 + dQ/H, H = Î£_{k=0}^{11} Î³^k = 11.36
 (discounted steps a w=1 tram keeps loading the incoming pressure until the mask fires).
 ```
 == V2_s0 == forced events n=205
@@ -4116,10 +4143,10 @@ Aggregate (n=430): dQ mean=13.44 median=12.64
 ```
 Serving a tram is nearly free at the densities where the mask fires: car halting rises
 only ~+0.5 in the 60 s after the switch and per-step reward is flat-to-better. The
-break-even tram weight is therefore ~**2.1** (p95 2.6, max 5.2) — every forced event has
-w_be ≤ 50. So w=50 is ~25× the break-even. This means V3's failure to serve trams
+break-even tram weight is therefore ~**2.1** (p95 2.6, max 5.2) â every forced event has
+w_be â¤ 50. So w=50 is ~25Ã the break-even. This means V3's failure to serve trams
 (w=50, ph1=0) is **not** because the weight is too small; it is a learning/exploration
-failure — the DQN never discovered the (cheap) tram-service action from the weighted
+failure â the DQN never discovered the (cheap) tram-service action from the weighted
 reward alone. The V2 mask is what reliably realises the service (and V2_s2 shows the
 policy can even learn it voluntarily).
 
@@ -4127,14 +4154,14 @@ policy can even learn it voluntarily).
 
 ## Stage 2 preparation (T0-T2)
 
-Evaluation module of record: `rl/evaluation.py` — golden check PASS (arrived 821, tram
+Evaluation module of record: `rl/evaluation.py` â golden check PASS (arrived 821, tram
 20.65 s, car E3 8.73 s). PROVISIONAL: tram_length_m=33 unverified.
 
-### T0 — Pareto (stage 1) — `results/pareto_stage1.csv`
+### T0 â Pareto (stage 1) â `results/pareto_stage1.csv`
 
 (see the "Stage 1 analysis / S4" table above; full CSV in results/pareto_stage1.csv.)
 
-### T1 — Max-green experiment (evaluation only; 1x/3x, seeds 42-51, 08:00-09:00)
+### T1 â Max-green experiment (evaluation only; 1x/3x, seeds 42-51, 08:00-09:00)
 
 delay/veh = total_delay_s/(arrived+in_net); a=zone b=elsewhere c=unfinished d=backlog
 (episode-mean seconds); mwL1blk = fraction of phase-0-green seconds with meltem_west L1
@@ -4142,7 +4169,7 @@ halting. dqn_domain_random_s1 is SKIPPED (plain-predict, obs_zone_m=0,
 enforce_max_green=False -> no max_green mask). actuated_y3/y3s are fixed_ts (maxDur in the
 add-file) -> the max_green param is INERT for them; shown once at nominal 60 as reference.
 **Distribution-shift flag:** V2 was trained at max_green=60, so evaluating it at 30/40
-rescales the obs feature time_in_phase_norm=elapsed/max_green — a train/eval mismatch
+rescales the obs feature time_in_phase_norm=elapsed/max_green â a train/eval mismatch
 (V2_s1 is insensitive: identical across mg). V4 (stage 2) is TRAINED at the chosen
 max_green, so no shift there.
 ```
@@ -4182,15 +4209,15 @@ max_green, so no shift there.
 
 ```
 Chosen max_green for stage-2 V4 = **40 s**: lowest 3x total delay for the masked/MP
-controllers with ≤+1 s 1x car E3 vs 60 s (V2_s0 3x 78.6 vs 130.8; V2_s2 93.8 vs 108.8;
+controllers with â¤+1 s 1x car E3 vs 60 s (V2_s0 3x 78.6 vs 130.8; V2_s2 93.8 vs 108.8;
 MP 97.1 vs 103.5; 1x car E3 within +0.3 s). 30 s was mixed (better for MP, worse for
 V2_s2). Full per-episode data: `results/t1_maxgreen.csv`.
 
-> ⚠️ Confounded at 3x — see "Addendum (2026-10-02): 3x total delay is confounded by a network artifact". The 3x total-delay figures used to pick max_green are dominated by the upstream ramp artifact; do not read them as a controller comparison at this junction.
+> â ï¸ Confounded at 3x â see "Addendum (2026-10-02): 3x total delay is confounded by a network artifact". The 3x total-delay figures used to pick max_green are dominated by the upstream ramp artifact; do not read them as a controller comparison at this junction.
 
-### T2 — V3 Q-values at tram-waiting steps (tram in zone AND stopped at line)
+### T2 â V3 Q-values at tram-waiting steps (tram in zone AND stopped at line)
 
-Selected V3 models, 1x/2x/3x × seeds 42-44, window 08:00. `results/t2_v3_qvalues.csv`.
+Selected V3 models, 1x/2x/3x Ã seeds 42-44, window 08:00. `results/t2_v3_qvalues.csv`.
 ```
 == V3_s0 ==  tram-waiting steps n=5724
    mean Q: phase0=-5045.27  phase1_tram=-5054.76  phase2=-5052.55
@@ -4204,16 +4231,16 @@ Aggregate (both V3 seeds, n=11448): Q(tram) lowest 100.0%, tram valid 86.6%, mea
 ```
 At every tram-waiting step the learned Q ranks "Tram + right turns" LAST, even though the
 action is valid 86.6% of the time. V3 never serves the tram because argmax always prefers
-phase 0/2 — a value-learning/exploration failure (consistent with S6's break-even w≈2.1:
+phase 0/2 â a value-learning/exploration failure (consistent with S6's break-even wâ2.1:
 the weight is not too small; the policy simply never learned the action's value). This
 motivates stage-2 V4 (train WITH the mask so the tram phase is experienced).
 
-### T3 — Stage 2 pre-registered
+### T3 â Stage 2 pre-registered
 
 Frozen in `rl/configs/PROTOCOL_STAGE2.md` (+ `configs/train_v4a.yaml`, `train_v4b.yaml`):
 V4a/V4b = tram-service mask (T_max=60) + w_tram=10/50, max_green=40 (from T1), 200k steps,
 seeds 0/1/2, same checkpoint-selection and final-eval rules as PROTOCOL.md; each selected
-V4 model evaluated twice (WITH and WITHOUT the mask) — primary question: without the mask,
+V4 model evaluated twice (WITH and WITHOUT the mask) â primary question: without the mask,
 are trams served? Optional lower-priority V2 T_max sweep (30/90 s, 1 seed). No stage-2
 training started.
 
@@ -4221,12 +4248,12 @@ training started.
 
 ## Stage 2 results (V0-V4)
 
-Evaluation module of record: `rl/evaluation.py` — golden check PASS (arrived 821, tram
+Evaluation module of record: `rl/evaluation.py` â golden check PASS (arrived 821, tram
 20.65 s, car E3 8.73 s). Variants: V2mg40 (mask T_max=60, w_tram=1), V4a (mask + w_tram=10),
 V4b (mask + w_tram=50), all at max_green=40, 200k steps, seeds 0/1/2. PROVISIONAL:
 tram_length_m=33; V4 w_tram hypothetical, not occupancy data.
 
-### V0 — Completion
+### V0 â Completion
 
 All 9 runs: final.zip + 20 checkpoints, `DONE`, 0 Python tracebacks ("teleport" lines are
 SUMO congestion warnings). Training CSVs renamed `stage1_*` -> `stage2_*` (V2mg40/V4a/V4b);
@@ -4247,7 +4274,7 @@ V4b_s2    [-13801,-19746,-28027] [-26052,-70031,-90840]  [55.26,131.40,143.27,13
 The w_tram weighting makes V4 episode reward grow strongly negative with large TD loss
 (the tram term dominates); V2mg40 (no weight) trains stably.
 
-### V1 — Checkpoint selection (WITH mask, max_green=40; zero-gridlock, lowest mean car E3)
+### V1 â Checkpoint selection (WITH mask, max_green=40; zero-gridlock, lowest mean car E3)
 
 All 9 runs had a zero-gridlock checkpoint. E3 = validation car junction control delay.
 ```
@@ -4264,10 +4291,10 @@ V4b     2         30000        13.72    9.59 12.99  18.57   67.3          74.8  
 ```
 Adding the weight (V4a/V4b) worsens validation car E3 vs the mask-only control V2mg40
 (8.7-9.5) and yields fewer zero-gridlock checkpoints (V4a_s0 4/20, V4b 5-7/20 vs V2mg40
-12-15/20). Many V4 checkpoints share the identical E3 (13.72) — the weighted policy
+12-15/20). Many V4 checkpoints share the identical E3 (13.72) â the weighted policy
 collapsed to a near-fixed policy across steps.
 
-### V2 — Final evaluation (1x/2x/3x x seeds 42-51 x windows 08:00 & 17:00; n=60 per config)
+### V2 â Final evaluation (1x/2x/3x x seeds 42-51 x windows 08:00 & 17:00; n=60 per config)
 
 **PRIMARY: without the mask, are trams served? NO.** tram delay mean/median/max (s),
 % trams served (arrived/10 scheduled), tram-phase share:
@@ -4301,10 +4328,10 @@ collapsed to a near-fixed policy across steps.
   dqn_domain_random_s1    60  1993.2  1952.9  3274.3     0.0  0.000
 ```
 Every stage-2 model WITH the mask serves trams (~66-68 s, ~99% served, ph1=0.04); the SAME
-model WITHOUT the mask reverts to tram delay 1996.6 s, 0% served, ph1=0.00 — identical to
+model WITHOUT the mask reverts to tram delay 1996.6 s, 0% served, ph1=0.00 â identical to
 V3 and dqn_domain_random_s1. **Training with the mask (even with w_tram=10/50) did not
 teach voluntary tram service; the mask is a runtime crutch, not a teacher.** (S5-style
-served-by split is moot: with mask ~all trams cross at max_wait≈60-68 s i.e. mask-driven;
+served-by split is moot: with mask ~all trams cross at max_waitâ60-68 s i.e. mask-driven;
 V2mg40 shows no voluntary early service, unlike stage-1 V2_s2.)
 
 Car metrics per density (aggregated over windows+seeds; grid = gridlocks per 20 = 10 seeds
@@ -4345,7 +4372,7 @@ Paired differences (paired by density,window,eval seed; n=60; neg = A lower/bett
   V2mg40_nomask vs actuated_y3s diff=+10.13 [2.11,18.15] p=0.014
 ```
 
-### V3 — Ambulance (8 hard scenarios, EPL off): best-V4 (V4a_s1), best V2mg40 (s0), dqn_dr_s1
+### V3 â Ambulance (8 hard scenarios, EPL off): best-V4 (V4a_s1), best V2mg40 (s0), dqn_dr_s1
 
 ```
 scenario            V4a_s1   V2mg40_s0   dqn_domain_random_s1
@@ -4365,7 +4392,7 @@ Within a few seconds across models (no preemption; EPL off).
 - **The stage-2 hypothesis is not supported.** Training WITH the tram-service mask, with or
   without a person-equivalent weight (w_tram=10/50), does NOT produce voluntary tram
   service: every V2mg40/V4a/V4b model, evaluated WITHOUT the mask, has tram delay ~1997 s
-  and phase-1 share 0.00 (0% served) — the same as V3 (T2: Q(tram) ranked last) and the old
+  and phase-1 share 0.00 (0% served) â the same as V3 (T2: Q(tram) ranked last) and the old
   DQN. Tram service only occurs while the mask forces it (~66-68 s, ~99% served).
 - **The weight is counter-productive.** V4a/V4b have significantly worse car E3 than the
   mask-only control V2mg40 (with mask +3.75/+4.88 s; without mask +2.52/+3.15 s; all
@@ -4375,10 +4402,10 @@ Within a few seconds across models (no preemption; EPL off).
   But it still cannot serve trams without the mask.
 - Max-Pressure(headlink) remains the strongest all-rounder (best car E3 among tram-serving
   controllers + tram ~33 s at 3x); actuated(y3+skip) still has the lowest 3x total delay/veh.
-  > ⚠️ Confounded at 3x — see "Addendum (2026-10-02): 3x total delay is confounded by a network artifact". "actuated(y3+skip) has the lowest 3x total delay" is withdrawn as a controller comparison: 3x total delay is dominated by the upstream ramp artifact, not by control at this junction.
+  > â ï¸ Confounded at 3x â see "Addendum (2026-10-02): 3x total delay is confounded by a network artifact". "actuated(y3+skip) has the lowest 3x total delay" is withdrawn as a controller comparison: 3x total delay is dominated by the upstream ramp artifact, not by control at this junction.
 - Practical implication for tram priority here: use the runtime mask (or Max-Pressure); the
-  DQN reward signal alone (weight up to 50) does not learn to serve trams — consistent with
-  S6 (break-even w≈2.1) and T2 (Q ranks the tram phase last): it is a value-learning /
+  DQN reward signal alone (weight up to 50) does not learn to serve trams â consistent with
+  S6 (break-even wâ2.1) and T2 (Q ranks the tram phase last): it is a value-learning /
   exploration failure, not a reward-magnitude one.
 
 ---
@@ -4389,37 +4416,37 @@ Pre-registered in `rl/configs/PROTOCOL_AMBULANCE.md` (frozen, committed before a
 evaluation run). **No retraining; runtime layer only** (`rl/ambulance_rule.py`). The old
 EPL stays off; this rule is the only emergency mechanism. **All numbers are on the
 provisional network (ramps.guess artifact) and synthetic demand, with PROVISIONAL
-ambulance parameters — not field measurements.** D = 200 m, **H = 15 s** (pilot 95th
+ambulance parameters â not field measurements.** D = 200 m, **H = 15 s** (pilot 95th
 percentile 11 s rounded up; H is an experimental safety parameter, not a field value).
 Scenario: 1x and 2x passenger demand + real T3 timetable + **8 ambulances/hour** on the
-two **supported** movements (a stress level, not a measured frequency). Seeds 42–51,
-window 08:00–09:00, paired OFF/ON (same seed and ambulance departures). Unit of analysis =
+two **supported** movements (a stress level, not a measured frequency). Seeds 42â51,
+window 08:00â09:00, paired OFF/ON (same seed and ambulance departures). Unit of analysis =
 episode; RL (V2mg40) pools its 3 final models (n = 30 pairs), others n = 10.
 
-**Supported vs unsupported movements** (protected 'G' exists ⇒ supported):
+**Supported vs unsupported movements** (protected 'G' exists â supported):
 
-| movement | approach → exit | protected 'G' | status |
+| movement | approach â exit | protected 'G' | status |
 |---|---|---|---|
-| baha_north straight | `336112873#4` → `91763916#7` | phases 1,2 (rule forces 2) | supported |
-| meltem_east straight | `91763916#5` → `91763916#7` | phase 0 | supported |
-| baha_south straight | `91763930#2` → `91763916#7` | only permissive 'g' (ph 2) | **unsupported** — rule does not act |
-| meltem_west left | `963338738#0` → `91763916#7` | only permissive 'g' (ph 0) | **unsupported** — rule does not act |
+| baha_north straight | `336112873#4` â `91763916#7` | phases 1,2 (rule forces 2) | supported |
+| meltem_east straight | `91763916#5` â `91763916#7` | phase 0 | supported |
+| baha_south straight | `91763930#2` â `91763916#7` | only permissive 'g' (ph 2) | **unsupported** â rule does not act |
+| meltem_west left | `963338738#0` â `91763916#7` | only permissive 'g' (ph 0) | **unsupported** â rule does not act |
 
-### Primary + secondary metrics — OFF vs ON (mean [95% CI]) and paired diff d = ON−OFF [95% t-CI]
+### Primary + secondary metrics â OFF vs ON (mean [95% CI]) and paired diff d = ONâOFF [95% t-CI]
 
 | controller | dens | amb halt OFF | amb halt ON | d halt | amb zone timeloss OFF | d timeloss | car E3 OFF | car E3 ON | d E3 | tram OFF | tram ON | d tram |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| V2mg40 | 1x | 3.10 [2.51,3.70] | 0.58 [0.35,0.81] | **−2.52 [−3.15,−1.90]** | 12.9 | **−3.40 [−4.33,−2.46]** | 6.74 | 6.88 | +0.15 [−0.01,+0.31] | 66.0 | 67.1 | +1.02 [+0.25,+1.78] |
-| V2mg40 | 2x | 3.55 [2.82,4.29] | 0.56 [0.37,0.75] | **−2.99 [−3.71,−2.27]** | — | **−4.10 [−4.93,−3.26]** | 8.57 | 8.68 | +0.12 [+0.01,+0.22] | 66.7 | 68.4 | +1.70 [+0.98,+2.42] |
-| maxpressure_mg60 | 1x | 2.84 [2.23,3.44] | 0.65 [0.39,0.91] | **−2.19 [−2.98,−1.39]** | — | **−3.44 [−4.92,−1.96]** | 5.62 | 5.64 | +0.01 [−0.16,+0.18] | 8.7 | 7.6 | −1.17 [−3.56,+1.23] |
-| maxpressure_mg60 | 2x | 3.08 [1.42,4.73] | 0.56 [0.29,0.84] | **−2.51 [−4.16,−0.86]** | — | **−3.49 [−5.41,−1.58]** | 6.74 | 6.79 | +0.04 [−0.10,+0.18] | 23.2 | 30.6 | +7.47 [+2.56,+12.38] |
-| actuated_y3s | 1x | 4.54 [3.13,5.94] | 0.36 [0.13,0.60] | **−4.17 [−5.50,−2.85]** | — | **−5.48 [−6.65,−4.31]** | 8.33 | 8.31 | −0.03 [−0.57,+0.51] | 23.5 | 24.1 | +0.55 [−4.80,+5.90] |
-| actuated_y3s | 2x | 4.76 [2.52,7.01] | 0.56 [−0.01,1.13] | **−4.20 [−6.37,−2.03]** | — | **−5.44 [−8.35,−2.53]** | 9.64 | 12.75 [6.01,19.50] | +3.11 [−3.70,+9.93] | 25.2 | 26.8 | +1.63 [−2.70,+5.95] |
+| V2mg40 | 1x | 3.10 [2.51,3.70] | 0.58 [0.35,0.81] | **â2.52 [â3.15,â1.90]** | 12.9 | **â3.40 [â4.33,â2.46]** | 6.74 | 6.88 | +0.15 [â0.01,+0.31] | 66.0 | 67.1 | +1.02 [+0.25,+1.78] |
+| V2mg40 | 2x | 3.55 [2.82,4.29] | 0.56 [0.37,0.75] | **â2.99 [â3.71,â2.27]** | â | **â4.10 [â4.93,â3.26]** | 8.57 | 8.68 | +0.12 [+0.01,+0.22] | 66.7 | 68.4 | +1.70 [+0.98,+2.42] |
+| maxpressure_mg60 | 1x | 2.84 [2.23,3.44] | 0.65 [0.39,0.91] | **â2.19 [â2.98,â1.39]** | â | **â3.44 [â4.92,â1.96]** | 5.62 | 5.64 | +0.01 [â0.16,+0.18] | 8.7 | 7.6 | â1.17 [â3.56,+1.23] |
+| maxpressure_mg60 | 2x | 3.08 [1.42,4.73] | 0.56 [0.29,0.84] | **â2.51 [â4.16,â0.86]** | â | **â3.49 [â5.41,â1.58]** | 6.74 | 6.79 | +0.04 [â0.10,+0.18] | 23.2 | 30.6 | +7.47 [+2.56,+12.38] |
+| actuated_y3s | 1x | 4.54 [3.13,5.94] | 0.36 [0.13,0.60] | **â4.17 [â5.50,â2.85]** | â | **â5.48 [â6.65,â4.31]** | 8.33 | 8.31 | â0.03 [â0.57,+0.51] | 23.5 | 24.1 | +0.55 [â4.80,+5.90] |
+| actuated_y3s | 2x | 4.76 [2.52,7.01] | 0.56 [â0.01,1.13] | **â4.20 [â6.37,â2.03]** | â | **â5.44 [â8.35,â2.53]** | 9.64 | 12.75 [6.01,19.50] | +3.11 [â3.70,+9.93] | 25.2 | 26.8 | +1.63 [â2.70,+5.95] |
 
-(actuated_y3s rows updated after the Deviation-4 hand-back fix; old values are kept in Deviation 4 below. RL and Max-Pressure rows are unchanged — the fix touches only the actuated `tls`-mode adapter.)
+(actuated_y3s rows updated after the Deviation-4 hand-back fix; old values are kept in Deviation 4 below. RL and Max-Pressure rows are unchanged â the fix touches only the actuated `tls`-mode adapter.)
 
 Halt time = seconds with speed < 0.1 m/s in the 200 m measurement zone; zone timeloss =
-Δ SUMO timeLoss over the zone (full per-controller means in `rl/results/ambulance_summary.csv`
+Î SUMO timeLoss over the zone (full per-controller means in `rl/results/ambulance_summary.csv`
 / `ambulance_paired.csv`).
 
 ### Intervention cost per episode (ON) and ambulances that passed the junction
@@ -4438,13 +4465,13 @@ postponed" is counted only for RL (the only controller with a tram-service rule)
 
 ### Per-request timing (main ON, mean seconds)
 
-| controller | detection→grant | grant→green | green→clearance |
+| controller | detectionâgrant | grantâgreen | greenâclearance |
 |---|---|---|---|
 | V2mg40 | 0.19 | 6.00 | 7.28 |
 | maxpressure_mg60 | 0.09 | 5.84 | 7.45 |
 | actuated_y3s | 0.17 | 5.77 | 7.64 |
 
-### Sensitivity — D = 100 m vs D = 200 m (1x, ON, ambulance halt s)
+### Sensitivity â D = 100 m vs D = 200 m (1x, ON, ambulance halt s)
 
 | controller | D=100 halt | D=200 halt |
 |---|---|---|
@@ -4454,12 +4481,12 @@ postponed" is counted only for RL (the only controller with a tram-service rule)
 
 ### Step-3 checks
 
-(a) golden PASS unchanged (arrived 821, tram 20.65, E3 8.73, tol ±0/±0.05/±0.05); (b)
+(a) golden PASS unchanged (arrived 821, tram 20.65, E3 8.73, tol Â±0/Â±0.05/Â±0.05); (b)
 invariance: rule ON with 0 ambulances == OFF exactly for all three controllers; (c) signal
 safety (one ON episode/controller + the three ON replays): every green is one of the 3
 defined greens, every other state is a proper yellow (3 s before each phase change),
 green-cut minimum ON == OFF (12 s RL/MP, 5 s native y3s tram phase); (d) rule correctness:
-grant→green ≤ 18 s, no second request while one active, each request ends at clearance or
+grantâgreen â¤ 18 s, no second request while one active, each request ends at clearance or
 H, control returns next decision step, EPL never active.
 
 ### Max-Pressure max-green: evaluation vs replays
@@ -4476,23 +4503,23 @@ uses 40 s); nothing was re-recorded.
 ### Deviations from the protocol
 
 - **Signal-safety fix found at replay time.** The actuated (`tls`-mode) takeover initially
-  used a fixed cyclic yellow and an abrupt `setProgram` handback; for a non-adjacent 0↔2
+  used a fixed cyclic yellow and an abrupt `setProgram` handback; for a non-adjacent 0â2
   transition this dropped a green to red without yellow. The stricter Step-6 replay
-  integrity check (which tests green→red-without-yellow) caught it; `rl/ambulance_rule.py`
+  integrity check (which tests greenâred-without-yellow) caught it; `rl/ambulance_rule.py`
   now computes the correct pairwise yellow and aligns the resumed program to the current
   green, and all actuated-ON episodes were re-run. RL/MP (action-mode, sumo_rl yellows)
   were unaffected.
 - **Secondary-metric capture fix.** Ambulance zone time-loss and the OFF "ambulances
-  passed" count were first captured after vehicles had left the network (→ 0); clearance and
+  passed" count were first captured after vehicles had left the network (â 0); clearance and
   time-loss are now captured at the clearance instant for all ambulances, and the full grid
   was re-run. The primary metric (halt) and car E3 / tram delay are deterministic and
   unchanged by this fix.
 - A small fraction of episodes hit a transient SUMO TraCI port race under 4 parallel starts
   and were re-run deterministically (no effect on values).
 - Otherwise the evaluation follows the frozen protocol exactly (H = 15 s, D = 200 m,
-  sensitivity D = 100 m, seeds 42–51, paired design, RL n = 30 / others n = 10).
+  sensitivity D = 100 m, seeds 42â51, paired design, RL n = 30 / others n = 10).
 
-### Deviation 4 — actuated hand-back fix + per-link safety check (2026-10-02)
+### Deviation 4 â actuated hand-back fix + per-link safety check (2026-10-02)
 
 **Defect (seed-48 diagnosis, `rl/analysis/ambulance_followup.py` + a seed-48 trace).** The
 actuated (`tls`-mode) hand-back aligned the resumed program with `setPhase(idx)`, which
@@ -4500,27 +4527,27 @@ actuated (`tls`-mode) hand-back aligned the resumed program with `setPhase(idx)`
 granted a SECOND fresh max-green on the phase the rule had just held. On seed 48 (2x) two
 back-to-back ambulances (amb_1 Meltem, amb_2 Baha) expired at H=15 s; after hand-back the
 program re-extended Baha to a continuous 67 s, and the longest any approach went without
-green reached 73 s ON vs 35 s OFF — the queue growth and the +30 s car-E3 spike on that
+green reached 73 s ON vs 35 s OFF â the queue growth and the +30 s car-E3 spike on that
 seed. This is mechanism (a) (wrong remaining duration after hand-back).
 
 **Seed 48 after the fix (raw per-episode CSVs, `rl/results/ambulance/`, 2x, car E3 s):**
 actuated_y3s is still **9.42 OFF vs 39.59 ON**; the same seed at 2x for the other two
-controllers is V2mg40 8.46/8.36/8.70 OFF → 8.88/8.53/9.18 ON (models s0/s1/s2) and
-Max-Pressure 7.09 OFF → 7.23 ON. The cause of the actuated seed-48 ON spike **is not
+controllers is V2mg40 8.46/8.36/8.70 OFF â 8.88/8.53/9.18 ON (models s0/s1/s2) and
+Max-Pressure 7.09 OFF â 7.23 ON. The cause of the actuated seed-48 ON spike **is not
 established**. The actuated ON result at 2x reported above (**12.75 [6.01, 19.50]**) is
-driven by this single episode; the other nine 2x seeds are within ±1.1 s of OFF.
+driven by this single episode; the other nine 2x seeds are within Â±1.1 s of OFF.
 
 **Fix (`rl/ambulance_rule.py` `_end_request`, tls branch).** After `setProgram("y3s")` +
-`setPhase(idx)` (alignment, which prevents green→red-without-yellow), set the current green's
-remaining duration to `max(0, program_minDur[phase] − held)` (`setPhaseDuration`), where
+`setPhase(idx)` (alignment, which prevents greenâred-without-yellow), set the current green's
+remaining duration to `max(0, program_minDur[phase] â held)` (`setPhaseDuration`), where
 `held` is how long the rule already showed that green. The held green therefore ends
-respecting the program's own minimum green (13 s Meltem/Baha, 5 s Tram) — no re-extension to
-max-green, and not cut below min-green — then the actuated program resumes via its own
+respecting the program's own minimum green (13 s Meltem/Baha, 5 s Tram) â no re-extension to
+max-green, and not cut below min-green â then the actuated program resumes via its own
 yellow/next-phase logic. Decision logic and D / H / min-green / yellow are unchanged; the
 RL and Max-Pressure paths are untouched (verified bit-identical, below).
 
 **Per-link safety check made permanent** (`rl/signal_safety.py`): compares each signal link
-between consecutive 1 s states — no 'G'/'g'→'r' without an intervening 'y'; no green shorter
+between consecutive 1 s states â no 'G'/'g'â'r' without an intervening 'y'; no green shorter
 than the controller's minimum green cut to a different green; only defined states. It
 replaces the old whole-state (run-length) check and is run in every ambulance episode, which
 now records `safety_a/b/c/d/total` columns in the raw CSV.
@@ -4539,18 +4566,18 @@ episodes: 0 violations** (vs the 2 found before the fix in `ambulance_followup.m
 | 1x ON | car E3 | 8.052 | 8.31 [7.94,8.67] |
 | 1x ON | tram delay | 25.223 | 24.1 [18.2,29.9] |
 | 1x ON | override (s) | 92.5 | 95 |
-| 2x ON | amb halt | 0.662 | 0.56 [−0.01,1.13] |
+| 2x ON | amb halt | 0.662 | 0.56 [â0.01,1.13] |
 | 2x ON | car E3 | 12.786 | 12.75 [6.01,19.50] |
 | 2x ON | tram delay | 28.613 | 26.8 [22.4,31.2] |
 | 2x ON | override (s) | 100.0 | 97 |
 | sens 1x | amb halt | 1.25 | 1.45 [0.92,1.98] |
 
 (2x ON car E3 stays ~12.75 because the single seed-48 episode remains 39.59 s ON vs 9.42 s
-OFF; cause not established — see the seed-48 note above.)
+OFF; cause not established â see the seed-48 note above.)
 
 ### Why a straight/left movement has no protected phase (seed-independent)
 
-The junction's **three-phase plan is netconvert-generated** (`sumo/osm.netccfg:29‑30`,
+The junction's **three-phase plan is netconvert-generated** (`sumo/osm.netccfg:29â30`,
 `tls.guess-signals` + `tls.default-type=actuated`; OSM carries no signal timing), recorded
 PROVISIONAL in CLAUDE.md. In that plan **baha_south straight (link 13) and meltem_west left
 (link 19) have no protected 'G' in any phase**: by the net foe matrix link 13 yields to
@@ -4563,19 +4590,19 @@ Therefore the ambulance rule covers **two of the four ambulance movements tested
 ### Factual outcome (numbers only)
 
 All numbers here are post-fix (Deviation 4). With the rule ON, mean ambulance halt time in
-the measurement zone falls from 2.8–4.8 s (OFF) to 0.36–0.65 s (ON) for every controller and
-density; the paired reduction is −2.2 to −4.2 s with 95% intervals excluding 0 in all six
-controller×density cells, and ambulance zone time-loss falls by 3.4–5.8 s (intervals
-excluding 0). Car E3 paired differences are within [−0.03, +0.15] s except actuated_y3s at
-2x (+3.11 s, 95% CI [−3.70, +9.93], driven by one episode — seed 48, 39.59 s ON vs 9.42 s
+the measurement zone falls from 2.8â4.8 s (OFF) to 0.36â0.65 s (ON) for every controller and
+density; the paired reduction is â2.2 to â4.2 s with 95% intervals excluding 0 in all six
+controllerÃdensity cells, and ambulance zone time-loss falls by 3.4â5.8 s (intervals
+excluding 0). Car E3 paired differences are within [â0.03, +0.15] s except actuated_y3s at
+2x (+3.11 s, 95% CI [â3.70, +9.93], driven by one episode â seed 48, 39.59 s ON vs 9.42 s
 OFF, cause not established). Tram delay rises
 +1.0 to +1.7 s for RL (intervals excluding 0) and +7.47 s for Max-Pressure at 2x; other
 tram differences have intervals spanning 0. All 8 ambulances were granted priority per ON
 episode; expiries occurred in 0.1/episode (MP 2x) and 0.2/episode (actuated 2x) and 0
-otherwise; the underlying controller was overridden 92–100 s per episode; the RL
+otherwise; the underlying controller was overridden 92â100 s per episode; the RL
 tram-service rule was postponed 4.7 (1x) and 5.7 (2x) times per episode. All 8 ambulances
 passed the junction per episode both OFF and ON. Shortening detection to D = 100 m raises ON
-halt time (0.4–0.7 s → 1.1–1.4 s). The two unsupported movements (baha_south straight,
+halt time (0.4â0.7 s â 1.1â1.4 s). The two unsupported movements (baha_south straight,
 meltem_west left; permissive 'g' only) are excluded from the scenario and the rule does not
 act on them.
 
@@ -4583,7 +4610,7 @@ act on them.
 
 ## Archive: models + raw per-episode result CSVs (W4 / X3)
 
-The raw per-episode / per-checkpoint CSVs (results/q1, v1, v2s2, t1, s3, s5, s6, q2 —
+The raw per-episode / per-checkpoint CSVs (results/q1, v1, v2s2, t1, s3, s5, s6, q2 â
 471 files) and the full model checkpoint sets are archived outside the repo and in a
 GitHub release; only the aggregated tables cited above (pareto_stage1.csv,
 pareto_stage2.csv, *_selection.csv, e_results.csv, etc.) and the SELECTED final models
@@ -4592,8 +4619,958 @@ pareto_stage2.csv, *_selection.csv, e_results.csv, etc.) and the SELECTED final 
 **GitHub release:** https://github.com/altugikiz/blinding-lights/releases/tag/stage1-2-archive
 
 Assets (sha256):
-- `stage1_models_20260930.tar.gz` (17 MB) — `7bc23bbb7505c7c19bbcf5e858de1f0bcd728fafb2414c51d79b63acdb655e99`
-- `stage2_models_20260930.tar.gz` (17 MB) — `a0345b53c827bea2ec91093deaadaf81ab4ca99c4cf3562f209f7528ee1abc90`
-- `stage_raw_episode_csvs_20260930.tar.gz` (2.4 MB) — `7e49f288c80cc89ea5ea3263331ddeca91f77cd8af06337caa799fa47d2cbf35`
+- `stage1_models_20260930.tar.gz` (17 MB) â `7bc23bbb7505c7c19bbcf5e858de1f0bcd728fafb2414c51d79b63acdb655e99`
+- `stage2_models_20260930.tar.gz` (17 MB) â `a0345b53c827bea2ec91093deaadaf81ab4ca99c4cf3562f209f7528ee1abc90`
+- `stage_raw_episode_csvs_20260930.tar.gz` (2.4 MB) â `7e49f288c80cc89ea5ea3263331ddeca91f77cd8af06337caa799fa47d2cbf35`
 
 Local backup copies: `~/blinding-lights-model-backup/`.
+
+---
+
+## Junction-only network, zero-shot (exploratory, branch v2-junction-only)
+
+Pre-registered in `rl/configs/PROTOCOL_V2NET.md` (committed before the run). **Exploratory,
+on branch `v2-junction-only`; not merged to main. No retraining.** The reduced network
+`sumo/v2/osm.net.xml.gz` keeps only the controlled junction + its approach/departure roads
++ the two tram tracks; it removes the six other traffic lights and all `-AddedOn/OffRamp`
+edges. This isolates the controlled junction from the outside-the-junction effects in the
+2026-10-02 addendum. All demand is synthetic (PROVISIONAL); 3x â the municipal peak-hour
+level for Meltem BulvarÄ± only under the `demand_reality_check.md` assumptions.
+
+### Step 1 â acceptance (identity) and measured effect
+
+The controlled junction is **identical**: TLS id, 21 links + from/to-lane mapping, 3 green
+(`rrrrGGGGggrrrrrGGGggr`, `GrrgGrrrrrGGrrgGrrrrG`, `GGggrrrrrrrGGggrrrrrr`) + 3 yellow
+states, 9 controlled lanes/order, every approach & departure edge's lane count / width /
+speed, all 9 stop-line coordinates (Î<1 cm), and all 29 internal lanes (shape+length). Only
+cosmetic upstream shape remains on three boundary lanes whose upstream traffic light was
+removed (meltem_east +0.10 m, meltem_west +3.01 m, tram T3:0 +8.91 m); their logical
+`length` attribute was restored to the original, so **every length-/position-dependent
+quantity is 0 % changed and nothing moves relative to the stop line** (E3 free-flow
+baseline, the 200 m RL/E3 zone, the tram Meltem-stopâstop-line distance 186.6 m). meltem_west
+keeps only 208.2 m upstream (its upstream node is a traffic light), the single approach under
+300 m. Full detail: `rl/results/v2net_step1_identity.md`.
+
+### Step 2 â demand and tram checks
+
+Per-approach junction-crossing counts in the cut route files EQUAL the
+`demand_saturation.md` "crossing the junction" counts for every demand level (exact):
+
+| level | baha_north | meltem_east | baha_south | meltem_west |
+|---|---|---|---|---|
+| 1x | 68 | 156 | 77 | 145 |
+| 1.5x | 98 | 243 | 121 | 213 |
+| 2x | 136 | 312 | 154 | 290 |
+| 2.5x | 166 | 399 | 198 | 358 |
+| 3x | 204 | 468 | 231 | 435 |
+
+(per-movement also preserved â each cut vehicle keeps its exact original approachâout pair.)
+Tram routes cut to the reduced net; tram arrival time at the Meltem stop matches the full
+network **Î 0.0 s** for all 10/11 trams (both windows). Routes produced by
+`rl/make_v2net_routes.py` (free-flow depart shift via the original net; header comments in
+each `sumo/v2/v2.passenger.*.rou.xml`).
+
+### Step 5 â pre-run checks
+
+(a) one 1x episode per controller ran to the end with **0 teleports and 0 signal-safety
+violations**; (b) vehicles entering each approach's 200 m zone match the cut file to within
+the 3600 s end-of-window truncation (â¤3 veh/approach; the 1x cut file has 39 departs after
+3400 s, max 3662 s) â no demand loss; (c) ~10 s per 4-wide batch â ~23 min for Step 6.
+
+### Step 6 â results (zero-shot, reduced net; means [95% CI]; n = 60 for V2mg40 pooling 3 models, 20 otherwise; both windows)
+
+Car E3 junction-zone control delay (s) and tram delay (s), with gridlocked-episode share
+(arrived cars < 90 % of scheduled), teleports (summed), and per-link safety violations
+(summed):
+
+| controller | 1x E3 | 2x E3 | 2.5x E3 | 3x E3 | 1x tram | 2x tram | 2.5x tram | 3x tram | gridlock | tele | safety |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| V2mg40 (mask) | 5.59 [Â±0.10] | 7.40 [Â±0.10] | 7.00 [Â±0.08] | 10.96 [Â±0.16] | 65.5 | 66.0 | 66.7 | 66.5 | 0 % | 8 | 0 |
+| Max-Pressure mg40 | 5.02 [Â±0.11] | 6.22 [Â±0.11] | 6.44 [Â±0.10] | 9.03 [Â±0.14] | 10.2 | 29.2 | 35.2 | 40.1 | 0 % | 0 | 0 |
+| Max-Pressure mg60 | 4.90 [Â±0.12] | 5.82 [Â±0.09] | 6.37 [Â±0.08] | 8.59 [Â±0.15] | 10.9 | 30.7 | 36.2 | 36.1 | 0 % | 2 | 0 |
+| actuated_y3 | 8.96 [Â±0.15] | 10.72 [Â±0.19] | 10.57 [Â±0.13] | 14.81 [Â±0.23] | 14.6 | 15.2 | 14.4 | 14.6 | 0 % | 2 | 0 |
+| actuated_y3s | 7.38 [Â±0.14] | 8.47 [Â±0.13] | 8.00 [Â±0.14] | 12.18 [Â±0.18] | 21.7 | 27.6 | 42.2 | 32.6 | 0 % | 3 | 0 |
+
+**Gridlock share is 0 % for every controller at every density, including 3x.** Total-delay
+decomposition (zone / elsewhere / unfinished / backlog, car-seconds summed per episode) and
+insertion backlog are in `rl/results/v2net_summary.csv`; insertion-backlog-delay (d) = 0 and
+unfinished (c) is small at every level (e.g. 3x V2mg40 a/b/c/d = 14511 / 6973 / 128 / 0).
+
+### Comparison: reduced (junction-only) vs full-network stage-2 (same controller, car E3 s)
+
+(full-net values from `pareto_stage2.csv`, 1x/2x/3x; 2.5x has no full-net counterpart.)
+
+| controller | 1x redâfull | 2x redâfull | 3x redâfull |
+|---|---|---|---|
+| V2mg40 (mask) | 5.59 â 6.82 (â1.23) | 7.40 â 8.55 (â1.15) | 10.96 â 12.07 (â1.11) |
+| Max-Pressure mg40 | 5.02 â 5.89 (â0.87) | 6.22 â 6.95 (â0.73) | 9.03 â 9.77 (â0.74) |
+| Max-Pressure mg60 | 4.90 â 5.58 (â0.68) | 5.82 â 6.71 (â0.89) | 8.59 â 9.63 (â1.04) |
+| actuated_y3 | 8.96 â 9.91 (â0.95) | 10.72 â 11.64 (â0.92) | 14.81 â 15.89 (â1.08) |
+| actuated_y3s | 7.38 â 8.28 (â0.90) | 8.47 â 9.58 (â1.11) | 12.18 â 12.81 (â0.63) |
+
+Tram delay reduced vs full (s): V2mg40 ~65â67 both; Max-Pressure mg40 10/29/40 vs 7/23/33,
+mg60 11/31/36 vs 10/27/35; actuated_y3 ~15 both; actuated_y3s 22/28/33 vs 22/26/34.
+Gridlock at 3x: **reduced 0 % for all controllers**, vs the full-network stage-2 where 3x
+episodes gridlocked (the jam originating at the upstream ramp artifact; addendum 2026-10-02).
+
+### Deviations from the protocol
+
+- The three boundary approach lanes' logical `length` was restored to the original (via the
+  lane `length` attribute) rather than left at the netconvert-cut geometric length; this
+  makes every length-dependent quantity identical (Step 1 acceptance) and is the only edit
+  beyond the netconvert cut. A cosmetic upstream shape remainder (>200 m from the stop line)
+  is retained.
+- Step 5b matches the cut file only to within the 3600 s end-of-window truncation (â¤3
+  veh/approach), not exactly â an inherent 1-hour-cutoff effect, not demand loss.
+- Otherwise the run follows the frozen protocol exactly (controllers, 1x/2x/2.5x/3x, seeds
+  42â51, both windows, metrics, gridlock rule).
+
+### Factual outcome (numbers only)
+
+On the junction-only network, zero-shot, no controller gridlocked at any density (0 % of
+560 episodes), teleports were â¤3 per controllerÃdensity cell, and there were 0 per-link
+signal-safety violations. Car E3 was lower than on the full network for every controller and
+each of 1x/2x/3x, by 0.63â1.23 s. Max-Pressure (mg60) had the lowest car E3 at every density
+(1x 4.90, 3x 8.59 s); actuated_y3 the highest (3x 14.81 s); V2mg40 (mask) 3x 10.96 s with
+tram delay ~66 s via the mask; the actuated and Max-Pressure controllers served trams at
+10â42 s. Tram delay on the reduced net was within a few seconds of the full network for
+V2mg40 and the actuated programs, and up to ~7 s higher for Max-Pressure at 2xâ3x. The
+2.5x car E3 was at or below the 2x value for V2mg40 and actuated_y3/y3s (different route
+files, not a monotonic series).
+
+---
+
+## Junction-only network with generated demand (branch v2-junction-only)
+
+Pre-registered in `rl/configs/PROTOCOL_V2NET_B.md` (committed before the run). **Exploratory,
+branch only; no training.** Replaces the clone-based cut files (kept as "clone demand
+(legacy)") with demand from `rl/make_v2_demand.py`: per-movement volume = round(level Ã its
+1x base count), independent Uniform[0,3600) s arrivals from a seed-specific RNG. All demand
+is synthetic (turning shares PROVISIONAL; random arrivals ASSUMED; 3x is a stress level).
+
+### Step 1 â generated counts
+
+54 movements (firstâlast edge, each a unique route) from `sumo/v2/v2.passenger.1x.rou.xml`,
+base total 483. Per-level total vehicles = Î£ round(levelÃbase): 1x 483, 1.5x 731, 2x 966,
+2.5x 1201, 3x 1449. k=1/2/3 are exact integer multiples (0 movements rounded); **k=1.5 and
+2.5 round 31 of 54 movements** (odd base counts), so totals are 731 vs exact 724.5 (+6.5)
+and 1201 vs 1207.5 (â6.5) â a per-movement effect, uniform in expectation. vType
+`veh_passenger`/`vClass=passenger`, `departLane="best"`, `departSpeed="max"` (copied from the
+cut files). Full 54-movement Ã 5-level table is reproducible from the generator; manifest of
+all 50 files (sha256) in `rl/results/v2net_b_manifest.csv`.
+
+### Step 2 â checks
+
+(a) per-movement counts equal round(kÃbase) **exactly** for every level and for seeds 42 and
+43 â PASS. (b) same (level,seed) â **identical file sha256**; seed 42 vs 43 â different
+departures â PASS. (c) boundary headways (seed 42) â generated vs legacy:
+
+| level | approach | generated mean / CV / <3 s | legacy mean / CV / <3 s |
+|---|---|---|---|
+| 1x | meltem_east | 22.7 s / 1.05 / 0.097 | 22.6 s / 0.92 / 0.116 |
+| 1x | meltem_west | 24.8 s / 0.97 / 0.125 | 24.8 s / 0.93 / 0.104 |
+| 3x | meltem_east | 7.7 s / 0.93 / **0.313** | 7.5 s / **1.97** / **0.734** |
+| 3x | meltem_west | 8.3 s / 0.97 / **0.276** | 8.2 s / **2.00** / **0.726** |
+
+At 3x the legacy headways are heavily clustered (CVâ2.0, ~70â73 % under 3 s â the clone
+triplets at +2.13 s); the generated headways are near-Poisson (CVâ0.9â1.0, ~28â31 % under 3 s).
+
+### Step 3 â the recurring 1x collision (cause)
+
+Re-run V2mg40_s2, 1x, seed 43, 08:00 (collision at t=1459 on `91763930#2_0`, baha_south,
+single lane). The Baha-through green ended at t=1455â1456 **with a correct 3 s yellow**
+(link 12: `G` â¤1455, `y` 1456â1458, `r` 1459). On this 27.8 m/s approach the leader `veh325`
+emergency-braked (â12.6 m/sÂ²) to stop at the stop line for the red, while the close follower
+`veh333` (~16 m behind at ~22 m/s) could not stop in the gap and rear-ended it (gap â1.05 m),
+so SUMO teleported `veh333`. **Cause: a short-yellow / high-speed dilemma-zone rear-end on
+the single-lane Baha approach â not a missing yellow** (the 3 s yellow was shown). It recurs
+across seeds because `veh325`/`veh333` are legacy base vehicles with deterministic 1x departs.
+With the generated demand these fixed pairings disappear (see collisions below).
+
+### Step 6 â results (generated demand; car E3 and tram delay, s; means [95% CI]; n=60 V2mg40 / 20 others; both windows)
+
+| controller | 1x E3 | 1.5x E3 | 2x E3 | 2.5x E3 | 3x E3 | 3x tram | gridlock (all lvls) | collisions | safety |
+|---|---|---|---|---|---|---|---|---|---|
+| V2mg40 (mask) | 5.83 [Â±0.13] | 6.08 [Â±0.10] | 6.49 [Â±0.08] | 7.01 [Â±0.09] | 8.37 [Â±1.61] | 69.0 | 0% except 3x 1.7% | 17 | 0 |
+| Max-Pressure mg40 | 5.12 [Â±0.18] | 5.73 [Â±0.14] | 6.25 [Â±0.15] | 6.65 [Â±0.14] | 7.20 [Â±0.10] | 43.6 | 0% | 0 | 0 |
+| Max-Pressure mg60 | 4.95 [Â±0.13] | 5.62 [Â±0.11] | 6.13 [Â±0.12] | 6.57 [Â±0.13] | 7.08 [Â±0.12] | 48.1 | 0% | 1 | 0 |
+| actuated_y3 | 8.69 [Â±0.15] | 9.16 [Â±0.12] | 9.67 [Â±0.15] | 10.56 [Â±0.17] | 11.45 [Â±0.26] | 16.0 | 0% | 0 | 0 |
+| actuated_y3s | 7.12→7.38 (−0.26) | 7.48→8.47 (−0.99) | 8.04→8.00 (+0.04) | 8.72→12.18 (−3.46) |
+
+Car E3 is within Â±0.3 s of legacy at 1x and (for most) 2.5x, but **1.5â3.5 s lower at 3x**
+for every controller (the legacy clone triplets inflate 3x delay); with generated demand car
+E3 is monotonic in density, whereas legacy 2.5x was below 2x.
+
+### Deviations from the protocol
+
+- k=1.5 and 2.5 round 31/54 movements (totals 731 / 1201 vs exact 724.5 / 1207.5); this is
+  inherent to per-movement `round(kÃbase)` with odd base counts (stated in Step 1).
+- Otherwise the run follows the frozen protocol exactly (controllers, levels, seeds 42â51 as
+  SUMO+demand seed, both windows, paired design, metrics).
+
+### Factual outcome (numbers only)
+
+With generated demand, no controller gridlocked at 1xâ2.5x (0 % of episodes); V2mg40 gridlocked
+1 of 60 episodes at 3x (1.7 %). There were 0 per-link signal-safety violations in all 700
+episodes; collisions were 0 for Max-Pressure mg40 and actuated_y3, 1 for Max-Pressure mg60 and
+â¤6 per density for V2mg40 and actuated_y3s (24 collisions across 700 episodes, none the
+deterministic legacy pairing). Car E3 rose monotonically with density for every controller
+(e.g. V2mg40 5.83â8.37 s, Max-Pressure mg60 4.95â7.08 s, actuated_y3 8.69â11.45 s). Against
+the legacy clone demand, car E3 matched within Â±0.3 s at 1x and was 1.5â3.5 s lower at 3x for
+every controller. Paired, V2mg40 had higher car E3 than Max-Pressure mg60 by 0.36â0.88 s at
+1xâ2.5x (3x CI spans 0) and lower car E3 than actuated_y3s by 0.99â1.29 s at 1xâ2.5x (3x CI
+spans 0); V2mg40 tram delay was 21â60 s higher than both (it serves trams via the mask at
+~66 s; Max-Pressure and actuated served trams at 6â48 s).
+
+---
+
+## Junction-only network, generated demand, corrected speed limits (branch v2-junction-only)
+
+Pre-registered in `rl/configs/PROTOCOL_V2NET_C.md` (committed before the run). **Exploratory,
+branch only; no training.** Same controllers, generated demand (the 50 v2net_b files), levels
+1x–3x, seeds 42–51, both windows, paired design as v2net_b — the ONLY change is the network
+speed limits. RL models are **zero-shot and were trained on the old 100 km/h network.**
+
+### Step 0 — audit (netconvert-default speeds)
+
+Car edges on the junction-only network carried **netconvert type defaults**: Meltem Bulvarı
+(`highway.primary`) and Baha Sürelsan / 8 Caddesi (`highway.secondary`) at **27.78 m/s
+(100 km/h)**; residential feeders and tram tracks at 13.89 m/s (50 km/h). Typemap
+(`$SUMO_HOME/data/typemap/osmNetconvert.typ.xml`): `highway.primary speed="27.78"`,
+`highway.secondary speed="27.78"`, `highway.residential speed="13.89"`. No OSM `maxspeed`
+tag on any car edge. (0a) The full network has the same speeds on the corresponding edges.
+(0b) vType `veh_passenger` (`sumo/v2/v2.passenger.1x.rou.xml:8`) is minimal (`vClass="passenger"`
+→ SUMO defaults: decel 4.5, emergencyDecel 9, accel 2.6, tau 1, minGap 2.5, speedFactor
+normc(1,0.1)); tram `pt_tram_local` (`sumo/tram_t3_routes.rou.xml:6`, maxSpeed 19.44, accel
+1.0, decel 3.0); ambulance (`sumo/osm.ambulance_hard.rou.xml:3`, speedFactor 1.4, maxSpeed
+22.2, emergencyDecel 9) — not used here. (0c) at 1x cars entered the 200 m zone at
+mean 21–27 m/s (76–98 km/h), p95 28–32 m/s. (0d) lane speed enters the metrics only via the
+E3 free-flow baseline (`junction_control_delay.py:38` `_LANE_META`, hardcoded 27.8 for car
+lanes; `:104,:135` `free_flow_t = lane_len/free_spd`); obs/reward use only absolute speed
+thresholds (`tls_env.py` stopped < 0.1/0.5 m/s), not lane-speed normalisation. (0e) the one
+gridlocked B episode was **V2mg40_s2, seed 51, window 1700, 3x** — no collision, no teleport;
+meltem_east and meltem_west queues grew to 56 and 54 and never cleared (peak t≈3445–3460,
+final at sim end), with phase-1 (tram) share 0.25 (tram over-service) starving Meltem.
+
+### Step 1 — corrected speeds (sources)
+
+| edges | old → new | source |
+|---|---|---|
+| Meltem Bulvarı `91763916#3/#5/#7`, `963338738#0/#3` | 100 → **50 km/h** | EK-5 Table 3 (`sumo/data/aadt_noise_action_plan.tsv`, Meltem Bulvarı 50/50) |
+| Baha Sürelsan `336112873#0/#1/#3/#4/#8`, `91763930#0/#1/#2/#6`; 8 Caddesi `91764170#1` | 100 → **50 km/h** | Karayolları Trafik Yönetmeliği Madde 100: "Otomobil (M1)… Yerleşim Yeri İçinde **50**" km/saat (urban, no OSM maxspeed). https://www.mevzuat.gov.tr/MevzuatMetin/yonetmelik/7.5.8182.pdf (retrieved 2026-10-08) |
+| residential `336128150`,`662641801#3`,`91763900#0`; tram tracks | 50 → 50 | unchanged (residential default = 50; tram vType maxSpeed 19.44 > lane, timetable matched) |
+
+### Step 2 — identity + yellow-time check
+
+Corrected net `sumo/v2s/osm.net.xml.gz` changes **only the lane `speed` attribute** of 23 car
+lanes (27.78→13.89). Verified identical vs `sumo/v2/osm.net.xml.gz`: TLS id, 21 links + order,
+phase states, controlled lanes, lane counts/widths, stop-line coordinates, internal lane
+shapes/lengths, edge lengths (0 diffs; only 23 lane speeds differ). Tram arrival at the
+Meltem stop unchanged (Δ 0.0 s). The E3 free-flow baseline is overridden per-net to 13.89 m/s
+for the car lanes (`run_episode(jcd_free_spd=…)`); original path + golden bit-identical
+(golden PASS 821/20.65/8.73). **Yellow check (passenger decel 4.5 m/s²):** at 50 km/h stop
+time 3.09 s / stop distance 21.4 m (≈ the 3 s yellow); at 100 km/h 6.17 s / 85.7 m (the large
+dilemma zone that produced the B collisions).
+
+### Step 6 — results (corrected speeds; car E3 & tram delay, s; means [95% CI]; n=60 V2mg40 / 20 others)
+
+| controller | 1x E3 | 1.5x E3 | 2x E3 | 2.5x E3 | 3x E3 | 3x tram | gridlock | collisions | safety |
+|---|---|---|---|---|---|---|---|---|---|
+| V2mg40 (mask) | 6.20 [±0.11] | 6.58 [±0.11] | 7.05 [±0.09] | **87.15 [±101.7]** | **62.26 [±76.4]** | 131.9 | 2.5x 5%, 3x 3.3% | 0 | 0 |
+| Max-Pressure mg40 | 5.76 [±0.17] | 6.31 [±0.12] | 6.99 [±0.13] | 7.51 [±0.14] | 9.78 [±3.46] | 85.8 | 3x 5% | 0 | 0 |
+| Max-Pressure mg60 | 5.53 [±0.14] | 6.13 [±0.10] | 6.89 [±0.14] | 7.30 [±0.12] | 7.97 [±0.18] | 99.3 | 0% | 0 | 0 |
+| actuated_y3 | 8.76 [±0.23] | 9.18 [±0.16] | 9.73 [±0.17] | 10.36 [±0.18] | 11.30 [±0.22] | 16.0 | 0% | 0 | 0 |
+| actuated_y3s | 7.21 [±0.18] | 7.42 [±0.16] | 7.64 [±0.15] | 8.10 [±0.13] | 8.80 [±0.14] | 35.4 | 0% | 0 | 0 |
+
+**0 collisions, 0 teleports, 0 signal-safety violations in all 700 episodes** (vs B, which had
+collisions; the speed correction removed them). V2mg40 gridlocks at 2.5x (3/60) and 3x (2/60)
+— spillback, inflating its E3 cell means/CIs. Full tram and decomposition in
+`rl/results/v2net_c_summary.csv`.
+
+### Episodes with car E3 > 3 SD above cell mean (what happened)
+
+| episode | car E3 | cell mean / SD | cause |
+|---|---|---|---|
+| V2mg40_s1 2.5x s44 0809 | 2101.9 | 87.2 / 390.5 | gridlock (in-net 341), no collision/teleport — Meltem spillback |
+| V2mg40_s1 2.5x s44 1700 | 2228.1 | 87.2 / 390.5 | gridlock (in-net 341) |
+| V2mg40_s1 3x s49 0809 | 1476.9 | 62.3 / 293.3 | gridlock (in-net 352) |
+| V2mg40_s1 3x s49 1700 | 1791.2 | 62.3 / 293.3 | gridlock (in-net 351) |
+| maxpressure_mg40 3x s45 0809 | 41.1 | 9.8 / 7.2 | gridlock (in-net 180) |
+
+All are queue/backlog gridlock (0 collisions, 0 teleports); the zero-shot RL (trained at
+100 km/h) and, once, Max-Pressure mg40 saturate the junction at the lower 50 km/h capacity.
+
+### Paired differences (same seed+window; V2mg40 = mean of its 3 models; n=20)
+
+| pair | metric | 1x | 1.5x | 2x | 2.5x | 3x |
+|---|---|---|---|---|---|---|
+| V2mg40 − MP mg60 | car E3 | +0.67 [+0.53,+0.82] | +0.45 [+0.32,+0.59] | +0.16 [+0.03,+0.30] | +79.9 [−23.8,+183.5] | +54.3 [−24.2,+132.8] |
+| V2mg40 − MP mg60 | tram | +47.6 | +24.3 | +13.1 | +70.3 [−21.9,+162.4] | +32.6 [−55.5,+120.8] |
+| V2mg40 − actuated_y3s | car E3 | −1.01 [−1.20,−0.81] | −0.84 [−0.99,−0.69] | −0.59 [−0.80,−0.38] | +79.1 [−24.6,+182.7] | +53.5 [−25.1,+132.0] |
+| V2mg40 − actuated_y3s | tram | +43.2 | +34.6 | +32.6 | +108.8 [+15.4,+202.2] | +96.6 [+3.6,+189.5] |
+
+At 1x–2x V2mg40 car E3 is +0.16–0.67 s vs MP mg60 and −0.59 to −1.01 s vs actuated_y3s; at
+2.5x/3x the V2mg40 gridlock episodes make the paired car-E3 differences large with CIs
+spanning 0.
+
+### C (corrected 50 km/h) vs B (netconvert 100 km/h) — car E3
+
+| controller | 1x | 1.5x | 2x | 2.5x | 3x |
+|---|---|---|---|---|---|
+| V2mg40 | +0.37 | +0.50 | +0.56 | **+80.15** | **+53.90** |
+| Max-Pressure mg40 | +0.64 | +0.58 | +0.74 | +0.87 | +2.57 |
+| Max-Pressure mg60 | +0.58 | +0.51 | +0.76 | +0.72 | +0.89 |
+| actuated_y3 | +0.07 | +0.02 | +0.06 | −0.20 | −0.15 |
+| actuated_y3s | +0.09 | +0.12 | +0.16 | +0.06 | +0.08 |
+
+Away from the gridlock cells, corrected-speed car E3 is 0.0–0.9 s higher than the
+100 km/h network (the 50 km/h free-flow lengthens approach travel). The large V2mg40
+2.5x/3x (and Max-Pressure mg40 3x) deltas are the gridlock episodes above.
+
+### Deviations from the protocol
+
+- The E3 free-flow baseline (`_LANE_META`, hardcoded 27.8) is overridden to 13.89 m/s for the
+  corrected-net car lanes via an optional `jcd_free_spd` parameter; without it a free-flowing
+  car would register a spurious ~5 s "delay". Original-net path and golden are bit-identical.
+- Otherwise follows the frozen protocol exactly.
+
+### Factual outcome (numbers only)
+
+With sourced 50 km/h car speeds, there were **0 collisions, 0 teleports and 0 signal-safety
+violations across all 700 episodes** (the 100 km/h network produced collisions). Car E3 at
+1x–2x rose 0.0–0.9 s vs the 100 km/h network for every controller (slower free-flow). At 2.5x
+and 3x the zero-shot V2mg40 gridlocked 3/60 and 2/60 episodes (car E3 up to 2228 s, in-net up
+to 352, no collision/teleport), inflating its means to 87.2 and 62.3 s; Max-Pressure mg40
+gridlocked 1/20 at 3x (41.1 s). Max-Pressure mg60, actuated_y3 and actuated_y3s gridlocked 0
+episodes and kept monotonic car E3 (mg60 5.53→7.97, actuated_y3 8.76→11.30, actuated_y3s
+7.21→8.80 from 1x→3x). Tram delay rose with density for Max-Pressure (mg60 18→99 s) and stayed
+~14–36 s for the actuated controllers; V2mg40 served trams via the mask at ~66 s except in its
+gridlocked cells.
+
+---
+
+## Stage 3: RL retrained in the corrected junction-only environment (branch v2-junction-only)
+
+Pre-registered in `rl/configs/PROTOCOL_STAGE3.md` (committed `c17caa1` before any training).
+**Exploratory, branch only; not merged to main.** The RL controller is trained AND evaluated
+in the same corrected env (network `sumo/v2s/`, 50 km/h car speeds; demand from
+`rl/make_v2_demand.py`; cut T3 trams; E3 free-flow override as in `eval_v2net_c.py`), instead
+of the zero-shot V2mg40 transferred from the old 100 km/h full-network clone-demand regime.
+Algorithm/hyperparameters/obs/reward/mask/T_max/total-timesteps/checkpoint-interval identical
+to V2mg40; the only differences are the environment and the variant max_green. Two variants:
+**V3mg60** (max green 60, main) and **V3mg40** (max green 40). Training seeds 0/1/2.
+
+### Timing (Step 2) and what was trained
+
+20k-step benchmark = **8.9 s / 1k steps → 29.7 min per 200k-step seed**; 6 seeds ≈ 178 min of
+compute (~1 h wall at 4 workers), well under the 10 h gate, so **both variants were trained**
+(3 seeds each). Trainer `rl/train_stage3.py`; launcher `rl/launch_stage3.sh` (4 workers, PID
+tracking, no pgrep polling).
+
+### Training curves (per seed; 277 episodes each, demand level drawn uniform over 1x–3x)
+
+| run | final reward (last-20 mean) | TD-loss range | gridlocked training episodes |
+|---|---|---|---|
+| V3mg40_s0 | −7054 | 3.05 – 75.07 | 2.2% |
+| V3mg40_s1 | −1901 | 10.89 – 111.46 | 3.2% |
+| V3mg40_s2 | −10598 | 8.32 – 399.76 | 13.0% |
+| V3mg60_s0 | −4443 | 3.82 – 398.05 | 13.4% |
+| V3mg60_s1 | −12241 | 12.40 – 292.09 | 18.4% |
+| V3mg60_s2 | −51775 | 11.46 – 216.08 | 67.9% |
+
+(Reward is not comparable across rows: each episode's reward depends on the randomly drawn
+demand level.) The V3mg60 seeds had markedly higher training-gridlock shares than the V3mg40
+seeds.
+
+### Checkpoint selection (Step 4; rule verbatim from PROTOCOL_STAGE3.md, applied exactly)
+
+Validation 1x/2x/3x × seeds 101,102 (seed = SUMO seed and demand seed), window 08:00–09:00,
+mask active, E3 override; among zero-gridlock checkpoints the lowest mean car E3.
+
+| run | zero-gridlock ckpts | selected ckpt | val mean car E3 (s) |
+|---|---|---|---|
+| V3mg60_s0 | 16/20 | ck_40000 | 7.58 |
+| V3mg60_s1 | 19/20 | ck_10000 | 21.02 |
+| V3mg60_s2 | 7/20 | ck_10000 | 21.02 |
+| V3mg40_s0 | 20/20 | ck_40000 | 7.56 |
+| V3mg40_s1 | 14/20 | ck_130000 | 7.58 |
+| V3mg40_s2 | 10/20 | ck_160000 | 7.99 |
+
+For V3mg60 s1 and s2, the lowest-E3 zero-gridlock value (21.02, by-level {1x 12.1, 2x 15.5,
+3x 35.4}) is a **tie across many checkpoints** (the greedy policy is degenerate and
+checkpoint-invariant); the earliest tied checkpoint (ck_10000) was taken. V3mg60_s0 reached a
+far lower sub-8 s policy. Per-run validation CSVs: `rl/results/stage3_val_*.csv`. Selected
+models copied to `rl/models/final/` as `V3mg60_s{0,1,2}_ck_*.zip`, `V3mg40_s{0,1,2}_ck_*.zip`
+(sha256 in `rl/models/final/README.md`); manifest `rl/results/stage3_selected.json`. No
+existing final model was overwritten. **Golden regression on the original net: PASS** (arrived
+821, tram 20.65, E3 8.73 — unchanged).
+
+### Results (Step 5; pooled over 3 seeds, n=60/cell; car E3 & tram delay, s, mean [95% CI])
+
+| variant | 1x E3 | 1.5x E3 | 2x E3 | 2.5x E3 | 3x E3 | 3x tram | gridlock | collisions | teleports | safety |
+|---|---|---|---|---|---|---|---|---|---|---|
+| V3mg40 | 6.89 [±0.14] | 7.16 [±0.08] | 7.43 [±0.09] | 7.87 [±0.09] | 8.41 [±0.10] | 66.2 | 0 | 0 | 0 | 0 |
+| V3mg60 | 10.26 [±0.69] | 11.31 [±0.82] | 17.04 [±6.68] | 14.88 [±1.34] | 26.13 [±3.54] | 66.5 | 0 | 0 | 0 | 0 |
+
+**0 gridlocked episodes, 0 collisions, 0 teleports, 0 signal-safety violations across all 600
+episodes.** Trams served via the mask: V3mg40 pooled tram 65.2–66.3 s across levels; V3mg60
+pooled tram 65.4–71.1 s (the high end is **2x = 71.1 s**, pulled up by seeds 1/2 whose 2x tram
+is 73.6 s — not ~65–66 s at every level). Full per-(seed,level) table in
+`rl/results/stage3_summary.csv`.
+
+Per-seed car E3 (shows the variance): V3mg40 s0/s1 6.6→8.3, s2 7.5→8.7 (consistent);
+V3mg60 s0 6.6→8.2 (good), but **s1 and s2 identical at 12.1→35.1** (the degenerate ck_10000
+policy), which drives the V3mg60 pooled means and the wide 2x CI.
+
+### Comparisons (reused v2net_c controllers; paired on same seed+window, n=20; car E3)
+
+The v2net_c results for Max-Pressure mg40/mg60, actuated_y3s and zero-shot V2mg40 are reused
+unchanged (identical environment). Reference cells from the "corrected speed limits" section:
+MP mg40 1x 5.76 / 3x 9.78 (3x gridlock 5%); MP mg60 1x 5.53 / 3x 7.97 (0%); actuated_y3s 1x
+7.21 / 3x 8.80; zero-shot V2mg40 1x 6.20 / 2.5x 87.15 (gridlock 5%) / 3x 62.26 (gridlock 3.3%).
+
+| pair | 1x | 1.5x | 2x | 2.5x | 3x |
+|---|---|---|---|---|---|
+| V3mg40 − MP mg40 | +1.13 [+0.97,+1.29] | +0.85 [+0.70,+1.00] | +0.44 [+0.32,+0.57] | +0.35 [+0.17,+0.53] | −1.36 [−4.84,+2.12] |
+| V3mg40 − V3mg60 | −3.37 [−3.60,−3.15] | −4.15 [−4.40,−3.90] | −9.61 [−19.31,+0.09] | −7.01 [−7.46,−6.56] | −17.71 [−19.67,−15.75] |
+| V3mg60 − MP mg60 | +4.73 [+4.49,+4.98] | +5.19 [+4.85,+5.53] | +10.15 [+0.48,+19.83] | +7.58 [+7.04,+8.13] | +18.16 [+16.23,+20.10] |
+| V3mg60 − actuated_y3s | +3.06 [+2.73,+3.38] | +3.89 [+3.58,+4.20] | +9.40 [−0.27,+19.06] | +6.78 [+6.27,+7.30] | +17.33 [+15.39,+19.27] |
+| V3mg60 − zero-shot V2mg40 | +4.06 [+3.83,+4.29] | +4.73 [+4.50,+4.97] | +9.99 [+0.29,+19.69] | −72.27 [−175.71,+31.17] | −36.14 [−114.84,+42.57] |
+
+Tram-delay paired diffs (same pairs, s): V3mg40 − MP mg40 +49.4/+33.1/+14.8/+7.0/−19.5
+(1x→3x); V3mg40 − V3mg60 ≈ 0 at every level (−0.3 to −5.6); V3mg60 − MP mg60
++47.0/+23.6/+17.3/−6.2/−32.8; V3mg60 − actuated_y3s +42.6/+33.9/+36.8/+32.3/+31.1;
+V3mg60 − zero-shot V2mg40 −0.6/−0.8/+4.2/−76.5/−65.5 (wide at 2.5x/3x from V2mg40's gridlock).
+
+### Gridlocked / anomalous evaluation episodes
+
+**None** — 0 gridlocked episodes and 0 collisions/teleports in all 600. The only elevated-delay
+cells are V3mg60 s1/s2 (the degenerate but non-gridlocking ck_10000 policy); their episodes are
+high-but-finite car delay (3x per-seed mean ~35 s), not gridlock.
+
+### Deviations from the protocol
+
+- **Tie-break (implementation detail, protocol is silent):** when several zero-gridlock
+  checkpoints tie on the lowest mean car E3 (V3mg60 s1/s2), the earliest (lowest-step)
+  checkpoint is selected (pandas stable sort on E3). The protocol specifies only "lowest mean
+  car E3"; this deterministic tie-break is noted, not a departure from the rule.
+- Otherwise the frozen protocol was followed exactly (environment, seeds, windows, grid,
+  metrics, mask-active evaluation, reused comparison controllers).
+
+### Factual outcome (numbers only)
+
+Retrained in the corrected junction-only environment, both variants produced **0 gridlocked
+episodes, 0 collisions, 0 teleports and 0 signal-safety violations across all 600 evaluation
+episodes** (the zero-shot V2mg40 in the same environment gridlocked 5% of 2.5x and 3.3% of 3x
+episodes). **V3mg40** gave monotonic car E3 6.89→8.41 s from 1x→3x with trams served ~65–66 s;
+its car E3 is +0.35 to +1.13 s vs Max-Pressure mg40 at 1x–2.5x and −1.36 s [−4.84,+2.12] at 3x
+(where MP mg40 gridlocked 5%). **V3mg60** had large between-seed variance: seed 0 matched
+V3mg40 (6.6→8.2 s) but seeds 1 and 2 converged to a degenerate non-gridlocking policy
+(12.1→35.1 s), so the V3mg60 pooled car E3 (10.26→26.13 s) is worse than Max-Pressure mg60,
+actuated_y3s and V3mg40 at every level. The stage-3 models are candidates only and do not
+replace any existing final model.
+
+**Backup:** `rl/models/stage3/` archived to `~/blinding-lights-model-backup/stage3_models.tar.gz`
+(11 MB), sha256 `e8038eb96b003a80f027fa7aa5bdcfcbbbbd5d201124a01cda47572f26c0ac9b`.
+
+### TraCI "Vehicle … is not known" audit
+
+Count of `Error: ... Vehicle '<id>' is not known` lines: **2628** during selection (720
+validation episodes) and **2400** during evaluation (600 episodes). They are raised when
+`JunctionControlDelayTracker` queries a departed vehicle's accumulated-wait/type (TraCI
+vehicle-variable command `0xa4`) at `junction_control_delay.py:81` (new-vehicle path), `:98`
+(departed-vehicle path in `step`) and `:130` (`flush_active`); each is wrapped in
+`try/except Exception` at `:84`, `:99`, `:131`, and on catch falls back to the entry-time
+accumulated wait (so `wait_time_s`→0) while **`control_delay_s` is computed only from
+`time_on_lane` and lane geometry** (`:104-106`, `:135-137`), never from the failed query.
+The `Error:` text is SUMO's stderr print; the Python `TraCIException` is swallowed. Re-running
+all 600 evaluation episodes with stderr captured reproduced **identical car E3 and gridlock in
+every episode** (0/600 differed), confirming the caught errors cannot change any recorded metric.
+
+The generated vehicle-id prefix `g<N>_<M>` (`make_v2_demand.py:85`) is: `g`=generated,
+`N`=movement index (sorted distinct first/last-edge movement, `:67`), `M`=global index after
+sorting all vehicles by departure (`:84`). No validation episode used an evaluation-seed demand
+file: validation files are `results/stage3/val_demand/val_<level>_<seed>.rou.xml` with seeds
+{101,102} only, evaluation uses `gen_<level>_<seed>` with seeds {42–51} — disjoint sets,
+different filename prefixes.
+
+---
+
+## Stage 3b: reward scaling (branch v2-junction-only)
+
+Pre-registered in `rl/configs/PROTOCOL_STAGE3B.md` (committed `5efae14` before training).
+**Exploratory, branch only; not merged to main.** Identical to stage 3 in every respect
+(environment, demand, seed wiring 0/1/2, hyperparameters, obs, masks, tram rule, selection
+rule incl. the earliest-step tie-break, evaluation) **except the training reward is scaled
+`r' = r/σ`** via the existing `EnvConfig.reward_scale` field (`tls_env.py:709-710`; reward
+function and accumulation unchanged). Variants **V3bmg60** (max green 60) and **V3bmg40**
+(max green 40). Stability (collapse, |Q|) and traffic performance are reported separately; a
+change in collapse frequency is an **association under this setup, not proof of cause**.
+
+### σ and its source
+
+**σ = 3.2080.** Raw per-step rewards were not logged in stage 3, so σ was computed from a probe
+(provenance: Step-1 run, documented in PROTOCOL_STAGE3B.md): 5 episodes with the selected
+stage-3 **V3mg40_s0** (`ck_40000`), one per level 1x–3x, demand seeds **500000/500001/500002/
+500003/500004** (training range [500000,999999]; disjoint from val {101,102} and eval {42–51}),
+08:00 window, `reward_scale=1.0`. σ = std (ddof=1) of all **3600** raw per-decision rewards;
+mean −2.4753, min −18.0, max 7.0. σ > 1. Fixed for all six runs.
+
+### Collapse flag and probe
+
+`rl/analysis/collapse_check.py` (shared by stage 3 and 3b): one probe episode (2x, val seed
+101, 08:00, same setup as selection), reporting the unmasked-argmax action distribution, the
+applied-action distribution, mean |Q|, Q range, and **collapse flag = unmasked argmax is the
+same action in ≥95 % of decisions**. Run on all 120 stage-3 (`rl/results/stage3_collapse.csv`)
+and all 120 stage-3b (`rl/results/stage3b_collapse.csv`) checkpoints.
+
+### Stability — collapse, stage 3 vs stage 3b (provenance: the two collapse CSVs)
+
+| variant | collapsed checkpoints | selected-ckpt collapsed runs | mean \|Q\| range over ckpts |
+|---|---|---|---|
+| stage3 V3mg60 | 54/60 (s0 15, s1 19, s2 20) | 2/3 (s1, s2) | 88 – 15 804 |
+| stage3 V3mg40 | 22/60 (s0 2, s1 9, s2 11) | 0/3 | 56 – 7 102 |
+| **stage3b V3bmg60** | **6/60 (s0 0, s1 3, s2 3)** | **0/3** | 24 – 2 750 |
+| **stage3b V3bmg40** | **4/60 (s0 0, s1 3, s2 1)** | **0/3** | 17 – 1 156 |
+
+Selected-checkpoint probe (unmasked argmax ph0/ph1/ph2, mean |Q|, flag): stage3 V3mg60 s1/s2
+= 100/0/0, |Q| 136/165, **collapsed**; all four stage-3 "learned" and **all six stage-3b**
+selected models split ≈50/0/50–78/1/21 with |Q| 54–276, **not collapsed**. TD-loss ranges fell
+(e.g. V3mg60_s1 292 → V3bmg60_s1 105; V3mg60_s2 216 → V3bmg60_s2 320 but its other seeds ≤54).
+
+### Training summaries per seed (stage 3b; provenance: `rl/results/stage3b_<run>_train.csv`, `_collapse.csv`)
+
+| run | raw reward (last-20) | scaled reward (last-20) | TD-loss range | mean \|Q\| range over ckpts |
+|---|---|---|---|---|
+| V3bmg40_s0 | −2126 | −663 | 0.6 – 7.9 | 17 – 56 |
+| V3bmg40_s1 | −1751 | −546 | 3.3 – 38.2 | 40 – 1156 |
+| V3bmg40_s2 | −1761 | −549 | 1.5 – 14.5 | 39 – 606 |
+| V3bmg60_s0 | −1986 | −619 | 1.1 – 53.5 | 24 – 1338 |
+| V3bmg60_s1 | −1721 | −536 | 2.9 – 104.7 | 48 – 2051 |
+| V3bmg60_s2 | −12680 | −3952 | 3.4 – 320.2 | 50 – 2750 |
+
+(raw = scaled × σ. V3bmg60_s2 still has a high last-20 reward magnitude and 18.1% training
+gridlock, but its selected `ck_40000` is not collapsed.)
+
+### Selection (Step 5; pre-registered rule, earliest-step tie-break)
+
+| run | zero-gridlock ckpts | selected ckpt | val mean car E3 (s) | selected collapsed? |
+|---|---|---|---|---|
+| V3bmg60_s0 | 17/20 | ck_200000 | 7.00 | no |
+| V3bmg60_s1 | 19/20 | ck_130000 | 7.41 | no |
+| V3bmg60_s2 | 15/20 | ck_40000 | 7.58 | no |
+| V3bmg40_s0 | 20/20 | ck_190000 | 6.71 | no |
+| V3bmg40_s1 | 16/20 | ck_200000 | 7.37 | no |
+| V3bmg40_s2 | 18/20 | ck_180000 | 7.00 | no |
+
+Per-run validation CSVs `rl/results/stage3b_val_*.csv`; selected models copied to
+`rl/models/final/` (`V3bmg{60,40}_s*_ck_*.zip`, sha256 in its README); manifest
+`rl/results/stage3b_selected.json`; no existing final model overwritten. **Golden regression
+on the original net: PASS** (821/20.65/8.73), unchanged.
+
+### Traffic results (Step 6; pooled 3 seeds, n=60/cell; car E3 & tram delay, s, mean [95% CI])
+
+| variant | 1x E3 | 1.5x E3 | 2x E3 | 2.5x E3 | 3x E3 | 3x tram | gridlock (per cell) | coll | tele | safety |
+|---|---|---|---|---|---|---|---|---|---|---|
+| V3bmg40 | 6.30 [±0.13] | 6.43 [±0.09] | 6.87 [±0.08] | 78.29 [±99.6] | 11.14 [±6.34] | 66.1 | 2.5x 2, 3x 1 | 0 | 0 | 0 |
+| V3bmg60 | 6.39 [±0.13] | 6.73 [±0.12] | 7.09 [±0.09] | 7.52 [±0.09] | 21.24 [±26.3] | 58.6 | 3x 1 | 0 | 0 | 0 |
+
+0 collisions / 0 teleports / 0 safety across all 600. Per-seed gridlock (count/20): V3bmg40_s0
+2.5x 2, 3x 1 (seed-0 high-demand gridlock); V3bmg60_s1 3x 1; all other seed×level cells 0.
+Trams served via the mask (pooled ~39 s V3bmg60, ~59–66 s V3bmg40), but the pooled tram mean
+hides a large between-seed spread:
+
+| variant | seed 0 tram | seed 1 tram | seed 2 tram |
+|---|---|---|---|
+| V3bmg60 | 11.5 s | 51.3 s | 66.0 s |
+| V3bmg40 | 108.9 s (2.5x gridlock-inflated) | 44.3 s | 68.2 s |
+
+(per-run means over all levels; V3bmg40_s0 is inflated by its 2.5x gridlock, by-level
+66/67/67/261/84 s for 1x/1.5x/2x/2.5x/3x.) Full per-(seed,level) table in
+`rl/results/stage3b_summary.csv`.
+
+Car E3 per gridlocked cell, with all episodes vs with the gridlocked episodes excluded:
+
+| cell | car E3 (all, n=60) | car E3 (gridlock excluded) | gridlocked |
+|---|---|---|---|
+| V3bmg40 2.5x | 78.29 s | 7.34 s (n=58) | 2 |
+| V3bmg40 3x | 11.14 s | 7.97 s (n=59) | 1 |
+| V3bmg60 3x | 21.24 s | 8.07 s (n=59) | 1 |
+
+### Comparisons — paired car E3 differences (same seed+window, n=20; RL pools 3 seeds)
+
+| pair | 1x | 1.5x | 2x | 2.5x | 3x |
+|---|---|---|---|---|---|
+| V3bmg60 − V3mg60 | −3.88 [−4.1,−3.7] | −4.58 [−4.9,−4.3] | −9.95 [−19.6,−0.3] | −7.36 [−7.8,−6.9] | −4.89 [−32.7,+23.0] |
+| V3bmg40 − V3mg40 | −0.59 [−0.7,−0.5] | −0.73 [−0.9,−0.6] | −0.56 [−0.7,−0.4] | +70.42 [−31.9,+172.7] | +2.72 [−3.9,+9.4] |
+| V3bmg60 − MP mg60 | +0.86 [+0.7,+1.0] | +0.60 [+0.5,+0.7] | +0.21 [+0.1,+0.3] | +0.23 [+0.1,+0.4] | +13.27 [−14.3,+40.9] |
+| V3bmg60 − actuated_y3s | −0.82 [−1.0,−0.6] | −0.69 [−0.8,−0.5] | −0.55 [−0.7,−0.4] | −0.58 [−0.7,−0.4] | +12.44 [−15.1,+40.0] |
+| V3bmg40 − MP mg40 | +0.54 [+0.3,+0.7] | +0.12 [−0.0,+0.3] | −0.11 [−0.3,+0.1] | +70.77 [−31.5,+173.1] | +1.36 [−6.2,+9.0] |
+| V3bmg40 − actuated_y3s | −0.91 [−1.1,−0.7] | −0.99 [−1.1,−0.8] | −0.77 [−1.0,−0.6] | +70.19 [−32.1,+172.5] | +2.34 [−4.3,+9.0] |
+
+Tram-delay paired diffs (s): V3bmg60 − MP mg60 +21.3/−3.0/−15.6/−33.3/−40.7;
+V3bmg40 − MP mg40 +43.5/+27.3/+8.9/+65.5/−19.7; V3bmg60 − actuated_y3s
++17.0/+7.3/+3.9/+5.2/+23.2; V3bmg40 − actuated_y3s +36.4/+27.7/+25.3/+91.0/+30.7.
+
+### Deviations
+
+- σ computed from a probe (raw per-step rewards were not logged in stage 3), with seeds and
+  probe details pre-registered in the protocol — as that protocol's Step 1 specified, not a
+  departure.
+- Selection reused the shared `select_stage3.py` (unchanged rule); its per-run validation CSVs
+  were renamed `stage3_val_V3b*` → `stage3b_val_*` for clarity (no change to selection).
+- Otherwise followed the frozen protocol exactly.
+
+### Factual outcome (stability and traffic kept separate; numbers only)
+
+**Stability.** Under the fixed scale σ = 3.2080, the number of collapsed checkpoints (unmasked
+argmax one action ≥95 %) fell from 54/60 (V3mg60) and 22/60 (V3mg40) in stage 3 to **6/60
+(V3bmg60) and 4/60 (V3bmg40)** in stage 3b; selected-checkpoint collapsed runs fell from 2/3
+(V3mg60) to **0/3** for both 3b variants; the mean |Q| range over checkpoints fell from up to
+15 804 (stage 3) to ≤ 2 750 (stage 3b). This is an association under this setup, not a proven
+cause. **Traffic.** All six stage-3b selected models are non-collapsed and give car E3
+≈6.3–7.1 s at 1x–2x; 0 collisions/teleports/safety in all 600 episodes; trams served via the
+mask (~39 s V3bmg60, ~59–66 s V3bmg40). Gridlock did not vanish: V3bmg40_s0 gridlocked 2/20 at
+2.5x and 1/20 at 3x and V3bmg60_s1 gridlocked 1/20 at 3x, inflating those pooled cells
+(V3bmg40 2.5x 78.3 s, V3bmg60 3x 21.2 s). Against the reused v2net_c controllers, V3bmg60 car
+E3 is within +0.2 to +0.9 s of Max-Pressure mg60 and −0.6 to −0.8 s vs actuated_y3s at 1x–2.5x;
+V3bmg40 is within ±0.5 s of Max-Pressure mg40 and −0.8 to −1.0 s vs actuated_y3s at 1x–2x; at
+3x and the gridlocked 2.5x cells the differences are large with CIs spanning 0. Stage-3b models
+are candidates only and replace no existing model.
+
+**Backup:** `rl/models/stage3b/` archived to `~/blinding-lights-model-backup/stage3b_models.tar.gz`
+( 12M), sha256 `842707ca3dd5457af0fc75dc552347dd7b0b6ba5f4338557f95ad8bcb4fa37b2`.
+
+---
+
+## Stage 4: outgoing-lane observation (branch v2-junction-only)
+
+Pre-registered in `rl/configs/PROTOCOL_STAGE4.md` (committed `032b9ef` before training).
+**Exploratory, branch only; not merged to main.** The single change from stage 3b: the
+observation appends the outgoing-lane occupancy the reward's `N_out` term uses
+(`EnvConfig.obs_outgoing=True`); everything else identical to PROTOCOL_STAGE3B.md (reward
+`N_out − N_in`, σ = 3.2080, demand, speeds, actions, masks, tram rule, hyperparameters,
+timesteps, seed wiring, selection rule). Design reference: PressLight (Wei et al., KDD 2019).
+
+### The appended observation (obs dim 29 → 38)
+
+After index 28, one normalised density per departure lane
+(`tls_env.DEPARTURE_LANES`, = `getControlledLinks` out-lanes, incl. the two tram exits),
+computed as vehicles within 200 m downstream / that 200 m segment's capacity, using the SAME
+normalisation as the incoming densities (`ZoneFeatureComputer.outgoing_density`). Order
+(obs[29..37]): `91763916#7_0`, `336112873#8_0`, `963338738#3_1`, `91763930#6_0`,
+`91763916#7_1`, `91763916#7_2`, `963340892#14_0` (tram T3:0 exit), `963338738#3_0`,
+`963340891#6_0` (tram T3:1 exit).
+
+### Step-1 identity checks
+
+- With `obs_outgoing=True` vs the stage-3b setup on a 720-step fixed-action probe (2x / seed
+  101 / 08:00): **`obs[0:29]` bit-identical at every step (max abs diff 0.0) and
+  `action_masks()` identical at every step (0 mismatches)**; `DEPARTURE_LANES` order equals
+  `ZoneFeatureComputer._departure_lanes`.
+- Flag default False → **golden regression PASS** (821 / 20.65 / 8.73, unchanged).
+- Benchmark 9.3 s/1k steps → ~31 min per 200k-step seed; all 6 runs trained.
+
+### Collapse — stage 3b vs stage 4 (provenance: `results/stage3b_collapse.csv`, `results/stage4_collapse.csv`)
+
+| variant | collapsed checkpoints | selected-ckpt collapsed runs | mean \|Q\| range |
+|---|---|---|---|
+| stage3b V3bmg60 | 6/60 (s0 0, s1 3, s2 3) | 0/3 | 24 – 2 750 |
+| stage3b V3bmg40 | 4/60 (s0 0, s1 3, s2 1) | 0/3 | 17 – 1 156 |
+| stage4 V4mg60 | 17/60 (s0 0, s1 4, s2 13) | 0/3 | 27 – 2 693 |
+| stage4 V4mg40 | 20/60 (s0 0, s1 15, s2 5) | 0/3 | 23 – 2 511 |
+
+Adding the outgoing-lane features **increased** the number of collapsed checkpoints
+(17/60 and 20/60 vs 6/60 and 4/60), but the selection still found a non-collapsed checkpoint
+for every run; all 6 selected stage-4 models are non-collapsed (unmasked argmax split
+≈51–83 % / 0–4 % / 17–49 %, |Q| 50–778).
+
+### Selection (pre-registered rule, earliest-step tie-break)
+
+| run | zero-gridlock ckpts | selected ckpt | val mean car E3 (s) | collapsed? |
+|---|---|---|---|---|
+| V4mg60_s0 | 20/20 | ck_180000 | 6.91 | no |
+| V4mg60_s1 | 14/20 | ck_70000 | 7.58 | no |
+| V4mg60_s2 | 2/20 | ck_170000 | 17.09 | no |
+| V4mg40_s0 | 20/20 | ck_180000 | 7.00 | no |
+| V4mg40_s1 | 5/20 | ck_170000 | 7.58 | no |
+| V4mg40_s2 | 15/20 | ck_190000 | 7.38 | no |
+
+Selected models copied to `rl/models/final/` (`V4mg{60,40}_s*_ck_*.zip`, sha256 in its
+README); manifest `rl/results/stage4_selected.json`; no existing file overwritten. Golden
+regression on the original net after copying: **PASS**.
+
+### Traffic results (pooled 3 seeds, n=60/cell; car E3 & tram, s, mean [95% CI])
+
+| variant | metric | 1x | 1.5x | 2x | 2.5x | 3x |
+|---|---|---|---|---|---|---|
+| V4mg40 | car E3 (all) | 6.53 [±0.19] | 6.74 [±0.12] | 7.05 [±0.11] | 7.53 [±0.10] | 8.04 [±0.11] |
+| V4mg40 | car E3 (no gridlock) | 6.53 | 6.74 | 7.05 | 7.53 | 8.04 |
+| V4mg40 | tram | 52.6 | 55.4 | 56.8 | 58.9 | 60.0 |
+| V4mg40 | gridlock / coll / safety | 0 / 0 / 0 | 0/0/0 | 0/0/0 | 0/0/0 | **0** / 0 / 0 |
+| V4mg60 | car E3 (all) | 9.00 [±1.04] | 9.62 [±1.14] | 10.22 [±1.19] | 11.16 [±1.35] | 15.40 [±5.27] |
+| V4mg60 | car E3 (no gridlock) | 9.00 | 9.62 | 10.22 | 11.16 | 12.07 (n=58) |
+| V4mg60 | tram | 45.7 | 46.0 | 46.3 | 47.2 | 53.8 |
+| V4mg60 | gridlock / coll / safety | 0/0/0 | 0/0/0 | 0/0/0 | 0/0/0 | **2** / 0 / 0 |
+
+**V4mg40 gridlocked 0 of 300 episodes (0 at every level, including 3x)** — unlike stage-3b
+V3bmg40 (2 at 2.5x, 1 at 3x). V4mg60 gridlocked 2/60 at 3x (both from seed 2). 0 collisions /
+teleports / safety in all 600. Full per-(seed,level) table in `rl/results/stage4_summary.csv`.
+
+Per-seed car E3 / tram (shows the spread): V4mg40 s0 5.7→7.7 / tram 25→45, s1 6.6→8.3 /
+tram 65→67, s2 7.2→8.1 / tram 68; V4mg60 s0 5.8→7.9 / tram 9→13, s1 6.7→8.3 / tram 65→67,
+**s2 14.6→30.0 / tram 63→81** (the weak seed that drives the V4mg60 pooled means and CIs).
+
+### Comparisons — paired car E3 differences (same seed+window, n=20; RL pools 3 seeds)
+
+| pair | 1x | 1.5x | 2x | 2.5x | 3x |
+|---|---|---|---|---|---|
+| V4mg60 − V3bmg60 | +2.62 [+2.5,+2.7] | +2.89 [+2.8,+3.0] | +3.13 [+3.0,+3.3] | +3.63 [+3.5,+3.8] | −5.84 [−34.2,+22.5] |
+| V4mg40 − V3bmg40 | +0.22 [+0.1,+0.4] | +0.31 [+0.2,+0.4] | +0.18 [+0.1,+0.3] | −70.75 [−173.0,+31.5] | −3.10 [−9.7,+3.5] |
+| V4mg60 − MP mg60 | +3.47 [+3.3,+3.7] | +3.49 [+3.3,+3.7] | +3.33 [+3.1,+3.6] | +3.86 [+3.6,+4.1] | +7.43 [+2.6,+12.2] |
+| V4mg60 − actuated_y3s | +1.79 [+1.6,+2.0] | +2.20 [+2.0,+2.4] | +2.58 [+2.4,+2.8] | +3.06 [+2.9,+3.2] | +6.60 [+1.7,+11.5] |
+| V4mg40 − MP mg40 | +0.76 [+0.6,+0.9] | +0.43 [+0.3,+0.6] | +0.06 [−0.1,+0.2] | +0.02 [−0.1,+0.2] | −1.73 [−5.2,+1.7] |
+
+Tram-delay paired diffs (s): V4mg60 − MP mg60 +27.3/+4.0/−7.5/−25.2/−45.5;
+V4mg60 − actuated_y3s +22.9/+14.3/+12.0/+13.3/+18.4; V4mg40 − MP mg40
++36.9/+23.3/+6.1/−0.5/−25.8.
+
+### Application of the pre-registered wording rule (per level)
+
+Rule: "lower car delay than Max-Pressure" at a level only if the paired car-E3 diff over all
+episodes has a 95 % CI entirely below 0 AND the variant has ≤ Max-Pressure's gridlocked
+episodes at that level.
+
+- **V4mg40 vs MP mg40:** car-E3 CI is **not entirely below 0 at any level** (1x +0.76, 1.5x
+  +0.43 are above 0; 2x +0.06 and 2.5x +0.02 span 0; 3x −1.73 [−5.2,+1.7] spans 0). Therefore
+  V4mg40 is **not** described as "lower car delay than Max-Pressure mg40" at any level. As
+  measured: within ±0.1 s of MP mg40 at 2x–2.5x, +0.4–0.8 s at 1x–1.5x, −1.7 s (CI spans 0) at
+  3x where V4mg40 has 0 gridlocked episodes vs MP mg40's 1. Tram: +37/+23/+6/−0.5/−26 s.
+- **V4mg60 vs MP mg60:** car-E3 CI is entirely **above** 0 at every level (+3.3 to +7.4) →
+  V4mg60 is **not** lower (it is higher) at any level. Tram: +27/+4/−7/−25/−46 s.
+
+No "lower car delay than Max-Pressure" claim is made at any level for either variant.
+
+### Deviations
+
+- **Evaluation infrastructure (not the reward/masks/selection rule):** `run_episode` gained an
+  `obs_outgoing` passthrough (default False, golden-safe) so a 38-dim model can be fed the
+  38-dim observation; stage-4 selection/eval use `select_stage4.py` / `eval_stage4.py` (copies
+  of the stage-3b drivers) that pass `obs_outgoing=True`. `collapse_check.py` was made to
+  auto-detect the model's obs dimension (29 → flag off, 38 → on); the 29-dim path is unchanged,
+  so stage-3/3b collapse results are unaffected.
+- A transient TraCI socket error ("Bad file descriptor") occurred when the collapse probe ran
+  concurrently with selection/eval (and, separately, when a 38-dim model was fed a 29-dim env
+  before the passthrough was added); the affected jobs were re-run in isolation. All 120
+  checkpoints and 600 evaluation episodes are present; results are deterministic.
+- Otherwise the frozen protocol was followed exactly.
+
+### Factual outcome (numbers only)
+
+Adding the outgoing-lane observation (obs 29→38) with everything else fixed: **collapsed
+checkpoints rose** to 17/60 (V4mg60) and 20/60 (V4mg40) from 6/60 and 4/60 in stage 3b, but
+all 6 selected models are non-collapsed. **V4mg40** gridlocked **0 of 300 episodes at every
+level including 3x** (stage-3b V3bmg40 had 2 at 2.5x and 1 at 3x) and gave monotonic car E3
+6.53→8.04 s with trams served 52.6–60.0 s; its car E3 is +0.0 to +0.8 s vs Max-Pressure mg40
+at 1x–2.5x (CI spans 0 at 2x–2.5x) and −1.73 s [−5.2,+1.7] at 3x. **V4mg60** had one weak seed
+(s2, car E3 14.6→30.0 s) that lifted its pooled car E3 to 9.0→15.4 s and produced 2 gridlocked
+3x episodes; its car E3 is +3.3 to +7.4 s above Max-Pressure mg60 at every level. Against stage
+3b: V4mg40 is +0.2–0.3 s at 1x–2x and removed V3bmg40's 2.5x gridlock (paired 2.5x −70.75 s,
+CI spans 0); V4mg60 is +2.6–3.6 s at 1x–2.5x. Stage-4 models are candidates only and replace no
+existing model.
+
+**Backup:** `rl/models/stage4/` archived to `~/blinding-lights-model-backup/stage4_models.tar.gz`
+( 12M), sha256 `8a80bbbcee5b75c8b6f0147d3bbbabd9b1fb1c82f94f2ab3c53e6b86b20f6b2b`.
+
+---
+
+## Stage 5: movement-pressure reward — HALTED at the pre-registered scale gate (branch v2-junction-only)
+
+Stage 5 was to add a PressLight-style movement-pressure reward (and a full Max-Pressure
+baseline), everything else identical to stage 4. Per the pre-registered scale rule (same as
+stage 3b / 4: `r' = r/σ`, and **"if σ ≤ 1, STOP and report; do not choose another constant"**),
+stage 5 was **halted at STEP 2**: the PressLight reward's per-step standard deviation is
+**σ5 = 0.2667 ≤ 1**. No stage-5 protocol was frozen, no RL was trained, and MP-full was not
+evaluated. The definitions, the movement-split verification, and σ5 below are reported as the
+stage outcome. (The RL observation, reward of stages 3b/4, masks, network, demand and selection
+are unchanged; `rl/pressure.py` gained inert movement-pressure helper functions; golden PASS.)
+
+### PressLight definitions (verbatim; Wei et al., KDD 2019, p.3)
+
+- **Def 3.4 (pressure of movement):** "The pressure of a movement is defined as the difference
+  of vehicle density between the incoming lane and the outgoing lane. The vehicle density of a
+  lane is defined as x(l)/xmax(l) …" — Eq (1): `w(l,m) = x(l)/xmax(l) − x(m)/xmax(m)`. "If all
+  the lanes have the same maximum capacity xmax, then w(l,m) is simply … the difference between
+  the incoming and outgoing number of vehicles."
+- **Pressure of intersection** — Eq (2): `Pi = | Σ_(l,m)∈i w(l,m) |`. The prose says "the sum
+  of the absolute pressures", but **Eq (2) and the worked Figure-2 example are the absolute
+  value OF THE SUM**: "the pressure of the intersection in Case A is |3+1|=4, whereas the
+  pressure of intersection in Case B is |−2+1| = 1" (p.3). Case B (movement pressures −2, +1)
+  gives **1**, i.e. |−2+1|, not |−2|+|+1| = 3. **Unambiguously: Pi = |Σ w|**, not Σ|w|.
+- **Reward** — Eq (3): `ri = −Pi`.
+- (Max-pressure policy, Def 5.3, p.5: `θ(Ã,X) = Σ_(l,m):a(l,m)=1 w̃(l,m)`, with raw
+  `w̃(l,m)=x(l)−x(m)`; pick argmax — the basis of the planned MP-full.)
+
+### Stage-5 reward formula applied to these movements
+
+Movement m = a controlled TLS link (incoming lane l, outgoing lane l′ from
+`getControlledLinks`). `q_in,m` = vehicles within 200 m upstream of the stop line on l whose
+next TLS link is m (route/`getNextTLS` split, exact on shared lanes); `q_out,m` = vehicles
+within 200 m downstream on l′; trams included (links 10, 20). PressLight normalises by capacity
+(Eq 1), so (reusing the obs density normalisation `cap = min(len,200)/(MIN_GAP+mean_veh_len)`):
+
+    r = −| Σ_m ( q_in,m / cap_in,m − q_out,m / cap_out,m ) |      (PressLight Eq 1–3)
+
+`rl/pressure.py`: `movement_demands`, `intersection_movement_pressure` (RL reward),
+`mp_full_phase_scores` (MP-full, raw `q_in,m − q_out,m` per Def 5.3).
+
+### Movement-split verification (STEP 1c) — PASS
+
+On a 2x / seed-101 / 08:00 episode, at 20 sampled steps, the sum of `q_in,m` over the movements
+of each incoming lane equalled that lane's vehicle count in the 200 m zone (**0 mismatches**).
+(Two boundary vehicles whose `getNextTLS` momentarily returned no target-TLS entry are assigned
+by a route-based fallback — next route edge → the lane's link — so the per-lane split is exact.)
+
+### σ5 (STEP 2) and the gate
+
+σ5 = standard deviation (ddof=1) of the raw per-step Stage-5 reward over 5 probe episodes
+(selected stage-4 **V4mg40_s0** `ck_180000`, levels 1x–3x, demand seeds 500000–500004, 08:00):
+**σ5 = 0.2667** over 3600 steps (mean −0.2917, min −1.79, max 0.00; per-level means −0.19 / −0.25
+/ −0.30 / −0.34 / −0.39 for 1x…3x). Because the reward is a capacity-normalised density
+difference under an absolute-value-of-the-sum, its magnitude is < 1; **σ5 ≤ 1**, so the scale
+gate halts stage 5. (Note: by linearity `Σ_m w_m` is an aggregate density difference, so the
+PressLight intersection-pressure reward collapses to a capacity-weighted variant of the stage-4
+aggregate reward — the movement decomposition changes the per-phase Max-Pressure score, not the
+summed reward.)
+
+### Deviations
+
+- Stage halted at the pre-registered STEP-2 gate; STEP 3 (MP-full evaluation), STEP 4
+  (protocol), and STEPS 5–7 (training/selection/evaluation) were not performed, by rule.
+- `rl/pressure.py` gained movement-pressure helper functions (not wired into any reward or
+  controller that runs by default); golden regression unchanged (PASS). The PressLight PDF is
+  saved locally (`rl/refs/`, gitignored).
+
+### Factual outcome
+
+The faithful PressLight movement-pressure reward (capacity-normalised, absolute-value-of-sum)
+has per-step σ5 = 0.2667 ≤ 1 on this junction; under the pre-registered scale rule stage 5 is
+halted and no stage-5 model or MP-full result exists. Stages 3, 3b and 4 remain the
+single-junction RL results.
+
+---
+
+## Stage 5: PressLight reward analysis (halted, no training)
+
+This closes stage 5. **PressLight definitions** (Wei et al., KDD 2019, p.3): movement pressure
+(Def 3.4, Eq 1) `w(l,m) = x(l)/xmax(l) − x(m)/xmax(m)`; intersection pressure (Eq 2)
+`Pi = |Σ_(l,m)∈i w(l,m)|` — the **absolute value of the sum** (Fig-2 Case B = `|−2+1| = 1`,
+not `|−2|+|+1|`); reward (Eq 3) `ri = −Pi`. Max-pressure policy (Def 5.3, p.5)
+`θ(Ã,X) = Σ_(l,m):a(l,m)=1 w̃(l,m)` with raw `w̃(l,m) = x(l) − x(m)`, choose argmax.
+
+**Why this reward is essentially the stage-3b/4 aggregate reward.** By linearity of the sum,
+`Σ_m w(l,m) = Σ_m q_in,m/cap_in,m − Σ_m q_out,m/cap_out,m`. The movement decomposition
+partitions each incoming lane's zone count exactly across its movements, so `Σ_m q_in,m/cap`
+is just the total incoming density; likewise `Σ_m q_out,m/cap` is the total outgoing density
+(with each outgoing lane counted once per movement feeding it). Hence
+`Pi = |total_in_density − total_out_density|` — an **absolute, capacity-normalised difference
+between total incoming and outgoing density**, i.e. essentially the stage-3b/4 aggregate reward
+`N_out − N_in` up to sign, the absolute value, and the per-lane capacity normalisation. The
+per-movement split therefore changes the **Max-Pressure phase scores** (which sum
+`q_in,m − q_out,m` only over a phase's green movements — see MP-full below) but **not** this
+summed reward.
+
+**σ5 and the gate.** σ5 (std of the raw per-step reward over the 5 probe episodes, V4mg40_s0
+`ck_180000`, levels 1x–3x, seeds 500000–500004, 08:00) = **0.2667**. The pre-registered scale
+rule (stages 3b/4: "if σ ≤ 1, STOP; do not choose another constant") halted stage 5 at STEP 2.
+**Stage 5 is not resumed** (no protocol frozen, no RL trained). The movement-pressure helpers in
+`rl/pressure.py` remain for the MP-full baseline (`mp_full_phase_scores`), evaluated next.
+
+---
+
+## Full Max-Pressure baseline (MP-full)
+
+Pre-registered in `rl/configs/PROTOCOL_MPFULL.md` (committed before the run). MP-full =
+`MaxPressureController(mode="full")` → `pressure.mp_full_phase_scores` (PressLight Def 5.3: per
+phase, raw Σ over its green movements of `q_in,m − q_out,m`, route-split incoming counts). Same
+env/demand/grid/metrics as PROTOCOL_V2NET_C (net `sumo/v2s/`, generated demand, cut T3 trams,
+E3 override, seeds 42–51, both windows, paired); max green 40 and 60. 200 episodes. No training.
+
+**Pre-run verification:** on a 2x/seed-101/08:00 episode, MP-full's chosen phase equalled the
+argmax of its logged scores among valid phases at **20/20** sampled steps; MP-full and headlink
+Max-Pressure chose a **different phase at 107/720 = 14.9 %** of decisions. Golden regression on
+the original net: **PASS** (unchanged).
+
+### MP-full results (pooled n=20/cell; car E3 & tram, s)
+
+| controller | 1x E3 | 1.5x E3 | 2x E3 | 2.5x E3 | 3x E3 | 2.5x E3 (no grid) | 3x tram | gridlock | coll/safety |
+|---|---|---|---|---|---|---|---|---|---|
+| MP-full mg40 | 6.78 | 7.79 | 8.19 | 174.44 | 9.82 | 9.03 (n=17) | 19.3 | 2.5x 3 | 0/0 |
+| MP-full mg60 | 6.52 | 7.78 | 8.14 | 172.88 | 9.75 | 8.96 (n=17) | 20.9 | 2.5x 3 | 0/0 |
+
+### MP-full vs existing headlink Max-Pressure (same max green; paired, n=20)
+
+| pair | metric | 1x | 1.5x | 2x | 2.5x | 3x |
+|---|---|---|---|---|---|---|
+| MP-full − headlink (mg40) | car E3 | +1.02 [+0.7,+1.3] | +1.49 [+1.3,+1.6] | +1.20 [+0.9,+1.5] | +166.9 [−36.9,+370.7] | +0.04 [−3.4,+3.4] |
+| MP-full − headlink (mg60) | car E3 | +0.99 [+0.8,+1.2] | +1.66 [+1.5,+1.8] | +1.25 [+1.1,+1.4] | +165.6 [−37.1,+368.3] | +1.78 [+1.6,+2.0] |
+| MP-full − headlink (mg40) | tram | −5.50 | −19.75 | −34.46 | +235.8 | −66.41 |
+| MP-full − headlink (mg60) | tram | −8.32 | −29.55 | −37.74 | +222.6 | −78.39 |
+
+**MP-full is not better than headlink on car delay** (paired car E3 +1.0 to +1.8 s at 1x–2x,
+CI entirely above 0; and it gridlocked 3/20 at 2.5x — mg60 also +1.78 s at 3x — where headlink
+gridlocked 0). It does serve trams faster (tram −5 to −78 s at non-gridlock levels). Gridlock
+counts (/20): MP-full 2.5x 3 (both max-greens); headlink mg40 3x 1, headlink mg60 0.
+Summary `rl/results/mpfull_summary.csv`.
+
+## Single-junction controllers, all stages
+
+All single-junction stages are reported together; **none is selected post hoc as "the" result.**
+Car E3 and tram delay are pooled means (RL n=60/cell over 3 seeds; baselines n=20; zero-shot
+V2mg40 n=60). "E3 3x (no grid)" excludes that cell's gridlocked episodes. "grid" = total
+gridlocked episodes across all 5 levels. "coll. runs" = collapsed selected runs (RL only;
+collapse flag = unmasked argmax one action ≥95 %).
+
+| controller | E3 1x | E3 2x | E3 3x | E3 3x (no grid) | tram 1x | tram 2x | tram 3x | grid | coll. runs |
+|---|---|---|---|---|---|---|---|---|---|
+| actuated_y3 | 8.76 | 9.73 | 11.30 | 11.30 | 13.8 | 17.0 | 16.0 | 0 | — |
+| actuated_y3s | 7.21 | 7.64 | 8.80 | 8.80 | 22.8 | 34.4 | 35.4 | 0 | — |
+| Max-Pressure headlink mg40 | 5.76 | 6.99 | 9.78 | 8.12 | 15.7 | 50.8 | 85.8 | 1 | — |
+| Max-Pressure headlink mg60 | 5.53 | 6.89 | 7.97 | 7.97 | 18.4 | 53.8 | 99.3 | 0 | — |
+| MP-full mg40 | 6.78 | 8.19 | 9.82 | 9.82 | 10.2 | 16.3 | 19.3 | 3 | — |
+| MP-full mg60 | 6.52 | 8.14 | 9.75 | 9.75 | 10.1 | 16.1 | 20.9 | 3 | — |
+| zero-shot V2mg40 | 6.20 | 7.05 | 62.26 | 8.07 | 66.0 | 67.0 | 131.9 | 5 | — |
+| V3mg40 | 6.89 | 7.43 | 8.41 | 8.41 | 65.2 | 65.6 | 66.2 | 0 | 0/3 |
+| V3mg60 | 10.26 | 17.04 | 26.13 | 26.13 | 65.4 | 71.1 | 66.5 | 0 | 2/3 |
+| V3bmg40 | 6.30 | 6.87 | 11.14 | 7.97 | 59.2 | 59.7 | 66.0 | 3 | 0/3 |
+| V3bmg60 | 6.39 | 7.09 | 21.24 | 8.07 | 39.8 | 38.2 | 58.6 | 1 | 0/3 |
+| V4mg40 | 6.53 | 7.05 | 8.04 | 8.04 | 52.6 | 56.8 | 60.0 | 0 | 0/3 |
+| V4mg60 | 9.00 | 10.22 | 15.40 | 12.07 | 45.7 | 46.3 | 53.8 | 2 | 0/3 |
+
+### Pre-registered wording rule per RL variant (vs the best same-max-green Max-Pressure)
+
+Rule: "lower car delay than Max-Pressure" at a level only if the paired car-E3 difference over
+all episodes has a 95 % CI entirely below 0 AND the variant has ≤ that Max-Pressure's gridlocked
+episodes at the level. The best same-max-green Max-Pressure on car delay is the **headlink**
+version (mg40 5.76→9.78; mg60 5.53→7.97; both beat MP-full on car E3). Outcome:
+
+- **V3mg40, V3bmg40, V4mg40** (vs headlink mg40): the paired car-E3 CI is **not entirely below
+  0 at any level** (above 0 at 1x–2x; at 3x the point estimate is lower, ~8.0–8.4 vs 9.78, but
+  the CI spans 0). → **not** "lower car delay" at any level; tram delay much higher (RL serves
+  via the mask ~52–66 s vs headlink 16–86 s).
+- **V3mg60, V3bmg60, V4mg60** (vs headlink mg60): car E3 is higher than headlink mg60 at every
+  level (CI above 0). → **not** "lower car delay" at any level.
+- No RL variant meets the bar at any level. (Stability: only V3mg60 had collapsed selected
+  runs, 2/3; all stage-3b/4 selected runs are non-collapsed.)
+
+### Factual outcome (numbers only)
+
+Across all single-junction stages, no RL variant is "lower car delay than Max-Pressure" at any
+level by the pre-registered rule; the headlink Max-Pressure has the lowest car E3 at 1x–2x
+(5.5–7.0 s) and mg60 the lowest 3x car E3 (7.97 s) among tram-serving controllers, at the cost
+of the highest tram delay (85–99 s at 3x). MP-full (the movement-level in−out Max-Pressure)
+gives lower tram delay (≈10–21 s) but higher car E3 and 3/20 gridlock at 2.5x. V4mg40 is the
+only RL variant with 0 gridlocked episodes at every level, car E3 6.53→8.04 s (within ≈+0.1 s
+of headlink mg40 at 2x–2.5x) and trams served ~52–60 s. The RL controllers serve trams via the
+mask at a bounded ~40–66 s regardless of density, whereas Max-Pressure tram delay rises to
+85–99 s at 3x (headlink) or stays ~20 s (MP-full).

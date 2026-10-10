@@ -26,3 +26,24 @@ hypothetical passenger-equivalent, not Antalya occupancy data.
 | stage2 | V4b | 2 | 30000 | V4b_s2_ck_30000_steps.zip | 5ff6a6d541f17e7db7ca296f83240659d985df3cf05cdd01e6b8b1eda079185d |
 | baseline | dqn_domain_random_s1 | - | 200000 | dqn_domain_random_s1.zip | f891d23b8d75fd8db22ed9c4d490ac8684a76051d9ccc622a4a1d3dc61b0ddb3 |
 | baseline | dqn_target_tls_v2_seed0 | - | 100000 | dqn_target_tls_v2_seed0.zip | f027968389495fd87d6fe7678245f0c6fa20f83e1a3d1d6ee1d1649e4825e8f8 |
+
+| stage3 | V3mg60 | 0 | 40000 | V3mg60_s0_ck_40000.zip | c14732bd1d477ea8fb2e635110db55b5d777e36236836e283dd34445c0594019 |
+| stage3 | V3mg60 | 1 | 10000 | V3mg60_s1_ck_10000.zip | 5389c9e9fb276816e6d32a7f299c1aab5ebf6a7de0860d6d8f234984d37ba9e4 |
+| stage3 | V3mg60 | 2 | 10000 | V3mg60_s2_ck_10000.zip | 806cdc8df253fb030544f1adb9cd84b936e881954e9af60bc078ca28c0fd9fac |
+| stage3 | V3mg40 | 0 | 40000 | V3mg40_s0_ck_40000.zip | d6b0801f12f0f50022623b38922f029d6f02a4bb1e04bd97f232993d71bb710c |
+| stage3 | V3mg40 | 1 | 130000 | V3mg40_s1_ck_130000.zip | 34f418d2ee07bfae28e701d1bfa03932c24e0260a7b14655a92effffda9d8461 |
+| stage3 | V3mg40 | 2 | 160000 | V3mg40_s2_ck_160000.zip | 935886deb8b4812cfaae598eb7bb6ac1586caab22a175317a359539431da88e7 |
+
+| stage3b | V3bmg60 | 0 | 200000 | V3bmg60_s0_ck_200000.zip | 7a42656b8b5a92d5bb31511005969c83a0d116a001615e0d5b1931455e572c4e |
+| stage3b | V3bmg60 | 1 | 130000 | V3bmg60_s1_ck_130000.zip | 6aa348d2fdf62db0cd0b353bd2eb0e3dbb6652c2c5121eb2b5083250cffbbc50 |
+| stage3b | V3bmg60 | 2 | 40000 | V3bmg60_s2_ck_40000.zip | 0379a1803cb238bc377ad529686dd3156ff83b0566c75b34621a8c802713d6c0 |
+| stage3b | V3bmg40 | 0 | 190000 | V3bmg40_s0_ck_190000.zip | 9167e2bdb935a1a97da445322a6d177f646dfc9babc472b1bf138d9697237ab4 |
+| stage3b | V3bmg40 | 1 | 200000 | V3bmg40_s1_ck_200000.zip | 13de8b964188df6da49cd19b1e1aa0772c793ed7fa8a73c8428e10793cdeb721 |
+| stage3b | V3bmg40 | 2 | 180000 | V3bmg40_s2_ck_180000.zip | ae90e057250e154e93aafe3000bf7f7ef7511d019e47beaddde5a7c2c2b7c0b3 |
+
+| stage4 | V4mg60 | 0 | 180000 | V4mg60_s0_ck_180000.zip | c23fc8bd9111db181cbeb56457b25d766c6e15cf96865679e82283675eabae83 |
+| stage4 | V4mg60 | 1 | 70000 | V4mg60_s1_ck_70000.zip | 3a2f8569adc0713f1dd91f7fd6588559d22a259ae4848558e1d441cb62d0dd11 |
+| stage4 | V4mg60 | 2 | 170000 | V4mg60_s2_ck_170000.zip | 1b4c5cb47dd0f290843307bac1e47d3b95ad3436de5e1c1a38aa02efe621ea48 |
+| stage4 | V4mg40 | 0 | 180000 | V4mg40_s0_ck_180000.zip | 0264665b4df5f7199500f067dec07b96c9a7aa0defabe3b4febde04d4d01739a |
+| stage4 | V4mg40 | 1 | 170000 | V4mg40_s1_ck_170000.zip | f1272d4995e9f82d7e11f0bdcd541d15d8979be343f36ea09b76f05bebd59d11 |
+| stage4 | V4mg40 | 2 | 190000 | V4mg40_s2_ck_190000.zip | 07a8b3837e51b2f76b929211ed238380b901a969cf51685f3d89a28e3d3e74a6 |
