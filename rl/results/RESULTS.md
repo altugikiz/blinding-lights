@@ -5354,3 +5354,79 @@ existing model.
 
 **Backup:** `rl/models/stage4/` archived to `~/blinding-lights-model-backup/stage4_models.tar.gz`
 ( 12M), sha256 `8a80bbbcee5b75c8b6f0147d3bbbabd9b1fb1c82f94f2ab3c53e6b86b20f6b2b`.
+
+---
+
+## Stage 5: movement-pressure reward — HALTED at the pre-registered scale gate (branch v2-junction-only)
+
+Stage 5 was to add a PressLight-style movement-pressure reward (and a full Max-Pressure
+baseline), everything else identical to stage 4. Per the pre-registered scale rule (same as
+stage 3b / 4: `r' = r/σ`, and **"if σ ≤ 1, STOP and report; do not choose another constant"**),
+stage 5 was **halted at STEP 2**: the PressLight reward's per-step standard deviation is
+**σ5 = 0.2667 ≤ 1**. No stage-5 protocol was frozen, no RL was trained, and MP-full was not
+evaluated. The definitions, the movement-split verification, and σ5 below are reported as the
+stage outcome. (The RL observation, reward of stages 3b/4, masks, network, demand and selection
+are unchanged; `rl/pressure.py` gained inert movement-pressure helper functions; golden PASS.)
+
+### PressLight definitions (verbatim; Wei et al., KDD 2019, p.3)
+
+- **Def 3.4 (pressure of movement):** "The pressure of a movement is defined as the difference
+  of vehicle density between the incoming lane and the outgoing lane. The vehicle density of a
+  lane is defined as x(l)/xmax(l) …" — Eq (1): `w(l,m) = x(l)/xmax(l) − x(m)/xmax(m)`. "If all
+  the lanes have the same maximum capacity xmax, then w(l,m) is simply … the difference between
+  the incoming and outgoing number of vehicles."
+- **Pressure of intersection** — Eq (2): `Pi = | Σ_(l,m)∈i w(l,m) |`. The prose says "the sum
+  of the absolute pressures", but **Eq (2) and the worked Figure-2 example are the absolute
+  value OF THE SUM**: "the pressure of the intersection in Case A is |3+1|=4, whereas the
+  pressure of intersection in Case B is |−2+1| = 1" (p.3). Case B (movement pressures −2, +1)
+  gives **1**, i.e. |−2+1|, not |−2|+|+1| = 3. **Unambiguously: Pi = |Σ w|**, not Σ|w|.
+- **Reward** — Eq (3): `ri = −Pi`.
+- (Max-pressure policy, Def 5.3, p.5: `θ(Ã,X) = Σ_(l,m):a(l,m)=1 w̃(l,m)`, with raw
+  `w̃(l,m)=x(l)−x(m)`; pick argmax — the basis of the planned MP-full.)
+
+### Stage-5 reward formula applied to these movements
+
+Movement m = a controlled TLS link (incoming lane l, outgoing lane l′ from
+`getControlledLinks`). `q_in,m` = vehicles within 200 m upstream of the stop line on l whose
+next TLS link is m (route/`getNextTLS` split, exact on shared lanes); `q_out,m` = vehicles
+within 200 m downstream on l′; trams included (links 10, 20). PressLight normalises by capacity
+(Eq 1), so (reusing the obs density normalisation `cap = min(len,200)/(MIN_GAP+mean_veh_len)`):
+
+    r = −| Σ_m ( q_in,m / cap_in,m − q_out,m / cap_out,m ) |      (PressLight Eq 1–3)
+
+`rl/pressure.py`: `movement_demands`, `intersection_movement_pressure` (RL reward),
+`mp_full_phase_scores` (MP-full, raw `q_in,m − q_out,m` per Def 5.3).
+
+### Movement-split verification (STEP 1c) — PASS
+
+On a 2x / seed-101 / 08:00 episode, at 20 sampled steps, the sum of `q_in,m` over the movements
+of each incoming lane equalled that lane's vehicle count in the 200 m zone (**0 mismatches**).
+(Two boundary vehicles whose `getNextTLS` momentarily returned no target-TLS entry are assigned
+by a route-based fallback — next route edge → the lane's link — so the per-lane split is exact.)
+
+### σ5 (STEP 2) and the gate
+
+σ5 = standard deviation (ddof=1) of the raw per-step Stage-5 reward over 5 probe episodes
+(selected stage-4 **V4mg40_s0** `ck_180000`, levels 1x–3x, demand seeds 500000–500004, 08:00):
+**σ5 = 0.2667** over 3600 steps (mean −0.2917, min −1.79, max 0.00; per-level means −0.19 / −0.25
+/ −0.30 / −0.34 / −0.39 for 1x…3x). Because the reward is a capacity-normalised density
+difference under an absolute-value-of-the-sum, its magnitude is < 1; **σ5 ≤ 1**, so the scale
+gate halts stage 5. (Note: by linearity `Σ_m w_m` is an aggregate density difference, so the
+PressLight intersection-pressure reward collapses to a capacity-weighted variant of the stage-4
+aggregate reward — the movement decomposition changes the per-phase Max-Pressure score, not the
+summed reward.)
+
+### Deviations
+
+- Stage halted at the pre-registered STEP-2 gate; STEP 3 (MP-full evaluation), STEP 4
+  (protocol), and STEPS 5–7 (training/selection/evaluation) were not performed, by rule.
+- `rl/pressure.py` gained movement-pressure helper functions (not wired into any reward or
+  controller that runs by default); golden regression unchanged (PASS). The PressLight PDF is
+  saved locally (`rl/refs/`, gitignored).
+
+### Factual outcome
+
+The faithful PressLight movement-pressure reward (capacity-normalised, absolute-value-of-sum)
+has per-step σ5 = 0.2667 ≤ 1 on this junction; under the pre-registered scale rule stage 5 is
+halted and no stage-5 model or MP-full result exists. Stages 3, 3b and 4 remain the
+single-junction RL results.

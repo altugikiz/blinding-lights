@@ -188,6 +188,15 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   Max-Pressure" claim holds at any level** (CIs never entirely below 0). Candidates only;
   selected models in `rl/models/final/` (`V4mg*_s*_ck_*.zip`). See RESULTS.md "Stage 4:
   outgoing-lane observation". **Not merged to main.**
+- **Stage 5 (branch only, exploratory) HALTED at the scale gate.** Planned: a PressLight-style
+  movement-pressure reward (`r = −|Σ_m (q_in,m/cap − q_out,m/cap)|`, Wei et al. KDD 2019
+  Eq 1–3; intersection pressure is the absolute value OF THE SUM, per their Eq 2 + Fig-2 Case B
+  = |−2+1|=1) plus a full Max-Pressure baseline. Movement split verified exact (0 mismatches).
+  Per the pre-registered scale rule (as stages 3b/4: if σ ≤ 1, STOP), stage 5 was halted:
+  **σ5 = 0.2667 ≤ 1** (capacity-normalised abs-of-sum reward is <1 in magnitude). No stage-5
+  protocol frozen, no RL trained, MP-full not evaluated. `rl/pressure.py` gained inert
+  movement-pressure helpers; golden PASS. Single-junction RL results remain stages 3/3b/4. See
+  RESULTS.md "Stage 5: … HALTED at the pre-registered scale gate". **Not merged to main.**
 - **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
   (see "Demand provenance" above); the network is also PROVISIONAL (see "Network provenance").
 - **Pending real data** (CİMER request for real counts + signal plan). **Planned next
