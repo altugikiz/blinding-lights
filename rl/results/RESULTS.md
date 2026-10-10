@@ -4986,8 +4986,10 @@ existing final model was overwritten. **Golden regression on the original net: P
 | V3mg60 | 10.26 [±0.69] | 11.31 [±0.82] | 17.04 [±6.68] | 14.88 [±1.34] | 26.13 [±3.54] | 66.5 | 0 | 0 | 0 | 0 |
 
 **0 gridlocked episodes, 0 collisions, 0 teleports, 0 signal-safety violations across all 600
-episodes.** Trams served via the mask at ~65–66 s at every level for both variants. Full
-per-(seed,level) table in `rl/results/stage3_summary.csv`.
+episodes.** Trams served via the mask: V3mg40 pooled tram 65.2–66.3 s across levels; V3mg60
+pooled tram 65.4–71.1 s (the high end is **2x = 71.1 s**, pulled up by seeds 1/2 whose 2x tram
+is 73.6 s — not ~65–66 s at every level). Full per-(seed,level) table in
+`rl/results/stage3_summary.csv`.
 
 Per-seed car E3 (shows the variance): V3mg40 s0/s1 6.6→8.3, s2 7.5→8.7 (consistent);
 V3mg60 s0 6.6→8.2 (good), but **s1 and s2 identical at 12.1→35.1** (the degenerate ck_10000
@@ -5148,8 +5150,25 @@ on the original net: PASS** (821/20.65/8.73), unchanged.
 
 0 collisions / 0 teleports / 0 safety across all 600. Per-seed gridlock (count/20): V3bmg40_s0
 2.5x 2, 3x 1 (seed-0 high-demand gridlock); V3bmg60_s1 3x 1; all other seed×level cells 0.
-Trams served via the mask (~39 s V3bmg60, ~59–66 s V3bmg40). Full per-(seed,level) table in
+Trams served via the mask (pooled ~39 s V3bmg60, ~59–66 s V3bmg40), but the pooled tram mean
+hides a large between-seed spread:
+
+| variant | seed 0 tram | seed 1 tram | seed 2 tram |
+|---|---|---|---|
+| V3bmg60 | 11.5 s | 51.3 s | 66.0 s |
+| V3bmg40 | 108.9 s (2.5x gridlock-inflated) | 44.3 s | 68.2 s |
+
+(per-run means over all levels; V3bmg40_s0 is inflated by its 2.5x gridlock, by-level
+66/67/67/261/84 s for 1x/1.5x/2x/2.5x/3x.) Full per-(seed,level) table in
 `rl/results/stage3b_summary.csv`.
+
+Car E3 per gridlocked cell, with all episodes vs with the gridlocked episodes excluded:
+
+| cell | car E3 (all, n=60) | car E3 (gridlock excluded) | gridlocked |
+|---|---|---|---|
+| V3bmg40 2.5x | 78.29 s | 7.34 s (n=58) | 2 |
+| V3bmg40 3x | 11.14 s | 7.97 s (n=59) | 1 |
+| V3bmg60 3x | 21.24 s | 8.07 s (n=59) | 1 |
 
 ### Comparisons — paired car E3 differences (same seed+window, n=20; RL pools 3 seeds)
 
