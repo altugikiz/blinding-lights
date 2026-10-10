@@ -197,6 +197,16 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   protocol frozen, no RL trained, MP-full not evaluated. `rl/pressure.py` gained inert
   movement-pressure helpers; golden PASS. Single-junction RL results remain stages 3/3b/4. See
   RESULTS.md "Stage 5: … HALTED at the pre-registered scale gate". **Not merged to main.**
+- **Single-junction RL experiments CLOSED (branch only, exploratory).** Stages 3/3b/4 trained
+  and evaluated; stage 5 halted at the scale gate; the full Max-Pressure baseline (MP-full,
+  PressLight Def 5.3, `MaxPressureController(mode="full")`) is evaluated. All reported together
+  in RESULTS.md "Single-junction controllers, all stages"; none selected post hoc. Headline:
+  **no RL variant is "lower car delay than Max-Pressure" at any level** by the pre-registered
+  rule; headlink Max-Pressure has the lowest car E3 (mg60 3x 7.97 s) but highest tram delay
+  (85–99 s at 3x); **MP-full** gives low tram delay (~10–21 s) but higher car E3 and 3/20
+  gridlock at 2.5x; **V4mg40** is the only RL variant with 0 gridlock at every level (car E3
+  6.53→8.04 s, trams ~52–60 s via the mask). Pre-registered `PROTOCOL_MPFULL.md`; golden PASS;
+  `mpfull_summary.csv`. **Not merged to main.**
 - **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
   (see "Demand provenance" above); the network is also PROVISIONAL (see "Network provenance").
 - **Pending real data** (CİMER request for real counts + signal plan). **Planned next

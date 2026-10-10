@@ -5458,3 +5458,92 @@ summed reward.
 rule (stages 3b/4: "if σ ≤ 1, STOP; do not choose another constant") halted stage 5 at STEP 2.
 **Stage 5 is not resumed** (no protocol frozen, no RL trained). The movement-pressure helpers in
 `rl/pressure.py` remain for the MP-full baseline (`mp_full_phase_scores`), evaluated next.
+
+---
+
+## Full Max-Pressure baseline (MP-full)
+
+Pre-registered in `rl/configs/PROTOCOL_MPFULL.md` (committed before the run). MP-full =
+`MaxPressureController(mode="full")` → `pressure.mp_full_phase_scores` (PressLight Def 5.3: per
+phase, raw Σ over its green movements of `q_in,m − q_out,m`, route-split incoming counts). Same
+env/demand/grid/metrics as PROTOCOL_V2NET_C (net `sumo/v2s/`, generated demand, cut T3 trams,
+E3 override, seeds 42–51, both windows, paired); max green 40 and 60. 200 episodes. No training.
+
+**Pre-run verification:** on a 2x/seed-101/08:00 episode, MP-full's chosen phase equalled the
+argmax of its logged scores among valid phases at **20/20** sampled steps; MP-full and headlink
+Max-Pressure chose a **different phase at 107/720 = 14.9 %** of decisions. Golden regression on
+the original net: **PASS** (unchanged).
+
+### MP-full results (pooled n=20/cell; car E3 & tram, s)
+
+| controller | 1x E3 | 1.5x E3 | 2x E3 | 2.5x E3 | 3x E3 | 2.5x E3 (no grid) | 3x tram | gridlock | coll/safety |
+|---|---|---|---|---|---|---|---|---|---|
+| MP-full mg40 | 6.78 | 7.79 | 8.19 | 174.44 | 9.82 | 9.03 (n=17) | 19.3 | 2.5x 3 | 0/0 |
+| MP-full mg60 | 6.52 | 7.78 | 8.14 | 172.88 | 9.75 | 8.96 (n=17) | 20.9 | 2.5x 3 | 0/0 |
+
+### MP-full vs existing headlink Max-Pressure (same max green; paired, n=20)
+
+| pair | metric | 1x | 1.5x | 2x | 2.5x | 3x |
+|---|---|---|---|---|---|---|
+| MP-full − headlink (mg40) | car E3 | +1.02 [+0.7,+1.3] | +1.49 [+1.3,+1.6] | +1.20 [+0.9,+1.5] | +166.9 [−36.9,+370.7] | +0.04 [−3.4,+3.4] |
+| MP-full − headlink (mg60) | car E3 | +0.99 [+0.8,+1.2] | +1.66 [+1.5,+1.8] | +1.25 [+1.1,+1.4] | +165.6 [−37.1,+368.3] | +1.78 [+1.6,+2.0] |
+| MP-full − headlink (mg40) | tram | −5.50 | −19.75 | −34.46 | +235.8 | −66.41 |
+| MP-full − headlink (mg60) | tram | −8.32 | −29.55 | −37.74 | +222.6 | −78.39 |
+
+**MP-full is not better than headlink on car delay** (paired car E3 +1.0 to +1.8 s at 1x–2x,
+CI entirely above 0; and it gridlocked 3/20 at 2.5x — mg60 also +1.78 s at 3x — where headlink
+gridlocked 0). It does serve trams faster (tram −5 to −78 s at non-gridlock levels). Gridlock
+counts (/20): MP-full 2.5x 3 (both max-greens); headlink mg40 3x 1, headlink mg60 0.
+Summary `rl/results/mpfull_summary.csv`.
+
+## Single-junction controllers, all stages
+
+All single-junction stages are reported together; **none is selected post hoc as "the" result.**
+Car E3 and tram delay are pooled means (RL n=60/cell over 3 seeds; baselines n=20; zero-shot
+V2mg40 n=60). "E3 3x (no grid)" excludes that cell's gridlocked episodes. "grid" = total
+gridlocked episodes across all 5 levels. "coll. runs" = collapsed selected runs (RL only;
+collapse flag = unmasked argmax one action ≥95 %).
+
+| controller | E3 1x | E3 2x | E3 3x | E3 3x (no grid) | tram 1x | tram 2x | tram 3x | grid | coll. runs |
+|---|---|---|---|---|---|---|---|---|---|
+| actuated_y3 | 8.76 | 9.73 | 11.30 | 11.30 | 13.8 | 17.0 | 16.0 | 0 | — |
+| actuated_y3s | 7.21 | 7.64 | 8.80 | 8.80 | 22.8 | 34.4 | 35.4 | 0 | — |
+| Max-Pressure headlink mg40 | 5.76 | 6.99 | 9.78 | 8.12 | 15.7 | 50.8 | 85.8 | 1 | — |
+| Max-Pressure headlink mg60 | 5.53 | 6.89 | 7.97 | 7.97 | 18.4 | 53.8 | 99.3 | 0 | — |
+| MP-full mg40 | 6.78 | 8.19 | 9.82 | 9.82 | 10.2 | 16.3 | 19.3 | 3 | — |
+| MP-full mg60 | 6.52 | 8.14 | 9.75 | 9.75 | 10.1 | 16.1 | 20.9 | 3 | — |
+| zero-shot V2mg40 | 6.20 | 7.05 | 62.26 | 8.07 | 66.0 | 67.0 | 131.9 | 5 | — |
+| V3mg40 | 6.89 | 7.43 | 8.41 | 8.41 | 65.2 | 65.6 | 66.2 | 0 | 0/3 |
+| V3mg60 | 10.26 | 17.04 | 26.13 | 26.13 | 65.4 | 71.1 | 66.5 | 0 | 2/3 |
+| V3bmg40 | 6.30 | 6.87 | 11.14 | 7.97 | 59.2 | 59.7 | 66.0 | 3 | 0/3 |
+| V3bmg60 | 6.39 | 7.09 | 21.24 | 8.07 | 39.8 | 38.2 | 58.6 | 1 | 0/3 |
+| V4mg40 | 6.53 | 7.05 | 8.04 | 8.04 | 52.6 | 56.8 | 60.0 | 0 | 0/3 |
+| V4mg60 | 9.00 | 10.22 | 15.40 | 12.07 | 45.7 | 46.3 | 53.8 | 2 | 0/3 |
+
+### Pre-registered wording rule per RL variant (vs the best same-max-green Max-Pressure)
+
+Rule: "lower car delay than Max-Pressure" at a level only if the paired car-E3 difference over
+all episodes has a 95 % CI entirely below 0 AND the variant has ≤ that Max-Pressure's gridlocked
+episodes at the level. The best same-max-green Max-Pressure on car delay is the **headlink**
+version (mg40 5.76→9.78; mg60 5.53→7.97; both beat MP-full on car E3). Outcome:
+
+- **V3mg40, V3bmg40, V4mg40** (vs headlink mg40): the paired car-E3 CI is **not entirely below
+  0 at any level** (above 0 at 1x–2x; at 3x the point estimate is lower, ~8.0–8.4 vs 9.78, but
+  the CI spans 0). → **not** "lower car delay" at any level; tram delay much higher (RL serves
+  via the mask ~52–66 s vs headlink 16–86 s).
+- **V3mg60, V3bmg60, V4mg60** (vs headlink mg60): car E3 is higher than headlink mg60 at every
+  level (CI above 0). → **not** "lower car delay" at any level.
+- No RL variant meets the bar at any level. (Stability: only V3mg60 had collapsed selected
+  runs, 2/3; all stage-3b/4 selected runs are non-collapsed.)
+
+### Factual outcome (numbers only)
+
+Across all single-junction stages, no RL variant is "lower car delay than Max-Pressure" at any
+level by the pre-registered rule; the headlink Max-Pressure has the lowest car E3 at 1x–2x
+(5.5–7.0 s) and mg60 the lowest 3x car E3 (7.97 s) among tram-serving controllers, at the cost
+of the highest tram delay (85–99 s at 3x). MP-full (the movement-level in−out Max-Pressure)
+gives lower tram delay (≈10–21 s) but higher car E3 and 3/20 gridlock at 2.5x. V4mg40 is the
+only RL variant with 0 gridlocked episodes at every level, car E3 6.53→8.04 s (within ≈+0.1 s
+of headlink mg40 at 2x–2.5x) and trams served ~52–60 s. The RL controllers serve trams via the
+mask at a bounded ~40–66 s regardless of density, whereas Max-Pressure tram delay rises to
+85–99 s at 3x (headlink) or stays ~20 s (MP-full).
