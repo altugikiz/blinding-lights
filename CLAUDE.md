@@ -129,6 +129,16 @@ If the source or date is unknown, leave it null and say so. Do not fill it with 
 
 Claims below cite RESULTS.md headings; no new conclusions are drawn here.
 
+- **Read this first (environment validity).** Results before the junction-only network —
+  stages 1–2, the ambulance-rule evaluation, v2net and v2net_b — were produced with known
+  defects (full-network ramp artifact + 6 generated signal programs, clone-pair 2x/3x demand,
+  100 km/h default car speeds) and are kept **unchanged as legacy for traceability** (raw
+  files, protocols and git history remain; only labelled — see RESULTS.md "Read this first").
+  The **valid environment is `sumo/v2s/` with generated demand, from `PROTOCOL_V2NET_C.md`
+  onward**; the consolidated comparison is RESULTS.md "Single-junction controllers, all stages".
+  **The ambulance-priority rule has not yet been re-evaluated in the corrected `sumo/v2s/`
+  environment** (its results are from the legacy full network).
+
 - **Stage 1 and stage 2 are finished and frozen.** (RESULTS.md "Stage-1 outcome (factual)",
   "Stage-2 outcome (factual)"; stage-2 protocol `rl/configs/PROTOCOL_STAGE2.md` is FROZEN.)
 - **Final models live in `rl/models/final/`** (see its README.md); full checkpoint sets and

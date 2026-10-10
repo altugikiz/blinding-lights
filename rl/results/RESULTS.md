@@ -1,5 +1,32 @@
 # Experiment Results
 
+## Read this first
+
+Results produced **before the junction-only network** — **stages 1–2, the ambulance-rule
+evaluation, v2net and v2net_b** — were run in an environment with **known defects** and are
+kept **unchanged as legacy, for traceability**:
+
+- **Full-network artifacts:** a netconvert `ramps.guess` ramp artifact (edge
+  `91763916#1-AddedOnRampEdge`) and **6 netconvert-generated signal programs** on the other
+  traffic lights (see "Network provenance" in CLAUDE.md).
+- **Clone-pair demand** at 2x/3x (tight +2.13 s clone pairs/triplets; 1.5x/2.5x a fixed
+  non-uniform 422-vehicle subset) — not uniformly scaled, all seeds sharing arrival times
+  (see "Demand provenance" in CLAUDE.md and `rl/results/v2net_checks.md`).
+- **100 km/h default car speeds** (netconvert typemap defaults, no OSM `maxspeed`).
+
+Those legacy raw files, protocols and git history **remain in place and are not edited, moved
+or deleted** — only labelled here.
+
+**The valid environment** is the junction-only network **`sumo/v2s/`** (sourced 50 km/h car
+speeds) with **generated demand** (`rl/make_v2_demand.py`), from **`PROTOCOL_V2NET_C.md`
+onward** (corrected speed limits; then stages 3, 3b, 4, 5 and the MP-full baseline). The
+consolidated comparison of every controller in that corrected environment is the section
+**"Single-junction controllers, all stages"** (near the end of this file).
+
+**Not yet done:** the ambulance-priority rule has **not** been re-evaluated in the corrected
+`sumo/v2s/` environment (its results are from the legacy full network).
+
+
 **Project:** RL-based adaptive traffic signal control  
 **Target junction:** Baha SÃ¼relsan Caddesi Ã Meltem BulvarÄ±, Antalya  
 **TLS ID:** `cluster_1066429535_1066429547_3431898807_3431898808_#4more`  
