@@ -1,0 +1,14 @@
+label,density,seed,window,start_window,car_e3,det_match,first_spillback_approach,onset_s,forced_tram_before_120s,forced_tram_t,n_arrived_cars
+mpfull_mg60,2.5x,2014,1700,1700,282.42,1,baha_north,1660,n/a(no rule),,601
+mptspfull_mg40,3x,2007,1700,1700,44.21,1,baha_south,3079,yes,2994.0,1255
+mptsp_mg60,2.5x,2018,1700,1700,87.62,1,baha_south,2786,no,,931
+mptsp_mg40,2.5x,2006,809,0809,48.99,1,baha_north,2869,no,,1032
+mpfull_mg40,3x,2009,809,0809,113.92,1,baha_north,2396,n/a(no rule),,1028
+maxpressure_mg40,2.5x,2002,809,0809,106.05,1,baha_north,2802,n/a(no rule),,881
+mptsp_mg40,3x,2009,809,0809,75.9,1,baha_north,2396,no,,1137
+mptspfull_mg60,2.5x,2014,1700,1700,286.77,1,baha_north,1660,yes,1619.0,601
+mpfull_mg60,3x,2015,1700,1700,68.05,1,baha_north,2796,n/a(no rule),,1136
+mptsp_mg60,3x,2018,809,0809,58.85,1,baha_north,3007,no,,1172
+mptsp_mg40,3x,2003,809,0809,218.03,1,baha_north,1177,yes,1139.0,782
+mpfull_mg40,3x,2015,1700,1700,68.13,1,baha_north,2796,n/a(no rule),,1136
+mptspfull_mg40,3x,2009,809,0809,114.86,1,baha_north,2396,no,,1026
