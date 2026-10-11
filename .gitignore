@@ -67,3 +67,6 @@ rl/results/mpfull/
 rl/results/confirm/
 rl/results/tsp/per_episode/
 rl/results/tsp/demand/
+rl/results/ptsp/per_episode/
+rl/results/ptsp/val/
+rl/results/ptsp/demand/

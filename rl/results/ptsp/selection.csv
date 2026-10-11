@@ -1,0 +1,7 @@
+mg,D,mean_car_e3,mean_tram,gridlocks,qualifies,selected,mp_ref_car_e3
+mg40,D50,7.084,4.009,0,yes,no,6.68
+mg40,D100,7.075,2.295,0,yes,yes,6.68
+mg40,FULL,8.34,1.541,0,no,no,6.68
+mg60,D50,7.054,4.462,0,yes,yes,6.584
+mg60,D100,7.221,2.399,0,no,no,6.584
+mg60,FULL,8.506,1.14,0,no,no,6.584
