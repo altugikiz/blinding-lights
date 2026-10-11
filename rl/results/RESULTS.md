@@ -5574,3 +5574,123 @@ only RL variant with 0 gridlocked episodes at every level, car E3 6.53→8.04 s 
 of headlink mg40 at 2x–2.5x) and trams served ~52–60 s. The RL controllers serve trams via the
 mask at a bounded ~40–66 s regardless of density, whereas Max-Pressure tram delay rises to
 85–99 s at 3x (headlink) or stays ~20 s (MP-full).
+
+---
+
+## Confirmatory test on fresh seeds (branch confirm)
+
+Pre-registered in `rl/configs/PROTOCOL_CONFIRM.md` (committed `e9b3ece` before any
+validation/test run). **No training; no model/env/metric/result changed.** Adds a confirmatory
+test only; all earlier stages remain reported. Candidate pool = the 18 selected stage-3/3b/4
+models; baselines = Max-Pressure headlink mg40/mg60, MP-full mg40/mg60, actuated_y3,
+actuated_y3s, and a fixed alternation baseline **ALT** (`rl/alt_controller.py`). Selection used
+**validation seeds 101/102 only**; the test used **20 fresh seeds 1001–1020** (never used
+before), 5 levels × 2 windows = 40 episode pairs per cell.
+
+### Step 1 — alternation-baseline behaviour (fixed probe: 2x, seed 101, 08:00)
+
+"alternation-like" = switches phase at the first allowed opportunity in ≥ 95 % of decisions
+(threshold fixed before Step 2). ALT's own first-opportunity switch rate = 99.8 %. No model's
+per-second signal sequence was identical to ALT's (all "==ALT seq" = False).
+
+| model | switch@1st % | voluntary-tram % | alternation-like |
+|---|---|---|---|
+| V3mg40_s0 | 100.0 | 1.4 | **yes** |
+| V3mg40_s1 | 100.0 | 1.4 | **yes** |
+| V3mg40_s2 | 86.5 | 1.4 | no |
+| V3mg60_s0 | 99.6 | 1.4 | **yes** |
+| V3mg60_s1 | 24.9 | 1.4 | no |
+| V3mg60_s2 | 24.9 | 1.4 | no |
+| V3bmg40_s0 | 63.2 | 1.4 | no |
+| V3bmg40_s1 | 65.4 | 2.5 | no |
+| V3bmg40_s2 | 81.5 | 1.4 | no |
+| V3bmg60_s0 | 78.7 | 3.5 | no |
+| V3bmg60_s1 | 100.0 | 4.6 | **yes** |
+| V3bmg60_s2 | 100.0 | 1.4 | **yes** |
+| V4mg40_s0 | 81.9 | 3.5 | no |
+| V4mg40_s1 | 100.0 | 1.4 | **yes** |
+| V4mg40_s2 | 60.7 | 1.4 | no |
+| V4mg60_s0 | 72.3 | 4.2 | no |
+| V4mg60_s1 | 100.0 | 1.4 | **yes** |
+| V4mg60_s2 | 21.1 | 1.4 | no |
+
+**7/18 are alternation-like.** The identical-result pair flagged in the background
+(V3bmg60_s2, V4mg40_s1) are both alternation-like (switch@1st 100 %), and both match
+V3mg40_s0/s1/V4mg60_s1 — consistent with several selected models behaving as a fixed min-green
+alternation. The two low-tram-delay models (V3bmg60_s0, V4mg60_s0) are **not** alternation-like
+(switch@1st 78.7 %, 72.3 %; voluntary-tram 3.5 %, 4.2 %).
+
+### Step 3 — validation selection (seeds 101/102; 1x/2x/3x; both windows; 12 episodes each)
+
+Eligible (0 validation gridlock): 16/18 (V3mg60_s1, V3mg60_s2 excluded — 1 gridlock each).
+Non-dominated among eligible (vs all candidates and baselines): **V3bmg60_s0** and
+**V4mg60_s0**. (All other eligible candidates have ~65 s tram delay and are dominated by
+Max-Pressure headlink mg40, which has both lower car E3 and lower tram delay in validation.)
+≤ 3 remained, so both are the **confirmatory candidates** — no tie-break needed.
+
+| controller | val car E3 | val tram | grid | controller | val car E3 | val tram | grid |
+|---|---|---|---|---|---|---|---|
+| **V3bmg60_s0** | 7.03 | 11.97 | 0 | maxpressure_mg40 | 6.77 | 60.18 | 0 |
+| **V4mg60_s0** | 6.83 | 12.53 | 0 | maxpressure_mg60 | 6.83 | 62.16 | 0 |
+| V3bmg40_s1 | 7.29 | 44.58 | 0 | mpfull_mg40 | 8.55 | 12.54 | 0 |
+| V4mg40_s0 | 6.97 | 39.18 | 0 | mpfull_mg60 | 8.30 | 15.80 | 0 |
+| (alternation-like models) | ~7.5 | ~66 | 0 | actuated_y3 | 10.12 | 15.11 | 0 |
+| V3mg60_s1/s2 | 105.3 | 169.2 | 1 | actuated_y3s | 8.05 | 32.93 | 0 |
+| | | | | alt | 7.62 | 65.68 | 0 |
+
+### Step 4 — test results (fresh seeds 1001–1020; n=40/cell; car E3 & tram, s)
+
+| controller | 1x E3 | 2x E3 | 3x E3 | 3x E3 no-grid | 1x tram | 2x tram | 3x tram | grid (all levels) |
+|---|---|---|---|---|---|---|---|---|
+| V3bmg60_s0 | 5.89 | 6.82 | 7.90 | 7.90 | 11.9 | 12.0 | 12.0 | **0** |
+| V4mg60_s0 | 5.57 | 6.75 | 49.92 | 7.81 | 7.6 | 10.6 | 61.0 | 1 (3x) |
+| Max-Pressure mg40 | 5.50 | 6.92 | 42.45 | 7.88 | 16.7 | 46.9 | 189.5 | 2 (3x) |
+| Max-Pressure mg60 | 5.35 | 6.85 | 42.56 | 8.01 | 17.1 | 58.6 | 185.7 | 2 (3x) |
+| MP-full mg40 | 6.81 | 8.49 | 43.94 | 9.91 | 8.5 | 16.3 | 91.8 | 2 (3x) |
+| MP-full mg60 | 6.58 | 8.40 | 42.43 | 9.91 | 9.4 | 16.7 | 92.2 | 2 (3x) |
+| actuated_y3 | 8.85 | 9.81 | 11.37 | 11.37 | 13.7 | 14.8 | 16.0 | 0 |
+| actuated_y3s | 7.25 | 7.72 | 8.73 | 8.73 | 24.0 | 37.1 | 34.6 | 0 |
+| ALT | 6.92 | 7.55 | 8.47 | 8.47 | 65.4 | 65.5 | 66.5 | 1 (2.5x) |
+
+0 collisions and 0 teleports for every controller. The large `safety_total` counts for
+actuated_y3/y3s are the per-link min-green signal-safety check firing on SUMO's actuated
+programs (which do not honour that mask's min-green assumption) — a metric artifact, not
+collisions; all RL/MP/ALT controllers have 0. Full table `rl/results/confirm_summary.csv`;
+paired differences `rl/results/confirm_paired.csv`.
+
+### Claim outcomes (paired diffs, 95 % CI over 40 pairs; margin +0.5 s)
+
+**V3bmg60_s0 — dominates (car-non-inferior AND lower tram AND ≤ gridlocks):**
+- vs **Max-Pressure headlink mg40**: dominates at **1.5x, 2x, 2.5x**; "lower tram" at 1x and 3x
+  (car not non-inferior at 1x: +0.38 [+0.19,+0.58]; 3x CI wide from gridlock).
+- vs **Max-Pressure headlink mg60**: dominates at **1.5x, 2x, 2.5x**; lower tram at 1x, 3x.
+- vs **MP-full mg40**: dominates at 2x, 2.5x; "lower car" at 1x, 1.5x.
+- vs **MP-full mg60**: dominates at 1.5x, 2x, 2.5x; lower car at 1x.
+- vs **actuated_y3**: dominates at **all 5 levels**.
+- vs **actuated_y3s**: dominates at **all 5 levels**.
+- vs **ALT**: dominates at 1x, 1.5x, 2x, 3x; lower tram at 2.5x (car CI wide from ALT's one
+  2.5x gridlock).
+
+**V4mg60_s0 — dominates at 1x–2.5x, fails at 3x (one gridlock episode):**
+- vs **Max-Pressure headlink mg40/mg60**: dominates at **1x, 1.5x, 2x, 2.5x**; at 3x no claim
+  (car CI wide, V4mg60_s0 gridlocked 1 vs Max-Pressure 2 — but car not non-inferior).
+- vs **MP-full mg40**: dominates at 1.5x, 2x, 2.5x; lower car at 1x. vs **MP-full mg60**:
+  dominates at 1x, 1.5x, 2x, 2.5x.
+- vs **actuated_y3 / actuated_y3s**: dominates at 1x, 1.5x, 2x, 2.5x; at 3x no claim (car CI
+  wide from V4mg60_s0's gridlock — actuated had 0 gridlock, so dominance fails there).
+- vs **ALT**: dominates at 1x, 1.5x, 2x; lower tram at 2.5x; no claim at 3x.
+
+### Factual outcome (numbers only)
+
+On 20 fresh seeds, both confirmatory candidates give car E3 ≈ 5.4–7.9 s and tram delay
+≈ 8–12 s at 1x–2.5x. **V3bmg60_s0 gridlocked 0 of 200 episodes** (car E3 5.89→7.90 s, tram
+~12 s at every level) and is car-non-inferior-with-lower-tram (i.e. dominates) vs both
+Max-Pressure headlink versions at 1.5x/2x/2.5x and vs both actuated programs at all 5 levels;
+at 1x its car E3 is +0.38–0.54 s above Max-Pressure (not non-inferior) while tram delay is
+−5 s lower, and at 3x only "lower tram" holds (its car E3 7.90 s is finite while Max-Pressure
+gridlocked 2/40, inflating the paired CI). **V4mg60_s0** matches this at 1x–2.5x (dominates
+Max-Pressure headlink at those four levels) but gridlocked 1/40 at 3x, so no 3x claim holds for
+it. Max-Pressure headlink keeps the lowest 1x car E3 (5.35–5.50 s) but tram delay 17→190 s and
+2/40 3x gridlock; MP-full and actuated serve trams fast but have higher car E3; ALT holds tram
+~65 s. 7/18 selected models are alternation-like; the two selected confirmatory candidates are
+not. No claim beyond those stated is made.
