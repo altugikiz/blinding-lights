@@ -207,6 +207,7 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   protocol frozen, no RL trained, MP-full not evaluated. `rl/pressure.py` gained inert
   movement-pressure helpers; golden PASS. Single-junction RL results remain stages 3/3b/4. See
   RESULTS.md "Stage 5: … HALTED at the pre-registered scale gate". **Not merged to main.**
+- **TSP control experiment (branch `tsp`, exploratory) DONE.** To test whether V3bmg60_s0's edge over Max-Pressure is its learned policy or just the tram rule, MP+TSP (`rl/mp_tsp.py`) was given the IDENTICAL RL tram detection + 60 s forcing (`tram_max_stopline_wait` + `tram_service_mask`, reused). Pre-registered `PROTOCOL_TSP.md` (commit 62d7da9), fresh seeds 2001-2020. Finding: with the same rule, MP+TSP headlink tram delay is still 16-48 s vs RL ~11-12 s; **V3bmg60_s0 dominates MP+TSP headlink at 1.5x and 2x** (car non-inferior + lower tram, 0 gridlock) for mg40 and mg60, H1 FAILS at 2.5x only because MP+TSP itself gridlocks there. H2: TSP cuts MP headlink tram delay (−2 to −44 s at mg60, ≤+0.2 s car cost); negligible for MP-full (already low tram). So the RL tram advantage is the learned proactive phase selection, not mere possession of the rule. Golden PASS; not merged. See RESULTS.md "TSP comparison".
 - **Single-junction RL experiments CLOSED (branch only, exploratory).** Stages 3/3b/4 trained
   and evaluated; stage 5 halted at the scale gate; the full Max-Pressure baseline (MP-full,
   PressLight Def 5.3, `MaxPressureController(mode="full")`) is evaluated. All reported together

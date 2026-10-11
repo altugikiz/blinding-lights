@@ -5694,3 +5694,84 @@ it. Max-Pressure headlink keeps the lowest 1x car E3 (5.35–5.50 s) but tram de
 2/40 3x gridlock; MP-full and actuated serve trams fast but have higher car E3; ALT holds tram
 ~65 s. 7/18 selected models are alternation-like; the two selected confirmatory candidates are
 not. No claim beyond those stated is made.
+
+---
+
+## TSP comparison: RL vs tram-priority Max-Pressure (branch tsp)
+
+Pre-registered in `rl/configs/PROTOCOL_TSP.md` (committed `62d7da9` before any run). **No
+training; no model/env/metric/result changed; not merged.** Research question: is V3bmg60_s0's
+advantage over Max-Pressure (lower tram delay, car-non-inferior) due to its **learned
+phase-selection policy**, or only to having **tram information + a tram rule** that plain MP
+lacks? MP+TSP (`rl/mp_tsp.py`) gives Max-Pressure the **identical** RL tram detection
+(`ZoneFeatureComputer.tram_max_stopline_wait`: tram within 12 m of the stop line & speed < 0.1
+m/s, wait accumulates 5 s/decision, pooled over both tram lanes) and the **identical** forcing
+(`tram_mask.tram_service_mask`: force phase 1 when wait ≥ 60 s and a switch is allowed); all
+other phase selection stays MP's own argmax. Unit tests + golden PASS.
+
+**Step 0 findings.** T_max = 60 s is **accumulated stopped time at the stop line** (not time
+since detection or last service), pooled across both tram directions. **Plain MP never had the
+tram rule** (`eval_confirm.py` launches MP with `tram_service_mask=False, tram_force=False`;
+`MaxPressureController` never forces phase 1). The confirm 3x MP tram delay ~190 s was two
+compounded effects: **rule absent** (MP mg60 non-gridlocked tram rises 17→59→74→**90 s**,
+1x→3x) **plus** the 2/40 gridlocked 3x episodes at ~1997 s pulling the mean to ~190 s.
+
+### Test results (fresh seeds 2001–2020; n=40/cell; car E3 & tram, s)
+
+| controller | 1x E3 | 2x E3 | 3x E3 | 3x E3 no-grid | 1x tram | 2x tram | 2.5x tram | 3x tram | grid |
+|---|---|---|---|---|---|---|---|---|---|
+| **V3bmg60_s0** (RL) | 5.81 | 6.73 | 7.82 | 7.82 | 11.4 | 11.5 | 11.8 | 11.9 | **0** |
+| **V4mg60_s0** (RL) | 5.65 | 6.64 | 7.88 | 7.88 | 8.0 | 10.0 | 11.8 | 13.0 | **0** |
+| MP+TSP headlink mg40 | 5.62 | 6.99 | 15.15 | 8.22 | 16.6 | 34.0 | 40.6 | 79.4 | 3 |
+| MP+TSP headlink mg60 | 5.38 | 6.92 | 9.59 | 8.33 | 15.9 | 35.6 | 45.3 | 48.5 | 2 |
+| plain MP headlink mg40 | 5.58 | 6.93 | 8.07 | 8.07 | 18.1 | 46.2 | 63.7 | 77.8 | 1 |
+| plain MP headlink mg60 | 5.33 | 6.75 | 7.93 | 7.93 | 18.1 | 55.6 | 70.5 | 92.3 | 0 |
+| MP+TSP full mg40 | 6.90 | 8.27 | 13.43 | 9.95 | 8.6 | 15.7 | 17.9 | 30.8 | 2 |
+| MP+TSP full mg60 | 6.64 | 8.36 | 9.95 | 9.95 | 9.1 | 14.8 | 36.0(1g) | 20.0 | 1 |
+| plain MP full mg40 | 6.89 | 8.28 | 14.17 | 10.12 | 8.7 | 16.2 | 18.6 | 33.3 | 2 |
+| plain MP full mg60 | 6.64 | 8.34 | 11.43 | 9.98 | 9.1 | 15.9 | 37.2(1g) | 25.4 | 1 |
+
+0 collisions, 0 teleports for every controller. Full tables `rl/results/tsp/tsp_summary.csv`,
+`rl/results/tsp/tsp_paired_diffs.csv`.
+
+### H1 (primary) — V3bmg60_s0 dominates MP+TSP headlink at 1.5x/2x/2.5x
+
+Dominance = car-E3 non-inferior (paired 95% CI upper < +0.5 s) AND lower tram (95% CI upper
+< 0) AND gridlock ≤.
+
+| vs | 1.5x | 2x | 2.5x |
+|---|---|---|---|
+| MP+TSP headlink mg40 | **PASS** (dE3 −0.18 [−0.30,−0.06]; dTram −15.1 [−18.1,−12.2]; grid 0v0) | **PASS** (dE3 −0.26 [−0.35,−0.16]; dTram −22.5 [−25.4,−19.5]) | **FAIL** (dE3 −1.43 [−3.53,+0.67], car-CI upper +0.67 ≥ 0.5 — MP+TSP mg40 gridlocked 1/40, inflating its variance; dTram −28.8 still < 0; grid 0v1) |
+| MP+TSP headlink mg60 | **PASS** (dE3 +0.05 [−0.08,+0.18]; dTram −18.0 [−20.6,−15.4]; grid 0v0) | **PASS** (dE3 −0.19 [−0.31,−0.07]; dTram −24.1 [−26.8,−21.3]) | **FAIL** (dE3 −2.32 [−6.38,+1.74], car-CI upper +1.74 ≥ 0.5 — MP+TSP mg60 gridlocked 1/40; dTram −33.5 < 0; grid 0v1) |
+
+**H1 verdict: PASS at 1.5x and 2x (both mg40 and mg60); FAIL at 2.5x (both).** The 2.5x failure
+is not because the RL is worse — V3bmg60_s0 has 0 gridlock and −29 to −34 s lower tram — but
+because MP+TSP itself gridlocks 1/40 at 2.5x, widening the paired car-E3 CI past the +0.5 s
+margin. (1x and 3x are outside H1; at 1x RL car E3 is +0.19 to +0.43 s and tram −4 to −5 s; at
+3x tram −67 to −37 s with wide car CI from MP+TSP gridlock.)
+
+### H2 (secondary) — MP+TSP reduces tram delay vs plain MP (paired, same mode+max green)
+
+- **Headlink mg60:** tram **LOWER at all 5 densities** (−2.2 / −10.5 / −20.0 / −25.2 / −43.9 s,
+  1x→3x), car-E3 cost +0.04 / +0.13 / +0.17 s at 1x–2x (CI > 0, small), n.s. at 2.5x/3x.
+- **Headlink mg40:** tram lower at 1x–2.5x (−1.5 / −8.4 / −12.2 / −23.1 s), car cost +0.04 to
+  +0.12 s at 1x–2x; 3x n.s. (gridlock noise).
+- **Full mg40/mg60:** tram reductions tiny and mostly n.s. (−0.1 to −2.4 s) — MP-full already
+  serves trams fast (~9–18 s), so the 60 s force rarely triggers; car cost ≈ 0.
+
+**H2 verdict: PASS for headlink (TSP materially cuts tram delay, strongest at mg60: −2 to −44 s
+at a ≤ +0.2 s car cost); negligible/not-significant for full** (MP-full tram already low).
+
+### Factual outcome (answers the research question)
+
+Given the **identical** tram detection and 60 s forcing rule, MP+TSP headlink still has tram
+delay **16–48 s** across densities, versus V3bmg60_s0's **~11–12 s** and V4mg60_s0's **8–13 s**.
+V3bmg60_s0 **dominates MP+TSP headlink at 1.5x and 2x** (car non-inferior AND −15 to −24 s tram,
+0 vs 0 gridlock) for both max-green settings, and has strictly lower tram at every density; the
+only reason dominance is not declared at 2.5x is that MP+TSP's own gridlock episode inflates its
+car-E3 CI. Therefore the RL controller's tram advantage is **not explained by merely having the
+tram rule**: with that identical rule, Max-Pressure serves trams only when forced at the 60 s
+threshold (mean tram 16–48 s), whereas V3bmg60_s0's **learned policy serves trams proactively,
+well before the force** (mean ~12 s). The tram rule does reduce MP's tram delay (H2), but does
+not close the gap to RL. All claims are reported PASS/FAIL regardless of direction; the
+1001–1020 confirmatory results remain the reference and are unchanged.
