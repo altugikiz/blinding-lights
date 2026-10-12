@@ -182,7 +182,10 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
                 net_file_override: Optional[str] = None,
                 route_file_override: Optional[str] = None,
                 jcd_free_spd: Optional[dict] = None,
-                obs_outgoing: bool = False) -> dict:
+                obs_outgoing: bool = False,
+                events_csv: Optional[str] = None,
+                collision_output: Optional[str] = None,
+                error_log: Optional[str] = None) -> dict:
     """Run one evaluation episode. Returns a full metrics dict (see keys below).
 
     tram_service_mask/tram_t_max: set True for V2 models (29-dim obs + tram mask).
@@ -208,7 +211,14 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
     extra = [f"--tripinfo-output {tripinfo_path}"]
     if spec["add_file"]:
         extra.append(f"--additional-files {spec['add_file']}")
+    # Output-only SUMO logging (no dynamics change): collision + error/warning log.
+    if collision_output:
+        extra.append(f"--collision-output {collision_output}")
+    if error_log:
+        extra.append(f"--error-log {error_log}")
     extra_cmd = " ".join(extra)
+    # Per-step event capture (collisions, teleport starts) — only when events_csv is set.
+    _events: list = []
 
     fixed_ts = spec["kind"] == "fixed"
 
@@ -274,6 +284,39 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
                 yellow_secs += 1
         except Exception:
             pass
+        # ── optional persistent event log (collisions + teleport starts) ──────────
+        if events_csv is not None:
+            try:
+                sumo = self.sumo
+                stt = sumo.trafficlight.getRedYellowGreenState(TARGET_TLS)
+                ph = next((i for i, p in GREEN_PHASE_STATES.items() if stt == p), -1)
+                def _vget(fn, vid, d=""):
+                    try:
+                        return fn(vid)
+                    except Exception:
+                        return d
+                for c in sumo.simulation.getCollisions():
+                    _events.append({
+                        "time": sim_time, "event": "collision",
+                        "collider": getattr(c, "collider", ""), "victim": getattr(c, "victim", ""),
+                        "collider_type": _vget(sumo.vehicle.getTypeID, getattr(c, "collider", "")),
+                        "victim_type": _vget(sumo.vehicle.getTypeID, getattr(c, "victim", "")),
+                        "lane": getattr(c, "lane", ""), "pos": getattr(c, "pos", ""),
+                        "collider_speed": _vget(sumo.vehicle.getSpeed, getattr(c, "collider", "")),
+                        "victim_speed": _vget(sumo.vehicle.getSpeed, getattr(c, "victim", "")),
+                        "collision_type": getattr(c, "type", getattr(c, "collisionType", "")),
+                        "tls_state": stt, "phase_idx": ph,
+                    })
+                for vid in sumo.simulation.getStartingTeleportIDList():
+                    _events.append({
+                        "time": sim_time, "event": "teleport_start", "collider": vid, "victim": "",
+                        "collider_type": _vget(sumo.vehicle.getTypeID, vid), "victim_type": "",
+                        "lane": _vget(sumo.vehicle.getLaneID, vid), "pos": _vget(sumo.vehicle.getLanePosition, vid),
+                        "collider_speed": _vget(sumo.vehicle.getSpeed, vid), "victim_speed": "",
+                        "collision_type": "", "tls_state": stt, "phase_idx": ph,
+                    })
+            except Exception:
+                pass
     inner._sumo_step = types.MethodType(_patched, inner)
 
     obs, info = env.reset()
@@ -308,6 +351,17 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
             mp_ctrl.after_step()
         total_steps += 1
         done = term or trunc
+
+    # Persist the per-episode event log (output only; empty file with header if no events).
+    if events_csv is not None:
+        import csv as _csv
+        _cols = ["time", "event", "collider", "victim", "collider_type", "victim_type",
+                 "lane", "pos", "collider_speed", "victim_speed", "collision_type",
+                 "tls_state", "phase_idx"]
+        with open(events_csv, "w", newline="") as _f:
+            _w = _csv.DictWriter(_f, fieldnames=_cols)
+            _w.writeheader()
+            _w.writerows(_events)
 
     # End-of-episode state BEFORE close.
     try:

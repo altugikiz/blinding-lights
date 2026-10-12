@@ -81,12 +81,18 @@ def sched(route):
     return sum(1 for _ in ET.parse(route).getroot().findall("vehicle"))
 
 
-def run_one(label, density, seed, window):
+def run_one(label, density, seed, window, events_dir=None):
     global _CUR
     _CUR = Col()
     route = demand_file(density, seed)
     n_sched = sched(route)
     common = dict(net_file_override=V2SNET, route_file_override=route, jcd_free_spd=JCD_FREE_SPD)
+    if events_dir:  # optional persistent event logging (default off -> unchanged)
+        Path(events_dir).mkdir(parents=True, exist_ok=True)
+        _tag = f"{label}_{density}_{seed}_{window}"
+        common.update(events_csv=str(Path(events_dir)/f"{_tag}_events.csv"),
+                      collision_output=str(Path(events_dir)/f"{_tag}_collision.xml"),
+                      error_log=str(Path(events_dir)/f"{_tag}_sumo.log"))
     if label in RL_LABELS:
         mg = RL_MG["mg60" if "mg60" in label else "mg40"]
         model = MaskedDQN.load(str(REPO / "rl" / "models" / "final" / RL_LABELS[label]))
@@ -131,8 +137,9 @@ def main():
     ap.add_argument("--label", required=True); ap.add_argument("--density", required=True)
     ap.add_argument("--seed", type=int, required=True); ap.add_argument("--window", required=True)
     ap.add_argument("--out-dir", required=True); ap.add_argument("--tag", required=True)
+    ap.add_argument("--events-dir", default=None)
     a = ap.parse_args()
-    row = run_one(a.label, a.density, a.seed, a.window)
+    row = run_one(a.label, a.density, a.seed, a.window, events_dir=getattr(a,"events_dir",None))
     outd = Path(a.out_dir); outd.mkdir(parents=True, exist_ok=True)
     with open(outd / f"{a.tag}_episode.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(row.keys())); w.writeheader(); w.writerow(row)
