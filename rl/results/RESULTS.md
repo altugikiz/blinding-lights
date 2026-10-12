@@ -5731,8 +5731,16 @@ compounded effects: **rule absent** (MP mg60 non-gridlocked tram rises 17→59�
 | plain MP full mg40 | 6.89 | 8.28 | 14.17 | 10.12 | 8.7 | 16.2 | 18.6 | 33.3 | 2 |
 | plain MP full mg60 | 6.64 | 8.34 | 11.43 | 9.98 | 9.1 | 15.9 | 37.2(1g) | 25.4 | 1 |
 
-0 collisions, 0 teleports for every controller. Full tables `rl/results/tsp/tsp_summary.csv`,
-`rl/results/tsp/tsp_paired_diffs.csv`.
+Two episodes had one collision and one teleport each — `maxpressure_mg40` and `mptsp_mg40`,
+both at 3x, seed 2014, window 1700; all other controller×seed×window cells had 0 collisions and
+0 teleports. (The collision and the teleport are the same event: a left-turn merge overlap on
+exit lane `963338738#3_1` at t≈747 s, resolved by SUMO's default `collision.action=teleport`.)
+Full tables `rl/results/tsp/tsp_summary.csv`, `rl/results/tsp/tsp_paired_diffs.csv`.
+
+> **Erratum (2026-10-12, commit safety-log):** this paragraph previously read "0 collisions,
+> 0 teleports for every controller", which was incorrect — the two episodes above each had
+> 1 collision + 1 teleport (present in `tsp_summary.csv` / per-episode files). Corrected; no
+> verdict depends on it (3x is descriptive). See `rl/results/tsp/collision_2014_1700.md`.
 
 ### H1 (primary) — V3bmg60_s0 dominates MP+TSP headlink at 1.5x/2x/2.5x
 
