@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2026-10-12T21:30:49.909931+03:00 by Eclipse SUMO sumo 1.27.1
+<sumoConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/sumoConfiguration.xsd">
+
+    <input>
+        <net-file value="/Users/altugikiz/Documents/GitHub/blinding-lights/sumo/v2s/osm.net.xml.gz"/>
+        <route-files value="/Users/altugikiz/Documents/GitHub/blinding-lights/rl/results/tsp/demand/gen_3.0_2014.rou.xml,/Users/altugikiz/Documents/GitHub/blinding-lights/sumo/v2/v2.tram.1700.rou.xml"/>
+    </input>
+
+    <output>
+        <tripinfo-output value="/var/folders/rh/q8pfrjx50mn9l741h3kc17w40000gn/T/tmpzawelz44_trip.xml"/>
+        <collision-output value="results/tsp/safety_rerun/mptsp_mg40_3x_2014_1700_collision.xml"/>
+    </output>
+
+    <processing>
+        <time-to-teleport value="-1"/>
+        <waiting-time-memory value="1000"/>
+        <max-depart-delay value="-1"/>
+    </processing>
+
+    <report>
+        <error-log value="results/tsp/safety_rerun/mptsp_mg40_3x_2014_1700_sumo.log"/>
+    </report>
+
+    <traci_server>
+        <remote-port value="62430"/>
+    </traci_server>
+
+    <random_number>
+        <seed value="2014"/>
+    </random_number>
+
+</sumoConfiguration>
+-->
+
+<collisions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/collision_file.xsd">
+    <collision time="747.00" type="collision" lane="963338738#3_1" pos="0.18" collider="g26_262" victim="g6_261" colliderType="veh_passenger" victimType="veh_passenger" colliderSpeed="4.37" victimSpeed="5.44" colliderFront="1125.60,958.15" colliderBack="1121.52,960.97" victimFront="1126.04,958.14" victimBack="1121.52,960.16"/>
+</collisions>

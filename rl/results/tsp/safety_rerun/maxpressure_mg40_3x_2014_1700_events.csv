@@ -1,0 +1,3 @@
+time,event,collider,victim,collider_type,victim_type,lane,pos,collider_speed,victim_speed,collision_type,tls_state,phase_idx
+748.0,collision,g26_262,g6_261,,veh_passenger,963338738#3_1,0.1824631687321574,,5.440110955158242,collision,rrrrGGGGggrrrrrGGGggr,0
+748.0,teleport_start,g26_262,,,,,,,,,rrrrGGGGggrrrrrGGGggr,0
