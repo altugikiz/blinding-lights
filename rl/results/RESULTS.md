@@ -5775,3 +5775,92 @@ threshold (mean tram 16–48 s), whereas V3bmg60_s0's **learned policy serves tr
 well before the force** (mean ~12 s). The tram rule does reduce MP's tram delay (H2), but does
 not close the gap to RL. All claims are reported PASS/FAIL regardless of direction; the
 1001–1020 confirmatory results remain the reference and are unchanged.
+
+---
+
+## Proactive TSP comparison: RL vs MP with approach-based transit priority (branch ptsp)
+
+Pre-registered in `rl/configs/PROTOCOL_PTSP.md` (committed `2f16b68` before any run). **No
+training; no change to any existing controller/model/metric/result; not merged.** Golden PASS
+before and after. Motivation: TSP diagnostics (D1) showed the RL observation sees **approaching**
+trams (distance-to-stop-line over the whole approach lane) while reactive MP+TSP used only the
+≥60 s stopped-at-line wait. MP+pTSP (`rl/mp_ptsp.py`) gives Max-Pressure the **same approach
+distance** the RL obs has plus proactive check-in priority; fresh test seeds **3001–3020**.
+
+**Step 0.** (0a) The D2 equality of the V3bmg60_s0 1.5x/2x rows is **not a bug** — different
+demand (`gen_1.5_*` car E3 5.93–6.57/arr 719–727 vs `gen_2.0_*` 6.44–6.80/arr 953–962, all
+determinism-matched); per-tram timing coincides because the T3 timetable is fixed and the policy
+is tram-driven (16/50 per-tram values exactly equal). (0b) `dist = lane.getLength(lane) −
+getLanePosition(v)` = distance to the stop line; lanes `963340892#11_0` (**541.09 m**, t30),
+`963340891#3_0` (**169.69 m**, t31); same lanes as `tram_max_stopline_wait`. (0c) phase 1 serves
+both tram links (10 & 20) simultaneously. (0d) seeds 3001–3020 verified unused across protocols,
+demand files, result CSV seed columns, and training/eval configs.
+
+**MP+pTSP rule** (headlink; mg40 & mg60): check-in when a tram is ≤ D from the stop line; while
+any tram is checked in, select phase 1 at the first allowed switch (min_green 10 s, yellow 3 s);
+**absolute max_green** (phase 1 never held past 40/60 s — re-selected after); check-out when the
+tram clears; the ≥60 s stop-line force remains. Unit tests + golden PASS. D grid {50, 100,
+FULL=lane length}. **Selected D (validation seeds 101/102 only, pre-registered rule — lowest
+tram among D within +0.5 s car E3 of plain MP):** **mg40 → D100**, **mg60 → D50**
+(`rl/results/ptsp/selection.csv`).
+
+### Test results (seeds 3001–3020; n=40/cell; car E3 & tram, s; gridlock Clopper–Pearson 95% CI)
+
+| controller | 1x E3 | 2x E3 | 2.5x E3 | 3x E3 | 1x tram | 2x tram | 2.5x tram | 3x tram | total grid (CP95%) |
+|---|---|---|---|---|---|---|---|---|---|
+| V3bmg60_s0 (RL) | 5.75 | 6.88 | 7.32 | 8.58 | 11.4 | 12.0 | 11.8 | 12.2 | 0/200 (0–1.8%) |
+| V4mg60_s0 (RL) | 5.67 | 6.68¹ | 7.21¹ | 7.85 | 7.9 | 16.2 | 12.9 | 13.0 | 2/200 |
+| **MP+pTSP mg40 (D100)** | 5.84 | 7.22 | 7.91 | 8.58¹ | **1.4** | **2.1** | **2.5** | **8.8** | 1/200 |
+| **MP+pTSP mg60 (D50)** | 5.60 | 7.11 | 7.92 | 8.58¹ | **2.0** | **2.8** | **3.9** | **4.5** | 1/200 |
+| MP+TSP mg40 (reactive) | 5.47 | 7.04 | 7.56 | 8.34¹ | 15.2 | 32.5 | 40.1 | 46.3 | 1/200 |
+| MP+TSP mg60 (reactive) | 5.26 | 6.96 | 7.61¹ | 8.27 | 16.3 | 35.1 | 49.2 | 46.5 | 1/200 |
+| plain MP mg40 | 5.44 | 6.87 | 7.41 | 8.00 | 15.5 | 46.1 | 62.2 | 85.8 | 0/200 (0–1.8%) |
+| plain MP mg60 | 5.20 | 6.84 | 7.45 | 7.91¹ | 17.7 | 53.5 | 69.7 | 92.8 | 1/200 |
+
+¹ = car E3 shown is the gridlock-excluded mean (a 3x or 2.5x cell had 1 gridlocked episode;
+per-cell counts in `ptsp_summary.csv`). Per-cell CP 95%: 0/40 → 0–8.8%, 1/40 → 0.1–13.2%.
+0 collisions, 0 teleports for all. **0/40 does not establish zero gridlock risk (CP upper
+≈ 8.8%).**
+
+### H1 / H1-reverse (C1 car non-inferior <+0.5 s · C2 tram lower <0 · C3 gridlock ≤), claim densities 1.5x/2x/2.5x
+
+| pair | density | C1 (dE3 hi) | C2 (dTram hi) | C3 | overall |
+|---|---|---|---|---|---|
+| **H1** RL ▸ MP+pTSP mg40 | 1.5x / 2x / 2.5x | P (−0.29) / P (−0.23) / P (−0.46) | **F** (+10.6) / **F** (+10.7) / **F** (+10.1) | P/P/P | **no (all)** |
+| **H1** RL ▸ MP+pTSP mg60 | 1.5x / 2x / 2.5x | P / P / P | **F** (+9.8) / **F** (+9.9) / **F** (+8.7) | P/P/P | **no (all)** |
+| **H1-rev** MP+pTSP mg40 ▸ RL | 1.5x / 2x / 2.5x | **F** (+0.55) / P (+0.47) / **F** (+0.72) | P (−9.4) / P (−9.1) / P (−8.6) | P/P/P | **— / DOMINATES / —** |
+| **H1-rev** MP+pTSP mg60 ▸ RL | 1.5x / 2x / 2.5x | P (+0.33) / P (+0.34) / **F** (+0.71) | P (−8.6) / P (−8.5) / P (−7.2) | P/P/P | **DOMINATES / DOMINATES / —** |
+
+**H1 (RL dominates MP+pTSP): FAIL at every claim density** — C2 always fails (RL tram is
++8.5 to +10.7 s *higher* than MP+pTSP). **H1-reverse (MP+pTSP dominates RL): PASS at 2x for both
+mg, and at 1.5x for mg60; FAIL at 2.5x (both)** where C1 just misses (car E3 upper CI +0.71/
++0.72 s > +0.5). At 2.5x neither dominates (mixed: MP+pTSP lower tram, slightly higher car E3).
+
+### H2 — MP+pTSP vs reactive MP+TSP (same mg): tram delay lower, car cost
+
+Both mg: MP+pTSP tram delay is **lower at every density** — mg40 −13.8/−24.3/−30.4/−37.6/−37.5 s
+(1x→3x), mg60 −14.2/−25.8/−32.3/−45.4/−42.0 s — at a car-E3 cost of **+0.15 to +0.37 s** at
+1x–2x (CI > 0), not significant at 2.5x/3x. **H2: PASS.**
+
+### Mechanism (test seeds, 1.5x & 2x; determinism 240/240)
+
+| controller | density | p1/ep | % forced (≥60 s) | % via check-in | wait@p1 med/p90 | detection→serve med/p90 |
+|---|---|---|---|---|---|---|
+| V3bmg60_s0 (RL) | 1.5x / 2x | 10.5 | 0.0% | — | 10 / 15 | 32 / 49 |
+| MP+pTSP mg60 (D50) | 1.5x / 2x | 26 / 24 | 0.0% | 31–37% | 0 / 0–2 | **21 / 40** |
+| MP+TSP mg60 (reactive) | 1.5x / 2x | 25 / 23 | 9–15% | — | 0 / 43–60 | 43–56 / 82–99 |
+
+MP+pTSP serves trams **fastest** (detection→serve 21 s; 31–37% of its phase-1 greens triggered
+by proactive check-in; it **never** needs the ≥60 s force), the RL ~32 s via its learned policy,
+and reactive MP+TSP slowest (43–56 s, 9–15% forced).
+
+### Applicable interpretation rule (pre-registered)
+
+**H1-reverse passes** (and H1 fails): per the pre-registered rule, this **supports that approach
+information plus explicit priority logic explains the RL tram advantage** — once Max-Pressure is
+given the same approaching-tram distance the RL observes, plus proactive check-in priority, a
+classical controller matches the RL on car delay (within +0.5 s at 1.5x–2x) and achieves
+**lower** tram delay (~1.4–4.5 s vs the RL's ~12 s). At 2.5x neither dominates (MP+pTSP keeps the
+tram advantage at a car-E3 cost just over the +0.5 s margin). This is under the examined
+controllers, demand profiles and test seeds; it is not evidence of superiority over all TSP
+designs. The confirm (1001–1020) and TSP (2001–2020) results remain the references, unchanged.
