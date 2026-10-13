@@ -185,7 +185,8 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
                 obs_outgoing: bool = False,
                 events_csv: Optional[str] = None,
                 collision_output: Optional[str] = None,
-                error_log: Optional[str] = None) -> dict:
+                error_log: Optional[str] = None,
+                extra_sumo_args: Optional[str] = None) -> dict:
     """Run one evaluation episode. Returns a full metrics dict (see keys below).
 
     tram_service_mask/tram_t_max: set True for V2 models (29-dim obs + tram mask).
@@ -216,6 +217,8 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
         extra.append(f"--collision-output {collision_output}")
     if error_log:
         extra.append(f"--error-log {error_log}")
+    if extra_sumo_args:  # diagnostic/audit-only SUMO options (default None -> unchanged)
+        extra.append(extra_sumo_args)
     extra_cmd = " ".join(extra)
     # Per-step event capture (collisions, teleport starts) — only when events_csv is set.
     _events: list = []
