@@ -70,3 +70,6 @@ rl/results/tsp/demand/
 rl/results/ptsp/per_episode/
 rl/results/ptsp/val/
 rl/results/ptsp/demand/
+rl/results/allred/per_episode/
+rl/results/allred/events/
+rl/results/allred/demand/

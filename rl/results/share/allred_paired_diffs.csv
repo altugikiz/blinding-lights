@@ -1,0 +1,9 @@
+pair,A,B,density,car_e3_diff,car_e3_lo,car_e3_hi,tram_diff,tram_lo,tram_hi,gridA,gridB,n_pairs,C1,C2,C3,dominates
+S1a_RL_vs_MPTSP,V3bmg60_s0,mptsp_mg60,1x,-0.189,-0.347,-0.03,-17.385,-19.618,-15.153,0,0,40,True,True,True,True
+S1a_RL_vs_MPTSP,V3bmg60_s0,mptsp_mg60,1.5x,-0.781,-0.992,-0.571,-29.85,-32.537,-27.163,0,0,40,True,True,True,True
+S1a_RL_vs_MPTSP,V3bmg60_s0,mptsp_mg60,2x,-1.063,-1.236,-0.89,-31.943,-34.423,-29.463,0,0,40,True,True,True,True
+S1a_RL_vs_MPTSP,V3bmg60_s0,mptsp_mg60,2.5x,-1.332,-1.555,-1.11,-39.315,-42.245,-36.385,0,0,40,True,True,True,True
+S1b_MPpTSP_vs_RL,ptsp_mg60_D50,V3bmg60_s0,1x,0.395,0.212,0.578,-6.464,-6.923,-6.006,0,0,40,False,True,True,False
+S1b_MPpTSP_vs_RL,ptsp_mg60_D50,V3bmg60_s0,1.5x,1.077,0.898,1.256,-6.426,-7.022,-5.83,0,0,40,False,True,True,False
+S1b_MPpTSP_vs_RL,ptsp_mg60_D50,V3bmg60_s0,2x,1.312,1.153,1.471,-6.458,-7.03,-5.886,0,0,40,False,True,True,False
+S1b_MPpTSP_vs_RL,ptsp_mg60_D50,V3bmg60_s0,2.5x,1.43,1.223,1.636,-5.683,-6.395,-4.971,0,0,40,False,True,True,False

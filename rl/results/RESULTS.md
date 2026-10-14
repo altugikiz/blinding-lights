@@ -5872,3 +5872,65 @@ classical controller matches the RL on car delay (within +0.5 s at 1.5x–2x) an
 tram advantage at a car-E3 cost just over the +0.5 s margin). This is under the examined
 controllers, demand profiles and test seeds; it is not evidence of superiority over all TSP
 designs. The confirm (1001–1020) and TSP (2001–2020) results remain the references, unchanged.
+
+## All-red sensitivity: do earlier verdicts survive an all-red clearance interval? (branch allred)
+
+Pre-registered `rl/configs/PROTOCOL_ALLRED.md` (commit before runs). Motivated by
+`rl/results/safety_audit/SAFETY_AUDIT.md` (hidden junction-internal conflicts; junction not
+cleared at green onset; no all-red in the generated phase plan). A geometry/ITE all-red of
+**3 s** (uniform; max over transitions of `r=(W+L)/v`, W≤34.35 m, L=5.0 m, v=13.89 m/s) is
+inserted after every 3 s yellow, before the next green, for every controller. **V3bmg60_s0 is
+evaluated zero-shot** (no retraining). Fresh seeds **5001–5020**, both windows, densities
+1x/1.5x/2x/2.5x, detection overlay + event logging, 40 paired episodes/cell (640 total; 0
+missing). Golden (all_red_s=0) PASS before and after; unit tests PASS; overlay dynamics-identity
+(all_red_s=3, seed 101) PASS. **Scope:** this tests robustness of the earlier verdicts under a
+modified phase plan with zero-shot RL; it does not establish whether RL would be best if trained
+under all-red.
+
+**Primary S1 (1.5x and 2x), each condition separate** (C1 car-E3 paired-CI upper < +0.5 s;
+C2 tram paired-CI upper < 0; C3 gridlock A ≤ B):
+
+| item | density | car-E3 diff (A−B) [95% CI] | C1 | tram diff [95% CI] | C2 | gridlock A/B | C3 | dominates | vs no-all-red |
+|---|---|---|---|---|---|---|---|---|---|
+| S1a RL − MP+TSP mg60 | 1.5x | −0.781 [−0.992,−0.571] | ✅ | −29.85 [−32.54,−27.16] | ✅ | 0/0 | ✅ | **True** | **reproduced** |
+| S1a RL − MP+TSP mg60 | 2x | −1.063 [−1.236,−0.890] | ✅ | −31.94 [−34.42,−29.46] | ✅ | 0/0 | ✅ | **True** | **reproduced** |
+| S1b MP+pTSP − RL | 1.5x | +1.077 [+0.898,+1.256] | ❌ | −6.43 [−7.02,−5.83] | ✅ | 0/0 | ✅ | **False** | **not reproduced (C1)** |
+| S1b MP+pTSP − RL | 2x | +1.312 [+1.153,+1.471] | ❌ | −6.46 [−7.03,−5.89] | ✅ | 0/0 | ✅ | **False** | **not reproduced (C1)** |
+
+S1a (TSP-test H1: RL dominates MP+TSP) is **reproduced at both densities** — all three
+conditions hold under all-red. S1b (PTSP-test H1-reverse: MP+pTSP dominates RL) is **not
+reproduced** at either density: the condition that changed is **C1** — under all-red,
+zero-shot V3bmg60_s0 has **lower** car E3 than MP+pTSP (diff positive, +1.08/+1.31 s), so
+MP+pTSP is no longer car-non-inferior to the RL; C2 (tram) and C3 (gridlock) still hold.
+
+**1x and 2.5x (descriptive, no confirmatory conclusion):**
+
+| item | density | car-E3 diff [95% CI] | tram diff [95% CI] | gridlock A/B |
+|---|---|---|---|---|
+| S1a RL − MP+TSP mg60 | 1x | −0.189 [−0.347,−0.030] | −17.39 [−19.62,−15.15] | 0/0 |
+| S1a RL − MP+TSP mg60 | 2.5x | −1.332 [−1.555,−1.110] | −39.31 [−42.24,−36.38] | 0/0 |
+| S1b MP+pTSP − RL | 1x | +0.395 [+0.212,+0.578] | −6.46 [−6.92,−6.01] | 0/0 |
+| S1b MP+pTSP − RL | 2.5x | +1.430 [+1.223,+1.636] | −5.68 [−6.39,−4.97] | 0/0 |
+
+**Per-controller car E3 / tram (all-red, car E3 nogrid == all; 0 gridlock everywhere):**
+V3bmg60_s0 7.38/8.11/8.71/9.54 car, tram 9.1–9.7 s. MP+pTSP D50 7.78/9.19/10.02/10.97, tram
+2.7–3.6 s. MP+TSP 7.57/8.89/9.77/10.88, tram 26–49 s. plain MP 7.44/8.72/9.74/10.50, tram
+34–117 s (1x→2.5x).
+
+**Secondary — safety (descriptive; different seeds from SAFETY_AUDIT; "reduced detected
+conflicts only", NOT proof junction safety is resolved):** with all-red, detected
+junction-internal collision warnings and not-cleared-at-green-onset counts are much lower than
+the no-all-red SAFETY_AUDIT values at matching density. E.g. at 2x, not-cleared vehicles
+(all-red vs no-all-red audit): V3bmg60_s0 79 vs 482, MP+pTSP 76 vs 388, MP+TSP 71 vs 384,
+plain MP 107 vs 411; internal-collision episodes at 2x: 3/0/0/0 (all-red) vs 8/2/1/2
+(no-all-red). Tables: `rl/results/allred/safety.csv`. Phase switches/episode rise slightly with
+density; the RL (~200–213) switches more than the MP family (~140–159): `switches.csv`.
+
+**Interpretation rule applied (pre-registered):** S1 is **not reproduced at both densities**
+(S1b fails C1 at 1.5x and 2x). Therefore the earlier **PTSP H1-reverse** verdict (MP+pTSP mg60
+dominates V3bmg60_s0 at 1.5x/2x) **must not be presented as valid for an all-red phase plan
+without re-running the chain, including retraining.** The earlier **TSP H1** verdict (RL
+dominates MP+TSP mg60 at 1.5x/2x) **is robust** to adding all-red under zero-shot evaluation.
+Lower all-red conflict counts are reported as reduced *detected* conflicts only. Outputs:
+`rl/results/allred/{per_episode,summary,paired_diffs,safety,switches}.csv`. Branch `allred`;
+not merged.

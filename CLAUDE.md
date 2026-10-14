@@ -219,6 +219,28 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   gridlock at 2.5x; **V4mg40** is the only RL variant with 0 gridlock at every level (car E3
   6.53→8.04 s, trams ~52–60 s via the mask). Pre-registered `PROTOCOL_MPFULL.md`; golden PASS;
   `mpfull_summary.csv`. **Not merged to main.**
+- **Collision/teleport diagnosis + safety audit DONE (branch `safety-log`, exploratory).**
+  The one TSP collision+teleport (3x, seed 2014/1700, `maxpressure_mg40` & `mptsp_mg40`) is a
+  left-turn merge on shared exit lane `963338738#3_1`: the victim entered in phase 2, was still
+  on a junction-internal lane at the phase-0 onset (no all-red clearance), and the collider
+  entered under permissive 'g'; the teleport is SUMO's collision-resolution teleport of the same
+  event. A hidden-conflict audit (`check-junctions=true`, detection-only, verified
+  non-perturbing) found junction-internal conflicts (dominant pair 2–9) and not-cleared-at-green
+  pervasive at 2x/3x for **all** controllers (RL ≈ Max-Pressure) — a network/phase-plan property.
+  Persistent event logging added to `run_episode` (default off). RESULTS.md erratum landed
+  (prior "0 collisions/teleports everywhere" corrected). See `rl/results/tsp/collision_2014_1700.md`,
+  `rl/results/safety_audit/SAFETY_AUDIT.md`. **Not merged.**
+- **All-red sensitivity test DONE (branch `allred`, exploratory).** Pre-registered
+  `PROTOCOL_ALLRED.md` (committed before runs). A geometry/ITE **3 s** all-red is inserted after
+  every yellow (`run_episode(all_red_s=…)`, default 0 → byte-identical, golden PASS); V3bmg60_s0
+  evaluated **zero-shot**; fresh seeds 5001–5020, densities 1x/1.5x/2x/2.5x, 640 episodes, 0
+  gridlock. **Primary S1 (1.5x & 2x):** S1a (RL dominates MP+TSP mg60) **reproduced** at both
+  (C1/C2/C3 all hold); S1b (MP+pTSP mg60 dominates RL) **not reproduced** — **C1 fails** (under
+  all-red zero-shot RL has lower car E3 than MP+pTSP, +1.08/+1.31 s), C2/C3 hold. Pre-registered
+  rule: the earlier **PTSP H1-reverse** verdict must not be presented as valid for an all-red
+  phase plan without re-running the chain incl. retraining; the **TSP H1** (RL vs MP+TSP) verdict
+  **is robust** under zero-shot all-red. Lower all-red conflict counts = reduced *detected*
+  conflicts only. See RESULTS.md "All-red sensitivity"; `rl/results/allred/`. **Not merged.**
 - **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
   (see "Demand provenance" above); the network is also PROVISIONAL (see "Network provenance").
 - **Pending real data** (CİMER request for real counts + signal plan). **Planned next
