@@ -47,3 +47,18 @@ hypothetical passenger-equivalent, not Antalya occupancy data.
 | stage4 | V4mg40 | 0 | 180000 | V4mg40_s0_ck_180000.zip | 0264665b4df5f7199500f067dec07b96c9a7aa0defabe3b4febde04d4d01739a |
 | stage4 | V4mg40 | 1 | 170000 | V4mg40_s1_ck_170000.zip | f1272d4995e9f82d7e11f0bdcd541d15d8979be343f36ea09b76f05bebd59d11 |
 | stage4 | V4mg40 | 2 | 190000 | V4mg40_s2_ck_190000.zip | 07a8b3837e51b2f76b929211ed238380b901a969cf51685f3d89a28e3d3e74a6 |
+
+| stage | variant | seed | ckpt step | file | sha256 |
+|---|---|---|---|---|---|
+| allred_b | V3bAR_mg60 | 0 | 200000 | V3bAR_mg60_s0.zip | a41b27859dc08028f503438d93439223c25c05b5f83dc17ce6f9a27a0d6d9c97 |
+| allred_b | V3bAR_mg60 | 1 | 200000 | V3bAR_mg60_s1.zip | d87e1130e2c90e2128b147be6744074ae257058ba8d9786c9c3442514836bf8c |
+| allred_b | V3bAR_mg60 | 2 | 200000 | V3bAR_mg60_s2.zip | 2eb07808fdd366d5a57100fafc4c33a626a7d97644f4f831044d3df4bb9f7096 |
+| allred_b | V3bAR_mg60 | 3 | 200000 | V3bAR_mg60_s3.zip | fac901fe2856f9f2dc7fe2e3a048fc9312ab2816b5b306b62ddbffce098b8196 |
+| allred_b | V3bAR_mg60 | 4 | 200000 | V3bAR_mg60_s4.zip | 8904e55d58a6d7e42de84b51fed547319b088ba5cf4227341a11f10b73a68979 |
+| allred_b | V3bAR_mg40 | 0 | 200000 | V3bAR_mg40_s0.zip | 6115015114359137f9e571b06bfc41a79b623f9e3909b96d67632e65424f0a44 |
+| allred_b | V3bAR_mg40 | 1 | 200000 | V3bAR_mg40_s1.zip | 4da8273a8c0ab7d95145b67c911f44c5f41635b7e3f22c273431787864233094 |
+| allred_b | V3bAR_mg40 | 2 | 200000 | V3bAR_mg40_s2.zip | df8418db8421a1b07f4a90dcd82f14930c9c4f8ea9da6979bab2151b12441088 |
+| allred_b | V3bAR_mg40 | 3 | 200000 | V3bAR_mg40_s3.zip | cb0a5d37ec982c25b84d8ff454c52ac1149decaae4f9800b3d6a5b1c2caf8878 |
+| allred_b | V3bAR_mg40 | 4 | 200000 | V3bAR_mg40_s4.zip | c0921daf6c1020422aaa9a3fffc815ab9d30b88e31adf9b0dcf140af4866bc12 |
+
+Backup: `~/blinding-lights-model-backup/allred_b_20261014/` (10 × final.zip + SHA256SUMS.txt).
