@@ -48,6 +48,13 @@ class EnvConfig:
     # Divisor applied to the (zone) pressure reward. 1.0 = raw. Set to the zone
     # saturation (≈72 veh) to map the reward to roughly [-1, 1] (N3 sanity run).
 
+    all_red_s: int = 0
+    # All-red clearance seconds inserted after every yellow before the next green
+    # (PROTOCOL_ALLRED.md). 0 → identical to before (golden). >0 → TLSEnv.reset applies
+    # the same TrafficSignal patch as evaluation._install_all_red (commit 9dce91b): the
+    # training env then uses the exact transition logic / phase one-hot convention as the
+    # evaluation env. All-red counts as neither green nor yellow.
+
     # ── Stage-1 variant knobs ───────────────────────────────────────────────────
     tram_service_mask: bool = False
     # V2: if a tram has waited at the stop line >= tram_t_max, only the Tram+rights

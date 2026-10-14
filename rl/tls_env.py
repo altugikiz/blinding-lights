@@ -696,6 +696,12 @@ class TLSEnv(gym.Env):
 
         obs, info = self._inner.reset(seed=seed, options=options)
 
+        # All-red clearance (PROTOCOL_ALLRED): reapply the exact evaluation patch after each
+        # inner reset (sumo-rl rebuilds the TrafficSignal per reset). Default 0 → no-op.
+        if getattr(self.cfg, "all_red_s", 0):
+            from evaluation import _install_all_red  # lazy: evaluation imports tls_env
+            _install_all_red(self._inner, self.cfg.all_red_s)
+
         # Create / reset enforcer (always when obs_zone_m > 0 for timing features)
         need_enforcer = self.cfg.enforce_max_green or self.cfg.obs_zone_m > 0
         if need_enforcer:
