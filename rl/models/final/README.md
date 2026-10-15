@@ -62,3 +62,18 @@ hypothetical passenger-equivalent, not Antalya occupancy data.
 | allred_b | V3bAR_mg40 | 4 | 200000 | V3bAR_mg40_s4.zip | c0921daf6c1020422aaa9a3fffc815ab9d30b88e31adf9b0dcf140af4866bc12 |
 
 Backup: `~/blinding-lights-model-backup/allred_b_20261014/` (10 × final.zip + SHA256SUMS.txt).
+
+| stage | variant | seed | ckpt step | file | sha256 |
+|---|---|---|---|---|---|
+| allred_c | V3bARC_mg60 | 0 | 200000 | V3bARC_mg60_s0.zip | 632c6bde4e6056253819d4024f142c2ebea6a47deee2676695c419f738921109 |
+| allred_c | V3bARC_mg60 | 1 | 200000 | V3bARC_mg60_s1.zip | 9ed6558550d34e4f92f70b582f56a4c6e006090dc71f2dc4adbbd12198d7c8d2 |
+| allred_c | V3bARC_mg60 | 2 | 200000 | V3bARC_mg60_s2.zip | 019b9ec22cae1dba9f3558516fb4684d7761ad8a662c0d3ebb976eb2f6cec8e4 |
+| allred_c | V3bARC_mg60 | 3 | 200000 | V3bARC_mg60_s3.zip | 226634092ad988a2f8d755234b33e699e831333a2ec36023a5f8c4ff477aa615 |
+| allred_c | V3bARC_mg60 | 4 | 200000 | V3bARC_mg60_s4.zip | a04ea6a445cf40b34ce664554af95d67ed894df33a05ec727ffa9880e086ea8b |
+| allred_c | V3bARC_mg40 | 0 | 200000 | V3bARC_mg40_s0.zip | 7b894fb2bb489b4b11b4a59719c6555175fdb6b1152b90a1aebecb78113b2303 |
+| allred_c | V3bARC_mg40 | 1 | 200000 | V3bARC_mg40_s1.zip | 9da0f7a6d48151515bc466676e585d2366167581d316831fbe8b6da6db6f821a |
+| allred_c | V3bARC_mg40 | 2 | 200000 | V3bARC_mg40_s2.zip | 8179b9006f972dc4814abd71eff2e00fbf958b183c9a47074007f07735172f5b |
+| allred_c | V3bARC_mg40 | 3 | 200000 | V3bARC_mg40_s3.zip | 50b4ef5d8b223d041cdceff0fd1824f94c3a5f3399d1461b4498e32d3a7a8152 |
+| allred_c | V3bARC_mg40 | 4 | 200000 | V3bARC_mg40_s4.zip | 7f4492ccc068ef6cd0a27ad790c14a11dace22c2cb3f8baab412e1fc15f26e5f |
+
+Backup: `~/blinding-lights-model-backup/allred_c_20261015/` (10 × final.zip + SHA256SUMS.txt).
