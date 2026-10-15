@@ -1,0 +1,14 @@
+controller,n_dec,inside,inside_ar,retarget,reselect
+V3bmg60_s0,720,216,216,10,8
+V3bAR_mg60_s0,720,178,178,9,9
+V3bAR_mg60_s1,720,98,98,0,0
+V3bAR_mg60_s2,720,98,98,0,0
+V3bAR_mg60_s3,720,89,89,0,0
+V3bAR_mg60_s4,720,98,98,0,0
+V3bAR_mg40_s0,720,120,120,3,0
+V3bAR_mg40_s1,720,119,119,8,0
+V3bAR_mg40_s2,720,119,119,1,0
+V3bAR_mg40_s3,720,239,239,0,0
+V3bAR_mg40_s4,720,120,120,5,0
+maxpressure_mg60,720,175,175,32,26
+ptsp_mg60_D50,720,172,172,36,26
