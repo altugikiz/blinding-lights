@@ -73,3 +73,7 @@ rl/results/ptsp/demand/
 rl/results/allred/per_episode/
 rl/results/allred/events/
 rl/results/allred/demand/
+rl/results/allred_b/test/
+rl/results/allred_b/val/
+rl/results/allred_b/demand/
+rl/models/allred_b/
