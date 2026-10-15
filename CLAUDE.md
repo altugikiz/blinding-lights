@@ -241,6 +241,20 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   phase plan without re-running the chain incl. retraining; the **TSP H1** (RL vs MP+TSP) verdict
   **is robust** under zero-shot all-red. Lower all-red conflict counts = reduced *detected*
   conflicts only. See RESULTS.md "All-red sensitivity"; `rl/results/allred/`. **Not merged.**
+- **All-red made reference config + RL retrained under it (branch `allred-retrain`, exploratory)
+  DONE.** All-red 3 s is now the reference phase plan (merged to main @ c2abbfa). RL was retrained
+  with the single change `all_red_s=3` (pre-registered `PROTOCOL_ALLRED_B.md` + addendum;
+  `train_allred_b.py`; 10 runs V3bAR_mg{40,60}_s{0..4}, 200k steps, promoted to `models/final/`
+  with hashes, backup in `~/blinding-lights-model-backup/allred_b_20261014/`). **Pre-registered
+  negative result: no eligible RL candidate (k=0)** — 7/10 models collapse to a constant phase
+  under the probe and all 3 non-collapsed gridlock 8/8 in validation; on test 5/10 gridlock
+  40/40 at every density and seed-robustness shows the retrained models dominate the tuned
+  classical controllers in ≤2.5% of seed-windows. Primary H1/H1-reverse/H2 not evaluable.
+  **Valid under all-red:** zero-shot V3bmg60_s0 (0 gridlock, car E3 7.35→10.30 s, tram ~9.4 s)
+  and classical controllers (MP+pTSP lowest tram ~1.6–3.6 s; MP+pTSP mg40 D100 and zero-shot RL
+  the only tram-serving controllers with 0 gridlock at all 5 densities). 0 collisions/teleports;
+  internal-conflict warnings persist at 3x (reduced vs no-all-red, not eliminated). See RESULTS.md
+  "All-red retraining study (B)"; `rl/results/allred_b/`. **Not merged.**
 - **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
   (see "Demand provenance" above); the network is also PROVISIONAL (see "Network provenance").
 - **Pending real data** (CİMER request for real counts + signal plan). **Planned next

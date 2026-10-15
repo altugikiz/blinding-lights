@@ -5934,3 +5934,85 @@ dominates MP+TSP mg60 at 1.5x/2x) **is robust** to adding all-red under zero-sho
 Lower all-red conflict counts are reported as reduced *detected* conflicts only. Outputs:
 `rl/results/allred/{per_episode,summary,paired_diffs,safety,switches}.csv`. Branch `allred`;
 not merged.
+
+## All-red retraining study (B): RL retrained under the all-red reference config (branch allred-retrain)
+
+Pre-registered `rl/configs/PROTOCOL_ALLRED_B.md` (+ `PROTOCOL_ALLRED_B_ADDENDUM.md`), committed
+before any training/validation/test run. **One change vs stage 3b:** `all_red_s=3` in the
+training env (ITE 3 s all-red after every yellow; §"All-red sensitivity"); reward/σ(3.2080)/obs
+(29-dim)/hyperparameters/demand/200k steps identical. 10 runs V3bAR_mg{40,60}_s{0..4}
+(num_timesteps=200000 each, sha256 in `models/final/README.md`, backup
+`~/blinding-lights-model-backup/allred_b_20261014/`). Every validation/test run uses all_red_s=3,
+the safety overlay (`--collision.check-junctions true --collision.action warn`, dynamics-identical)
+and event logging. Golden (all_red_s=0) PASS; all-red unit tests PASS.
+
+### Diagnostics (Step C, under all_red_s=3) — `diagnostics.csv`
+**7/10 collapsed** (unmasked argmax one action ≥95% on the fixed probe): V3bAR_mg60_s1/s2/s3/s4,
+V3bAR_mg40_s0/s1/s4 (all collapse to constant phase 0). **3 non-collapsed**: V3bAR_mg60_s0,
+V3bAR_mg40_s2, V3bAR_mg40_s3. **0 alternation-like**.
+
+### Validation + selection (Step D, seeds 101/102 × 2 windows × 1.5x/2x = 8 ep) — `selection.csv`
+**No eligible RL candidate (k=0).** Eligibility = not collapsed AND 0 gridlock AND 0
+collisions/teleports. The 7 collapsed models are ineligible; the 3 non-collapsed all **gridlock
+8/8** in validation (val car E3 ≈ 507–965 s). So **no retrained model is eligible** → per the
+pre-registered rule the study reports "no eligible RL candidate" and the test still runs for the
+10 retrained (secondary/descriptive), zero-shot V3bmg60_s0 and the classical controllers.
+D-selection (no D within +0.5 s of plain MP of the same mg → lowest car E3): **mg40 = D100,
+mg60 = D50**. k=0 ⇒ no Bonferroni (plain 95% CIs used for the descriptive diffs).
+
+### Primary hypotheses (Step E, 1.5x/2x/2.5x)
+**H1 / H1-reverse / H2 are NOT EVALUABLE** — they are defined "per RL candidate" and there is no
+eligible candidate. No primary dominance claim is made for a retrained RL controller under the
+all-red reference configuration.
+
+### Seed robustness for the 10 retrained models (Step E, test seeds 6001–6020, n=40/cell) — `seed_robustness.csv`
+Descriptive, stated next to the claim: at the primary densities (1.5x/2x/2.5x) each retrained
+model dominates the selected MP+pTSP and MP+TSP (C1∧C2∧C3) in **0–2.5% of the 40 seed-windows**
+(max 1/40). On test, 5 of 10 retrained models gridlock **40/40 at every density**
+(V3bAR_mg60_s0/s1/s3, V3bAR_mg40_s2/s3); the collapsed-but-low-density-stable ones
+(mg40_s0/s1/s4, mg60_s2/s4) run without gridlock at 1x–2x but are degenerate constant-phase
+policies and gridlock at 3x (2–28/40). **Conclusion (pre-registered negative result): retraining
+under the all-red reference configuration with the one-change setup did not produce a usable RL
+policy** — the RL either collapses to a constant phase or gridlocks.
+
+### Controllers that ARE valid under the all-red reference config (descriptive) — `summary.csv`
+(car E3 s / tram delay s; 0 gridlock unless noted; test seeds 6001–6020, n=40)
+
+| controller | 1x | 1.5x | 2x | 2.5x | 3x |
+|---|---|---|---|---|---|
+| zero-shot V3bmg60_s0 | 7.35 / 9.4 | 8.12 / 9.4 | 8.75 / 9.8 | 9.39 / 9.4 | 10.30 / 9.6 |
+| MP+pTSP mg40 D100 | 7.96 / 1.6 | 9.13 / 1.7 | 10.01 / 2.0 | 11.08 / 1.9 | 12.21 / 2.0 |
+| MP+pTSP mg60 D50 | 7.80 / 2.8 | 9.09 / 3.1 | 10.04 / 3.3 | 11.06 / 3.6 | 32.67¹ / 50.9 (1 grid) |
+| MP+TSP mg40 | 7.74 / 23.6 | 8.90 / 34.3 | 12.60¹ / 47.3 (1g) | 10.76 / 46.2 | 20.18¹ / 66.9 (1g) |
+| MP+TSP mg60 | 7.57 / 26.7 | 8.82 / 37.4 | 14.57¹ / 52.2 (1g) | 10.85 / 47.3 | 61.55¹ / 169.9 (3g) |
+| plain MP mg40 | 7.63 / 28.7 | 8.65 / 56.4 | 9.47 / 77.0 | 10.44 / 96.8 | 11.41 / 123.8 |
+| plain MP mg60 | 7.49 / 32.6 | 8.61 / 61.4 | 14.15¹ / 96.6 (1g) | 10.52 / 101.4 | 35.84¹ / 222.3 (2g) |
+
+(¹ car E3 inflated by a gridlocked episode; gridlock-excluded car E3 in `summary.csv`.)
+**Descriptive trade-off under all-red (no RL winner):** MP+pTSP gives by far the lowest tram delay
+(~1.6–3.6 s at 1x–2.5x) at a car-E3 cost of ~+1–2 s vs plain MP; zero-shot V3bmg60_s0 gives the
+lowest car E3 among the tram-serving controllers (7.35→10.30 s) with moderate tram (~9.4 s via the
+mask) and **0 gridlock at every density**; plain MP keeps car E3 low but tram delay is very high
+(up to 222 s). MP+pTSP mg40 D100 is the only tram-serving controller besides zero-shot RL with
+0 gridlock at all five densities.
+
+### H3 (retrained candidate vs zero-shot) — `h3_vs_zeroshot.csv`
+No eligible candidate ⇒ H3 has no candidate; descriptively every retrained model is far worse than
+zero-shot V3bmg60_s0 (the retrained models gridlock where zero-shot does not).
+
+### Safety (descriptive; all_red_s=3 already applied) — `safety.csv`
+**0 collisions and 0 teleports** for every controller × density (under the overlay). Junction-
+internal collision **warnings** and not-cleared-at-green-onset still occur at 3x (e.g. internal-
+coll episodes 8–11/40, not-cleared vehicles 398–990 at 3x across controllers) — a network/phase-
+plan property that all-red reduces (vs the no-all-red SAFETY_AUDIT) but does not eliminate. Fewer
+detected conflicts are **not** proof of safety. Phase switches/episode ≈ 150–165 (classical) and
+≈ 210–214 (zero-shot RL).
+
+### Interpretation rule applied (pre-registered)
+Because **no eligible RL candidate** exists, the primary hypotheses are not evaluated and **no
+overall RL winner is declared**; the trade-off is reported per controller/condition above. The
+key pre-registered outcome is the **negative result**: under the all-red reference configuration,
+retraining with the single change `all_red_s=3` did not yield a usable RL policy (collapse or
+gridlock in validation). Outputs: `rl/results/allred_b/{per_episode,summary,paired_diffs,
+h3_vs_zeroshot,seed_robustness,safety,selection,d_selection,diagnostics}.csv`. Branch
+`allred-retrain`; not merged.
