@@ -77,6 +77,12 @@ class EnvConfig:
     # weighted by this factor. 1.0 = V1. Label: "hypothetical passenger-equivalent
     # weighting, not Antalya occupancy data" (PROVISIONAL, not calibrated).
 
+    tram_weight: float = 1.0
+    # Study D: canonical name for the tram weight in the existing reward (no new term;
+    # same mechanism as tram_reward_weight). 1.0 = current behaviour (byte-identical).
+    # The reward uses tram_weight when it is != 1.0, else falls back to
+    # tram_reward_weight (back-compat for the historical stage-1 V3/V4a/V4b runs).
+
     # ── Signal timing ─────────────────────────────────────────────────────────
     min_green: int = 10          # seconds (matches dqn_shared.py default)
     yellow_time: int = 3         # seconds (F3 target; dqn_shared.py used 2 historically)

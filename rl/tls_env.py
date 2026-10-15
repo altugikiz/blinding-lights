@@ -745,10 +745,12 @@ class TLSEnv(gym.Env):
 
         if self.cfg.reward_zone_m > 0 and self._zone_feats is not None:
             reward = self._zone_feats.zone_pressure(self.cfg.reward_zone_m)
-            # V3: weight each incoming tram as tram_reward_weight vehicles.
-            if self.cfg.tram_reward_weight != 1.0:
+            # V3/Study D: weight each incoming tram as `w` vehicles in the pressure.
+            # w = tram_weight when set (Study D), else tram_reward_weight (back-compat).
+            w = self.cfg.tram_weight if self.cfg.tram_weight != 1.0 else self.cfg.tram_reward_weight
+            if w != 1.0:
                 n_tram = self._zone_feats.tram_zone_count(self.cfg.reward_zone_m)
-                reward -= (self.cfg.tram_reward_weight - 1.0) * n_tram
+                reward -= (w - 1.0) * n_tram
 
         if self.cfg.reward_scale and self.cfg.reward_scale != 1.0:
             reward = reward / self.cfg.reward_scale
