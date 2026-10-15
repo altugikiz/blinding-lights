@@ -77,3 +77,38 @@ Backup: `~/blinding-lights-model-backup/allred_b_20261014/` (10 × final.zip + S
 | allred_c | V3bARC_mg40 | 4 | 200000 | V3bARC_mg40_s4.zip | 7f4492ccc068ef6cd0a27ad790c14a11dace22c2cb3f8baab412e1fc15f26e5f |
 
 Backup: `~/blinding-lights-model-backup/allred_c_20261015/` (10 × final.zip + SHA256SUMS.txt).
+
+| stage | variant | w | mg | seed | file | sha256 |
+|---|---|---|---|---|---|---|
+| study_d | V3bD | 10 | 60 | 0 | V3bD_w10_mg60_s0.zip | e75c7e7be33fede28cccecc0fd7ebbe36ce72b8d5ce7ce6803a4ece28883d13d |
+| study_d | V3bD | 10 | 60 | 1 | V3bD_w10_mg60_s1.zip | f9811c28e72f62fa1ad412e417a0474593b8ef9c2665893f89863a33c22c9099 |
+| study_d | V3bD | 10 | 60 | 2 | V3bD_w10_mg60_s2.zip | f6243c0f855b75556df8992ee348ed5410b1207643f2b83c8d89d2f872b3750d |
+| study_d | V3bD | 10 | 60 | 3 | V3bD_w10_mg60_s3.zip | 1f680c346ba0634518fef1b7b68f7e096689ebc13b0f86a0d78ff332d735761d |
+| study_d | V3bD | 10 | 60 | 4 | V3bD_w10_mg60_s4.zip | 8cf7410c076c1c95f064ece0f7dc5b2535c069a40744ea20ac803ff5f2b98e67 |
+| study_d | V3bD | 10 | 40 | 0 | V3bD_w10_mg40_s0.zip | 698402c811102d4b90fad1beaa91b965f997d907837d3aef9028de45422afb19 |
+| study_d | V3bD | 10 | 40 | 1 | V3bD_w10_mg40_s1.zip | 2d62beebb197a73a35765b84411c2f5d5d8cfd32ca33130a38286829a7e2b25d |
+| study_d | V3bD | 10 | 40 | 2 | V3bD_w10_mg40_s2.zip | ad554c39906cc7ddabf8c2dbe0580d51d507f56d5180f69155e419c640fe760d |
+| study_d | V3bD | 10 | 40 | 3 | V3bD_w10_mg40_s3.zip | 1f0864083a0625b886ae8cae350c84be1c547905b19997bdb6c1f3f4bba631de |
+| study_d | V3bD | 10 | 40 | 4 | V3bD_w10_mg40_s4.zip | f35a488e2bf7ef6d01c44ef539bb0f7e80c15aa16f40791accedf3f14fb14c67 |
+| study_d | V3bD | 30 | 60 | 0 | V3bD_w30_mg60_s0.zip | cc9ce77bc9a8006f0e626a6ab3a33af0ff29c14ca7ab53f24bf0d5c9bd04d0c2 |
+| study_d | V3bD | 30 | 60 | 1 | V3bD_w30_mg60_s1.zip | c87769f111fa80e5f986720ae84d4ddea3938dc84ba2f9bfd02d01bfd7019213 |
+| study_d | V3bD | 30 | 60 | 2 | V3bD_w30_mg60_s2.zip | ce1d79da4cae5c3329103bec13d19e169ad729456e3c6727f096fcc62161bd5a |
+| study_d | V3bD | 30 | 60 | 3 | V3bD_w30_mg60_s3.zip | d3e0f0a8945c9c2cdb786202c67059b8e2998c428b69d2d1ec782a0f47bc1db0 |
+| study_d | V3bD | 30 | 60 | 4 | V3bD_w30_mg60_s4.zip | ca364f740f5033fbc08c7c0731c38c048216b070cef72153e02957542725f24f |
+| study_d | V3bD | 30 | 40 | 0 | V3bD_w30_mg40_s0.zip | f47920892d316ec24b22a4fe391954b084a5f6aedf115b0b1ddccc1a81fdc3f1 |
+| study_d | V3bD | 30 | 40 | 1 | V3bD_w30_mg40_s1.zip | cbf0e98da0d60b16094cffe5310abd3a766c53bc3bb02f32bbe6e042b70c20b5 |
+| study_d | V3bD | 30 | 40 | 2 | V3bD_w30_mg40_s2.zip | d2327dffd96983761a8c31a5eaf9321c657ccc353c44189e1bf46474b1bd6b7d |
+| study_d | V3bD | 30 | 40 | 3 | V3bD_w30_mg40_s3.zip | d8393ae4dc5c3268052390ed7339763b443b687de3f82a272673b4cecc7cf0d9 |
+| study_d | V3bD | 30 | 40 | 4 | V3bD_w30_mg40_s4.zip | 3d2be716e17eb37496c63afd661c146e8440e4786cc19870d7340d5e8ab3efa9 |
+| study_d | V3bD | 100 | 60 | 0 | V3bD_w100_mg60_s0.zip | cce46bc1aeaa0fd2fe5e883d09397502d09249688d61308d52bb76988ffa7487 |
+| study_d | V3bD | 100 | 60 | 1 | V3bD_w100_mg60_s1.zip | 2cf03e577f2e54f15b448aed8b9a830f68870f6564440e94d7b5255ee983907f |
+| study_d | V3bD | 100 | 60 | 2 | V3bD_w100_mg60_s2.zip | 01c4992577d3fb337c119e54950d12b1edfa09192b69b0c4ee63f6d65ca97878 |
+| study_d | V3bD | 100 | 60 | 3 | V3bD_w100_mg60_s3.zip | 2ae5a6188b2e951050a55235477b49ca98c803892870f04d9776471c385aff9b |
+| study_d | V3bD | 100 | 60 | 4 | V3bD_w100_mg60_s4.zip | 83a98a9225ee890d32513422bd22d4df8d343b4642ae118a321f84c2b0f8703a |
+| study_d | V3bD | 100 | 40 | 0 | V3bD_w100_mg40_s0.zip | 60a776c27438785bc9569fdc4aaf148e5375ea228844bcf7da35101730b3acbc |
+| study_d | V3bD | 100 | 40 | 1 | V3bD_w100_mg40_s1.zip | 406d549fca7dcc74dd473499c9fdf97f1765c1284e26bf32a659e091c33b2309 |
+| study_d | V3bD | 100 | 40 | 2 | V3bD_w100_mg40_s2.zip | bb69596f87f8d8d8ee3262a0adc4134956826ca5445978792c5f47edb11d5a22 |
+| study_d | V3bD | 100 | 40 | 3 | V3bD_w100_mg40_s3.zip | 087bac66d16672838781aae1ccccf1b78d7cacb20c75689772af47625f56baff |
+| study_d | V3bD | 100 | 40 | 4 | V3bD_w100_mg40_s4.zip | 0088b8b85ea28259c87a2d40794b5eda04d74f9a8fa444fbc3a38126de88a619 |
+
+Backup: `~/blinding-lights-model-backup/study_d_20261016/` (30 × final.zip + SHA256SUMS).
