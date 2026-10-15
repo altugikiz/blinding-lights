@@ -6016,3 +6016,86 @@ retraining with the single change `all_red_s=3` did not yield a usable RL policy
 gridlock in validation). Outputs: `rl/results/allred_b/{per_episode,summary,paired_diffs,
 h3_vs_zeroshot,seed_robustness,safety,selection,d_selection,diagnostics}.csv`. Branch
 `allred-retrain`; not merged.
+
+## Study C (green_only decision timing): RL retrained with the all-red aliasing fix (branch allred-c)
+
+Pre-registered `rl/configs/PROTOCOL_ALLRED_C.md` + `PROTOCOL_ALLRED_C_ADDENDUM.md` (committed
+before training/validation/test). **One change vs Study B:** `decision_mode="green_only"` for
+training and for every controller in validation and test — no decision is ever requested inside a
+transition; on a switch the step runs the whole yellow (3 s) + all-red (3 s) and returns at the
+first green second (`next_action_time = switch + max(delta_time, yellow+all_red)`). At all_red_s=0
+this is identical to legacy (golden PASS). Motivated by `DIAG_ALLRED_B.md` (B failure is not a
+pipeline bug) and `ALIASING.md` (STEP 0: ~12–33 % of decisions in B land inside the all-red
+interval with a frozen previous-green observation). Everything else identical to B (stage-3b
+recipe, σ=3.2080, 200 k steps, seeds 0–4, mg40/mg60). Models `V3bARC_mg{40,60}_s{0..4}`
+(promoted to `models/final/` with sha256; backup `~/blinding-lights-model-backup/allred_c_20261015/`).
+
+**Power-loss interruption (recorded):** the STEP E test lost power after 1866/3400 episodes. On
+resume: no stale git lock; validation selection (`b5e082b`) was confirmed committed *before* the
+earliest test-file mtime; all 1866 present per-episode files were verified complete and parseable
+(0 incomplete, nothing quarantined); a determinism spot-check re-ran 3 completed episodes (3
+controllers) and matched the stored car_e3/tram/arrived/gridlock/collisions/teleports **exactly**;
+the launcher (which skips complete files) then re-ran only the 1534 missing episodes with
+identical settings (green_only, all_red_s=3, overlay + logging, verified model sha256). Final:
+**3400/3400, every controller×density cell = 40, 0 errors.**
+
+### Diagnostics — B vs C (`diagnostics.csv`)
+| | collapsed | training-gridlock share | return trend |
+|---|---|---|---|
+| **B (legacy)** | **7/10** | 13–59 % | diverge / stay very negative |
+| **C (green_only)** | **0/10** | **0.3–9.2 %** | converge (~ −2500 → −700) |
+
+### Validation + selection (`selection.csv`)
+**All 10 V3bARC models ELIGIBLE** (0 collapsed, 0 validation gridlock, 0 collisions/teleports) —
+in B **none** were eligible. Candidate = eligible RL non-dominated on (val car E3, tram) vs all
+eligible models and the baseline set: **k = 1 candidate, V3bARC_mg60_s3** (val car E3 8.24, lower
+than every baseline). Bonferroni level 1 − 0.05/1 = **0.95**. Selected D (PTSP rule): **mg40 = D50,
+mg60 = D100**.
+
+### Primary (test seeds 7001–7020, n=40/cell; candidate V3bARC_mg60_s3, mg60 classical; C1/C2/C3 separate, 95 % CI)
+| density | H1 vs MP+pTSP(D100) C1/C2/C3 → dom | H1-reverse dom | H2 vs MP+TSP C1/C2/C3 → dom |
+|---|---|---|---|
+| 1.5x | ✓ / ✗(tram +66.97) / ✓ → **FAIL** | **PASS** (C1✓C2✓C3✓) | ✓ / ✗(tram +38.9) / ✓ → **FAIL** |
+| 2x | ✓ / ✗(tram +68.03) / ✓ → **FAIL** | FAIL (C1) | ✓ / ✗(tram +31.8) / ✓ → **FAIL** |
+| 2.5x | ✓ / ✗(tram +68.15) / ✓ → **FAIL** | FAIL (C1) | ✓ / ✗(tram +26.8) / ✓ → **FAIL** |
+
+The candidate's **car-E3 C1 holds** everywhere (car diff −0.16/−0.42/−0.66 vs MP+pTSP; ≈0 vs
+MP+TSP) and **gridlock C3 holds** (0 vs classical), but **tram C2 fails** by a wide margin: the RL
+serves trams only via the 60 s mask (tram ≈ 68–73 s) whereas MP+pTSP (3–5 s) / MP+TSP (27–50 s)
+actively prioritise them. So **H1 and H2 fail on tram** at every primary density; **H1-reverse
+(MP+pTSP dominates the RL) passes only at 1.5x** (fails C1 at 2x/2.5x, where the RL has the lower
+car E3).
+
+### Secondary
+- **H3 (candidate vs zero-shot V3bmg60_s0, green_only):** the retrained candidate has **lower car
+  E3** (−0.46…−0.65 s, CIs exclude 0) but **higher tram** (+53…+58 s) across all densities — it
+  traded tram service for car delay relative to zero-shot.
+- **Seed robustness (all 10 V3bARC):** each dominates MP+pTSP / MP+TSP in **0–0.8 %** of the 40
+  seed-windows at 1.5x/2x/2.5x (tram C2 fails per-seed too). Stated next to every claim.
+- **Safety:** **0 collisions and 0 teleports across all 3400 test episodes**; junction-internal
+  collision warnings and not-cleared-at-green-onset persist at 3x (e.g. candidate 7 eps / 492 veh;
+  comparable to classical) — a network/phase-plan property, not resolved by green_only. Phase
+  switches/episode ≈ 170–198. Fewer detected conflicts are not proof of safety.
+- **Total delay (descriptive, candidate 2x):** 11498.8 s = zone 7883.2 + elsewhere 3550.5 +
+  unfinished 65.0 + backlog 0.0.
+- **1x/3x descriptive, 0 gridlock** for the candidate (car E3 7.2 / 10.6 s; tram 68 / 73 s).
+
+### Per-controller headline (car E3 / tram s; 0 gridlock unless noted), 1x→3x
+V3bARC_mg60_s3 7.2/68 → 10.6/73 (0 grid all). zero-shot V3bmg60_s0 7.9/15 → 11.1/15. MP+pTSP mg60
+D100 7.1/3 → 11.2/5. MP+pTSP mg40 D50 7.6/5 → 11.3/8 (1 grid at 2.5x). MP+TSP mg60 6.7/21 →
+10.8/50. plain MP mg60 6.7/24 → 14.6/100 (2 grid at 3x). **All 10 V3bARC models: 0 gridlock across
+all 200 test episodes each** (vs B: 5/10 gridlocked 40/40 at every density).
+
+### Interpretation rule applied (pre-registered)
+**C yields eligible candidates where B did not** (10/10 eligible, k=1 candidate, 0/10 gridlock vs
+B's 0/10 eligible, 5/10 gridlock), so per the pre-registered rule the **B failure is attributable
+at least in part to decision timing under all-red** — fixing the aliasing (green_only) restored
+trainable, non-collapsing, gridlock-free RL. However, **no overall RL winner is declared**: the
+single candidate does not dominate the tuned classical controllers (H1/H2 fail on tram C2;
+H1-reverse passes only at 1.5x). The trade-off, stated with its seed robustness (dominance in
+≤0.8 % of seed-windows), is: **green_only RL gives low car E3 and 0 gridlock but high tram delay
+(mask-only, ≈68–73 s)**, while MP+pTSP gives far lower tram (3–8 s) at a small car cost. Making the
+RL competitive on tram (e.g. a stronger tram-priority reward or proactive detection) is named as
+future work, not run here. Outputs: `rl/results/allred_c/{per_episode,summary,paired_diffs,
+h3_vs_zeroshot,seed_robustness,safety,selection,d_selection,diagnostics}.csv`. Branch `allred-c`;
+not merged.

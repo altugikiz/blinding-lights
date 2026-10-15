@@ -255,6 +255,25 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   the only tram-serving controllers with 0 gridlock at all 5 densities). 0 collisions/teleports;
   internal-conflict warnings persist at 3x (reduced vs no-all-red, not eliminated). See RESULTS.md
   "All-red retraining study (B)"; `rl/results/allred_b/`. **Not merged.**
+- **All-red Study C (green_only decision timing; branch `allred-c`, exploratory) DONE.**
+  Pre-registered `PROTOCOL_ALLRED_C.md` + addendum (committed before runs). One change vs B:
+  `decision_mode="green_only"` (no decision ever lands inside a yellow/all-red transition; on a
+  switch the step runs the whole transition and returns at the first green second; at all_red_s=0
+  identical to legacy, golden PASS). `train_allred_c.py`; 10 runs V3bARC_mg{40,60}_s{0..4}, 200k,
+  promoted to `models/final/` + backup `allred_c_20261015/`. Fixed the B aliasing
+  (DIAG_ALLRED_B D1; `ALIASING.md`). **Result: green_only restored trainable RL** — C diagnostics
+  0/10 collapsed (B 7/10), training gridlock 0.3–9.2% (B 13–59%), returns converge; **all 10
+  eligible** (B 0), **0 gridlock across all test cells** (B 5/10 gridlocked 40/40). Validation
+  k=1 candidate V3bARC_mg60_s3; selected D mg40=D50/mg60=D100. **Test (seeds 7001–7020, 3400 ep;
+  test lost power at 1866/3400 then resumed — selection-before-test verified, 0 incomplete,
+  determinism spot-check 3/3, only missing re-run):** primary H1/H2 FAIL on tram C2 (RL tram
+  ~68–73 s via the 60 s mask vs MP+pTSP 3–8 s) though car-E3 C1 and gridlock C3 hold; H1-reverse
+  passes only at 1.5x; H3 the candidate beats zero-shot on car (−0.5 s) but worse on tram (+55 s);
+  seed robustness ≤0.8% dominance; 0 collisions/teleports in all 3400. **Interpretation
+  (pre-registered): B failure is attributable at least in part to decision timing (green_only
+  restores trainable, gridlock-free RL), but no overall RL winner — the candidate does not
+  dominate tuned classical controllers; a stronger tram-priority mechanism is future work.** See
+  RESULTS.md "Study C"; `rl/results/allred_c/`. **Not merged.**
 - **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
   (see "Demand provenance" above); the network is also PROVISIONAL (see "Network provenance").
 - **Pending real data** (CİMER request for real counts + signal plan). **Planned next
