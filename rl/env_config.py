@@ -55,6 +55,15 @@ class EnvConfig:
     # training env then uses the exact transition logic / phase one-hot convention as the
     # evaluation env. All-red counts as neither green nor yellow.
 
+    decision_mode: str = "legacy"
+    # Study C (PROTOCOL_ALLRED_C). Only effective when all_red_s>0.
+    # "legacy"     → B behaviour: the decision after a switch can land inside the all-red
+    #                transition (stale obs, absorbed action).
+    # "green_only" → no decision is ever requested inside a transition; on a switch the step
+    #                runs the whole yellow+all-red and returns at the first green second
+    #                (next_action_time = switch + max(delta_time, yellow+all_red)). At
+    #                all_red_s=0 this is identical to legacy (golden unaffected).
+
     # ── Stage-1 variant knobs ───────────────────────────────────────────────────
     tram_service_mask: bool = False
     # V2: if a tram has waited at the stop line >= tram_t_max, only the Tram+rights

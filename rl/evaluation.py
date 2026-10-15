@@ -174,21 +174,33 @@ def verify_program(sumo, expected: str) -> str:
 MW_L1_LANE = "963338738#0_1"   # meltem_west L1 (shared-lane blocking candidate)
 
 
-def _install_all_red(inner, all_red_s: int):
+def _install_all_red(inner, all_red_s: int, decision_mode: str = "legacy"):
     """Insert an all-red interval of all_red_s seconds after every yellow, before the next
-    green, by monkeypatching the sumo-rl TrafficSignal instance (default off => not called).
+    green, by monkeypatching the sumo-rl TrafficSignal instance (only called when all_red_s>0).
     Sequence per phase change: yellow (yellow_time) -> all-red (all_red_s, every link 'r') ->
     green. All-red counts as neither green nor yellow: the RYG is all-'r' (matches no
     GREEN_PHASE_STATES entry), so the project MaxGreenEnforcer treats it exactly like yellow
-    (no green match => green timer not advanced, obs one-hot retains the last green) — the same
-    convention documented for yellow. min_green/max_green (enforcer), the tram 60 s rule and the
-    5 s decision interval are unchanged."""
+    (no green match => green timer not advanced, obs one-hot retains the last green).
+
+    decision_mode:
+      "legacy"     — the next decision lands at switch_time + delta_time; if yellow+all_red >
+                     delta_time that decision is requested mid-all-red and absorbed (B behaviour).
+      "green_only" — on a real phase change next_action_time is pushed to the first second of the
+                     new green: switch_time + max(delta_time, yellow_time + all_red_s). sumo-rl's
+                     _run_steps then runs the whole transition (yellow, all-red) with NO decision
+                     requested, returning at the first green second; holds use delta_time. When
+                     yellow+all_red <= delta_time (e.g. all_red=0) max()=delta_time => identical to
+                     legacy (golden unaffected). Green-time accounting (enforcer min/max green,
+                     tram 60 s, pTSP bound) is unchanged — counted per decision in delta_time units
+                     exactly as before; only a switch step's duration is variable (semi-MDP).
+                     Reward is computed at step end with the existing definition; gamma unchanged."""
     import types as _t
     ts = inner.traffic_signals[TARGET_TLS]
     ts._allred_s = int(all_red_s)
     ts._in_allred = False
     ts._allred_elapsed = 0
     ts._allred_state = "r" * len(ts.all_phases[0].state)
+    ts._decision_mode = decision_mode
     _orig_update = ts.update.__func__
     def update(self):
         if getattr(self, "_in_allred", False):
@@ -209,6 +221,24 @@ def _install_all_red(inner, all_red_s: int):
     ts.update = _t.MethodType(update, ts)
     _orig_snp = ts.set_next_phase.__func__
     def set_next_phase(self, new_phase):
+        if self._decision_mode == "green_only":
+            new_phase = int(new_phase)
+            # mirror sumo-rl set_next_phase; a REAL switch pushes next_action_time to green onset
+            if (self.green_phase == new_phase
+                    or self.time_since_last_phase_change < self.yellow_time + self.min_green):
+                self.sumo.trafficlight.setRedYellowGreenState(
+                    self.id, self.all_phases[self.green_phase].state)
+                self.next_action_time = self.env.sim_step + self.delta_time
+            else:
+                self.sumo.trafficlight.setRedYellowGreenState(
+                    self.id, self.all_phases[self.yellow_dict[(self.green_phase, new_phase)]].state)
+                self.green_phase = new_phase
+                self.next_action_time = self.env.sim_step + max(
+                    self.delta_time, self.yellow_time + self._allred_s)
+                self.is_yellow = True
+                self.time_since_last_phase_change = 0
+            return
+        # legacy
         if getattr(self, "_in_allred", False):
             # hold all-red; absorb the decision into the pending green phase, no early green
             self.green_phase = int(new_phase)
@@ -231,7 +261,8 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
                 collision_output: Optional[str] = None,
                 error_log: Optional[str] = None,
                 extra_sumo_args: Optional[str] = None,
-                all_red_s: int = 0) -> dict:
+                all_red_s: int = 0,
+                decision_mode: str = "legacy") -> dict:
     """Run one evaluation episode. Returns a full metrics dict (see keys below).
 
     tram_service_mask/tram_t_max: set True for V2 models (29-dim obs + tram mask).
@@ -369,7 +400,7 @@ def run_episode(controller: str, density: str, seed: int, tram_route: str,
 
     obs, info = env.reset()
     if all_red_s and not fixed_ts:
-        _install_all_red(inner, all_red_s)
+        _install_all_red(inner, all_red_s, decision_mode)
     jcd = JunctionControlDelayTracker(inner.sumo, lane_free_spd=jcd_free_spd)
     verify_program(inner.sumo, spec["program_id"])  # fail fast
     if spec["kind"] == "mp" and mp_ctrl is not None:
