@@ -1,0 +1,10 @@
+candidate,w,mg,density,H1_vs,H1_car,H1_car_hi,H1_C1,H1_tram,H1_tram_hi,H1_C2,H1_C3,H1_dom,H1rev_dom,H1rev_C1,H1rev_C2,H1rev_C3,H2_vs,H2_car,H2_car_hi,H2_C1,H2_tram,H2_tram_hi,H2_C2,H2_C3,H2_dom
+V3bD_w100_mg60_s3,100,mg60,1.5x,ptsp_mg60_D100,1.381,1.576,False,-0.28,0.27,False,True,False,False,True,False,True,mptsp_mg60,1.706,1.881,False,-29.01,-26.71,True,True,False
+V3bD_w100_mg60_s3,100,mg60,2x,ptsp_mg60_D100,1.051,1.229,False,-0.94,-0.35,True,True,False,False,True,False,True,mptsp_mg60,1.402,1.608,False,-38.27,-34.9,True,True,False
+V3bD_w100_mg60_s3,100,mg60,2.5x,ptsp_mg60_D100,2.29,4.715,False,0.06,2.35,False,False,False,False,True,False,True,mptsp_mg60,1.946,3.76,False,-42.04,-38.06,True,False,False
+V3bD_w10_mg60_s0,10,mg60,1.5x,ptsp_mg60_D100,0.258,0.425,True,14.49,15.8,False,True,False,True,True,True,True,mptsp_mg60,0.582,0.754,False,-14.24,-11.42,True,True,False
+V3bD_w10_mg60_s0,10,mg60,2x,ptsp_mg60_D100,-0.215,-0.053,True,13.8,14.94,False,True,False,True,True,True,True,mptsp_mg60,0.137,0.321,True,-23.53,-19.89,True,True,True
+V3bD_w10_mg60_s0,10,mg60,2.5x,ptsp_mg60_D100,-0.103,0.128,True,14.8,16.25,False,True,False,True,True,True,True,mptsp_mg60,-0.448,0.951,False,-27.3,-23.9,True,True,False
+V3bD_w30_mg60_s0,30,mg60,1.5x,ptsp_mg60_D100,0.837,1.021,False,1.45,2.08,False,True,False,True,True,True,True,mptsp_mg60,1.161,1.348,False,-27.28,-24.91,True,True,False
+V3bD_w30_mg60_s0,30,mg60,2x,ptsp_mg60_D100,0.494,0.679,False,1.01,1.71,False,True,False,True,True,True,True,mptsp_mg60,0.845,1.042,False,-36.32,-32.94,True,True,False
+V3bD_w30_mg60_s0,30,mg60,2.5x,ptsp_mg60_D100,0.394,0.593,False,0.59,1.25,False,True,False,False,True,False,True,mptsp_mg60,0.05,1.428,False,-41.51,-38.43,True,True,False
