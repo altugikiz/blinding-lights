@@ -274,6 +274,25 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   restores trainable, gridlock-free RL), but no overall RL winner — the candidate does not
   dominate tuned classical controllers; a stronger tram-priority mechanism is future work.** See
   RESULTS.md "Study C"; `rl/results/allred_c/`. **Not merged.**
+- **Study D (explicit tram weight; branch `study-d`, exploratory) DONE.** Pre-registered
+  `PROTOCOL_STUDY_D.md` + addendum (committed before runs). One change vs C: tram weight
+  `w∈{10,30,100}` in the existing zone-pressure reward (`reward -= (w−1)·n_tram`, no new term),
+  each with its own σ_w (5.6238/13.3839/43.1059). 30 runs `V3bD_w{10,30,100}_mg{40,60}_s{0..4}`,
+  200k, green_only+all_red_s=3, promoted to `models/final/` + backup `study_d_20261016/`.
+  **Audit finding: with tram weight 1.0 trams contributed exactly 0 to the RL reward in every
+  earlier RL study** (tram term `(w−1)·n_tram=0`, trams not in the car-pressure count). Diagnostics
+  0/30 collapsed. Validation: **29/30 eligible, k=3 candidates** (one per w: V3bD_w10_mg60_s0,
+  w30_mg60_s0, w100_mg60_s3; Bonferroni 0.98333); selected D mg40=D50/mg60=D100. **H4: w≥30 induces
+  tram service in 100% of seeds; candidate tram 3–20 s vs the Study-C ~70 s.** Test (seeds
+  8001–8020, 7600 ep, one power loss during STEP C handled, 0 incomplete): **no candidate achieves
+  H1** (dominate MP+pTSP); the weight trades car for tram (w100 beats MP+pTSP tram at 2x but fails
+  car C1); **H1-reverse passes for w10 (all) and w30 (1.5x/2x)** → tuned classical TSP still
+  superior given the RL the tram objective; **w10 dominates reactive MP+TSP (H2) at 2x**; H3: every
+  candidate beats the Study-C candidate on tram by 53–68 s. Seed robustness: candidates dominate
+  MP+pTSP in ≤20% of seed-windows. 10 normal-lane collisions / 0 teleports in 7600.
+  **Interpretation (pre-registered): explicit tram weight makes RL tram-serving (fixing the
+  zero-contribution audit finding) but does not make it dominate tuned proactive MP+pTSP — larger w
+  buys tram at a car-delay cost.** See RESULTS.md "Study D"; `rl/results/study_d/`. **Not merged.**
 - **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
   (see "Demand provenance" above); the network is also PROVISIONAL (see "Network provenance").
 - **Pending real data** (CİMER request for real counts + signal plan). **Planned next

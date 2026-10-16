@@ -6099,3 +6099,93 @@ RL competitive on tram (e.g. a stronger tram-priority reward or proactive detect
 future work, not run here. Outputs: `rl/results/allred_c/{per_episode,summary,paired_diffs,
 h3_vs_zeroshot,seed_robustness,safety,selection,d_selection,diagnostics}.csv`. Branch `allred-c`;
 not merged.
+
+## Study D (explicit tram weight): tram-weighted RL reward under all-red + green_only (branch study-d)
+
+Pre-registered `rl/configs/PROTOCOL_STUDY_D.md` + `PROTOCOL_STUDY_D_ADDENDUM.md` (committed before
+training/validation/test). **One change vs Study C:** the tram weight `w ∈ {10, 30, 100}` in the
+existing zone-pressure reward (`reward -= (w − 1)·n_tram`, no new term), each with its own
+re-derived σ_w (σ₁₀=5.6238, σ₃₀=13.3839, σ₁₀₀=43.1059). Everything else identical to C
+(green_only, all_red_s=3, stage-3b recipe, 200k steps, seeds 0–4, mg40/mg60). 30 runs
+`V3bD_w{10,30,100}_mg{40,60}_s{0..4}`, promoted to `models/final/` (sha256; backup
+`study_d_20261016/`). Two power-loss interruptions, both handled without data loss (below).
+
+**Audit finding (motivation):** with tram weight 1.0 the tram term is `(w − 1)·n_tram = 0`, and
+trams sit on separate tram lanes (not in the car-approach incoming-pressure count), so **trams
+contributed exactly 0 to the RL reward in every earlier RL study** (stages 1–4, allred B/C). The
+Study-C candidate therefore served trams only via the 60 s mask (tram ≈ 68–73 s). Study D gives
+trams a reward weight.
+
+### Diagnostics (`diagnostics.csv`)
+**0/30 collapsed, 0/30 alternation-like** (green_only retained, as in C); training gridlock mostly
+0.3–8.5 % (one outlier w10_mg40_s4 57.8 %); returns converge.
+
+### Validation + selection (`selection.csv`, `h4.csv`)
+**29/30 eligible** (only w10_mg40_s4 ineligible — it gridlocks). Non-dominance → **k = 3
+candidates**, one per weight: **V3bD_w10_mg60_s0** (val car 8.96 / tram 18.6), **V3bD_w30_mg60_s0**
+(9.82 / 4.36), **V3bD_w100_mg60_s3** (9.96 / 3.31). Bonferroni level 1 − 0.05/3 = **0.98333**.
+Selected D (re-selected on D's validation): mg40 = D50, mg60 = D100.
+
+### H4 — reliability of learning tram service (share with val/test tram delay < plain MP of same mg)
+| w | validation (per 10) | test (mg60 / mg40, per 5) |
+|---|---|---|
+| 10 | 0.70 | 0.6 / 1.0 |
+| 30 | 1.00 | 1.0 / 1.0 |
+| 100 | 1.00 | 1.0 / 1.0 |
+**The explicit weight works:** w ≥ 30 induces tram service in **every** seed; w=10 in most. Study-D
+RL tram delay (candidates 3–20 s) is far below the Study-C candidate's ~70 s.
+
+### Primary (test seeds 8001–8020, n=40/cell; each candidate is mg60; C1/C2/C3 separate, Bonferroni 0.98333)
+| candidate (w) | density | H1 vs MP+pTSP(D100) | H1-reverse | H2 vs MP+TSP |
+|---|---|---|---|---|
+| w10_mg60_s0 | 1.5x | FAIL (C1✓ C2✗ tram+14.5 C3✓) | **PASS** | FAIL (C1✗) |
+| w10_mg60_s0 | 2x | FAIL (C1✓ C2✗ +13.8 C3✓) | **PASS** | **PASS (dominates MP+TSP)** |
+| w10_mg60_s0 | 2.5x | FAIL (C1✓ C2✗ +14.8 C3✓) | **PASS** | FAIL (C1✗) |
+| w30_mg60_s0 | 1.5x/2x | FAIL (C1✗ car+0.8/+0.5; C2✗ tram+1.4/+1.0) | **PASS (1.5x,2x)** | FAIL (C1✗) |
+| w30_mg60_s0 | 2.5x | FAIL (C1✗ C2✗ +0.6) | FAIL | FAIL (C1✗) |
+| w100_mg60_s3 | 1.5x | FAIL (C1✗ car+1.4; C2✗ tram−0.3 hi+0.3) | FAIL | FAIL (C1✗) |
+| w100_mg60_s3 | 2x | FAIL (C1✗ car+1.05; **C2✓ tram−0.9**) | FAIL | FAIL (C1✗) |
+| w100_mg60_s3 | 2.5x | FAIL (C1✗ C2✗ C3✗ 2 grid) | FAIL | FAIL (C1✗) |
+
+**No candidate achieves H1 (full dominance of tuned proactive MP+pTSP).** The weight trades car
+for tram: as w rises the RL tram delay falls to meet/beat MP+pTSP (w100 at 2x has **lower** tram
+than MP+pTSP, C2✓) but the car-E3 margin grows (C1 fails). **H1-reverse passes for w10 (all three
+densities) and w30 (1.5x, 2x)** → tuned MP+pTSP still dominates those candidates. **w10 dominates
+reactive MP+TSP (H2) at 2x.** Seed robustness (next to the claims): candidates dominate MP+pTSP in
+only **0–20 %** of seed-windows (w10 0 %, w30 ≤20 %, w100 ≤7.5 %); w10 dominates MP+TSP in
+**37–77 %** of seed-windows at 2x–2.5x.
+
+### Secondary
+- **H3 (candidates vs references, 2x):** vs the Study-C candidate V3bARC_mg60_s3 every Study-D
+  candidate has **far lower tram** (−53 to −68 s) at a modest car cost (+0.2 to +1.5 s); vs
+  zero-shot V3bmg60_s0, w30/w100 lower tram (−9.6/−11.6 s), w10 similar. The tram weight closed the
+  tram gap that C left open.
+- **Per-controller (car E3 / tram s, test):** w10 8.3/19→10.9/20; w30 8.6/5→11.4/5; w100 9.3/3→
+  11.9/4; V3bARC_mg60_s3 7.2/68→10.6/73; zero-shot 7.6/15→11.4/15; MP+pTSP D100 7.0/3→13.3/10
+  (1 grid 3x); MP+TSP mg60 6.8/21→11.0/51; plain MP mg60 6.8/22→12.6/102. (1x→3x.)
+- **Safety:** 10 normal-lane collisions and **0 teleports** across all 7600 test episodes (overlay
+  `collision.action=warn`); junction-internal warnings and not-cleared-at-green persist at 3x
+  (network property). Fewer detected conflicts are not proof of safety.
+- **Gridlock:** 23 of the 30 V3bD models have 0 gridlock across all 200 episodes; the rest small,
+  except the ineligible w10_mg40_s4 (200/200) and w30_mg40_s4 (85/200) — both secondary, not
+  candidates. The w100_mg60_s3 candidate has 2 gridlocked 2.5x episodes (C3 fails there).
+- **1x/3x descriptive, candidates 0 gridlock** (except w100_mg60_s3 2.5x noted).
+
+### Interpretation rule applied (pre-registered)
+**H1 does not pass for any candidate** → no candidate dominates tuned proactive MP+pTSP.
+**H1-reverse passes for w10 (all densities) and w30 (1.5x/2x)** → **tuned classical TSP remains
+superior even when the RL is given the tram objective**, for those candidates/densities (seed
+robustness stated above). For w100 neither H1 nor H1-reverse holds — a trade-off (RL matches/beats
+MP+pTSP tram at 2x but costs car). The explicit tram weight **did** achieve its goal of making the
+RL serve trams (H4: w≥30 → 100 % of seeds; candidate tram 3–20 s vs the Study-C ~70 s; H3 beats the
+C candidate by 53–68 s tram), but it did not make the RL dominant over a tuned proactive TSP
+baseline; larger w buys tram at a car-delay cost. C-vs-D: C restored trainable gridlock-free RL
+but left trams unserved; D's one change (tram weight) makes RL tram-serving, confirming the
+Study-C audit that the reward previously ignored trams. Outputs
+`rl/results/study_d/{per_episode,summary,paired_diffs,h3,seed_robustness,h4_test,safety,selection,
+d_selection,diagnostics}.csv`. **Interruption:** one power loss during STEP C (diagnostics); on
+resume the git state was audited (no stale lock), the 30 promoted models were re-verified against
+their README sha256, no validation/test episode files existed yet, the partial diagnostics script
+was quarantined to `results/study_d/_interrupted/`, and the deterministic STEP C was regenerated
+from scratch. The STEP E test (7600 episodes) completed in one run with every cell = 40. (The
+launchers are resume-safe — they skip complete per-episode files.) Branch `study-d`; **not merged.**
