@@ -1,0 +1,13 @@
+controller,density,rule,n,arrival_red,arrival_green
+V3bD_w30_mg60_s0,1x,on,160,103,57
+V3bD_w30_mg60_s0,1x,off,160,0,0
+V3bD_w30_mg60_s0,2x,on,160,103,57
+V3bD_w30_mg60_s0,2x,off,160,0,0
+V3bD_w30_mg60_s0,3x,on,160,97,63
+V3bD_w30_mg60_s0,3x,off,160,0,0
+MPpTSP,1x,on,160,100,60
+MPpTSP,1x,off,160,0,0
+MPpTSP,2x,on,160,100,60
+MPpTSP,2x,off,160,0,0
+MPpTSP,3x,on,160,96,64
+MPpTSP,3x,off,160,0,0

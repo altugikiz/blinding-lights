@@ -90,3 +90,9 @@ rl/results/study_d_logs/
 results/spec_audit/demand/
 rl/results/green_timing/demand/
 rl/results/green_timing/green_intervals.csv
+rl/results/ambulance_final/per_episode/
+rl/results/ambulance_final/demand/
+rl/results/ambulance_final/amb/
+rl/results/ambulance_final/events/
+rl/results/ambulance_final/logs/
+rl/results/ambulance_final/_stray/
