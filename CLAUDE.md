@@ -310,6 +310,20 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   B→C gain is not attributable to decision timing alone (green_only also restored green durations).
   No experiment was re-run; models/results/protocol history unchanged. Evidence:
   `rl/results/spec_audit/SPEC_AUDIT.md`, `rl/results/green_timing/GREEN_TIMING.md`.
+- **Ambulance priority rule re-evaluated in the final reference config (branch `ambulance-final`,
+  exploratory) DONE — ACCEPTED for both controllers.** Pre-registered `PROTOCOL_AMBULANCE_FINAL.md`
+  + STEP-0 audit; action mode (rule never writes TLS → all transitions use yellow3+all-red3+
+  green_only+min-green; the actuated "tls" path is excluded as unsafe without all-red). All four
+  approaches routed via their protected-G through movement → all supported (no `ambulance_rule.py`
+  change). Seeds 9021–9040 (9001–9020 rejected: pilot-used), 2 windows × 4 approaches, V3bD_w30_
+  mg60_s0 and MP+pTSP mg60 D100, rule ON vs OFF, 1920 episodes. **A1 (ambulance zone time-loss
+  ON−OFF, paired 95% CI upper <0) PASSES at 1x and 2x for both** (pooled and every per-approach;
+  −6.7 to −10 s), 3x descriptive same direction. **Safety: 0 min-green cuts, 0 red→yellow, 0
+  ambulance collisions; sub-10 s greens equal ON/OFF (green_only floor, not rule-caused).** Car E3
+  change ±0.03 s, 0 gridlock, tram delay ≤+0.15 s; tram postponements = 0 (ambulance∧tram never
+  coincided — precedence code-verified). Rule cuts ambulance junction-zone time-loss ~7–10 s at
+  negligible car cost with no safety violation. See RESULTS.md "Ambulance rule — final
+  configuration"; `rl/results/ambulance_final/`. **Not merged.**
 - **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
   (see "Demand provenance" above); the network is also PROVISIONAL (see "Network provenance").
 - **Pending real data** (CİMER request for real counts + signal plan). **Planned next

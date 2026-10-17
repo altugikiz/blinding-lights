@@ -6200,3 +6200,58 @@ their README sha256, no validation/test episode files existed yet, the partial d
 was quarantined to `results/study_d/_interrupted/`, and the deterministic STEP C was regenerated
 from scratch. The STEP E test (7600 episodes) completed in one run with every cell = 40. (The
 launchers are resume-safe — they skip complete per-episode files.) Branch `study-d`; **not merged.**
+
+## Ambulance rule — final configuration (branch ambulance-final)
+
+Pre-registered `rl/configs/PROTOCOL_AMBULANCE_FINAL.md`. Re-evaluation of the ambulance priority
+rule (D=200 m, H=15 s, **action mode** — the rule never writes the TLS; the actuated "tls" path is
+excluded as unsafe with no all-red) in the **final reference configuration**: v2s, all_red_s=3,
+decision_mode=green_only, overlay `--collision.check-junctions true --collision.action warn`.
+Controllers **V3bD_w30_mg60_s0** (RL) and **MP+pTSP mg60 D100**, rule **ON vs OFF** (OFF = ambulance
+present, no priority). Seeds **9021–9040** × 2 windows × 4 approaches, 1x/2x primary, 3x descriptive;
+**n=160 per controller × density × rule state** (1920 episodes; every cell = 160, verified).
+
+**D-a (all four approaches supported):** each ambulance is routed via its protected-G **through**
+movement — baha_north→phase 2, meltem_east→phase 0, baha_south→phase 2 (`91763930#6`),
+meltem_west→phase 0 (`963338738#3`); `classify_movement` maps them with no change to
+`ambulance_rule.py`. A1 is pooled over all four, with per-approach results reported.
+
+### A1 (primary) — ambulance junction-zone time-loss, ON − OFF (paired 95% CI; pass iff upper < 0)
+| controller | 1x | 2x | 3x (descr.) |
+|---|---|---|---|
+| V3bD_w30_mg60_s0 | **−7.20 [−8.82,−5.57]** ✅ | **−7.89 [−9.42,−6.36]** ✅ | −8.00 [−9.46,−6.54] |
+| MP+pTSP mg60 D100 | **−6.67 [−8.43,−4.90]** ✅ | **−8.09 [−9.87,−6.31]** ✅ | −10.13 [−12.38,−7.87] |
+
+**A1 passes at 1x and 2x for both controllers, pooled and in every per-approach cell** (all CI
+upper bounds < 0; per-approach ON−OFF ranged −2.95 to −12.49 s, each CI upper < 0;
+`paired_diffs.csv`). Ambulance mean zone halt with the rule ON: 0.44–1.08 s.
+
+### Safety (acceptance criteria, rule ON) — `safety.csv`
+Across all 960 rule-ON episodes: **0 episodes with a min-green cut (check_states b)**, **0 with
+red→yellow (c)**, **0 ambulance collisions**, and **no rule-attributable green < 10 s** — sub-10 s
+greens (the green_only ~5 s floor) occur **equally ON and OFF** (e.g. V3bD 1x 40 vs 40; MP+pTSP 3x
+36 vs 45, ON ≤ OFF), so the rule does not shorten greens. The all-red state produces the expected
+`check_states` a/d artifacts (not failures). **No safety criterion failed for either controller.**
+
+### Secondary
+- **Car E3 (ON − OFF):** negligible — within ±0.03 s (CIs near 0) at all densities for both
+  controllers. **Gridlock: 0** in all cells (Clopper–Pearson upper ≤ 0.023).
+- **Tram delay (ON − OFF):** +0.00/+0.11/+0.06 s (V3bD) and +0.01/+0.15/+0.01 s (MP+pTSP) at
+  1x/2x/3x — trivially small (≤0.15 s; 2x CIs just exclude 0). **Tram postponements by the rule = 0
+  in all 1920 episodes**: an ambulance request and the tram 60 s force never coincided, so the
+  documented ambulance>tram precedence was not exercised in the run (it is code-verified, STEP 0).
+- **Arrival phase (D-b, not tuned to red):** with the rule ON, ambulances arrived on **red ≈62 %**
+  / **green ≈38 %** for their required phase (V3bD 103/57, 103/57, 97/63; MP+pTSP 100/60, 100/60,
+  96/64 at 1x/2x/3x) — a realistic mix, confirming departures were not tuned to red. (OFF
+  arrival-phase was not captured — the detector keyed on an active grant, which only occurs ON; a
+  measurement limitation, not a result.)
+- **True green (ON vs OFF):** min 5 s both (green_only floor); #greens < 10 s ON ≈ OFF
+  (`green_timing.csv`).
+
+### Acceptance decision (pre-registered rule)
+A1 passes at **1x and 2x** for **both** controllers **and no safety criterion fails** →
+**the ambulance rule is ACCEPTED for both V3bD_w30_mg60_s0 and MP+pTSP mg60 D100** under the final
+reference configuration (all-red 3 s + green_only). It cuts ambulance junction-zone time-loss by
+~7–10 s with negligible car-E3 cost, 0 gridlock, and no safety violation. B–D results are
+unaffected. Outputs: `rl/results/ambulance_final/{per_episode,summary,paired_diffs,safety,
+green_timing,arrival_phase}.csv`. Branch `ambulance-final`; **not merged.**

@@ -1,0 +1,13 @@
+controller,density,rule,n,eps_min_green_cut,eps_red_to_yellow,eps_amb_collision,eps_green_lt10,green_lt10_cp,int_coll_total
+V3bD_w30_mg60_s0,1x,on,160,0,0,0,40,"(np.float64(0.185), np.float64(0.3245))",0
+V3bD_w30_mg60_s0,1x,off,160,0,0,0,40,"(np.float64(0.185), np.float64(0.3245))",0
+V3bD_w30_mg60_s0,2x,on,160,0,0,0,45,"(np.float64(0.2131), np.float64(0.3577))",0
+V3bD_w30_mg60_s0,2x,off,160,0,0,0,45,"(np.float64(0.2131), np.float64(0.3577))",0
+V3bD_w30_mg60_s0,3x,on,160,0,0,0,52,"(np.float64(0.2532), np.float64(0.4034))",0
+V3bD_w30_mg60_s0,3x,off,160,0,0,0,57,"(np.float64(0.2822), np.float64(0.4357))",0
+MPpTSP,1x,on,160,0,0,0,20,"(np.float64(0.0781), np.float64(0.1864))",0
+MPpTSP,1x,off,160,0,0,0,23,"(np.float64(0.0934), np.float64(0.2078))",0
+MPpTSP,2x,on,160,0,0,0,44,"(np.float64(0.2075), np.float64(0.3511))",0
+MPpTSP,2x,off,160,0,0,0,42,"(np.float64(0.1962), np.float64(0.3378))",0
+MPpTSP,3x,on,160,0,0,0,36,"(np.float64(0.1628), np.float64(0.2976))",0
+MPpTSP,3x,off,160,0,0,0,45,"(np.float64(0.2131), np.float64(0.3577))",0
