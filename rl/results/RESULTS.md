@@ -5875,6 +5875,8 @@ designs. The confirm (1001–1020) and TSP (2001–2020) results remain the refe
 
 ## All-red sensitivity: do earlier verdicts survive an all-red clearance interval? (branch allred)
 
+> **Erratum (2026-10-17):** this test ran under legacy + all-red 3 s, where measured true greens are median ~9 s with 68–89% < 10 s (outside the documented `min_green 10 s`, which is a decision-counter threshold). Verdicts are within-configuration fair. See `rl/results/ERRATA.md` E3/E4, `rl/results/green_timing/GREEN_TIMING.md`.
+
 Pre-registered `rl/configs/PROTOCOL_ALLRED.md` (commit before runs). Motivated by
 `rl/results/safety_audit/SAFETY_AUDIT.md` (hidden junction-internal conflicts; junction not
 cleared at green onset; no all-red in the generated phase plan). A geometry/ITE all-red of
@@ -5936,6 +5938,8 @@ Lower all-red conflict counts are reported as reduced *detected* conflicts only.
 not merged.
 
 ## All-red retraining study (B): RL retrained under the all-red reference config (branch allred-retrain)
+
+> **Erratum (2026-10-17):** Study B ran under legacy + all-red 3 s with predominantly sub-10 s true greens for all controllers (median ~9 s, 68–89% < 10 s) — within-configuration fair but outside the documented min-green spec. Reward E1/E2 and min-green E3/E4 caveats apply. See `rl/results/ERRATA.md`.
 
 Pre-registered `rl/configs/PROTOCOL_ALLRED_B.md` (+ `PROTOCOL_ALLRED_B_ADDENDUM.md`), committed
 before any training/validation/test run. **One change vs stage 3b:** `all_red_s=3` in the
@@ -6018,6 +6022,8 @@ h3_vs_zeroshot,seed_robustness,safety,selection,d_selection,diagnostics}.csv`. B
 `allred-retrain`; not merged.
 
 ## Study C (green_only decision timing): RL retrained with the all-red aliasing fix (branch allred-c)
+
+> **Erratum (2026-10-17):** `decision_mode=green_only` changed **both** decision timing **and** the effective min green (true greens restored from B's median ~9 s / mostly <10 s to ~10 s / ≥99.8% ≥10 s). The B→C improvement is **not attributable to decision timing alone**. See `rl/results/ERRATA.md` E4, `rl/results/green_timing/GREEN_TIMING.md`.
 
 Pre-registered `rl/configs/PROTOCOL_ALLRED_C.md` + `PROTOCOL_ALLRED_C_ADDENDUM.md` (committed
 before training/validation/test). **One change vs Study B:** `decision_mode="green_only"` for
@@ -6102,6 +6108,8 @@ not merged.
 
 ## Study D (explicit tram weight): tram-weighted RL reward under all-red + green_only (branch study-d)
 
+> **Erratum (2026-10-17):** the tram reward term is `-(w-1)·n_tram` (code), so the **effective** tram weight is w−1 = **9/29/99** for w=10/30/100 (not w); trams are absent from the base pressure count. Greens were spec-compliant (median 10 s), so Study D conclusions are unaffected. See `rl/results/ERRATA.md` E1/E2/E5.
+
 Pre-registered `rl/configs/PROTOCOL_STUDY_D.md` + `PROTOCOL_STUDY_D_ADDENDUM.md` (committed before
 training/validation/test). **One change vs Study C:** the tram weight `w ∈ {10, 30, 100}` in the
 existing zone-pressure reward (`reward -= (w − 1)·n_tram`, no new term), each with its own
@@ -6112,9 +6120,12 @@ re-derived σ_w (σ₁₀=5.6238, σ₃₀=13.3839, σ₁₀₀=43.1059). Everyt
 
 **Audit finding (motivation):** with tram weight 1.0 the tram term is `(w − 1)·n_tram = 0`, and
 trams sit on separate tram lanes (not in the car-approach incoming-pressure count), so **trams
-contributed exactly 0 to the RL reward in every earlier RL study** (stages 1–4, allred B/C). The
-Study-C candidate therefore served trams only via the 60 s mask (tram ≈ 68–73 s). Study D gives
-trams a reward weight.
+contributed exactly 0 to the RL reward in the v2s studies that used `tram_reward_weight=1.0`**
+(stage 3, stage 3b, all-red sensitivity, all-red B, all-red C, zero-shot V3bmg60_s0). *(Erratum
+2026-10-17: this does NOT include the stage-1/2 variants V3/V4a/V4b, whose w_tram=50/10/50 gave
+effective tram weights 49/9/49; see `rl/results/ERRATA.md` E2.)* The Study-C candidate therefore
+served trams only via the 60 s mask (tram ≈ 68–73 s). Study D gives trams a reward weight
+(effective (w−1) = 9/29/99 for w = 10/30/100).
 
 ### Diagnostics (`diagnostics.csv`)
 **0/30 collapsed, 0/30 alternation-like** (green_only retained, as in C); training gridlock mostly

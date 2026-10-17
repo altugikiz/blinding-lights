@@ -292,7 +292,24 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   MP+pTSP in ≤20% of seed-windows. 10 normal-lane collisions / 0 teleports in 7600.
   **Interpretation (pre-registered): explicit tram weight makes RL tram-serving (fixing the
   zero-contribution audit finding) but does not make it dominate tuned proactive MP+pTSP — larger w
-  buys tram at a car-delay cost.** See RESULTS.md "Study D"; `rl/results/study_d/`. **Not merged.**
+  buys tram at a car-delay cost.** See RESULTS.md "Study D"; `rl/results/study_d/`. Merged to main.
+- **Final reference configuration (merged to main @ 2be4c75):** **all-red 3 s + decision_mode
+  `green_only`** (this pair gives spec-compliant true greens — median ~10 s, see errata E3), with
+  the RL reward's **explicit tram weight** (Study D). **Headline:** tuned **MP+pTSP is not
+  dominated by RL** under this configuration; H1 fails for every RL candidate, **H1-reverse passes
+  for w10 at all densities and w30 at 1.5x/2x** (MP+pTSP dominates the RL there), and RL **trades
+  car delay for tram delay as w rises** (w10 tram ~18 s, w30 ~5 s, w100 ~3 s, at a growing car-E3
+  cost; w100 beats MP+pTSP tram at 2x but fails car C1). RL with a tram weight **does** serve trams
+  (w≥30 → 100% of seeds), unlike the w=1 studies where trams contributed 0 to the reward.
+- **Errata (spec + green-timing audits; `rl/results/ERRATA.md`, 2026-10-17):** (E1) reward is
+  code `out − in` with tram term `-(w-1)·n_tram` (effective weight w−1, 0 at w=1), not the
+  protocols' "(in−out)" / "w_tram× in the incoming term"; (E2) "trams contributed 0 to the reward"
+  holds only for the v2s w=1 studies, NOT stage-1/2 V3/V4a/V4b (eff. 49/9/49); (E3) "min_green 10 s"
+  is a decision-counter threshold, not true green seconds — legacy+all-red (all-red sensitivity,
+  Study B) ran with median ~9 s greens, 68–89% < 10 s; green_only restored ~10 s; (E4) the Study-C
+  B→C gain is not attributable to decision timing alone (green_only also restored green durations).
+  No experiment was re-run; models/results/protocol history unchanged. Evidence:
+  `rl/results/spec_audit/SPEC_AUDIT.md`, `rl/results/green_timing/GREEN_TIMING.md`.
 - **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
   (see "Demand provenance" above); the network is also PROVISIONAL (see "Network provenance").
 - **Pending real data** (CİMER request for real counts + signal plan). **Planned next
