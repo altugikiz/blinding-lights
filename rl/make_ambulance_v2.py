@@ -4,8 +4,8 @@ routable in v2s. Approaches: baha_north/meltem_east (supported), baha_south/melt
 ROUTES={
  "baha_north":"336112873#3 336112873#4 91763916#7",     # straight -> req phase 2 (supported)
  "meltem_east":"91763916#3 91763916#5 91763916#7",       # straight -> req phase 0 (supported)
- "baha_south":"91763930#1 91763930#2 91763916#7",        # straight (unsupported: 'g' only)
- "meltem_west":"963338738#0 91763916#7",                  # left (unsupported: 'g' only)
+ "baha_south":"91763930#1 91763930#2 91763930#6",       # through -> link 12 protected G phase 2
+ "meltem_west":"963338738#0 963338738#3",               # through -> links 16/17 protected G phase 0
 }
 def generate(approach, depart, out_file):
     edges=ROUTES[approach]
