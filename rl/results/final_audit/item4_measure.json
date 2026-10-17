@@ -1,0 +1,177 @@
+{
+  "static_params": {
+    "net_file_study_d": "/Users/altugikiz/Documents/GitHub/blinding-lights/sumo/v2s/osm.net.xml.gz",
+    "net_file_ambulance": "/Users/altugikiz/Documents/GitHub/blinding-lights/sumo/v2s/osm.net.xml.gz",
+    "net_match": true,
+    "jcd_free_spd": {
+      "336112873#4_0": 13.89,
+      "91763916#5_0": 13.89,
+      "91763916#5_1": 13.89,
+      "91763916#5_2": 13.89,
+      "91763930#2_0": 13.89,
+      "963338738#0_0": 13.89,
+      "963338738#0_1": 13.89
+    },
+    "jcd_free_spd_values_unique": [
+      13.89
+    ],
+    "all_red_study_d": 3,
+    "all_red_ambulance": 3,
+    "decision_mode_both": "green_only",
+    "overlay_study_d": "--collision.check-junctions true --collision.action warn",
+    "overlay_ambulance": "--collision.check-junctions true --collision.action warn",
+    "overlay_match": true,
+    "gridlock_factor_note": "both: arrived < 0.9*scheduled (eval_study_d_run.py:122; eval_ambulance_final.py run_one)",
+    "zone_m": 200.0,
+    "ptsp_mg60_D": {
+      "study_d": "D100 (selected)",
+      "ambulance": "D100 (eval_ambulance_final RLMODEL path, MPPTSPController D=100.0)"
+    },
+    "tram_files": {
+      "0809": {
+        "path": "/Users/altugikiz/Documents/GitHub/blinding-lights/sumo/v2/v2.tram.0809.rou.xml",
+        "sha256": "890029991fba3089bc9acb17a27a9a7a40a86f94c5f638eb7ee2f71c6e9e6104"
+      },
+      "1700": {
+        "path": "/Users/altugikiz/Documents/GitHub/blinding-lights/sumo/v2/v2.tram.1700.rou.xml",
+        "sha256": "a693993fc4f2c1c5aae2956aecdbef8f7a0304b17f8f7d0ddc9114d6c64ca272"
+      }
+    },
+    "demand_generator": {
+      "module": "/Users/altugikiz/Documents/GitHub/blinding-lights/rl/make_v2_demand.py",
+      "sha256": "977c9cd623517da3bdbdbddbb277fea872077452c4ecd3d25bcb3fd1d2ca631c"
+    },
+    "code_path": {
+      "study_d_test": "evaluation.run_episode (module of record); computes 4-part total-delay decomposition (a_zone/b_else/c_unfin/d_bklg)",
+      "ambulance": "TLSEnv + JunctionControlDelayTracker inline; reports car_e3/tram_delay/gridlock/safety/ambulance-zone; does NOT report network-wide total-delay decomposition",
+      "shared_metric_engine": "both compute car E3 and tram delay from the SAME JunctionControlDelayTracker with the SAME jcd_free_spd and 200 m zone; difference is reporting scope (total-delay decomposition), not the E3/tram definition"
+    }
+  },
+  "recompute": {
+    "study_d_test": [
+      {
+        "cell": "V3bD_w30_mg60_s0_1x_8001_0809",
+        "car_e3": {
+          "stored": 8.32,
+          "recomputed": 8.32
+        },
+        "tram_delay": {
+          "stored": 3.7,
+          "recomputed": 3.7
+        },
+        "n_arrived_cars": {
+          "stored": 477,
+          "recomputed": 477
+        },
+        "match": true
+      },
+      {
+        "cell": "V3bD_w30_mg60_s0_2x_8002_1700",
+        "car_e3": {
+          "stored": 9.51,
+          "recomputed": 9.51
+        },
+        "tram_delay": {
+          "stored": 6.89,
+          "recomputed": 6.89
+        },
+        "n_arrived_cars": {
+          "stored": 952,
+          "recomputed": 952
+        },
+        "match": true
+      },
+      {
+        "cell": "ptsp_mg60_D100_2x_8003_0809",
+        "car_e3": {
+          "stored": 9.34,
+          "recomputed": 9.34
+        },
+        "tram_delay": {
+          "stored": 4.25,
+          "recomputed": 4.25
+        },
+        "n_arrived_cars": {
+          "stored": 955,
+          "recomputed": 955
+        },
+        "match": true
+      }
+    ],
+    "ambulance": [
+      {
+        "cell": "V3bD_w30_mg60_s0_1x_on_9021_0809_baha_north",
+        "car_e3": {
+          "stored": 8.904,
+          "recomputed": 8.904,
+          "match": true
+        },
+        "tram_delay": {
+          "stored": 4.9,
+          "recomputed": 4.9,
+          "match": true
+        },
+        "amb_halt_zone": {
+          "stored": 8.0,
+          "recomputed": 8.0,
+          "match": true
+        },
+        "amb_timeloss_zone": {
+          "stored": 14.8,
+          "recomputed": 14.8,
+          "match": true
+        },
+        "match": true
+      },
+      {
+        "cell": "MPpTSP_1x_on_9021_0809_baha_north",
+        "car_e3": {
+          "stored": 7.501,
+          "recomputed": 7.501,
+          "match": true
+        },
+        "tram_delay": {
+          "stored": 5.18,
+          "recomputed": 5.18,
+          "match": true
+        },
+        "amb_halt_zone": {
+          "stored": 0.0,
+          "recomputed": 0.0,
+          "match": true
+        },
+        "amb_timeloss_zone": {
+          "stored": 5.7,
+          "recomputed": 5.7,
+          "match": true
+        },
+        "match": true
+      },
+      {
+        "cell": "V3bD_w30_mg60_s0_2x_off_9022_1700_meltem_east",
+        "car_e3": {
+          "stored": 9.266,
+          "recomputed": 9.266,
+          "match": true
+        },
+        "tram_delay": {
+          "stored": 4.164,
+          "recomputed": 4.164,
+          "match": true
+        },
+        "amb_halt_zone": {
+          "stored": 15.0,
+          "recomputed": 15.0,
+          "match": true
+        },
+        "amb_timeloss_zone": {
+          "stored": 22.9,
+          "recomputed": 22.9,
+          "match": true
+        },
+        "match": true
+      }
+    ]
+  },
+  "all_recompute_match": true
+}

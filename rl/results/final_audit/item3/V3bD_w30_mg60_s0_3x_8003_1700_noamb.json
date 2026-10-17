@@ -1,0 +1,38 @@
+{
+  "tag": "V3bD_w30_mg60_s0_3x_8003_1700_noamb",
+  "ctrl": "V3bD_w30_mg60_s0",
+  "dens": "3x",
+  "seed": 8003,
+  "window": "1700",
+  "amb": false,
+  "determinism": "MATCH",
+  "metrics": {
+    "e3_mean": 10.89,
+    "tram_delay_mean": 5.07,
+    "n_arrived_cars": 1429
+  },
+  "n_greens": 211,
+  "green_min": 5,
+  "green_lt10": 1,
+  "green_causes_lt10": {
+    "episode_end_truncated": 1
+  },
+  "green_lt10_details": [
+    {
+      "phase": 0,
+      "dur": 5,
+      "start": 3596,
+      "cause": "episode_end_truncated"
+    }
+  ],
+  "over_max_green": [],
+  "transition_good": 210,
+  "transition_bad": 0,
+  "transition_bad_examples": [],
+  "safety_counts": {
+    "a": 52,
+    "b": 0,
+    "c": 0,
+    "d": 630
+  }
+}

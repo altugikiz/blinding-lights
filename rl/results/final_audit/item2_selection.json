@@ -1,0 +1,21 @@
+{
+  "n_rl_models": 30,
+  "n_eligible": 29,
+  "selected_D": {
+    "40": "D50",
+    "60": "D100"
+  },
+  "candidates_recomputed": [
+    "V3bD_w100_mg60_s3",
+    "V3bD_w10_mg60_s0",
+    "V3bD_w30_mg60_s0"
+  ],
+  "k_recomputed": 3,
+  "candidates_stored": [
+    "V3bD_w100_mg60_s3",
+    "V3bD_w10_mg60_s0",
+    "V3bD_w30_mg60_s0"
+  ],
+  "mismatches": [],
+  "reproduces_selection_csv": true
+}

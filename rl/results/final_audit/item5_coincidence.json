@@ -1,0 +1,539 @@
+{
+  "partA_scenarios": [
+    {
+      "scenario": "S1_RL_baha_north_phase2",
+      "controller": "RL",
+      "approach": "baha_north",
+      "req_phase_expected": 2,
+      "platoon_n": 150,
+      "gap": 1.0,
+      "t0": 555.0,
+      "H": 15.0,
+      "n_coincidence_secs": 60,
+      "tram_postponed_counter": 178,
+      "precedence_ambulance_first": true,
+      "rl_base_pref_was_tram_phase1": true,
+      "tram_served_after": true,
+      "transition_bad": 0,
+      "transition_good": 171,
+      "transition_bad_examples": [],
+      "safety_b_conflicting_green": 0,
+      "safety_c_red_to_yellow": 0,
+      "green_min": 10,
+      "n_greens": 172,
+      "n_granted": 77,
+      "n_expired": 0,
+      "coincidence_examples": [
+        {
+          "t": 660,
+          "tram_wait": 60.0,
+          "amb_active": true,
+          "req_phase": 2,
+          "base_a": 1,
+          "exec_a": 2
+        },
+        {
+          "t": 665,
+          "tram_wait": 65.0,
+          "amb_active": true,
+          "req_phase": 2,
+          "base_a": 1,
+          "exec_a": 2
+        },
+        {
+          "t": 670,
+          "tram_wait": 70.0,
+          "amb_active": true,
+          "req_phase": 2,
+          "base_a": 1,
+          "exec_a": 2
+        },
+        {
+          "t": 675,
+          "tram_wait": 75.0,
+          "amb_active": true,
+          "req_phase": 2,
+          "base_a": 1,
+          "exec_a": 2
+        },
+        {
+          "t": 680,
+          "tram_wait": 80.0,
+          "amb_active": true,
+          "req_phase": 2,
+          "base_a": 1,
+          "exec_a": 2
+        },
+        {
+          "t": 685,
+          "tram_wait": 85.0,
+          "amb_active": true,
+          "req_phase": 2,
+          "base_a": 1,
+          "exec_a": 2
+        },
+        {
+          "t": 690,
+          "tram_wait": 90.0,
+          "amb_active": true,
+          "req_phase": 2,
+          "base_a": 1,
+          "exec_a": 2
+        },
+        {
+          "t": 695,
+          "tram_wait": 95.0,
+          "amb_active": true,
+          "req_phase": 2,
+          "base_a": 1,
+          "exec_a": 2
+        }
+      ],
+      "PASS": true
+    },
+    {
+      "scenario": "S2_RL_meltem_east_phase0",
+      "controller": "RL",
+      "approach": "meltem_east",
+      "req_phase_expected": 0,
+      "platoon_n": 200,
+      "gap": 1.0,
+      "t0": 548.0,
+      "H": 15.0,
+      "n_coincidence_secs": 1,
+      "tram_postponed_counter": 10,
+      "precedence_ambulance_first": true,
+      "rl_base_pref_was_tram_phase1": true,
+      "tram_served_after": true,
+      "transition_bad": 0,
+      "transition_good": 189,
+      "transition_bad_examples": [],
+      "safety_b_conflicting_green": 0,
+      "safety_c_red_to_yellow": 0,
+      "green_min": 10,
+      "n_greens": 190,
+      "n_granted": 34,
+      "n_expired": 1,
+      "coincidence_examples": [
+        {
+          "t": 667,
+          "tram_wait": 65.0,
+          "amb_active": true,
+          "req_phase": 0,
+          "base_a": 1,
+          "exec_a": 0
+        }
+      ],
+      "PASS": true
+    },
+    {
+      "scenario": "S3_RL_baha_south_phase2",
+      "controller": "RL",
+      "approach": "baha_south",
+      "req_phase_expected": 2,
+      "platoon_n": 150,
+      "gap": 1.0,
+      "t0": 555.0,
+      "H": 15.0,
+      "n_coincidence_secs": 9,
+      "tram_postponed_counter": 35,
+      "precedence_ambulance_first": true,
+      "rl_base_pref_was_tram_phase1": true,
+      "tram_served_after": true,
+      "transition_bad": 0,
+      "transition_good": 179,
+      "transition_bad_examples": [],
+      "safety_b_conflicting_green": 0,
+      "safety_c_red_to_yellow": 0,
+      "green_min": 10,
+      "n_greens": 180,
+      "n_granted": 56,
+      "n_expired": 0,
+      "coincidence_examples": [
+        {
+          "t": 660,
+          "tram_wait": 60.0,
+          "amb_active": true,
+          "req_phase": 2,
+          "base_a": 1,
+          "exec_a": 2
+        },
+        {
+          "t": 665,
+          "tram_wait": 65.0,
+          "amb_active": true,
+          "req_phase": 2,
+          "base_a": 1,
+          "exec_a": 2
+        },
+        {
+          "t": 670,
+          "tram_wait": 70.0,
+          "amb_active": true,
+          "req_phase": 2,
+          "base_a": 1,
+          "exec_a": 2
+        },
+        {
+          "t": 675,
+          "tram_wait": 75.0,
+          "amb_active": true,
+          "req_phase": 2,
+          "base_a": 1,
+          "exec_a": 2
+        },
+        {
+          "t": 680,
+          "tram_wait": 80.0,
+          "amb_active": true,
+          "req_phase": 2,
+          "base_a": 1,
+          "exec_a": 2
+        },
+        {
+          "t": 685,
+          "tram_wait": 85.0,
+          "amb_active": true,
+          "req_phase": 2,
+          "base_a": 1,
+          "exec_a": 2
+        },
+        {
+          "t": 690,
+          "tram_wait": 90.0,
+          "amb_active": true,
+          "req_phase": 2,
+          "base_a": 1,
+          "exec_a": 2
+        },
+        {
+          "t": 695,
+          "tram_wait": 95.0,
+          "amb_active": true,
+          "req_phase": 2,
+          "base_a": 1,
+          "exec_a": 2
+        }
+      ],
+      "PASS": true
+    }
+  ],
+  "partB_safety": {
+    "study_d_test_no_ambulance": {
+      "V3bD_w30_mg60_s0|1x": {
+        "n_ep": 40,
+        "collisions": 0,
+        "teleports": 0,
+        "internal_conflict_onsets": 2,
+        "ep_with_collision": 0,
+        "collision_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ],
+        "teleport_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ]
+      },
+      "V3bD_w30_mg60_s0|1.5x": {
+        "n_ep": 40,
+        "collisions": 0,
+        "teleports": 0,
+        "internal_conflict_onsets": 32,
+        "ep_with_collision": 0,
+        "collision_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ],
+        "teleport_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ]
+      },
+      "V3bD_w30_mg60_s0|2x": {
+        "n_ep": 40,
+        "collisions": 0,
+        "teleports": 0,
+        "internal_conflict_onsets": 105,
+        "ep_with_collision": 0,
+        "collision_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ],
+        "teleport_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ]
+      },
+      "V3bD_w30_mg60_s0|2.5x": {
+        "n_ep": 40,
+        "collisions": 0,
+        "teleports": 0,
+        "internal_conflict_onsets": 253,
+        "ep_with_collision": 0,
+        "collision_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ],
+        "teleport_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ]
+      },
+      "V3bD_w30_mg60_s0|3x": {
+        "n_ep": 40,
+        "collisions": 0,
+        "teleports": 0,
+        "internal_conflict_onsets": 546,
+        "ep_with_collision": 0,
+        "collision_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ],
+        "teleport_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ]
+      },
+      "ptsp_mg60_D100|1x": {
+        "n_ep": 40,
+        "collisions": 0,
+        "teleports": 0,
+        "internal_conflict_onsets": 4,
+        "ep_with_collision": 0,
+        "collision_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ],
+        "teleport_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ]
+      },
+      "ptsp_mg60_D100|1.5x": {
+        "n_ep": 40,
+        "collisions": 0,
+        "teleports": 0,
+        "internal_conflict_onsets": 14,
+        "ep_with_collision": 0,
+        "collision_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ],
+        "teleport_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ]
+      },
+      "ptsp_mg60_D100|2x": {
+        "n_ep": 40,
+        "collisions": 0,
+        "teleports": 0,
+        "internal_conflict_onsets": 55,
+        "ep_with_collision": 0,
+        "collision_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ],
+        "teleport_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ]
+      },
+      "ptsp_mg60_D100|2.5x": {
+        "n_ep": 40,
+        "collisions": 0,
+        "teleports": 0,
+        "internal_conflict_onsets": 170,
+        "ep_with_collision": 0,
+        "collision_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ],
+        "teleport_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ]
+      },
+      "ptsp_mg60_D100|3x": {
+        "n_ep": 40,
+        "collisions": 0,
+        "teleports": 0,
+        "internal_conflict_onsets": 386,
+        "ep_with_collision": 0,
+        "collision_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ],
+        "teleport_ep_rate_cp95": [
+          0.0,
+          0.0881
+        ]
+      }
+    },
+    "ambulance_study": {
+      "safety_csv_columns": [
+        "controller",
+        "density",
+        "rule",
+        "n",
+        "eps_min_green_cut",
+        "eps_red_to_yellow",
+        "eps_amb_collision",
+        "eps_green_lt10",
+        "green_lt10_cp",
+        "int_coll_total"
+      ],
+      "rows": [
+        {
+          "controller": "V3bD_w30_mg60_s0",
+          "density": "1x",
+          "rule": "on",
+          "n": 160,
+          "eps_min_green_cut": 0,
+          "eps_red_to_yellow": 0,
+          "eps_amb_collision": 0,
+          "eps_green_lt10": 40,
+          "green_lt10_cp": "(np.float64(0.185), np.float64(0.3245))",
+          "int_coll_total": 0
+        },
+        {
+          "controller": "V3bD_w30_mg60_s0",
+          "density": "1x",
+          "rule": "off",
+          "n": 160,
+          "eps_min_green_cut": 0,
+          "eps_red_to_yellow": 0,
+          "eps_amb_collision": 0,
+          "eps_green_lt10": 40,
+          "green_lt10_cp": "(np.float64(0.185), np.float64(0.3245))",
+          "int_coll_total": 0
+        },
+        {
+          "controller": "V3bD_w30_mg60_s0",
+          "density": "2x",
+          "rule": "on",
+          "n": 160,
+          "eps_min_green_cut": 0,
+          "eps_red_to_yellow": 0,
+          "eps_amb_collision": 0,
+          "eps_green_lt10": 45,
+          "green_lt10_cp": "(np.float64(0.2131), np.float64(0.3577))",
+          "int_coll_total": 0
+        },
+        {
+          "controller": "V3bD_w30_mg60_s0",
+          "density": "2x",
+          "rule": "off",
+          "n": 160,
+          "eps_min_green_cut": 0,
+          "eps_red_to_yellow": 0,
+          "eps_amb_collision": 0,
+          "eps_green_lt10": 45,
+          "green_lt10_cp": "(np.float64(0.2131), np.float64(0.3577))",
+          "int_coll_total": 0
+        },
+        {
+          "controller": "V3bD_w30_mg60_s0",
+          "density": "3x",
+          "rule": "on",
+          "n": 160,
+          "eps_min_green_cut": 0,
+          "eps_red_to_yellow": 0,
+          "eps_amb_collision": 0,
+          "eps_green_lt10": 52,
+          "green_lt10_cp": "(np.float64(0.2532), np.float64(0.4034))",
+          "int_coll_total": 0
+        },
+        {
+          "controller": "V3bD_w30_mg60_s0",
+          "density": "3x",
+          "rule": "off",
+          "n": 160,
+          "eps_min_green_cut": 0,
+          "eps_red_to_yellow": 0,
+          "eps_amb_collision": 0,
+          "eps_green_lt10": 57,
+          "green_lt10_cp": "(np.float64(0.2822), np.float64(0.4357))",
+          "int_coll_total": 0
+        },
+        {
+          "controller": "MPpTSP",
+          "density": "1x",
+          "rule": "on",
+          "n": 160,
+          "eps_min_green_cut": 0,
+          "eps_red_to_yellow": 0,
+          "eps_amb_collision": 0,
+          "eps_green_lt10": 20,
+          "green_lt10_cp": "(np.float64(0.0781), np.float64(0.1864))",
+          "int_coll_total": 0
+        },
+        {
+          "controller": "MPpTSP",
+          "density": "1x",
+          "rule": "off",
+          "n": 160,
+          "eps_min_green_cut": 0,
+          "eps_red_to_yellow": 0,
+          "eps_amb_collision": 0,
+          "eps_green_lt10": 23,
+          "green_lt10_cp": "(np.float64(0.0934), np.float64(0.2078))",
+          "int_coll_total": 0
+        },
+        {
+          "controller": "MPpTSP",
+          "density": "2x",
+          "rule": "on",
+          "n": 160,
+          "eps_min_green_cut": 0,
+          "eps_red_to_yellow": 0,
+          "eps_amb_collision": 0,
+          "eps_green_lt10": 44,
+          "green_lt10_cp": "(np.float64(0.2075), np.float64(0.3511))",
+          "int_coll_total": 0
+        },
+        {
+          "controller": "MPpTSP",
+          "density": "2x",
+          "rule": "off",
+          "n": 160,
+          "eps_min_green_cut": 0,
+          "eps_red_to_yellow": 0,
+          "eps_amb_collision": 0,
+          "eps_green_lt10": 42,
+          "green_lt10_cp": "(np.float64(0.1962), np.float64(0.3378))",
+          "int_coll_total": 0
+        },
+        {
+          "controller": "MPpTSP",
+          "density": "3x",
+          "rule": "on",
+          "n": 160,
+          "eps_min_green_cut": 0,
+          "eps_red_to_yellow": 0,
+          "eps_amb_collision": 0,
+          "eps_green_lt10": 36,
+          "green_lt10_cp": "(np.float64(0.1628), np.float64(0.2976))",
+          "int_coll_total": 0
+        },
+        {
+          "controller": "MPpTSP",
+          "density": "3x",
+          "rule": "off",
+          "n": 160,
+          "eps_min_green_cut": 0,
+          "eps_red_to_yellow": 0,
+          "eps_amb_collision": 0,
+          "eps_green_lt10": 45,
+          "green_lt10_cp": "(np.float64(0.2131), np.float64(0.3577))",
+          "int_coll_total": 0
+        }
+      ],
+      "total_episodes": 1920,
+      "ambulance_collisions_coll_col_sum": 0,
+      "tram_postponed_sum": 0
+    },
+    "caveat": "0 DETECTED collisions/teleports does NOT establish the absence of geometric conflicts SUMO does not model: the overlay (--collision.check-junctions true) detects overlap on shared/internal lanes but junction-internal conflict warnings persist at 2x/3x for ALL controllers (network/phase-plan property, RL ~ Max-Pressure; see SAFETY_AUDIT.md). Fewer detected conflicts != proof of safety."
+  }
+}

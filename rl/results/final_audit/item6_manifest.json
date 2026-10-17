@@ -1,0 +1,60 @@
+{
+  "final_commit": "405904838c919f2056f554c0048e8ce04d88310c",
+  "branch": "final-audit",
+  "sumo_version": "Eclipse SUMO sumo 1.27.1",
+  "python": "3.12.12",
+  "model_sha256": {
+    "V3bD_w30_mg60_s0.zip": {
+      "got": "cc9ce77bc9a8006f0e626a6ab3a33af0ff29c14ca7ab53f24bf0d5c9bd04d0c2",
+      "expect_README": "cc9ce77bc9a8006f0e626a6ab3a33af0ff29c14ca7ab53f24bf0d5c9bd04d0c2",
+      "match": true
+    },
+    "V3bmg60_s0_ck_200000.zip": {
+      "got": "7a42656b8b5a92d5bb31511005969c83a0d116a001615e0d5b1931455e572c4e",
+      "expect_README": "7a42656b8b5a92d5bb31511005969c83a0d116a001615e0d5b1931455e572c4e",
+      "match": true
+    }
+  },
+  "net_sha256": {
+    "path": "sumo/v2s/osm.net.xml.gz",
+    "sha256": "535bf6e53a20f9c4cd1a431263c187f10ffd4706b015408a331ea44e78b17126"
+  },
+  "tram_sha256": {
+    "0809": "890029991fba3089bc9acb17a27a9a7a40a86f94c5f638eb7ee2f71c6e9e6104",
+    "1700": "a693993fc4f2c1c5aae2956aecdbef8f7a0304b17f8f7d0ddc9114d6c64ca272"
+  },
+  "demand_generator_sha256": {
+    "path": "rl/make_v2_demand.py",
+    "sha256": "977c9cd623517da3bdbdbddbb277fea872077452c4ecd3d25bcb3fd1d2ca631c"
+  },
+  "ambulance_generator_sha256": {
+    "path": "rl/make_ambulance_v2.py",
+    "sha256": "427a42d27ff21efa291b535f49925d35afd6b5bc2ad7a6040df5a079274f3851"
+  },
+  "studies": {
+    "StudyC/allred_c": {
+      "protocol": "rl/configs/PROTOCOL_ALLRED_C.md",
+      "seeds": "test 7001-7020 (val 101/102)",
+      "protocol_add_commit_ctime": 1792043993,
+      "earliest_result_mtime": 1792090068.2126865,
+      "prereg_before_first_result": true,
+      "note": "filesystem mtime is weak evidence; git commit order is authoritative (see RESULTS.md)."
+    },
+    "StudyD/study_d": {
+      "protocol": "rl/configs/PROTOCOL_STUDY_D.md",
+      "seeds": "test 8001-8020 (val 101/102)",
+      "protocol_add_commit_ctime": 1792090541,
+      "earliest_result_mtime": 1792140865.8519619,
+      "prereg_before_first_result": true,
+      "note": "filesystem mtime is weak evidence; git commit order is authoritative (see RESULTS.md)."
+    },
+    "Ambulance-final": {
+      "protocol": "rl/configs/PROTOCOL_AMBULANCE_FINAL.md",
+      "seeds": "test 9021-9040",
+      "protocol_add_commit_ctime": 1792211345,
+      "earliest_result_mtime": 1792211454.1984484,
+      "prereg_before_first_result": true,
+      "note": "filesystem mtime is weak evidence; git commit order is authoritative (see RESULTS.md)."
+    }
+  }
+}

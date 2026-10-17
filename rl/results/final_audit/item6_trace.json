@@ -1,0 +1,287 @@
+{
+  "n_checks": 35,
+  "n_match": 35,
+  "n_mismatch": 0,
+  "checks": [
+    {
+      "number": "Amb A1 V3bD 1x diff (s)",
+      "source": "ambulance_final/paired_diffs.csv pooled4 amb_timeloss_zone",
+      "documented": -7.2,
+      "recomputed": -7.196,
+      "tol": 0.01,
+      "status": "MATCH"
+    },
+    {
+      "number": "Amb A1 V3bD 2x diff (s)",
+      "source": "ambulance_final/paired_diffs.csv pooled4 amb_timeloss_zone",
+      "documented": -7.89,
+      "recomputed": -7.887,
+      "tol": 0.01,
+      "status": "MATCH"
+    },
+    {
+      "number": "Amb A1 MP+pTSP 1x diff (s)",
+      "source": "ambulance_final/paired_diffs.csv pooled4 amb_timeloss_zone",
+      "documented": -6.67,
+      "recomputed": -6.667,
+      "tol": 0.01,
+      "status": "MATCH"
+    },
+    {
+      "number": "Amb A1 MP+pTSP 2x diff (s)",
+      "source": "ambulance_final/paired_diffs.csv pooled4 amb_timeloss_zone",
+      "documented": -8.09,
+      "recomputed": -8.09,
+      "tol": 0.01,
+      "status": "MATCH"
+    },
+    {
+      "number": "Amb A1 MP+pTSP 3x diff (s)",
+      "source": "ambulance_final/paired_diffs.csv pooled4 amb_timeloss_zone",
+      "documented": -10.13,
+      "recomputed": -10.128,
+      "tol": 0.01,
+      "status": "MATCH"
+    },
+    {
+      "number": "Amb V3bD 1x zone timeloss OFF (s)",
+      "source": "ambulance_final/summary.csv",
+      "documented": 10.64,
+      "recomputed": 10.64,
+      "tol": 0.01,
+      "status": "MATCH"
+    },
+    {
+      "number": "Amb V3bD 1x zone timeloss ON (s)",
+      "source": "ambulance_final/summary.csv",
+      "documented": 3.44,
+      "recomputed": 3.44,
+      "tol": 0.01,
+      "status": "MATCH"
+    },
+    {
+      "number": "Amb MP+pTSP 3x zone timeloss OFF (s)",
+      "source": "ambulance_final/summary.csv",
+      "documented": 15.76,
+      "recomputed": 15.76,
+      "tol": 0.01,
+      "status": "MATCH"
+    },
+    {
+      "number": "Amb V3bD 1x halt OFF (s)",
+      "source": "ambulance_final/summary.csv",
+      "documented": 5.93,
+      "recomputed": 5.92,
+      "tol": 0.01,
+      "status": "MATCH"
+    },
+    {
+      "number": "Amb V3bD 1x halt ON (s)",
+      "source": "ambulance_final/summary.csv",
+      "documented": 0.47,
+      "recomputed": 0.47,
+      "tol": 0.01,
+      "status": "MATCH"
+    },
+    {
+      "number": "Amb car E3 |paired diff| max (claim <=0.03)",
+      "source": "ambulance_final/paired_diffs.csv pooled4 car_e3",
+      "documented": "<=0.03",
+      "recomputed": 0.029,
+      "tol": "bound",
+      "status": "MATCH"
+    },
+    {
+      "number": "Amb tram paired diff max (claim <=0.15)",
+      "source": "ambulance_final/paired_diffs.csv pooled4 tram_delay",
+      "documented": "<=0.15",
+      "recomputed": 0.147,
+      "tol": "bound",
+      "status": "MATCH"
+    },
+    {
+      "number": "Amb tram_postponed sum (=0)",
+      "source": "ambulance_final/per_episode/*.csv tram_postponed",
+      "documented": 0,
+      "recomputed": 0,
+      "tol": 0,
+      "status": "MATCH"
+    },
+    {
+      "number": "Amb total episodes (1920)",
+      "source": "ambulance_final/per_episode/*.csv",
+      "documented": 1920,
+      "recomputed": 1920,
+      "tol": 0,
+      "status": "MATCH"
+    },
+    {
+      "number": "Amb ambulance collisions sum (=0)",
+      "source": "ambulance_final/per_episode/*.csv coll",
+      "documented": 0,
+      "recomputed": 0,
+      "tol": 0,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study D sigma_10",
+      "source": "study_d/sigma_w.csv",
+      "documented": 5.6238,
+      "recomputed": 5.6238,
+      "tol": 0.0001,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study D sigma_30",
+      "source": "study_d/sigma_w.csv",
+      "documented": 13.3839,
+      "recomputed": 13.3839,
+      "tol": 0.0001,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study D sigma_100",
+      "source": "study_d/sigma_w.csv",
+      "documented": 43.1059,
+      "recomputed": 43.1059,
+      "tol": 0.0001,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study D n eligible RL (29/30)",
+      "source": "study_d/selection.csv eligible sum (RL only)",
+      "documented": 29,
+      "recomputed": 29,
+      "tol": 0,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study D k candidates (3)",
+      "source": "study_d/selection.csv candidate sum",
+      "documented": 3,
+      "recomputed": 3,
+      "tol": 0,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study D selected D mg40",
+      "source": "study_d/selection.csv",
+      "documented": "D50",
+      "recomputed": "D50",
+      "tol": 0,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study D selected D mg60",
+      "source": "study_d/selection.csv",
+      "documented": "D100",
+      "recomputed": "D100",
+      "tol": 0,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study D H4 w30 mg60 share (1.0)",
+      "source": "study_d/h4_test.csv",
+      "documented": 1.0,
+      "recomputed": 1.0,
+      "tol": 1e-06,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study D H4 w30 mg40 share (1.0)",
+      "source": "study_d/h4_test.csv",
+      "documented": 1.0,
+      "recomputed": 1.0,
+      "tol": 1e-06,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study D H4 w100 mg60 share (1.0)",
+      "source": "study_d/h4_test.csv",
+      "documented": 1.0,
+      "recomputed": 1.0,
+      "tol": 1e-06,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study D cand w10 tram 2x (~18)",
+      "source": "study_d/summary.csv",
+      "documented": 18.08,
+      "recomputed": 18.08,
+      "tol": 0.05,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study D cand w30 tram 2x (~5)",
+      "source": "study_d/summary.csv",
+      "documented": 5.29,
+      "recomputed": 5.29,
+      "tol": 0.05,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study D cand w100 tram 2x (~3)",
+      "source": "study_d/summary.csv",
+      "documented": 3.33,
+      "recomputed": 3.33,
+      "tol": 0.05,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study D test collisions sum (ERRATA E5: 10)",
+      "source": "study_d/test/per_episode/*.csv collisions",
+      "documented": 10,
+      "recomputed": 10,
+      "tol": 0,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study D test teleports sum (0)",
+      "source": "study_d/test/per_episode/*.csv teleports",
+      "documented": 0,
+      "recomputed": 0,
+      "tol": 0,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study D test episodes (7600)",
+      "source": "study_d/test/per_episode/*.csv",
+      "documented": 7600,
+      "recomputed": 7600,
+      "tol": 0,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study C test episodes (3400)",
+      "source": "allred_c/per_episode.csv",
+      "documented": 3400,
+      "recomputed": 3400,
+      "tol": 0,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study C collisions sum (0)",
+      "source": "allred_c/per_episode.csv collisions",
+      "documented": 0,
+      "recomputed": 0,
+      "tol": 0,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study C teleports sum (0)",
+      "source": "allred_c/per_episode.csv teleports",
+      "documented": 0,
+      "recomputed": 0,
+      "tol": 0,
+      "status": "MATCH"
+    },
+    {
+      "number": "Study C RL cand tram 1x (claim ~68-73 s)",
+      "source": "allred_c/summary.csv",
+      "documented": "~68-73",
+      "recomputed": 67.9,
+      "tol": "band[67.5,73.5]",
+      "status": "MATCH"
+    }
+  ]
+}

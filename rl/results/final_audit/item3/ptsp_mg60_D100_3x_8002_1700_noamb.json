@@ -1,0 +1,29 @@
+{
+  "tag": "ptsp_mg60_D100_3x_8002_1700_noamb",
+  "ctrl": "ptsp_mg60_D100",
+  "dens": "3x",
+  "seed": 8002,
+  "window": "1700",
+  "amb": false,
+  "determinism": "MATCH",
+  "metrics": {
+    "e3_mean": 11.39,
+    "tram_delay_mean": 3.95,
+    "n_arrived_cars": 1431
+  },
+  "n_greens": 180,
+  "green_min": 10,
+  "green_lt10": 0,
+  "green_causes_lt10": {},
+  "green_lt10_details": [],
+  "over_max_green": [],
+  "transition_good": 179,
+  "transition_bad": 0,
+  "transition_bad_examples": [],
+  "safety_counts": {
+    "a": 86,
+    "b": 0,
+    "c": 0,
+    "d": 540
+  }
+}
