@@ -61,3 +61,9 @@ PROTOCOL_AMBULANCE_FINAL.md (pre-registered, incl. the ambulance/tram precedence
 fixed depart time per approach); STEP 3 run (seeds 9001–9020 × 2 windows × 4 approaches × 2
 controllers × ON/OFF × {1x,2x,3x}). baha_south and meltem_west are unsupported → rule ON==OFF
 (negative controls); A1 can only pass for baha_north/meltem_east.
+
+## Seed-block correction (provenance)
+The task's default test block **9001–9020 is NOT fresh**: PROTOCOL_AMBULANCE.md:147 used **9001,
+9003, 9007** as legacy pilot seeds. Per the "else next unused block, recorded" rule, the Study
+test block is **9021–9040** (verified unused across protocols, configs, demand files and result
+CSV seed columns). This is the block the pre-registration (STEP 2) will fix.
