@@ -54,3 +54,16 @@ The 10 normal-lane collisions (overlay `collision.action=warn`) occurred in **4 
 `V3bD_w100_mg40_s0` 3x seed 8003/1700 (3), `V3bD_w100_mg60_s1` 2x seed 8018/0809 (2). **None in the
 three selected Study-D candidates** (V3bD_w10_mg60_s0, V3bD_w30_mg60_s0, V3bD_w100_mg60_s3). 0
 teleports across all 7600 episodes.
+
+## Limitations note — Ambulance rule (final configuration, not an erratum)
+These are scope limits of the accepted ambulance re-evaluation (RESULTS.md "Ambulance rule — final
+configuration"), recorded for honesty; no result changed.
+- **Precedence code-verified only.** Ambulance-first / tram-postponed precedence was verified by
+  code inspection (STEP 0), **never triggered** in the 1920 test episodes (`summary.csv`
+  tram_postponed = 0 everywhere; ambulance and tram force never coincided), so test T3 was not
+  exercised against a real coincidence.
+- **Arrival phase ON-only.** The ≈62 % red / ≈38 % green arrival mix was measured **only with the
+  rule ON**; it was **not measured OFF** (`arrival_phase.csv` OFF rows 0/0) — a measurement
+  limitation, not a result.
+- **Conservative green floor.** The rule by design **never ends a green before 10 s true green**;
+  the residual ON zone time-loss (≈3.4–5.6 s) partly reflects this choice, not an inherent floor.

@@ -6254,4 +6254,32 @@ A1 passes at **1x and 2x** for **both** controllers **and no safety criterion fa
 reference configuration (all-red 3 s + green_only). It cuts ambulance junction-zone time-loss by
 ~7–10 s with negligible car-E3 cost, 0 gridlock, and no safety violation. B–D results are
 unaffected. Outputs: `rl/results/ambulance_final/{per_episode,summary,paired_diffs,safety,
-green_timing,arrival_phase}.csv`. Branch `ambulance-final`; **not merged.**
+green_timing,arrival_phase}.csv`. **Merged to main** (ff-only; branch archived at tag
+`archive/ambulance-final`).
+
+### Limitations
+1. **Ambulance–tram-force precedence not exercised.** The documented precedence (ambulance served
+   first, tram 60 s force postponed) was verified by **code inspection only** (STEP 0). It was never
+   triggered in the 1920 test episodes — **tram_postponed = 0 in every cell** — because an ambulance
+   request and the tram force never coincided. Test T3 was therefore not exercised against a real
+   coincidence.
+2. **Arrival phase captured ON only.** The red/green-on-arrival mix (≈62 % red / ≈38 % green) was
+   measured **only with the rule ON** (the detector keys on an active grant, which exists only ON).
+   It was **not measured with the rule OFF** (`arrival_phase.csv` OFF rows = 0/0), so it is a
+   descriptive property of the ON runs, not a matched ON-vs-OFF comparison.
+3. **Conservative green-floor design choice.** By design the rule **never ends a green before 10 s
+   true green** (it inherits the green_only min-green floor and never cuts). The residual ambulance
+   zone time-loss with the rule ON (**≈3.4–5.6 s**) therefore partly reflects this conservative
+   choice rather than an inherent limit of priority.
+4. **Absolute effect (`summary.csv`, OFF → ON, n=160 per cell):**
+
+   | controller | density | zone time-loss OFF → ON (s) | reduction | halt OFF → ON (s) |
+   |---|---|---|---|---|
+   | V3bD_w30_mg60_s0 | 1x | 10.64 → 3.44 | −67.6 % | 5.93 → 0.47 |
+   | V3bD_w30_mg60_s0 | 2x | 11.95 → 4.07 | −66.0 % | 6.66 → 0.76 |
+   | V3bD_w30_mg60_s0 | 3x | 13.53 → 5.53 | −59.1 % | 6.97 → 1.08 |
+   | MP+pTSP mg60 D100 | 1x | 10.27 → 3.60 | −64.9 % | 5.79 → 0.44 |
+   | MP+pTSP mg60 D100 | 2x | 12.68 → 4.59 | −63.8 % | 7.35 → 0.74 |
+   | MP+pTSP mg60 D100 | 3x | 15.76 → 5.63 | −64.3 % | 9.41 → 0.85 |
+
+   (3x is descriptive; the paired-CI A1 verdict is 1x/2x only.)
