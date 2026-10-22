@@ -13,6 +13,15 @@ error); Study D candidate selection reproduced exactly; 48/48 no-ambulance phase
 deterministic-MATCH with yellow 3 s + all-red 3 s and no conflicting green; 3/3 constructed
 ambulance/tram coincidence scenarios PASS; and **35/35 headline numbers traceable to the CSVs**.
 
+## Modelling assumptions (SUMO speed factor)
+SUMO assigns each passenger vehicle an individual **speed factor** drawn from its default
+distribution (**mean 1.0, sd 0.1**), so cars **routinely travel above the posted speed limit by
+design** (a factor of 1.2 = 20 % over). This is expected microsimulation behaviour, not an error.
+The **observed maximum speed / posted-limit ratio in the demo replays is 1.366** for passenger cars
+(trams and the ambulance never exceed their lane limit) — see `replay/CONTRACT.md` ("Built-in
+validation", speed rule). Delay/queue metrics are unaffected (control delay is measured against the
+lane free-flow speed in `JunctionControlDelayTracker`).
+
 ## Read this first
 
 Results produced **before the junction-only network** — **stages 1–2, the ambulance-rule

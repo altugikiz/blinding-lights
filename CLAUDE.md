@@ -345,6 +345,21 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   coincidence. **ITEM 6** manifest + **35/35 headline numbers traceable to the CSVs** + prereg
   ordering verified; no doc contradictions. See `rl/results/final_audit/FINAL_AUDIT.md` and
   `MANIFEST.md`.
+- **Unity replay package DONE — MERGED to main** (ff-only; branch archived at tag
+  `archive/replay-export`). A recording/visualisation layer at `replay/` exports the final
+  reference configuration (v2s, all_red_s=3, green_only; RL V3bD_w30_mg60_s0 and MP+pTSP mg60 D100,
+  ambulance rule action mode) for the Unity team — **no model/result/protocol change**. Contract
+  **v1.0** (`replay/CONTRACT.md` + JSON schemas); one-time network export
+  (`replay/network/{network,tls_links,phases}.json`); a read-only recorder whose every
+  `metrics.json` field is collected live in the recorded run (with a `stored_comparison` block) and
+  a standalone validator (`replay/validate_replay.py`). **22 demo replays** under `replay/demo/`:
+  **18 pre-fixed** (the RL ambulance case is atypical — ON−OFF improvement at the ~97th percentile)
+  + **4 representative** (median paired-improvement, selected mechanically per controller by
+  `replay/select_representative.py`). **Demo replays are single deterministic episodes, not
+  statistical results** (those stay in RESULTS.md). Scheduled-count audit
+  `replay/SCHEDULED_COUNT_AUDIT.md`: all 8 studies use the per-seed demand-file scheduled count
+  (Definition A), **21,060 stored episodes recomputed, 0 reclassified** — no gridlock verdict
+  changes.
 - **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
   (see "Demand provenance" above); the network is also PROVISIONAL (see "Network provenance").
 - **Pending real data** (CİMER request for real counts + signal plan). **Planned next
