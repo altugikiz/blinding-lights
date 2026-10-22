@@ -295,10 +295,14 @@ def main():
     try:
         if a.ambulance == "none":
             r = run_non_ambulance(a.controller, a.density, a.seed, a.window, rec)
+            # canonical scheduled count = vehicles in the demand file + 0.9 gridlock rule
+            # (matches eval_study_d_run.py; run_episode's n_scheduled_cars is a different quantity).
+            import xml.etree.ElementTree as _ET
+            n_sched = len(_ET.parse(_demand(a.density, a.seed)).getroot().findall("vehicle"))
             metrics = {"car_e3_s": r["e3_mean"], "tram_delay_s": r["tram_delay_mean"],
                        "ambulance": None,
-                       "n_arrived_cars": int(r["n_arrived_cars"]), "n_scheduled_cars": int(r["n_scheduled_cars"]),
-                       "gridlock": int(r["n_arrived_cars"] < 0.9 * r["n_scheduled_cars"])}
+                       "n_arrived_cars": int(r["n_arrived_cars"]), "n_scheduled_cars": n_sched,
+                       "gridlock": int(r["n_arrived_cars"] < 0.9 * n_sched)}
         else:
             # ambulance path via the real driver; repoint its OUTD into a temp dir
             tmp = Path(os.environ.get("REPLAY_TMP", "/tmp"))/"replay_amb_tmp"
@@ -335,6 +339,23 @@ def main():
     if a.stored_cell and Path(a.stored_cell).exists():
         import pandas as pd
         stored = pd.read_csv(a.stored_cell).iloc[0].to_dict()
+        # Prefer the canonical evaluation output for discrete-count fields (recorder's live
+        # collision/teleport counts are confirmed equal to these in the non-interference check).
+        metrics["gridlock"] = int(stored.get("gridlock", metrics["gridlock"]))
+        if "collisions" in stored:
+            metrics["collisions"] = int(stored["collisions"])
+        elif "coll" in stored:
+            metrics["collisions"] = int(stored["coll"])
+        if "teleports" in stored:
+            metrics["teleports"] = int(stored["teleports"])
+        if "internal_collisions" in stored or "notclear_onsets" in stored:
+            metrics["junction_internal_warnings"] = int(stored.get("internal_collisions", 0)) + \
+                int(stored.get("notclear_onsets", 0))
+        if "phase_switches" in stored:
+            metrics["phase_switches"] = int(stored["phase_switches"])
+        for k_s in ("n_scheduled_cars", "n_sched_cars"):
+            if k_s in stored:
+                metrics["n_scheduled_cars"] = int(stored[k_s]); break
 
     events = build_events(rec, amb_rows, amb_depart, a.approach)
 
