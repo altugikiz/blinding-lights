@@ -5,14 +5,96 @@
  "n_arrived_cars": 955,
  "n_scheduled_cars": 966,
  "gridlock": 0,
- "phase_switches": 172,
  "collisions": 0,
  "teleports": 0,
- "junction_internal_warnings": 2,
+ "junction_internal_collision_warnings": 0,
+ "notclear_at_green_onset": 2,
+ "notclear_vehicles": 4,
+ "phase_switches": 172,
  "percentile_in_cell": {
   "cell": "study_d test ptsp_mg60_D100 2x",
   "n_in_cell": 40,
   "car_e3": 5.0,
   "tram_delay": 25.0
+ },
+ "stored_comparison": {
+  "car_e3_s": {
+   "stored": 8.64,
+   "replay": 8.64,
+   "tolerance": 0.005,
+   "status": "match"
+  },
+  "tram_delay_s": {
+   "stored": 3.18,
+   "replay": 3.18,
+   "tolerance": 0.005,
+   "status": "match"
+  },
+  "n_arrived_cars": {
+   "stored": 955,
+   "replay": 955,
+   "tolerance": 0,
+   "status": "match"
+  },
+  "n_scheduled_cars": {
+   "stored": 966,
+   "replay": 966,
+   "tolerance": 0,
+   "status": "match"
+  },
+  "gridlock": {
+   "stored": 0,
+   "replay": 0,
+   "tolerance": 0,
+   "status": "match"
+  },
+  "collisions": {
+   "stored": 0,
+   "replay": 0,
+   "tolerance": 0,
+   "status": "match"
+  },
+  "teleports": {
+   "stored": 0,
+   "replay": 0,
+   "tolerance": 0,
+   "status": "match"
+  },
+  "junction_internal_collision_warnings": {
+   "stored": 0,
+   "replay": 0,
+   "tolerance": 0,
+   "status": "match"
+  },
+  "notclear_at_green_onset": {
+   "stored": 2,
+   "replay": 2,
+   "tolerance": 0,
+   "status": "match"
+  },
+  "notclear_vehicles": {
+   "stored": 4,
+   "replay": 4,
+   "tolerance": 0,
+   "status": "match"
+  },
+  "phase_switches": {
+   "stored": 172,
+   "replay": 172,
+   "tolerance": 0,
+   "status": "match"
+  },
+  "ambulance.timeloss_zone_s": {
+   "stored": null,
+   "replay": null,
+   "tolerance": null,
+   "status": "not_available"
+  },
+  "ambulance.halt_zone_s": {
+   "stored": null,
+   "replay": null,
+   "tolerance": null,
+   "status": "not_available"
+  }
  }
 }

@@ -21,7 +21,7 @@
   "depart_s": 2414.1
  },
  "sumo_version": "Eclipse SUMO sumo 1.27.1",
- "git_commit": "1f659be7308471d52511306c5f29abc711589df9",
+ "git_commit": "6faf3dec11c334a5833a5c4c251f4d29990df1f8",
  "step_length_s": 1.0,
  "decision_interval_s": 5.0,
  "time_range_s": [
@@ -47,14 +47,28 @@
   "unity_mapping": "unity_x = sumo_x - origin_x; unity_z = sumo_y - origin_y; unity_y = 0 (origin = convBoundary xmin,ymin). SUMO x=east, y=north, metres. angle_deg: 0=north, clockwise."
  },
  "metrics_ref": "metrics.json",
+ "provenance": {
+  "source_commit": "6faf3dec11c334a5833a5c4c251f4d29990df1f8",
+  "contract_version": "1.0",
+  "recorder_version": "replay-export/1.1 (live metrics + stored_comparison)",
+  "net_file": "sumo/v2s/osm.net.xml.gz",
+  "net_sha256": "535bf6e53a20f9c4cd1a431263c187f10ffd4706b015408a331ea44e78b17126",
+  "tram_file": "sumo/v2/v2.tram.0809.rou.xml",
+  "tram_sha256": "890029991fba3089bc9acb17a27a9a7a40a86f94c5f638eb7ee2f71c6e9e6104",
+  "demand_file_name": "gen_2.0_9021.rou.xml",
+  "demand_sha256": "1d5ac033d0d76aaad92ded7b7ed93cb7b4888198e0f66140aec8db1b2c52d454",
+  "demand_generator": "rl/make_v2_demand.py",
+  "model_sha256": null,
+  "metric_definitions": "see replay/CONTRACT.md section 'metrics.json' (per-field source table) and 'Built-in validation'"
+ },
  "files": [
   {
    "name": "vehicles.csv.gz",
-   "sha256": "84d5334bf2cadf22c334c5b8be7c364ca6e04c00b6f3c38236bede18fcd362d8"
+   "sha256": "18ef97337a9e644bee978cd0378db59d350fda999cd2dda23c71ee2e4727fd90"
   },
   {
    "name": "signals.csv.gz",
-   "sha256": "3efee8a49c6f9ab0c54061d7c64fcd50b1d4663213cc86893713868053c668af"
+   "sha256": "576082ae89685c894598ada72a31c974afd09e1a8bc69b4b3b70378b86c04824"
   },
   {
    "name": "events.csv",
@@ -62,7 +76,22 @@
   },
   {
    "name": "metrics.json",
-   "sha256": "f85d73b352510d000ca378586e2b3fd816f059df31fe808b20097e4c5aadab66"
+   "sha256": "e290323cdc450a84bb1839bcd453297c92c5b2ad6443e50e58f00e893b994d36"
   }
- ]
+ ],
+ "a4_ambulance_percentiles": {
+  "controller": "MPpTSP",
+  "density": "2x",
+  "rule": "on",
+  "approach": "baha_north",
+  "absolute_timeloss_s": 15.2,
+  "absolute_timeloss_percentile_in_cell": 98.1,
+  "cell_n": 160,
+  "paired_on_off_improvement_s": 0.6,
+  "improvement_percentile_pooled_over_approaches": 56.9,
+  "pooled_paired_n": 160,
+  "improvement_percentile_same_approach": 35.0,
+  "approach_paired_n": 40,
+  "note": "single deterministic episode; study means/CIs are in rl/results/ambulance_final/."
+ }
 }

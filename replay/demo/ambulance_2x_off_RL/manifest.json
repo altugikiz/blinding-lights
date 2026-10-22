@@ -21,7 +21,7 @@
   "depart_s": 2414.1
  },
  "sumo_version": "Eclipse SUMO sumo 1.27.1",
- "git_commit": "1f659be7308471d52511306c5f29abc711589df9",
+ "git_commit": "6faf3dec11c334a5833a5c4c251f4d29990df1f8",
  "step_length_s": 1.0,
  "decision_interval_s": 5.0,
  "time_range_s": [
@@ -47,14 +47,28 @@
   "unity_mapping": "unity_x = sumo_x - origin_x; unity_z = sumo_y - origin_y; unity_y = 0 (origin = convBoundary xmin,ymin). SUMO x=east, y=north, metres. angle_deg: 0=north, clockwise."
  },
  "metrics_ref": "metrics.json",
+ "provenance": {
+  "source_commit": "6faf3dec11c334a5833a5c4c251f4d29990df1f8",
+  "contract_version": "1.0",
+  "recorder_version": "replay-export/1.1 (live metrics + stored_comparison)",
+  "net_file": "sumo/v2s/osm.net.xml.gz",
+  "net_sha256": "535bf6e53a20f9c4cd1a431263c187f10ffd4706b015408a331ea44e78b17126",
+  "tram_file": "sumo/v2/v2.tram.0809.rou.xml",
+  "tram_sha256": "890029991fba3089bc9acb17a27a9a7a40a86f94c5f638eb7ee2f71c6e9e6104",
+  "demand_file_name": "gen_2.0_9021.rou.xml",
+  "demand_sha256": "1d5ac033d0d76aaad92ded7b7ed93cb7b4888198e0f66140aec8db1b2c52d454",
+  "demand_generator": "rl/make_v2_demand.py",
+  "model_sha256": "cc9ce77bc9a8006f0e626a6ab3a33af0ff29c14ca7ab53f24bf0d5c9bd04d0c2",
+  "metric_definitions": "see replay/CONTRACT.md section 'metrics.json' (per-field source table) and 'Built-in validation'"
+ },
  "files": [
   {
    "name": "vehicles.csv.gz",
-   "sha256": "745ed028adc827eefe926a8b87c98638b9fde272db793e804ea0e4e00da38085"
+   "sha256": "a4eb914b23c0c71508bcd034134912594edfde06350b47de354259cbb52721c2"
   },
   {
    "name": "signals.csv.gz",
-   "sha256": "91f34b250f2d125d30776c4ba629478660ee36b8e911683a3062eebbef811a3a"
+   "sha256": "4faad8b2d57e20c82af490721b4f2dbdd532e53173a280242b19ed8640e9aeb7"
   },
   {
    "name": "events.csv",
@@ -62,7 +76,22 @@
   },
   {
    "name": "metrics.json",
-   "sha256": "a956a8d05f98e608546269ae9f6509f30ef9b4e6df25f07d5b142f31bd8767ab"
+   "sha256": "eacd7f7cb1e366aa5a53ff0ed3ce1c1256630b2788cdb9ec687f1026e59d54be"
   }
- ]
+ ],
+ "a4_ambulance_percentiles": {
+  "controller": "V3bD_w30_mg60_s0",
+  "density": "2x",
+  "rule": "off",
+  "approach": "baha_north",
+  "absolute_timeloss_s": 39.2,
+  "absolute_timeloss_percentile_in_cell": 98.1,
+  "cell_n": 160,
+  "paired_on_off_improvement_s": 23.5,
+  "improvement_percentile_pooled_over_approaches": 96.9,
+  "pooled_paired_n": 160,
+  "improvement_percentile_same_approach": 97.5,
+  "approach_paired_n": 40,
+  "note": "single deterministic episode; study means/CIs are in rl/results/ambulance_final/."
+ }
 }

@@ -21,7 +21,7 @@
   "depart_s": null
  },
  "sumo_version": "Eclipse SUMO sumo 1.27.1",
- "git_commit": "1f659be7308471d52511306c5f29abc711589df9",
+ "git_commit": "6faf3dec11c334a5833a5c4c251f4d29990df1f8",
  "step_length_s": 1.0,
  "decision_interval_s": 5.0,
  "time_range_s": [
@@ -47,14 +47,28 @@
   "unity_mapping": "unity_x = sumo_x - origin_x; unity_z = sumo_y - origin_y; unity_y = 0 (origin = convBoundary xmin,ymin). SUMO x=east, y=north, metres. angle_deg: 0=north, clockwise."
  },
  "metrics_ref": "metrics.json",
+ "provenance": {
+  "source_commit": "6faf3dec11c334a5833a5c4c251f4d29990df1f8",
+  "contract_version": "1.0",
+  "recorder_version": "replay-export/1.1 (live metrics + stored_comparison)",
+  "net_file": "sumo/v2s/osm.net.xml.gz",
+  "net_sha256": "535bf6e53a20f9c4cd1a431263c187f10ffd4706b015408a331ea44e78b17126",
+  "tram_file": "sumo/v2/v2.tram.0809.rou.xml",
+  "tram_sha256": "890029991fba3089bc9acb17a27a9a7a40a86f94c5f638eb7ee2f71c6e9e6104",
+  "demand_file_name": "gen_2.0_8001.rou.xml",
+  "demand_sha256": "762c388d138e28afcd513401d65718972fc098a85c22b828888f2964f5b9bc9c",
+  "demand_generator": "rl/make_v2_demand.py",
+  "model_sha256": null,
+  "metric_definitions": "see replay/CONTRACT.md section 'metrics.json' (per-field source table) and 'Built-in validation'"
+ },
  "files": [
   {
    "name": "vehicles.csv.gz",
-   "sha256": "09ab66f1012ef24c3e6819751c783780057fd53f98734cbaee18557d8380f66a"
+   "sha256": "b7b7d53c16fad48be12113c3f9983318e9e0e7a8e29e3e393ee5c9b981a704b7"
   },
   {
    "name": "signals.csv.gz",
-   "sha256": "224ff19359349030c03ada5bf7dd65bc4feecd9dbee352ec57815f54e00735fb"
+   "sha256": "1654071762022092ca2eb34bb51517933cf34af9484f20701cd39faa1a68b0b0"
   },
   {
    "name": "events.csv",
@@ -62,7 +76,7 @@
   },
   {
    "name": "metrics.json",
-   "sha256": "1b7d96416040a3e97fd44afb1204acc3d7a79b4387265658a05b9f7c413366f3"
+   "sha256": "aeef816aea908ff54b467d1e36ab1e4a2b6f0cd213f3d855d5ebb15e77f68ec4"
   }
  ]
 }

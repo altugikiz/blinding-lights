@@ -1,31 +1,65 @@
 # Demo replays — index
 
-Each row is **one deterministic episode**, not a statistical result; percentiles locate
-the episode inside its stored test cell (Study D test, or ambulance-final cell) for
-context only. Statistical conclusions live in `rl/results/RESULTS.md`.
+> **A single fixed demo episode does not reflect the study result.** Each row below is
+> **one deterministic episode**; percentiles locate it inside its stored test cell for
+> context only. The pre-registered statistical conclusions live in
+> `rl/results/RESULTS.md` and `rl/results/ambulance_final/`.
 
-| scenario | controller | car E3 (s) | tram delay (s) | amb time-loss (s) | amb halt (s) | gridlock | coll | car-E3 pctile | tram pctile | valid | size |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| normal_1x | RL | 8.32 | 3.7 |  |  | 0 | 0 | 27.5 | 7.5 | PASS | 406.8 KB |
-| dense_2x | RL | 9.29 | 5.4 |  |  | 0 | 0 | 20.0 | 52.5 | PASS | 808.0 KB |
-| high_3x | RL | 10.93 | 3.1 |  |  | 0 | 0 | 22.5 | 0.0 | PASS | 1230.6 KB |
-| ambulance_2x_off | RL | 9.607 | 4.0 | 39.2 | 27.0 | 0 | 0 | 53.8 | 19.4 | PASS | 812.0 KB |
-| ambulance_2x_on | RL | 9.662 | 4.0 | 15.7 | 7.0 | 0 | 0 | 52.5 | 17.5 | PASS | 811.8 KB |
-| ambulance_1x_on_baha_north | RL | 8.904 | 4.9 | 14.8 | 8.0 | 0 | 0 | 76.2 | 36.9 | PASS | 410.5 KB |
-| ambulance_1x_on_meltem_east | RL | 8.899 | 4.9 | 10.8 | 4.0 | 0 | 0 | 75.6 | 36.9 | PASS | 410.5 KB |
-| ambulance_1x_on_baha_south | RL | 8.817 | 4.9 | 7.2 | 0.0 | 0 | 0 | 65.0 | 36.9 | PASS | 409.3 KB |
-| ambulance_1x_on_meltem_west | RL | 8.873 | 4.9 | 1.9 | 0.0 | 0 | 0 | 71.9 | 36.9 | PASS | 409.8 KB |
-| normal_1x | MPpTSP | 7.05 | 1.88 |  |  | 0 | 0 | 50.0 | 25.0 | PASS | 397.1 KB |
-| dense_2x | MPpTSP | 8.64 | 3.18 |  |  | 0 | 0 | 5.0 | 25.0 | PASS | 795.8 KB |
-| high_3x | MPpTSP | 10.64 | 5.36 |  |  | 0 | 0 | 7.5 | 62.5 | PASS | 1216.3 KB |
-| ambulance_2x_off | MPpTSP | 9.374 | 2.49 | 15.8 | 1.0 | 0 | 0 | 69.4 | 12.5 | PASS | 798.7 KB |
-| ambulance_2x_on | MPpTSP | 9.281 | 2.6 | 15.2 | 0.0 | 0 | 0 | 59.4 | 13.1 | PASS | 798.6 KB |
-| ambulance_1x_on_baha_north | MPpTSP | 7.501 | 5.18 | 5.7 | 0.0 | 0 | 0 | 75.0 | 93.8 | PASS | 403.0 KB |
-| ambulance_1x_on_meltem_east | MPpTSP | 7.513 | 5.18 | 5.3 | 0.0 | 0 | 0 | 76.2 | 93.8 | PASS | 403.3 KB |
-| ambulance_1x_on_baha_south | MPpTSP | 7.569 | 5.18 | 7.8 | 0.0 | 0 | 0 | 80.0 | 93.8 | PASS | 403.2 KB |
-| ambulance_1x_on_meltem_west | MPpTSP | 7.194 | 4.47 | 1.2 | 0.0 | 0 | 0 | 48.1 | 86.2 | PASS | 401.8 KB |
+## All replays
+| scenario | controller | car E3 (s) | tram (s) | amb time-loss (s) | amb halt (s) | gridlock | coll | tele | int.warn | notclr | car-E3 %ile | tram %ile | valid | stored cmp (m/na/mm) | size |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| normal_1x | RL | 8.32 | 3.7 |  |  | 0 | 0 | 0 | 0 | 0 | 27.5 | 7.5 | PASS | 11/2/0 | 409.0 KB |
+| dense_2x | RL | 9.29 | 5.4 |  |  | 0 | 0 | 0 | 3 | 4 | 20.0 | 52.5 | PASS | 11/2/0 | 810.2 KB |
+| high_3x | RL | 10.93 | 3.1 |  |  | 0 | 0 | 0 | 0 | 16 | 22.5 | 0.0 | PASS | 11/2/0 | 1232.8 KB |
+| ambulance_2x_off | RL | 9.607 | 4.0 | 39.2 | 27.0 | 0 | 0 | 0 | 0 | 2 | 53.8 | 19.4 | PASS | 8/5/0 | 815.3 KB |
+| ambulance_2x_on | RL | 9.662 | 4.0 | 15.7 | 7.0 | 0 | 0 | 0 | 0 | 3 | 52.5 | 17.5 | PASS | 8/5/0 | 815.2 KB |
+| ambulance_1x_on_baha_north | RL | 8.904 | 4.9 | 14.8 | 8.0 | 0 | 0 | 0 | 0 | 0 | 76.2 | 36.9 | PASS | 8/5/0 | 413.8 KB |
+| ambulance_1x_on_meltem_east | RL | 8.899 | 4.9 | 10.8 | 4.0 | 0 | 0 | 0 | 0 | 0 | 75.6 | 36.9 | PASS | 8/5/0 | 413.8 KB |
+| ambulance_1x_on_baha_south | RL | 8.817 | 4.9 | 7.2 | 0.0 | 0 | 0 | 0 | 0 | 0 | 65.0 | 36.9 | PASS | 8/5/0 | 412.6 KB |
+| ambulance_1x_on_meltem_west | RL | 8.873 | 4.9 | 1.9 | 0.0 | 0 | 0 | 0 | 0 | 0 | 71.9 | 36.9 | PASS | 8/5/0 | 413.2 KB |
+| normal_1x | MPpTSP | 7.05 | 1.88 |  |  | 0 | 0 | 0 | 0 | 0 | 50.0 | 25.0 | PASS | 11/2/0 | 399.3 KB |
+| dense_2x | MPpTSP | 8.64 | 3.18 |  |  | 0 | 0 | 0 | 0 | 2 | 5.0 | 25.0 | PASS | 11/2/0 | 798.0 KB |
+| high_3x | MPpTSP | 10.64 | 5.36 |  |  | 0 | 0 | 0 | 0 | 8 | 7.5 | 62.5 | PASS | 11/2/0 | 1218.5 KB |
+| ambulance_2x_off | MPpTSP | 9.374 | 2.49 | 15.8 | 1.0 | 0 | 0 | 0 | 0 | 3 | 69.4 | 12.5 | PASS | 8/5/0 | 801.9 KB |
+| ambulance_2x_on | MPpTSP | 9.281 | 2.6 | 15.2 | 0.0 | 0 | 0 | 0 | 0 | 1 | 59.4 | 13.1 | PASS | 8/5/0 | 801.8 KB |
+| ambulance_1x_on_baha_north | MPpTSP | 7.501 | 5.18 | 5.7 | 0.0 | 0 | 0 | 0 | 0 | 0 | 75.0 | 93.8 | PASS | 8/5/0 | 406.2 KB |
+| ambulance_1x_on_meltem_east | MPpTSP | 7.513 | 5.18 | 5.3 | 0.0 | 0 | 0 | 0 | 0 | 0 | 76.2 | 93.8 | PASS | 8/5/0 | 406.5 KB |
+| ambulance_1x_on_baha_south | MPpTSP | 7.569 | 5.18 | 7.8 | 0.0 | 0 | 0 | 0 | 0 | 0 | 80.0 | 93.8 | PASS | 8/5/0 | 406.5 KB |
+| ambulance_1x_on_meltem_west | MPpTSP | 7.194 | 4.47 | 1.2 | 0.0 | 0 | 0 | 0 | 0 | 0 | 48.1 | 86.2 | PASS | 8/5/0 | 405.1 KB |
 
-**Percentile** = share of episodes in the same stored test cell with a value below this
-episode's (so a low car-E3 percentile = this episode is among the faster ones in its cell).
-Ambulance departure times follow the PROTOCOL_AMBULANCE_FINAL deterministic rule and are
-identical for the OFF/ON pair. See `../CONTRACT.md` and `../README.md`.
+## Ambulance demos — A4 percentiles
+Absolute time-loss percentile is within the matching controller × density × rule cell.
+Paired ON−OFF improvement (s) = stored OFF − demo ON time-loss for this exact
+(seed, window, approach); its percentile is among the study's paired improvements.
+
+| scenario | controller | amb time-loss (s) | abs. %ile in cell | ON−OFF improve (s) | improve %ile (pooled) | improve %ile (approach) |
+|---|---|---|---|---|---|---|
+| ambulance_2x_off | RL | 39.2 | 98.1 | 23.5 | 96.9 | 97.5 |
+| ambulance_2x_on | RL | 15.7 | 96.9 | 23.5 | 96.9 | 97.5 |
+| ambulance_1x_on_baha_north | RL | 14.8 | 98.8 | 0.0 | 0.6 | 2.5 |
+| ambulance_1x_on_meltem_east | RL | 10.8 | 94.4 | 0.0 | 0.6 | 0.0 |
+| ambulance_1x_on_baha_south | RL | 7.2 | 85.6 | 0.0 | 0.6 | 0.0 |
+| ambulance_1x_on_meltem_west | RL | 1.9 | 13.8 | 22.0 | 96.2 | 97.5 |
+| ambulance_2x_off | MPpTSP | 15.8 | 65.0 | 0.6 | 56.9 | 35.0 |
+| ambulance_2x_on | MPpTSP | 15.2 | 98.1 | 0.6 | 56.9 | 35.0 |
+| ambulance_1x_on_baha_north | MPpTSP | 5.7 | 80.0 | 0.0 | 0.0 | 0.0 |
+| ambulance_1x_on_meltem_east | MPpTSP | 5.3 | 79.4 | 0.0 | 0.0 | 0.0 |
+| ambulance_1x_on_baha_south | MPpTSP | 7.8 | 88.8 | 0.0 | 0.0 | 0.0 |
+| ambulance_1x_on_meltem_west | MPpTSP | 1.2 | 0.0 | 0.0 | 0.0 | 0.0 |
+
+## The demo is one episode, not the study result
+In the **pre-registered study** (`rl/results/ambulance_final/summary.csv`) **both** controllers
+reduce ambulance zone time-loss by about **64–68%** at 1x/2x: RL 10.64→3.44 s (−67.6%) at 1x, 11.95→4.07 s (−66.0%) at 2x; MP+pTSP 10.27→3.60 s (−64.9%) at 1x, 12.68→4.59 s (−63.8%) at 2x.
+In **this single 2x demo episode** (seed 9021, window 0809, baha_north) the reduction is atypical: MP+pTSP 15.8→15.2 s (small), RL 39.2→15.7 s (large). A single episode is not the paired study mean — see the A4 percentiles above for where this episode sits.
+
+## Observed max speed / lane-limit ratio per vehicle class (all demos)
+| class | max speed/limit |
+|---|---|
+| emergency | 1.0 |
+| passenger | 1.366 |
+| tram | 1.0 |
+
+SUMO's default `speedFactor` (passenger `norm(1.0, 0.1)`) lets drivers exceed the posted
+limit by design; the recorder's speed check uses lane limit × the vehicle's own
+`speedFactor` + 1 m/s (see `../CONTRACT.md`). Ambulance departs follow PROTOCOL_AMBULANCE_FINAL
+and are identical for the OFF/ON pair. See `../README.md` and `../CONTRACT.md`.

@@ -21,7 +21,7 @@
   "depart_s": null
  },
  "sumo_version": "Eclipse SUMO sumo 1.27.1",
- "git_commit": "1f659be7308471d52511306c5f29abc711589df9",
+ "git_commit": "6faf3dec11c334a5833a5c4c251f4d29990df1f8",
  "step_length_s": 1.0,
  "decision_interval_s": 5.0,
  "time_range_s": [
@@ -47,14 +47,28 @@
   "unity_mapping": "unity_x = sumo_x - origin_x; unity_z = sumo_y - origin_y; unity_y = 0 (origin = convBoundary xmin,ymin). SUMO x=east, y=north, metres. angle_deg: 0=north, clockwise."
  },
  "metrics_ref": "metrics.json",
+ "provenance": {
+  "source_commit": "6faf3dec11c334a5833a5c4c251f4d29990df1f8",
+  "contract_version": "1.0",
+  "recorder_version": "replay-export/1.1 (live metrics + stored_comparison)",
+  "net_file": "sumo/v2s/osm.net.xml.gz",
+  "net_sha256": "535bf6e53a20f9c4cd1a431263c187f10ffd4706b015408a331ea44e78b17126",
+  "tram_file": "sumo/v2/v2.tram.0809.rou.xml",
+  "tram_sha256": "890029991fba3089bc9acb17a27a9a7a40a86f94c5f638eb7ee2f71c6e9e6104",
+  "demand_file_name": "gen_1.0_8001.rou.xml",
+  "demand_sha256": "9b96dbd1762f86906ae2b3027dc23da9a72676bb7501d25ef82152d7f8eedf3a",
+  "demand_generator": "rl/make_v2_demand.py",
+  "model_sha256": "cc9ce77bc9a8006f0e626a6ab3a33af0ff29c14ca7ab53f24bf0d5c9bd04d0c2",
+  "metric_definitions": "see replay/CONTRACT.md section 'metrics.json' (per-field source table) and 'Built-in validation'"
+ },
  "files": [
   {
    "name": "vehicles.csv.gz",
-   "sha256": "d19ef28b8d929992dfc0f0654fdd5eff757ccd26f1e7400e2f665e4b40bcba43"
+   "sha256": "2f7c2713e5901bfeb86158a4bb1077b970cdd36371eb3d4e00e00e0eb570114d"
   },
   {
    "name": "signals.csv.gz",
-   "sha256": "c192f3d29ab64072d0f87b05efbbb07ddd16c9f86e555d3a41c46f8c2b877481"
+   "sha256": "3bfe1b62b7dbe1160a9d3d13b012bbb615ef5625d2e47fc2239e9739b0f13b76"
   },
   {
    "name": "events.csv",
@@ -62,7 +76,7 @@
   },
   {
    "name": "metrics.json",
-   "sha256": "cee201ecb02f3760f8e9d2b140264c919bfd871ecd5d94806d3f66c261ac3558"
+   "sha256": "8612b3120735bb7a920c1fbdf962c426bed4390544223cb09290e2ff7b1cd610"
   }
  ]
 }
