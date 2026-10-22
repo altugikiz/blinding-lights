@@ -1,0 +1,32 @@
+t,type,ids,details
+403,tram_detected,tram_T3_1_000,lane=963340891#3_0
+416,tram_stopline,tram_T3_1_000,lane=963340891#3_0 pos=168.69
+417,tram_force,,phase 1 served with tram at stop line
+463,tram_served,tram_T3_1_000,last recorded / departed stop
+565,tram_detected,tram_T3_0_001,lane=963340892#11_0
+605,tram_stopline,tram_T3_0_001,lane=963340892#11_0 pos=540.09
+616,tram_force,,phase 1 served with tram at stop line
+635,tram_served,tram_T3_0_001,last recorded / departed stop
+1063,tram_detected,tram_T3_1_002,lane=963340891#3_0
+1076,tram_stopline,tram_T3_1_002,lane=963340891#3_0 pos=168.69
+1087,tram_force,,phase 1 served with tram at stop line
+1133,tram_served,tram_T3_1_002,last recorded / departed stop
+1225,tram_detected,tram_T3_0_003,lane=963340892#11_0
+1265,tram_stopline,tram_T3_0_003,lane=963340892#11_0 pos=540.09
+1272,tram_force,,phase 1 served with tram at stop line
+1291,tram_served,tram_T3_0_003,last recorded / departed stop
+1723,tram_detected,tram_T3_1_004,lane=963340891#3_0
+1885,tram_detected,tram_T3_0_005,lane=963340892#11_0
+1925,tram_stopline,tram_T3_0_005,lane=963340892#11_0 pos=540.09
+1928,tram_force,,phase 1 served with tram at stop line
+1947,tram_served,tram_T3_0_005,last recorded / departed stop
+2383,tram_detected,tram_T3_1_006,lane=963340891#3_0
+2396,tram_stopline,tram_T3_1_006,lane=963340891#3_0 pos=168.69
+2401,tram_force,,phase 1 served with tram at stop line
+2447,tram_served,tram_T3_1_006,last recorded / departed stop
+2545,tram_detected,tram_T3_0_007,lane=963340892#11_0
+3043,tram_detected,tram_T3_1_008,lane=963340891#3_0
+3056,tram_stopline,tram_T3_1_008,lane=963340891#3_0 pos=168.69
+3058,tram_force,,phase 1 served with tram at stop line
+3104,tram_served,tram_T3_1_008,last recorded / departed stop
+3205,tram_detected,tram_T3_0_009,lane=963340892#11_0

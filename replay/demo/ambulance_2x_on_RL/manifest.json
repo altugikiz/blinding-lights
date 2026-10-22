@@ -1,0 +1,68 @@
+{
+ "contract_version": "1.0",
+ "scenario": "ambulance_2x_on",
+ "single_episode_note": "One deterministic episode, not a statistical result; see rl/results/RESULTS.md.",
+ "controller": {
+  "name": "RL V3bD_w30_mg60_s0",
+  "model_file": "rl/models/final/V3bD_w30_mg60_s0.zip",
+  "sha256": "cc9ce77bc9a8006f0e626a6ab3a33af0ff29c14ca7ab53f24bf0d5c9bd04d0c2"
+ },
+ "seed": 9021,
+ "window": {
+  "key": "0809",
+  "wall_clock_start": "08:00"
+ },
+ "density": "2x",
+ "all_red_s": 3,
+ "decision_mode": "green_only",
+ "ambulance": {
+  "enabled": true,
+  "approach": "baha_north",
+  "depart_s": 2414.1
+ },
+ "sumo_version": "Eclipse SUMO sumo 1.27.1",
+ "git_commit": "1f659be7308471d52511306c5f29abc711589df9",
+ "step_length_s": 1.0,
+ "decision_interval_s": 5.0,
+ "time_range_s": [
+  1,
+  3605
+ ],
+ "coordinate_system": {
+  "origin": [
+   889.89,
+   413.92
+  ],
+  "netOffset": [
+   -291047.4,
+   -4084532.51
+  ],
+  "convBoundary": [
+   889.89,
+   413.92,
+   1675.17,
+   1493.68
+  ],
+  "projParameter": "+proj=utm +zone=36 +ellps=WGS84 +datum=WGS84 +units=m +no_defs",
+  "unity_mapping": "unity_x = sumo_x - origin_x; unity_z = sumo_y - origin_y; unity_y = 0 (origin = convBoundary xmin,ymin). SUMO x=east, y=north, metres. angle_deg: 0=north, clockwise."
+ },
+ "metrics_ref": "metrics.json",
+ "files": [
+  {
+   "name": "vehicles.csv.gz",
+   "sha256": "b87b1fdb1a8980cdcd377e869db1a38a4f10728c64870a8843e2fe37d24c44f3"
+  },
+  {
+   "name": "signals.csv.gz",
+   "sha256": "a1b0a40115214ac8a37061877eee9ea2d10f214079e6c4663bfe82d13cda1d9c"
+  },
+  {
+   "name": "events.csv",
+   "sha256": "1ee4c87e36684099539701c36603f82268f19c385a91bbe060d2748592d1e6d5"
+  },
+  {
+   "name": "metrics.json",
+   "sha256": "f5057ff2238505e59b7cdb4f8d9a8c0bb130a7b5bd7b7de44e710eef62048c09"
+  }
+ ]
+}

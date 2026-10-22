@@ -1,0 +1,68 @@
+{
+ "contract_version": "1.0",
+ "scenario": "ambulance_1x_on_baha_south",
+ "single_episode_note": "One deterministic episode, not a statistical result; see rl/results/RESULTS.md.",
+ "controller": {
+  "name": "MP+pTSP mg60 D100",
+  "model_file": null,
+  "sha256": null
+ },
+ "seed": 9021,
+ "window": {
+  "key": "0809",
+  "wall_clock_start": "08:00"
+ },
+ "density": "1x",
+ "all_red_s": 3,
+ "decision_mode": "green_only",
+ "ambulance": {
+  "enabled": true,
+  "approach": "baha_south",
+  "depart_s": 932.2
+ },
+ "sumo_version": "Eclipse SUMO sumo 1.27.1",
+ "git_commit": "1f659be7308471d52511306c5f29abc711589df9",
+ "step_length_s": 1.0,
+ "decision_interval_s": 5.0,
+ "time_range_s": [
+  1,
+  3602
+ ],
+ "coordinate_system": {
+  "origin": [
+   889.89,
+   413.92
+  ],
+  "netOffset": [
+   -291047.4,
+   -4084532.51
+  ],
+  "convBoundary": [
+   889.89,
+   413.92,
+   1675.17,
+   1493.68
+  ],
+  "projParameter": "+proj=utm +zone=36 +ellps=WGS84 +datum=WGS84 +units=m +no_defs",
+  "unity_mapping": "unity_x = sumo_x - origin_x; unity_z = sumo_y - origin_y; unity_y = 0 (origin = convBoundary xmin,ymin). SUMO x=east, y=north, metres. angle_deg: 0=north, clockwise."
+ },
+ "metrics_ref": "metrics.json",
+ "files": [
+  {
+   "name": "vehicles.csv.gz",
+   "sha256": "143713f2817761c12df36216652d06617bee587cd44dbbc6464c079ac7b95ddf"
+  },
+  {
+   "name": "signals.csv.gz",
+   "sha256": "b076a34e1480eb7a3d44fbf45190af204e093a08269c0011e7490b1b7205253d"
+  },
+  {
+   "name": "events.csv",
+   "sha256": "44e4a0d5e7e31701f6fcaa8623f5026eeca3e55f21571947219fc185edf9f8ce"
+  },
+  {
+   "name": "metrics.json",
+   "sha256": "9764ee3b52e65870b986b11d0774280ced78a98993e89734709db451a0ccedc0"
+  }
+ ]
+}

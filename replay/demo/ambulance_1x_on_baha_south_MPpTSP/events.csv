@@ -1,0 +1,36 @@
+t,type,ids,details
+403,tram_detected,tram_T3_1_000,lane=963340891#3_0
+416,tram_stopline,tram_T3_1_000,lane=963340891#3_0 pos=168.69
+421,tram_force,,phase 1 served with tram at stop line
+467,tram_served,tram_T3_1_000,last recorded / departed stop
+565,tram_detected,tram_T3_0_001,lane=963340892#11_0
+605,tram_stopline,tram_T3_0_001,lane=963340892#11_0 pos=540.09
+609,tram_force,,phase 1 served with tram at stop line
+628,tram_served,tram_T3_0_001,last recorded / departed stop
+932,ambulance_insert,amb_0_baha_south,approach=baha_south
+940,ambulance_request,amb_0_baha_south,req_phase=2
+942,ambulance_served,amb_0_baha_south,required green active
+960,ambulance_exit,amb_0_baha_south,cleared junction
+1063,tram_detected,tram_T3_1_002,lane=963340891#3_0
+1225,tram_detected,tram_T3_0_003,lane=963340892#11_0
+1265,tram_stopline,tram_T3_0_003,lane=963340892#11_0 pos=540.09
+1277,tram_force,,phase 1 served with tram at stop line
+1296,tram_served,tram_T3_0_003,last recorded / departed stop
+1723,tram_detected,tram_T3_1_004,lane=963340891#3_0
+1885,tram_detected,tram_T3_0_005,lane=963340892#11_0
+1925,tram_stopline,tram_T3_0_005,lane=963340892#11_0 pos=540.09
+1933,tram_force,,phase 1 served with tram at stop line
+1952,tram_served,tram_T3_0_005,last recorded / departed stop
+2383,tram_detected,tram_T3_1_006,lane=963340891#3_0
+2396,tram_stopline,tram_T3_1_006,lane=963340891#3_0 pos=168.69
+2397,tram_force,,phase 1 served with tram at stop line
+2443,tram_served,tram_T3_1_006,last recorded / departed stop
+2545,tram_detected,tram_T3_0_007,lane=963340892#11_0
+3043,tram_detected,tram_T3_1_008,lane=963340891#3_0
+3056,tram_stopline,tram_T3_1_008,lane=963340891#3_0 pos=168.69
+3063,tram_force,,phase 1 served with tram at stop line
+3109,tram_served,tram_T3_1_008,last recorded / departed stop
+3205,tram_detected,tram_T3_0_009,lane=963340892#11_0
+3245,tram_stopline,tram_T3_0_009,lane=963340892#11_0 pos=540.09
+3246,tram_force,,phase 1 served with tram at stop line
+3265,tram_served,tram_T3_0_009,last recorded / departed stop

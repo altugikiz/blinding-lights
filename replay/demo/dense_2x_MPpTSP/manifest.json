@@ -1,0 +1,68 @@
+{
+ "contract_version": "1.0",
+ "scenario": "dense_2x",
+ "single_episode_note": "One deterministic episode, not a statistical result; see rl/results/RESULTS.md.",
+ "controller": {
+  "name": "MP+pTSP mg60 D100",
+  "model_file": null,
+  "sha256": null
+ },
+ "seed": 8001,
+ "window": {
+  "key": "0809",
+  "wall_clock_start": "08:00"
+ },
+ "density": "2x",
+ "all_red_s": 3,
+ "decision_mode": "green_only",
+ "ambulance": {
+  "enabled": false,
+  "approach": null,
+  "depart_s": null
+ },
+ "sumo_version": "Eclipse SUMO sumo 1.27.1",
+ "git_commit": "1f659be7308471d52511306c5f29abc711589df9",
+ "step_length_s": 1.0,
+ "decision_interval_s": 5.0,
+ "time_range_s": [
+  1,
+  3602
+ ],
+ "coordinate_system": {
+  "origin": [
+   889.89,
+   413.92
+  ],
+  "netOffset": [
+   -291047.4,
+   -4084532.51
+  ],
+  "convBoundary": [
+   889.89,
+   413.92,
+   1675.17,
+   1493.68
+  ],
+  "projParameter": "+proj=utm +zone=36 +ellps=WGS84 +datum=WGS84 +units=m +no_defs",
+  "unity_mapping": "unity_x = sumo_x - origin_x; unity_z = sumo_y - origin_y; unity_y = 0 (origin = convBoundary xmin,ymin). SUMO x=east, y=north, metres. angle_deg: 0=north, clockwise."
+ },
+ "metrics_ref": "metrics.json",
+ "files": [
+  {
+   "name": "vehicles.csv.gz",
+   "sha256": "09ab66f1012ef24c3e6819751c783780057fd53f98734cbaee18557d8380f66a"
+  },
+  {
+   "name": "signals.csv.gz",
+   "sha256": "224ff19359349030c03ada5bf7dd65bc4feecd9dbee352ec57815f54e00735fb"
+  },
+  {
+   "name": "events.csv",
+   "sha256": "39daf3d98ef4fa4e62aece0152aa5a595680b646c14967300ea15a82d4465ed4"
+  },
+  {
+   "name": "metrics.json",
+   "sha256": "1b7d96416040a3e97fd44afb1204acc3d7a79b4387265658a05b9f7c413366f3"
+  }
+ ]
+}

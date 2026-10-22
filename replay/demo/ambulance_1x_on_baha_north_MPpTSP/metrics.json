@@ -1,0 +1,21 @@
+{
+ "car_e3_s": 7.501,
+ "tram_delay_s": 5.18,
+ "ambulance": {
+  "timeloss_zone_s": 5.7,
+  "halt_zone_s": 0.0
+ },
+ "n_arrived_cars": 446,
+ "n_scheduled_cars": 483,
+ "gridlock": 0,
+ "phase_switches": 156,
+ "collisions": 0,
+ "teleports": 0,
+ "junction_internal_warnings": 0,
+ "percentile_in_cell": {
+  "cell": "ambulance_final MPpTSP 1x on",
+  "n_in_cell": 160,
+  "car_e3": 75.0,
+  "tram_delay": 93.8
+ }
+}

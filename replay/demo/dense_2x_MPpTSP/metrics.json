@@ -1,0 +1,18 @@
+{
+ "car_e3_s": 8.64,
+ "tram_delay_s": 3.18,
+ "ambulance": null,
+ "n_arrived_cars": 955,
+ "n_scheduled_cars": 966,
+ "gridlock": 0,
+ "phase_switches": 172,
+ "collisions": 0,
+ "teleports": 0,
+ "junction_internal_warnings": 2,
+ "percentile_in_cell": {
+  "cell": "study_d test ptsp_mg60_D100 2x",
+  "n_in_cell": 40,
+  "car_e3": 5.0,
+  "tram_delay": 25.0
+ }
+}
