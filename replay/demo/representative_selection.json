@@ -1,0 +1,48 @@
+{
+ "selection_rule": "per controller at 2x: paired improvement OFF-ON ambulance zone time-loss per (seed,window,approach); pick the pair whose improvement is closest to the controller's 2x median; ties -> lowest seed, then window 0809<1700, then approach baha_north<meltem_east<baha_south<meltem_west",
+ "source": "rl/results/ambulance_final/per_episode/*.csv",
+ "controllers": {
+  "V3bD_w30_mg60_s0": {
+   "controller": "V3bD_w30_mg60_s0",
+   "density": "2x",
+   "n_pairs": 160,
+   "median_improvement_s": 0.0,
+   "selected": {
+    "seed": 9021,
+    "window": "0809",
+    "approach": "baha_south",
+    "improvement_s": 0.0,
+    "depart_s": 932.2,
+    "dist_to_median_s": 0.0
+   },
+   "tie_break_used": true,
+   "tie_break_rule": "lowest seed, then window 0809<1700, then approach baha_north<meltem_east<baha_south<meltem_west",
+   "improvements_min_max_mean": [
+    0.0,
+    54.2,
+    7.887
+   ]
+  },
+  "MPpTSP": {
+   "controller": "MPpTSP",
+   "density": "2x",
+   "n_pairs": 160,
+   "median_improvement_s": 0.0,
+   "selected": {
+    "seed": 9021,
+    "window": "0809",
+    "approach": "meltem_east",
+    "improvement_s": 0.0,
+    "depart_s": 1720.8,
+    "dist_to_median_s": 0.0
+   },
+   "tie_break_used": true,
+   "tie_break_rule": "lowest seed, then window 0809<1700, then approach baha_north<meltem_east<baha_south<meltem_west",
+   "improvements_min_max_mean": [
+    0.0,
+    52.9,
+    8.09
+   ]
+  }
+ }
+}

@@ -5,6 +5,15 @@
 > context only. The pre-registered statistical conclusions live in
 > `rl/results/RESULTS.md` and `rl/results/ambulance_final/`.
 
+There are **22 demo replays**: the **18 pre-fixed demos** (episodes fixed in advance) and **4
+representative (median-improvement) demos** (added later; see "Representative demos" below).
+
+## The 18 pre-fixed demos
+> These are the originally fixed demo episodes. **They are atypical for the RL ambulance case:**
+> the RL `ambulance_2x` episode's ON−OFF improvement sits at the **~97th percentile** of the
+> study's RL 2x paired improvements (see the A4 table) — i.e. an unusually large reduction, not a
+> typical one. For a typical within-controller effect use the representative demos below.
+
 ## All replays
 | scenario | controller | car E3 (s) | tram (s) | amb time-loss (s) | amb halt (s) | gridlock | coll | tele | int.warn | notclr | car-E3 %ile | tram %ile | valid | stored cmp (m/na/mm) | size |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -63,3 +72,29 @@ SUMO's default `speedFactor` (passenger `norm(1.0, 0.1)`) lets drivers exceed th
 limit by design; the recorder's speed check uses lane limit × the vehicle's own
 `speedFactor` + 1 m/s (see `../CONTRACT.md`). Ambulance departs follow PROTOCOL_AMBULANCE_FINAL
 and are identical for the OFF/ON pair. See `../README.md` and `../CONTRACT.md`.
+
+## Representative (median-improvement) demos
+Four demos added later (`select_representative.py` + `make_representative.py`), selected
+**mechanically** from the stored ambulance-final per-episode data (`representative_selection.json`):
+for each controller independently at 2x, the (seed, window, approach) pair whose OFF−ON ambulance
+zone time-loss improvement is **closest to that controller's 2x median** (ties → lowest seed, then
+window 0809<1700, then approach baha_north<meltem_east<baha_south<meltem_west).
+
+> **Representative episodes are selected independently per controller to illustrate a typical
+> within-controller ambulance ON/OFF effect; they are not a matched RL-versus-MP+pTSP comparison.**
+
+Selected pairs (both at the controller's 2x **median improvement of 0.0 s**, i.e. a typical episode
+where the ambulance was essentially unobstructed either way; tie-break used):
+- **RL `V3bD_w30_mg60_s0`**: seed 9021, window 0809, **baha_south** (depart 932.2 s).
+- **MP+pTSP mg60 D100 (`MPpTSP`)**: seed 9021, window 0809, **meltem_east** (depart 1720.8 s).
+
+| folder | amb time-loss OFF→ON (s) | ON−OFF improve (s) | abs. time-loss %ile (ON) | improve %ile (pooled) |
+|---|---|---|---|---|
+| ambulance_2x_representative_{off,on}_RL | 16.0 → 16.0 | 0.0 | 97.5 | 0.0 |
+| ambulance_2x_representative_{off,on}_MPpTSP | 7.2 → 7.2 | 0.0 | 77.5 | 0.0 |
+
+**Study result (not the demo).** In the pre-registered study
+(`rl/results/ambulance_final/summary.csv`) **both** controllers reduce ambulance zone time-loss by
+**≈64–68% at 1x/2x**: RL 10.64→3.44 s (−67.6%) at 1x, 11.95→4.07 s (−66.0%) at 2x; MP+pTSP
+10.27→3.60 s (−64.9%) at 1x, 12.68→4.59 s (−63.8%) at 2x (paired A1 verdict passes). A single demo
+episode — pre-fixed or representative — is not that paired study mean.

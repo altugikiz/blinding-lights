@@ -1,0 +1,110 @@
+{
+ "contract_version": "1.0",
+ "scenario": "ambulance_2x_representative_off",
+ "single_episode_note": "One deterministic episode, not a statistical result; see rl/results/RESULTS.md.",
+ "controller": {
+  "name": "RL V3bD_w30_mg60_s0",
+  "model_file": "rl/models/final/V3bD_w30_mg60_s0.zip",
+  "sha256": "cc9ce77bc9a8006f0e626a6ab3a33af0ff29c14ca7ab53f24bf0d5c9bd04d0c2"
+ },
+ "seed": 9021,
+ "window": {
+  "key": "0809",
+  "wall_clock_start": "08:00"
+ },
+ "density": "2x",
+ "all_red_s": 3,
+ "decision_mode": "green_only",
+ "ambulance": {
+  "enabled": false,
+  "approach": "baha_south",
+  "depart_s": 932.2
+ },
+ "sumo_version": "Eclipse SUMO sumo 1.27.1",
+ "git_commit": "40cf6ee45f00c9fca1a5cf927d027092f54399e5",
+ "step_length_s": 1.0,
+ "decision_interval_s": 5.0,
+ "time_range_s": [
+  1,
+  3605
+ ],
+ "coordinate_system": {
+  "origin": [
+   889.89,
+   413.92
+  ],
+  "netOffset": [
+   -291047.4,
+   -4084532.51
+  ],
+  "convBoundary": [
+   889.89,
+   413.92,
+   1675.17,
+   1493.68
+  ],
+  "projParameter": "+proj=utm +zone=36 +ellps=WGS84 +datum=WGS84 +units=m +no_defs",
+  "unity_mapping": "unity_x = sumo_x - origin_x; unity_z = sumo_y - origin_y; unity_y = 0 (origin = convBoundary xmin,ymin). SUMO x=east, y=north, metres. angle_deg: 0=north, clockwise."
+ },
+ "metrics_ref": "metrics.json",
+ "provenance": {
+  "source_commit": "40cf6ee45f00c9fca1a5cf927d027092f54399e5",
+  "contract_version": "1.0",
+  "recorder_version": "replay-export/1.1 (live metrics + stored_comparison)",
+  "net_file": "sumo/v2s/osm.net.xml.gz",
+  "net_sha256": "535bf6e53a20f9c4cd1a431263c187f10ffd4706b015408a331ea44e78b17126",
+  "tram_file": "sumo/v2/v2.tram.0809.rou.xml",
+  "tram_sha256": "890029991fba3089bc9acb17a27a9a7a40a86f94c5f638eb7ee2f71c6e9e6104",
+  "demand_file_name": "gen_2.0_9021.rou.xml",
+  "demand_sha256": "1d5ac033d0d76aaad92ded7b7ed93cb7b4888198e0f66140aec8db1b2c52d454",
+  "demand_generator": "rl/make_v2_demand.py",
+  "model_sha256": "cc9ce77bc9a8006f0e626a6ab3a33af0ff29c14ca7ab53f24bf0d5c9bd04d0c2",
+  "metric_definitions": "see replay/CONTRACT.md section 'metrics.json' (per-field source table) and 'Built-in validation'"
+ },
+ "files": [
+  {
+   "name": "vehicles.csv.gz",
+   "sha256": "71f6ef576f756fa6c38cbd26fc1db8a1b950d558befb657f827bf9ac02c88237"
+  },
+  {
+   "name": "signals.csv.gz",
+   "sha256": "ad468652fb68657e5312811d76bf1997330a09c2021e5cd68c25efd6ff30fc2e"
+  },
+  {
+   "name": "events.csv",
+   "sha256": "4d97fddc314db9e2dbeb7087baab86748634e5c40dd457d6f9e695acd7d53779"
+  },
+  {
+   "name": "metrics.json",
+   "sha256": "6ec2ed465036f0741edcdea4d8f2d57efdef57f9a928bd4aa7c7e76d40fad1c1"
+  }
+ ],
+ "a4_ambulance_percentiles": {
+  "controller": "V3bD_w30_mg60_s0",
+  "density": "2x",
+  "rule": "off",
+  "approach": "baha_south",
+  "absolute_timeloss_s": 16.0,
+  "absolute_timeloss_percentile_in_cell": 65.6,
+  "cell_n": 160,
+  "paired_on_off_improvement_s": 0.0,
+  "improvement_percentile_pooled_over_approaches": 0.0,
+  "pooled_paired_n": 160,
+  "improvement_percentile_same_approach": 0.0,
+  "approach_paired_n": 40,
+  "note": "single deterministic episode; study means/CIs are in rl/results/ambulance_final/."
+ },
+ "representative_selection": {
+  "label": "representative episode selected by median paired improvement (not random)",
+  "selection_rule": "per controller at 2x: paired improvement OFF-ON ambulance zone time-loss per (seed,window,approach); pick the pair whose improvement is closest to the controller's 2x median; ties -> lowest seed, then window 0809<1700, then approach baha_north<meltem_east<baha_south<meltem_west",
+  "controller": "V3bD_w30_mg60_s0",
+  "median_improvement_s": 0.0,
+  "selected_improvement_s": 0.0,
+  "selected_pair": {
+   "seed": 9021,
+   "window": "0809",
+   "approach": "baha_south"
+  },
+  "tie_break_used": true
+ }
+}

@@ -1,0 +1,118 @@
+{
+ "car_e3_s": 9.283,
+ "tram_delay_s": 2.49,
+ "ambulance": {
+  "timeloss_zone_s": 7.2,
+  "halt_zone_s": 1.0
+ },
+ "n_arrived_cars": 894,
+ "n_scheduled_cars": 966,
+ "gridlock": 0,
+ "collisions": 0,
+ "teleports": 0,
+ "junction_internal_collision_warnings": 0,
+ "notclear_at_green_onset": 3,
+ "notclear_vehicles": 4,
+ "phase_switches": 167,
+ "percentile_in_cell": {
+  "cell": "ambulance_final MPpTSP 2x on",
+  "n_in_cell": 160,
+  "car_e3": 60.0,
+  "tram_delay": 11.2
+ },
+ "ambulance_paired_improvement_percentile": {
+  "controller": "MPpTSP",
+  "density": "2x",
+  "rule": "on",
+  "approach": "meltem_east",
+  "absolute_timeloss_s": 7.2,
+  "absolute_timeloss_percentile_in_cell": 77.5,
+  "cell_n": 160,
+  "paired_on_off_improvement_s": 0.0,
+  "improvement_percentile_pooled_over_approaches": 0.0,
+  "pooled_paired_n": 160,
+  "improvement_percentile_same_approach": 0.0,
+  "approach_paired_n": 40,
+  "note": "single deterministic episode; study means/CIs are in rl/results/ambulance_final/."
+ },
+ "stored_comparison": {
+  "car_e3_s": {
+   "stored": 9.283,
+   "replay": 9.283,
+   "tolerance": 0.0005,
+   "status": "match"
+  },
+  "tram_delay_s": {
+   "stored": 2.49,
+   "replay": 2.49,
+   "tolerance": 0.005,
+   "status": "match"
+  },
+  "n_arrived_cars": {
+   "stored": 894,
+   "replay": 894,
+   "tolerance": 0,
+   "status": "match"
+  },
+  "n_scheduled_cars": {
+   "stored": 966,
+   "replay": 966,
+   "tolerance": 0,
+   "status": "match"
+  },
+  "gridlock": {
+   "stored": 0,
+   "replay": 0,
+   "tolerance": 0,
+   "status": "match"
+  },
+  "collisions": {
+   "stored": 0,
+   "replay": 0,
+   "tolerance": 0,
+   "status": "match"
+  },
+  "teleports": {
+   "stored": null,
+   "replay": 0,
+   "tolerance": null,
+   "status": "not_available"
+  },
+  "junction_internal_collision_warnings": {
+   "stored": null,
+   "replay": 0,
+   "tolerance": null,
+   "status": "not_available"
+  },
+  "notclear_at_green_onset": {
+   "stored": null,
+   "replay": 3,
+   "tolerance": null,
+   "status": "not_available"
+  },
+  "notclear_vehicles": {
+   "stored": null,
+   "replay": 4,
+   "tolerance": null,
+   "status": "not_available"
+  },
+  "phase_switches": {
+   "stored": null,
+   "replay": 167,
+   "tolerance": null,
+   "status": "not_available"
+  },
+  "ambulance.timeloss_zone_s": {
+   "stored": 7.2,
+   "replay": 7.2,
+   "tolerance": 0.05,
+   "status": "match"
+  },
+  "ambulance.halt_zone_s": {
+   "stored": 1.0,
+   "replay": 1.0,
+   "tolerance": 0.05,
+   "status": "match"
+  }
+ }
+}

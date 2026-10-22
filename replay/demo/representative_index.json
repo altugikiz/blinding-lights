@@ -1,0 +1,62 @@
+[
+ {
+  "folder": "ambulance_2x_representative_off_RL",
+  "rec_ok": true,
+  "valid": true,
+  "sc": {
+   "match": 8,
+   "not_available": 5,
+   "mismatch": 0
+  },
+  "amb_timeloss_s": 16.0,
+  "a4_tl_pctile": 65.6,
+  "a4_improve_s": 0.0,
+  "a4_improve_pct_pool": 0.0,
+  "a4_improve_pct_app": 0.0
+ },
+ {
+  "folder": "ambulance_2x_representative_on_RL",
+  "rec_ok": true,
+  "valid": true,
+  "sc": {
+   "match": 8,
+   "not_available": 5,
+   "mismatch": 0
+  },
+  "amb_timeloss_s": 16.0,
+  "a4_tl_pctile": 97.5,
+  "a4_improve_s": 0.0,
+  "a4_improve_pct_pool": 0.0,
+  "a4_improve_pct_app": 0.0
+ },
+ {
+  "folder": "ambulance_2x_representative_off_MPpTSP",
+  "rec_ok": true,
+  "valid": true,
+  "sc": {
+   "match": 8,
+   "not_available": 5,
+   "mismatch": 0
+  },
+  "amb_timeloss_s": 7.2,
+  "a4_tl_pctile": 41.2,
+  "a4_improve_s": 0.0,
+  "a4_improve_pct_pool": 0.0,
+  "a4_improve_pct_app": 0.0
+ },
+ {
+  "folder": "ambulance_2x_representative_on_MPpTSP",
+  "rec_ok": true,
+  "valid": true,
+  "sc": {
+   "match": 8,
+   "not_available": 5,
+   "mismatch": 0
+  },
+  "amb_timeloss_s": 7.2,
+  "a4_tl_pctile": 77.5,
+  "a4_improve_s": 0.0,
+  "a4_improve_pct_pool": 0.0,
+  "a4_improve_pct_app": 0.0
+ }
+]
