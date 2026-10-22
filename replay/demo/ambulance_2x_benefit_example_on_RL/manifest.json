@@ -1,0 +1,111 @@
+{
+ "contract_version": "1.0",
+ "scenario": "ambulance_2x_benefit_example_on",
+ "single_episode_note": "One deterministic episode, not a statistical result; see rl/results/RESULTS.md.",
+ "controller": {
+  "name": "RL V3bD_w30_mg60_s0",
+  "model_file": "rl/models/final/V3bD_w30_mg60_s0.zip",
+  "sha256": "cc9ce77bc9a8006f0e626a6ab3a33af0ff29c14ca7ab53f24bf0d5c9bd04d0c2"
+ },
+ "seed": 9023,
+ "window": {
+  "key": "0809",
+  "wall_clock_start": "08:00"
+ },
+ "density": "2x",
+ "all_red_s": 3,
+ "decision_mode": "green_only",
+ "ambulance": {
+  "enabled": true,
+  "approach": "baha_north",
+  "depart_s": 1735.0
+ },
+ "sumo_version": "Eclipse SUMO sumo 1.27.1",
+ "git_commit": "09f0f0f216e9820163cb425b6165d67c812a3cc0",
+ "step_length_s": 1.0,
+ "decision_interval_s": 5.0,
+ "time_range_s": [
+  1,
+  3604
+ ],
+ "coordinate_system": {
+  "origin": [
+   889.89,
+   413.92
+  ],
+  "netOffset": [
+   -291047.4,
+   -4084532.51
+  ],
+  "convBoundary": [
+   889.89,
+   413.92,
+   1675.17,
+   1493.68
+  ],
+  "projParameter": "+proj=utm +zone=36 +ellps=WGS84 +datum=WGS84 +units=m +no_defs",
+  "unity_mapping": "unity_x = sumo_x - origin_x; unity_z = sumo_y - origin_y; unity_y = 0 (origin = convBoundary xmin,ymin). SUMO x=east, y=north, metres. angle_deg: 0=north, clockwise."
+ },
+ "metrics_ref": "metrics.json",
+ "provenance": {
+  "source_commit": "09f0f0f216e9820163cb425b6165d67c812a3cc0",
+  "contract_version": "1.0",
+  "recorder_version": "replay-export/1.1 (live metrics + stored_comparison)",
+  "net_file": "sumo/v2s/osm.net.xml.gz",
+  "net_sha256": "535bf6e53a20f9c4cd1a431263c187f10ffd4706b015408a331ea44e78b17126",
+  "tram_file": "sumo/v2/v2.tram.0809.rou.xml",
+  "tram_sha256": "890029991fba3089bc9acb17a27a9a7a40a86f94c5f638eb7ee2f71c6e9e6104",
+  "demand_file_name": "gen_2.0_9023.rou.xml",
+  "demand_sha256": "3ccb53874e7fdd8f8b0fc279b433f767073cd93ee33faeea5e8473a5fa0b7ebd",
+  "demand_generator": "rl/make_v2_demand.py",
+  "model_sha256": "cc9ce77bc9a8006f0e626a6ab3a33af0ff29c14ca7ab53f24bf0d5c9bd04d0c2",
+  "metric_definitions": "see replay/CONTRACT.md section 'metrics.json' (per-field source table) and 'Built-in validation'"
+ },
+ "files": [
+  {
+   "name": "vehicles.csv.gz",
+   "sha256": "ae6b19ecc1ca865a892f65466fe54ad0e1398251977e727f7299543b4b1a4483"
+  },
+  {
+   "name": "signals.csv.gz",
+   "sha256": "042fbd5172f41cf84a5351e7992cdf32ed880fd70da86aac639630a579c9b3fa"
+  },
+  {
+   "name": "events.csv",
+   "sha256": "a7bc629e8c66955ca4721cd3fee5adad5e37a675c4576bfde47e55bd5b8227d6"
+  },
+  {
+   "name": "metrics.json",
+   "sha256": "9a8cef51fc4729841b2e2d35a244d64ae30d877e2f2056964f0687c72fecb83c"
+  }
+ ],
+ "a4_ambulance_percentiles": {
+  "controller": "V3bD_w30_mg60_s0",
+  "density": "2x",
+  "rule": "on",
+  "approach": "baha_north",
+  "absolute_timeloss_s": 12.5,
+  "absolute_timeloss_percentile_in_cell": 95.0,
+  "cell_n": 160,
+  "paired_on_off_improvement_s": 16.2,
+  "improvement_percentile_pooled_over_approaches": 75.0,
+  "pooled_paired_n": 160,
+  "improvement_percentile_same_approach": 77.5,
+  "approach_paired_n": 40,
+  "note": "single deterministic episode; study means/CIs are in rl/results/ambulance_final/."
+ },
+ "benefit_example_selection": {
+  "label": "Example selected among episodes where the priority rule helped (improvement > 0): median of positive improvements. Visualisation choice made after inspecting results; episodes where the rule did not help are deliberately excluded; not a statistical result.",
+  "selection_rule": "per controller at 2x, among pairs with improvement (OFF-ON ambulance zone time-loss) > 0.1 s: pick the pair whose improvement is closest to the median of those POSITIVE improvements; ties -> lowest seed, then window 0809<1700, then approach baha_north<meltem_east<baha_south<meltem_west",
+  "controller": "V3bD_w30_mg60_s0",
+  "median_positive_improvement_s": 16.2,
+  "selected_improvement_s": 16.2,
+  "n_positive_pairs": 78,
+  "selected_pair": {
+   "seed": 9023,
+   "window": "0809",
+   "approach": "baha_north"
+  },
+  "tie_break_used": true
+ }
+}

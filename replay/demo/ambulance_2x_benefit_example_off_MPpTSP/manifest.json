@@ -1,0 +1,111 @@
+{
+ "contract_version": "1.0",
+ "scenario": "ambulance_2x_benefit_example_off",
+ "single_episode_note": "One deterministic episode, not a statistical result; see rl/results/RESULTS.md.",
+ "controller": {
+  "name": "MP+pTSP mg60 D100",
+  "model_file": null,
+  "sha256": null
+ },
+ "seed": 9031,
+ "window": {
+  "key": "0809",
+  "wall_clock_start": "08:00"
+ },
+ "density": "2x",
+ "all_red_s": 3,
+ "decision_mode": "green_only",
+ "ambulance": {
+  "enabled": false,
+  "approach": "baha_north",
+  "depart_s": 2469.3
+ },
+ "sumo_version": "Eclipse SUMO sumo 1.27.1",
+ "git_commit": "09f0f0f216e9820163cb425b6165d67c812a3cc0",
+ "step_length_s": 1.0,
+ "decision_interval_s": 5.0,
+ "time_range_s": [
+  1,
+  3600
+ ],
+ "coordinate_system": {
+  "origin": [
+   889.89,
+   413.92
+  ],
+  "netOffset": [
+   -291047.4,
+   -4084532.51
+  ],
+  "convBoundary": [
+   889.89,
+   413.92,
+   1675.17,
+   1493.68
+  ],
+  "projParameter": "+proj=utm +zone=36 +ellps=WGS84 +datum=WGS84 +units=m +no_defs",
+  "unity_mapping": "unity_x = sumo_x - origin_x; unity_z = sumo_y - origin_y; unity_y = 0 (origin = convBoundary xmin,ymin). SUMO x=east, y=north, metres. angle_deg: 0=north, clockwise."
+ },
+ "metrics_ref": "metrics.json",
+ "provenance": {
+  "source_commit": "09f0f0f216e9820163cb425b6165d67c812a3cc0",
+  "contract_version": "1.0",
+  "recorder_version": "replay-export/1.1 (live metrics + stored_comparison)",
+  "net_file": "sumo/v2s/osm.net.xml.gz",
+  "net_sha256": "535bf6e53a20f9c4cd1a431263c187f10ffd4706b015408a331ea44e78b17126",
+  "tram_file": "sumo/v2/v2.tram.0809.rou.xml",
+  "tram_sha256": "890029991fba3089bc9acb17a27a9a7a40a86f94c5f638eb7ee2f71c6e9e6104",
+  "demand_file_name": "gen_2.0_9031.rou.xml",
+  "demand_sha256": "8279c6c24293d8e8b1948f47c231bde324ad7eb99c7d31a0ffd6aa1f97f91ef9",
+  "demand_generator": "rl/make_v2_demand.py",
+  "model_sha256": null,
+  "metric_definitions": "see replay/CONTRACT.md section 'metrics.json' (per-field source table) and 'Built-in validation'"
+ },
+ "files": [
+  {
+   "name": "vehicles.csv.gz",
+   "sha256": "7c97b84751b41eeb3129434b2141e0a087887f611ddb5c619d75ff889d983c0f"
+  },
+  {
+   "name": "signals.csv.gz",
+   "sha256": "b5bf0041158d2ce9ecdd9d4ff73bdb92c8feb7a35cd12e23ecf7aa6403798494"
+  },
+  {
+   "name": "events.csv",
+   "sha256": "b7c75a00ebd25e48b8f677fd638b4042d37bb470623eabef76fc887eef1f9b55"
+  },
+  {
+   "name": "metrics.json",
+   "sha256": "861e0142affd8db277e29ffd878b92f0bfd726f58fdb46347fe11b9bd7aaeeca"
+  }
+ ],
+ "a4_ambulance_percentiles": {
+  "controller": "MPpTSP",
+  "density": "2x",
+  "rule": "off",
+  "approach": "baha_north",
+  "absolute_timeloss_s": 19.2,
+  "absolute_timeloss_percentile_in_cell": 73.1,
+  "cell_n": 160,
+  "paired_on_off_improvement_s": 17.1,
+  "improvement_percentile_pooled_over_approaches": 78.1,
+  "pooled_paired_n": 160,
+  "improvement_percentile_same_approach": 65.0,
+  "approach_paired_n": 40,
+  "note": "single deterministic episode; study means/CIs are in rl/results/ambulance_final/."
+ },
+ "benefit_example_selection": {
+  "label": "Example selected among episodes where the priority rule helped (improvement > 0): median of positive improvements. Visualisation choice made after inspecting results; episodes where the rule did not help are deliberately excluded; not a statistical result.",
+  "selection_rule": "per controller at 2x, among pairs with improvement (OFF-ON ambulance zone time-loss) > 0.1 s: pick the pair whose improvement is closest to the median of those POSITIVE improvements; ties -> lowest seed, then window 0809<1700, then approach baha_north<meltem_east<baha_south<meltem_west",
+  "controller": "MPpTSP",
+  "median_positive_improvement_s": 17.1,
+  "selected_improvement_s": 17.1,
+  "n_positive_pairs": 69,
+  "selected_pair": {
+   "seed": 9031,
+   "window": "0809",
+   "approach": "baha_north"
+  },
+  "tie_break_used": false
+ }
+}

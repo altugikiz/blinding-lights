@@ -1,0 +1,58 @@
+[
+ {
+  "folder": "ambulance_2x_benefit_example_off_RL",
+  "rec_ok": true,
+  "valid": true,
+  "sc": {
+   "match": 8,
+   "not_available": 5,
+   "mismatch": 0
+  },
+  "amb_timeloss_s": 28.7,
+  "a4_tl_pctile": 96.2,
+  "a4_improve_s": 16.2,
+  "a4_improve_pct_pool": 75.0
+ },
+ {
+  "folder": "ambulance_2x_benefit_example_on_RL",
+  "rec_ok": true,
+  "valid": true,
+  "sc": {
+   "match": 8,
+   "not_available": 5,
+   "mismatch": 0
+  },
+  "amb_timeloss_s": 12.5,
+  "a4_tl_pctile": 95.0,
+  "a4_improve_s": 16.2,
+  "a4_improve_pct_pool": 75.0
+ },
+ {
+  "folder": "ambulance_2x_benefit_example_off_MPpTSP",
+  "rec_ok": true,
+  "valid": true,
+  "sc": {
+   "match": 8,
+   "not_available": 5,
+   "mismatch": 0
+  },
+  "amb_timeloss_s": 19.2,
+  "a4_tl_pctile": 73.1,
+  "a4_improve_s": 17.1,
+  "a4_improve_pct_pool": 78.1
+ },
+ {
+  "folder": "ambulance_2x_benefit_example_on_MPpTSP",
+  "rec_ok": true,
+  "valid": true,
+  "sc": {
+   "match": 8,
+   "not_available": 5,
+   "mismatch": 0
+  },
+  "amb_timeloss_s": 2.1,
+  "a4_tl_pctile": 25.0,
+  "a4_improve_s": 17.1,
+  "a4_improve_pct_pool": 78.1
+ }
+]

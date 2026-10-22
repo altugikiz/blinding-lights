@@ -1,0 +1,33 @@
+t,type,ids,details
+403,tram_detected,tram_T3_1_000,lane=963340891#3_0
+416,tram_stopline,tram_T3_1_000,lane=963340891#3_0 pos=168.69
+418,tram_force,,phase 1 served with tram at stop line
+464,tram_served,tram_T3_1_000,last recorded / departed stop
+565,tram_detected,tram_T3_0_001,lane=963340892#11_0
+605,tram_stopline,tram_T3_0_001,lane=963340892#11_0 pos=540.09
+608,tram_force,,phase 1 served with tram at stop line
+627,tram_served,tram_T3_0_001,last recorded / departed stop
+1063,tram_detected,tram_T3_1_002,lane=963340891#3_0
+1225,tram_detected,tram_T3_0_003,lane=963340892#11_0
+1723,tram_detected,tram_T3_1_004,lane=963340891#3_0
+1885,tram_detected,tram_T3_0_005,lane=963340892#11_0
+1925,tram_stopline,tram_T3_0_005,lane=963340892#11_0 pos=540.09
+1929,tram_force,,phase 1 served with tram at stop line
+1948,tram_served,tram_T3_0_005,last recorded / departed stop
+2383,tram_detected,tram_T3_1_006,lane=963340891#3_0
+2396,tram_stopline,tram_T3_1_006,lane=963340891#3_0 pos=168.69
+2408,tram_force,,phase 1 served with tram at stop line
+2454,tram_served,tram_T3_1_006,last recorded / departed stop
+2469,ambulance_insert,amb_0_baha_north,approach=baha_north
+2471,ambulance_request,amb_0_baha_north,req_phase=2
+2482,ambulance_served,amb_0_baha_north,required green active
+2488,ambulance_exit,amb_0_baha_north,cleared junction
+2545,tram_detected,tram_T3_0_007,lane=963340892#11_0
+2585,tram_stopline,tram_T3_0_007,lane=963340892#11_0 pos=540.09
+2586,tram_force,,phase 1 served with tram at stop line
+2605,tram_served,tram_T3_0_007,last recorded / departed stop
+3043,tram_detected,tram_T3_1_008,lane=963340891#3_0
+3056,tram_stopline,tram_T3_1_008,lane=963340891#3_0 pos=168.69
+3064,tram_force,,phase 1 served with tram at stop line
+3110,tram_served,tram_T3_1_008,last recorded / departed stop
+3205,tram_detected,tram_T3_0_009,lane=963340892#11_0

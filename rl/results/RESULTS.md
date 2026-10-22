@@ -6283,6 +6283,29 @@ unaffected. Outputs: `rl/results/ambulance_final/{per_episode,summary,paired_dif
 green_timing,arrival_phase}.csv`. **Merged to main** (ff-only; branch archived at tag
 `archive/ambulance-final`).
 
+### Effect distribution (descriptive re-analysis, 2026; `EFFECT_DISTRIBUTION.{md,csv}`)
+A read-only re-analysis of the same 160 matched OFF/ON pairs per controller × density (integrity:
+exactly 160 unique seed×window×approach pairs each, 0 missing/duplicate; per-cell mean paired
+improvement equals `summary.csv` OFF−ON within the stored 0.1 s precision). The **mean** reduction
+(the A1 metric) is driven by a minority of episodes; the **median paired improvement is 0 s** in
+five of six cells:
+- **V3bD_w30_mg60_s0** — 1x: median 0.0, 56.2 % zero / 43.1 % positive / 0.6 % negative (1 episode,
+  worst −0.1 s), mean-among-positive 16.69 s (median 16.8); 2x: median 0.0, 51.2 % / 48.8 % / 0 %,
+  pos mean 16.18 s; 3x: median 0.0, 51.2 % / 48.1 % / 0.6 % (1 episode, worst −9.1 s), pos mean
+  16.75 s.
+- **MP+pTSP mg60 D100** — 1x: median 0.0, 64.4 % / 35.6 % / 0 %, pos mean 18.71 s; 2x: median 0.0,
+  56.9 % / 43.1 % / 0 %, pos mean 18.76 s; 3x: median 3.85, 46.2 % / 52.5 % / 1.2 % (2 episodes,
+  worst −50.3 s), pos mean 19.93 s.
+
+So the rule **helps ~36–53 % of episodes (by ~16–20 s when it does) and leaves the rest unchanged**;
+net worsening is rare (≤1.2 % of episodes, at most 2 at 3x). **The pre-registered A1 verdicts do not
+change** — this is the same accepted data, described per-episode rather than as a paired mean.
+**Mechanism of the zero-improvement episodes is only partly observable:** the per-episode files log
+ON time-loss, ON halt and ON arrival phase, but **no request/grant/served time or queue length**, so
+zeros split into (a) ON on green with ≤5 s time-loss, (b) ON delayed >5 s yet unchanged, (c) other;
+any explanation of (b) beyond "delayed and not helped" (e.g. a queue ahead of the ambulance) is a
+**hypothesis, not recorded**. See `EFFECT_DISTRIBUTION.md`.
+
 ### Limitations
 1. **Ambulance–tram-force precedence: not triggered in the study, verified separately in the audit.**
    The 1920-episode study itself never produced a coincidence — **tram_postponed = 0 in every cell**,
