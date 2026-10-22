@@ -2,9 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "metrics.schema.json",
   "title": "metrics.json",
-  "description": "Episode metrics computed by the existing evaluation code (not reimplemented by the recorder).",
+  "description": "Episode metrics, ALL collected live in the recorded SUMO run by the existing evaluation/safety code (or derived from the episode's own outputs). Stored CSV values are never a source; stored_comparison only compares.",
   "type": "object",
-  "required": ["car_e3_s", "tram_delay_s", "ambulance", "gridlock", "collisions", "teleports", "junction_internal_warnings", "phase_switches", "n_arrived_cars", "n_scheduled_cars"],
+  "required": ["car_e3_s", "tram_delay_s", "ambulance", "gridlock", "collisions", "teleports",
+               "junction_internal_collision_warnings", "notclear_at_green_onset", "phase_switches",
+               "n_arrived_cars", "n_scheduled_cars"],
   "additionalProperties": true,
   "properties": {
     "car_e3_s": {"type": ["number", "null"]},
@@ -19,7 +21,9 @@
     "gridlock": {"type": "integer", "enum": [0, 1]},
     "collisions": {"type": "integer", "minimum": 0},
     "teleports": {"type": "integer", "minimum": 0},
-    "junction_internal_warnings": {"type": "integer", "minimum": 0},
+    "junction_internal_collision_warnings": {"type": "integer", "minimum": 0},
+    "notclear_at_green_onset": {"type": "integer", "minimum": 0},
+    "notclear_vehicles": {"type": "integer", "minimum": 0},
     "phase_switches": {"type": "integer", "minimum": 0},
     "n_arrived_cars": {"type": "integer", "minimum": 0},
     "n_scheduled_cars": {"type": "integer", "minimum": 0},
@@ -30,6 +34,20 @@
         "tram_delay": {"type": ["number", "null"]},
         "cell": {"type": "string"},
         "n_in_cell": {"type": "integer"}
+      }
+    },
+    "ambulance_paired_improvement_percentile": {"type": ["object", "null"]},
+    "stored_comparison": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["stored", "replay", "tolerance", "status"],
+        "properties": {
+          "stored": {"type": ["number", "integer", "null"]},
+          "replay": {"type": ["number", "integer", "null"]},
+          "tolerance": {"type": ["number", "null"]},
+          "status": {"type": "string", "enum": ["match", "mismatch", "not_available"]}
+        }
       }
     }
   }

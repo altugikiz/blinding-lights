@@ -110,12 +110,35 @@ tram_stopline, tram_served, tram_force, collision_warning, junction_conflict_war
 Meanings in `replay/README.md`.
 
 ### `metrics.json` — see `schema/metrics.schema.json`
-Computed by the **existing evaluation code** (`evaluation.run_episode` /
-`JunctionControlDelayTracker` / `check_states` / ambulance rule), **not reimplemented** by the
-recorder: `car_e3_s`, `tram_delay_s`, `ambulance` `{timeloss_zone_s, halt_zone_s}` (null if none),
-`gridlock` (0/1), `collisions`, `teleports`, `junction_internal_warnings`, `phase_switches`,
-`n_arrived_cars`, `n_scheduled_cars`. Plus `percentile_in_cell` `{car_e3, tram_delay}` locating this
-episode within its stored test cell (context only).
+**Every field is collected LIVE in the recorded episode** by the existing evaluation/safety code
+running in that same simulation, or derived from that episode's own outputs (contract rule A1).
+**Stored experimental CSV values are never a source of a replay metric** — they appear only in the
+`stored_comparison` block for cross-checking.
+
+| field | source (live / derived) | existing code |
+|---|---|---|
+| `car_e3_s` | live | `evaluation.run_episode` → `JunctionControlDelayTracker` (cars, E3 zone 200 m, free spd 13.89) |
+| `tram_delay_s` | live | same tracker (trams) |
+| `ambulance.timeloss_zone_s`, `ambulance.halt_zone_s` | live | `ambulance_rule.AmbulanceRule` running in the episode (null if no ambulance) |
+| `n_arrived_cars` | live | `run_episode` / ambulance driver arrived count |
+| `n_scheduled_cars` | derived | count of `<vehicle>` in this episode's demand route file (Definition A; cars only) |
+| `gridlock` | derived | `int(n_arrived_cars < 0.9 × n_scheduled_cars)` |
+| `collisions` | live | SUMO `simulation.getCollisions()` on a **normal** lane (overlay `--collision.action warn`) |
+| `teleports` | live | SUMO `simulation.getStartingTeleportIDList()` |
+| `junction_internal_collision_warnings` | live | `getCollisions()` on an **internal** (`:`) lane, mapped via `safety_audit.build_imap` |
+| `notclear_at_green_onset` | live | green→green onset with vehicles still on internal lanes of links that just turned red (`safety_audit.GREEN`) — SAFETY_AUDIT.md definition |
+| `notclear_vehicles` | live | summed vehicle count of the above |
+| `phase_switches` | live | count of green→green changes |
+| `percentile_in_cell` | derived | position of this episode's car_e3 / tram_delay within its stored test cell (context only) |
+| `ambulance_paired_improvement_percentile` | derived | A4 — position of the ON−OFF time-loss improvement among the study's paired improvements (ambulance replays) |
+
+`stored_comparison` (block): for each field above, `{stored, replay, tolerance, status}`. **status**
+∈ `match` / `mismatch` / `not_available`. Comparison rule (A2): **integer counts and categorical
+outcomes** (gridlock, collisions, teleports, arrived, scheduled, warnings, notclear, phase_switches)
+→ **exact equality**; **floats** (car_e3, tram_delay, ambulance time-loss/halt) → `|replay − stored|
+≤ ½ unit in the last decimal written in the stored CSV` (per-field tolerance). A stored column that
+does not exist is `not_available` (never a match — e.g. the ambulance per-episode CSV has no
+teleport/internal/notclear/phase_switch columns). **Any `mismatch` fails the export** (non-zero exit).
 
 ## Built-in validation (export fails if any trips)
 1. Any vehicle speed > its lane speed limit × the vehicle's SUMO speed factor + 1 m/s (i.e. a gross

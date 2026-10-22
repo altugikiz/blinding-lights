@@ -29,6 +29,7 @@ from mp_ptsp import MPPTSPController
 from sumo_rl import SumoEnvironment
 from approach_defs import TARGET_TLS, GREEN_PHASE_STATES
 from signal_safety import check_states
+from analysis.safety_audit import build_imap as _build_imap, GREEN as _GREEN
 import make_v2_demand
 import eval_ambulance_final as AF
 import schema_check as SC  # local lightweight schema validator
@@ -63,14 +64,25 @@ def sumo_version():
 
 # ───────────────────────── recorder (read-only hook) ─────────────────────────
 class Recorder:
+    """Read-only per-second recorder. Collisions/teleports/not-cleared/phase-switch collection
+    replicates eval_study_d_run.py's live hook (analysis.safety_audit build_imap + GREEN), i.e. the
+    existing safety code running IN this same recorded simulation (contract A1)."""
     def __init__(self, lane_speed):
         self.veh = []          # per-step vehicle rows
         self.sig = []          # per-second (t, state)
-        self.collisions_live = []   # (t, [ids], internal?)
+        self.collisions_live = []   # (t, collider, victim, lane, is_internal)
         self.teleports = set()
         self.lane_speed = lane_speed
         self.speedfac = {}     # vid -> SUMO individual speed factor (constant per vehicle)
         self._seen_t = set()
+        # live safety accumulators (same semantics as eval_study_d_run / SAFETY_AUDIT.md)
+        self.imap = None
+        self.int_coll = []      # internal-lane collision warnings (link-pair records)
+        self.norm_coll = 0      # normal-lane collision warnings
+        self.last_green = None
+        self.notclear_onsets = 0
+        self.notclear_veh = 0
+        self.switches = 0
 
     def record(self, sumo):
         try:
@@ -80,26 +92,61 @@ class Recorder:
         if t in self._seen_t:
             return
         self._seen_t.add(t)
+        if self.imap is None:
+            try:
+                self.imap = _build_imap(sumo)
+            except Exception:
+                self.imap = {}
         # signals
+        st = None
         try:
             st = sumo.trafficlight.getRedYellowGreenState(TARGET_TLS)
             self.sig.append((t, st))
         except Exception:
             pass
-        # teleports / collisions (read-only, same calls the training collector uses)
+        # teleports (read-only, same calls the existing safety collector uses)
         try:
             for v in sumo.simulation.getStartingTeleportIDList():
                 self.teleports.add(v)
         except Exception:
             pass
+        # collisions split internal vs normal (SAFETY_AUDIT.md definition)
         try:
-            colls = sumo.simulation.getCollisions()
-            for c in colls:
+            for c in sumo.simulation.getCollisions():
                 lane = getattr(c, "lane", "")
+                is_int = lane.startswith(":")
                 self.collisions_live.append((t, getattr(c, "collider", ""), getattr(c, "victim", ""),
-                                             lane, lane.startswith(":")))
+                                             lane, is_int))
+                if is_int:
+                    def kof(vid):
+                        try:
+                            return self.imap.get(sumo.vehicle.getLaneID(vid))
+                        except Exception:
+                            return None
+                    ka = kof(getattr(c, "collider", "")) or self.imap.get(lane)
+                    kb = kof(getattr(c, "victim", ""))
+                    self.int_coll.append((ka, kb))
+                else:
+                    self.norm_coll += 1
         except Exception:
             pass
+        # not-cleared-at-green-onset + phase switches (on green->green change)
+        if st is not None:
+            cur = next((p for p, g in GREEN_PHASE_STATES.items() if st == g), None)
+            if cur is not None and self.last_green is not None and cur != self.last_green:
+                self.switches += 1
+                red_now = set(_GREEN[self.last_green]) - set(_GREEN[cur])
+                if red_now:
+                    try:
+                        n = sum(sumo.lane.getLastStepVehicleNumber(ln)
+                                for ln, k in self.imap.items() if k in red_now)
+                    except Exception:
+                        n = 0
+                    if n > 0:
+                        self.notclear_onsets += 1
+                        self.notclear_veh += n
+            if cur is not None:
+                self.last_green = cur
         # vehicles
         try:
             ids = sumo.vehicle.getIDList()
@@ -322,42 +369,24 @@ def main():
         SumoEnvironment._sumo_step = orig
 
     sig_rows = label_signals(rec.sig)
-    # phase_switches from recorded signals (number of distinct green runs minus 1)
-    green_runs = 0; prevg = None
-    for t, st, ph, since in sig_rows:
-        g = INV.get(st)
-        if g is not None and g != prevg:
-            green_runs += 1
-        prevg = g if g is not None else prevg
-    metrics["phase_switches"] = max(0, green_runs - 1)
-    metrics["collisions"] = len([c for c in rec.collisions_live])
+    # ── all discrete safety fields collected LIVE in this recorded run (contract A1) ──
+    metrics["collisions"] = rec.norm_coll
     metrics["teleports"] = len(rec.teleports)
-    metrics["junction_internal_warnings"] = len([c for c in rec.collisions_live if c[4]])
+    metrics["junction_internal_collision_warnings"] = len(rec.int_coll)
+    metrics["notclear_at_green_onset"] = rec.notclear_onsets
+    metrics["notclear_vehicles"] = rec.notclear_veh
+    metrics["phase_switches"] = rec.switches
 
-    # cross-check + enrich from stored per-episode CSV if provided
-    stored = None
+    events = build_events(rec, amb_rows, amb_depart, a.approach)
+
+    # ── stored_comparison (A2): replay (live) vs stored CSV; NEVER overwrites replay values ──
+    stored_comparison = {}
+    stored = stored_raw = None
     if a.stored_cell and Path(a.stored_cell).exists():
         import pandas as pd
         stored = pd.read_csv(a.stored_cell).iloc[0].to_dict()
-        # Prefer the canonical evaluation output for discrete-count fields (recorder's live
-        # collision/teleport counts are confirmed equal to these in the non-interference check).
-        metrics["gridlock"] = int(stored.get("gridlock", metrics["gridlock"]))
-        if "collisions" in stored:
-            metrics["collisions"] = int(stored["collisions"])
-        elif "coll" in stored:
-            metrics["collisions"] = int(stored["coll"])
-        if "teleports" in stored:
-            metrics["teleports"] = int(stored["teleports"])
-        if "internal_collisions" in stored or "notclear_onsets" in stored:
-            metrics["junction_internal_warnings"] = int(stored.get("internal_collisions", 0)) + \
-                int(stored.get("notclear_onsets", 0))
-        if "phase_switches" in stored:
-            metrics["phase_switches"] = int(stored["phase_switches"])
-        for k_s in ("n_scheduled_cars", "n_sched_cars"):
-            if k_s in stored:
-                metrics["n_scheduled_cars"] = int(stored[k_s]); break
-
-    events = build_events(rec, amb_rows, amb_depart, a.approach)
+        stored_raw = pd.read_csv(a.stored_cell, dtype=str).iloc[0].to_dict()
+        stored_comparison = _build_stored_comparison(metrics, stored, stored_raw)
 
     # ── built-in validations ──
     problems = []
@@ -388,11 +417,19 @@ def main():
     _write_signals(out/"signals.csv.gz", sig_rows)
     _write_events(out/"events.csv", events)
 
-    # percentile within stored cell
+    # percentile within stored cell (+ ambulance paired-improvement percentile, A4)
     pct = None
     if a.stored_cell and Path(a.stored_cell).exists():
         pct = _percentile_in_cell(a, metrics)
     metrics["percentile_in_cell"] = pct
+    if a.ambulance in ("on", "off"):
+        metrics["ambulance_paired_improvement_percentile"] = _amb_improvement_percentile(a, metrics)
+    metrics["stored_comparison"] = stored_comparison
+    # A2: any real mismatch fails the export
+    mismatches = [f"{k}: replay={v['replay']} stored={v['stored']} (tol {v['tolerance']})"
+                  for k, v in stored_comparison.items() if v["status"] == "mismatch"]
+    if mismatches:
+        problems += [f"stored_comparison mismatch {m}" for m in mismatches]
     (out/"metrics.json").write_text(json.dumps(metrics, indent=1))
 
     t0 = min((r[0] for r in sig_rows), default=0)
@@ -404,29 +441,109 @@ def main():
     schema_problems = SC.validate_folder(out, NETDIR)
     problems += schema_problems
 
-    # determinism cross-check vs stored
-    xcheck = None
-    if stored is not None:
-        xcheck = {}
-        for k_s, k_m in [("car_e3", "car_e3_s"), ("tram_delay", "tram_delay_s")]:
-            if k_s in stored:
-                xcheck[k_s] = {"stored": float(stored[k_s]), "recorded": metrics[k_m],
-                               "match": abs(float(stored[k_s]) - float(metrics[k_m])) < 1e-4}
-        if "n_arrived_cars" in stored:
-            xcheck["n_arrived_cars"] = {"stored": int(stored["n_arrived_cars"]),
-                                        "recorded": metrics["n_arrived_cars"],
-                                        "match": int(stored["n_arrived_cars"]) == metrics["n_arrived_cars"]}
-
+    sc_counts = {"match": 0, "not_available": 0, "mismatch": 0}
+    for v in stored_comparison.values():
+        sc_counts[v["status"]] = sc_counts.get(v["status"], 0) + 1
     status = "PASS" if not problems else "FAIL"
     print(json.dumps({"scenario": a.scenario, "controller": a.controller, "out": str(out),
                       "metrics": {k: metrics[k] for k in ("car_e3_s", "tram_delay_s", "gridlock",
-                                                          "collisions", "teleports", "phase_switches")},
+                                                          "collisions", "teleports",
+                                                          "junction_internal_collision_warnings",
+                                                          "notclear_at_green_onset", "phase_switches")},
                       "ambulance": metrics.get("ambulance"),
                       "n_veh_rows": len(rec.veh), "n_sig_rows": len(sig_rows), "n_events": len(events),
                       "validation": status, "problems": problems[:10],
-                      "xcheck_vs_stored": xcheck}, indent=1, default=str))
+                      "stored_comparison_counts": sc_counts}, indent=1, default=str))
     if problems:
         sys.exit(2)
+
+
+# ── A2 stored comparison: live replay vs stored CSV, per-field tolerance/status ──
+def _half_ulp(stored_str):
+    s = str(stored_str)
+    if "." in s:
+        return 0.5 * 10 ** (-len(s.split(".")[1]))
+    return 0.5
+
+
+def _build_stored_comparison(metrics, stored, stored_raw):
+    """For each metric: {stored, replay, tolerance, status}. Integer fields: exact equality.
+    Float fields: |replay-stored| <= half a unit in the stored value's last written decimal.
+    A stored column that does not exist -> not_available (never a match)."""
+    amb = metrics.get("ambulance") or {}
+    # (metric_key, replay_value, [stored column candidates], kind)
+    fields = [
+        ("car_e3_s", metrics["car_e3_s"], ["car_e3"], "float"),
+        ("tram_delay_s", metrics["tram_delay_s"], ["tram_delay"], "float"),
+        ("n_arrived_cars", metrics["n_arrived_cars"], ["n_arrived_cars", "n_cars"], "int"),
+        ("n_scheduled_cars", metrics["n_scheduled_cars"], ["n_scheduled_cars", "n_sched_cars"], "int"),
+        ("gridlock", metrics["gridlock"], ["gridlock"], "int"),
+        ("collisions", metrics["collisions"], ["collisions", "coll"], "int"),
+        ("teleports", metrics["teleports"], ["teleports"], "int"),
+        ("junction_internal_collision_warnings", metrics["junction_internal_collision_warnings"],
+         ["internal_collisions"], "int"),
+        ("notclear_at_green_onset", metrics["notclear_at_green_onset"], ["notclear_onsets"], "int"),
+        ("notclear_vehicles", metrics["notclear_vehicles"], ["notclear_vehicles"], "int"),
+        ("phase_switches", metrics["phase_switches"], ["phase_switches"], "int"),
+        ("ambulance.timeloss_zone_s", amb.get("timeloss_zone_s"), ["amb_timeloss_zone"], "float"),
+        ("ambulance.halt_zone_s", amb.get("halt_zone_s"), ["amb_halt_zone"], "float"),
+    ]
+    out = {}
+    for key, rep, cols, kind in fields:
+        col = next((c for c in cols if c in stored), None)
+        if col is None or rep is None:
+            out[key] = {"stored": None, "replay": rep, "tolerance": None, "status": "not_available"}
+            continue
+        if kind == "int":
+            s = int(float(stored[col]))
+            out[key] = {"stored": s, "replay": int(rep), "tolerance": 0,
+                        "status": "match" if int(rep) == s else "mismatch"}
+        else:
+            s = float(stored[col]); tol = _half_ulp(stored_raw.get(col, stored[col]))
+            out[key] = {"stored": s, "replay": float(rep), "tolerance": tol,
+                        "status": "match" if abs(float(rep) - s) <= tol else "mismatch"}
+    return out
+
+
+def _amb_improvement_percentile(a, metrics):
+    """A4: percentile of this demo's paired ON-OFF ambulance time-loss improvement among the study's
+    paired improvements for the same controller x density, pooled over approaches and for this
+    approach. Uses ONLY stored ambulance-study per-episode data (not a replay metric)."""
+    import glob, pandas as pd
+    pe = REPO/"rl"/"results"/"ambulance_final"/"per_episode"
+    ctrl = "V3bD_w30_mg60_s0" if a.controller == "RL" else "MPpTSP"
+    def load(rule, approach=None):
+        pat = f"{ctrl}_{a.density}_{rule}_*_*_*.csv"
+        rows = []
+        for f in glob.glob(str(pe/pat)):
+            if f.endswith("_green.csv"):
+                continue
+            d = pd.read_csv(f).iloc[0]
+            if approach and d.get("approach") != approach:
+                continue
+            rows.append(d)
+        return rows
+    def paired(rowset_on, rowset_off):
+        off_by = {(r["seed"], r["window"], r["approach"]): r for r in rowset_off}
+        imp = []
+        for r in rowset_on:
+            k = (r["seed"], r["window"], r["approach"])
+            if k in off_by:
+                imp.append(float(off_by[k]["amb_timeloss_zone"]) - float(r["amb_timeloss_zone"]))
+        return imp
+    res = {}
+    try:
+        on_all, off_all = load("on"), load("off")
+        imp_pool = paired(on_all, off_all)
+        imp_app = paired([r for r in on_all if r["approach"] == a.approach],
+                         [r for r in off_all if r["approach"] == a.approach])
+        # this demo's own improvement (needs both on & off demos recorded; computed later in README).
+        res = {"pooled_n": len(imp_pool), "approach_n": len(imp_app),
+               "pooled_improvements_min_max": [round(min(imp_pool), 2), round(max(imp_pool), 2)] if imp_pool else None,
+               "note": "demo's own ON-OFF improvement and its percentile are computed in demo/README.md"}
+    except Exception as e:
+        res = {"error": str(e)}
+    return res
 
 
 def _num(v):
