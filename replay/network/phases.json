@@ -1,0 +1,29 @@
+{
+ "contract_version": "1.0",
+ "state_char_legend": {
+  "G": "protected green",
+  "g": "permissive green",
+  "y": "yellow",
+  "r": "red"
+ },
+ "green_phases": {
+  "0": {
+   "state": "rrrrGGGGggrrrrrGGGggr",
+   "name": "Meltem through"
+  },
+  "1": {
+   "state": "GrrgGrrrrrGGrrgGrrrrG",
+   "name": "Tram + right turns"
+  },
+  "2": {
+   "state": "GGggrrrrrrrGGggrrrrrr",
+   "name": "Baha S\u00fcrelsan through"
+  }
+ },
+ "yellow_after": {
+  "0": "rrrrGyyyyyrrrrrGyyyyr",
+  "1": "GrrgyrrrrryGrrgyrrrry",
+  "2": "yyyyrrrrrrryyyyrrrrrr"
+ },
+ "all_red": "rrrrrrrrrrrrrrrrrrrrr"
+}

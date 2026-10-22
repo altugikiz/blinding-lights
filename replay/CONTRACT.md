@@ -118,7 +118,10 @@ recorder: `car_e3_s`, `tram_delay_s`, `ambulance` `{timeloss_zone_s, halt_zone_s
 episode within its stored test cell (context only).
 
 ## Built-in validation (export fails if any trips)
-1. Any vehicle speed > its lane speed limit + 1 m/s (trams measured against the tram lane limit).
+1. Any vehicle speed > its lane speed limit × the vehicle's SUMO speed factor + 1 m/s (i.e. a gross
+   violation beyond legitimate `speedFactor` variation; `speedFactor` read once per vehicle, constant;
+   trams measured against the tram lane limit). The raw +1 m/s rule would false-positive on normal
+   SUMO `speedFactor` (default `norm(1.0, 0.1)` for passenger vehicles).
 2. Any phase transition not exactly yellow 3 s then all-red 3 s.
 3. Any conflicting green (`signal_safety.check_states` b/c > 0; `a`/`d` are all-red artifacts).
 4. Any file not matching its JSON Schema.

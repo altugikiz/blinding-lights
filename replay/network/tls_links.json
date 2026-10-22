@@ -1,0 +1,248 @@
+{
+ "contract_version": "1.0",
+ "tls_id": "cluster_1066429535_1066429547_3431898807_3431898808_#4more",
+ "n_links": 21,
+ "state_string_length": 21,
+ "direction_legend": {
+  "s": "straight",
+  "l": "left",
+  "r": "right",
+  "t": "turn-around (U-turn)",
+  "L": "partially-left",
+  "R": "partially-right",
+  "invalid": "no direction"
+ },
+ "links": [
+  {
+   "index": 0,
+   "incoming_lane": "336112873#4_0",
+   "outgoing_lane": "91763916#7_0",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_0_0",
+   "direction": "r",
+   "stop_line": [
+    1111.22,
+    984.16
+   ]
+  },
+  {
+   "index": 1,
+   "incoming_lane": "336112873#4_0",
+   "outgoing_lane": "336112873#8_0",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_1_0",
+   "direction": "s",
+   "stop_line": [
+    1111.22,
+    984.16
+   ]
+  },
+  {
+   "index": 2,
+   "incoming_lane": "336112873#4_0",
+   "outgoing_lane": "963338738#3_1",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_2_0",
+   "direction": "l",
+   "stop_line": [
+    1111.22,
+    984.16
+   ]
+  },
+  {
+   "index": 3,
+   "incoming_lane": "336112873#4_0",
+   "outgoing_lane": "91763930#6_0",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_3_0",
+   "direction": "t",
+   "stop_line": [
+    1111.22,
+    984.16
+   ]
+  },
+  {
+   "index": 4,
+   "incoming_lane": "91763916#5_0",
+   "outgoing_lane": "91763930#6_0",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_4_0",
+   "direction": "r",
+   "stop_line": [
+    1126.11,
+    977.3
+   ]
+  },
+  {
+   "index": 5,
+   "incoming_lane": "91763916#5_0",
+   "outgoing_lane": "91763916#7_0",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_5_0",
+   "direction": "s",
+   "stop_line": [
+    1126.11,
+    977.3
+   ]
+  },
+  {
+   "index": 6,
+   "incoming_lane": "91763916#5_1",
+   "outgoing_lane": "91763916#7_1",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_5_1",
+   "direction": "s",
+   "stop_line": [
+    1125.99,
+    974.11
+   ]
+  },
+  {
+   "index": 7,
+   "incoming_lane": "91763916#5_2",
+   "outgoing_lane": "91763916#7_2",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_5_2",
+   "direction": "s",
+   "stop_line": [
+    1125.88,
+    970.91
+   ]
+  },
+  {
+   "index": 8,
+   "incoming_lane": "91763916#5_2",
+   "outgoing_lane": "336112873#8_0",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_8_0",
+   "direction": "l",
+   "stop_line": [
+    1125.88,
+    970.91
+   ]
+  },
+  {
+   "index": 9,
+   "incoming_lane": "91763916#5_2",
+   "outgoing_lane": "963338738#3_1",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_9_0",
+   "direction": "t",
+   "stop_line": [
+    1125.88,
+    970.91
+   ]
+  },
+  {
+   "index": 10,
+   "incoming_lane": "963340892#11_0",
+   "outgoing_lane": "963340892#14_0",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_10_0",
+   "direction": "s",
+   "stop_line": [
+    1125.79,
+    968.42
+   ]
+  },
+  {
+   "index": 11,
+   "incoming_lane": "91763930#2_0",
+   "outgoing_lane": "963338738#3_0",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_11_0",
+   "direction": "r",
+   "stop_line": [
+    1117.14,
+    948.96
+   ]
+  },
+  {
+   "index": 12,
+   "incoming_lane": "91763930#2_0",
+   "outgoing_lane": "91763930#6_0",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_12_0",
+   "direction": "s",
+   "stop_line": [
+    1117.14,
+    948.96
+   ]
+  },
+  {
+   "index": 13,
+   "incoming_lane": "91763930#2_0",
+   "outgoing_lane": "91763916#7_2",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_13_0",
+   "direction": "l",
+   "stop_line": [
+    1117.14,
+    948.96
+   ]
+  },
+  {
+   "index": 14,
+   "incoming_lane": "91763930#2_0",
+   "outgoing_lane": "336112873#8_0",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_14_0",
+   "direction": "t",
+   "stop_line": [
+    1117.14,
+    948.96
+   ]
+  },
+  {
+   "index": 15,
+   "incoming_lane": "963338738#0_0",
+   "outgoing_lane": "336112873#8_0",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_15_0",
+   "direction": "r",
+   "stop_line": [
+    1101.65,
+    956.08
+   ]
+  },
+  {
+   "index": 16,
+   "incoming_lane": "963338738#0_0",
+   "outgoing_lane": "963338738#3_0",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_16_0",
+   "direction": "s",
+   "stop_line": [
+    1101.65,
+    956.08
+   ]
+  },
+  {
+   "index": 17,
+   "incoming_lane": "963338738#0_1",
+   "outgoing_lane": "963338738#3_1",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_16_1",
+   "direction": "s",
+   "stop_line": [
+    1101.68,
+    959.28
+   ]
+  },
+  {
+   "index": 18,
+   "incoming_lane": "963338738#0_1",
+   "outgoing_lane": "91763930#6_0",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_18_0",
+   "direction": "l",
+   "stop_line": [
+    1101.68,
+    959.28
+   ]
+  },
+  {
+   "index": 19,
+   "incoming_lane": "963338738#0_1",
+   "outgoing_lane": "91763916#7_2",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_19_0",
+   "direction": "t",
+   "stop_line": [
+    1101.68,
+    959.28
+   ]
+  },
+  {
+   "index": 20,
+   "incoming_lane": "963340891#3_0",
+   "outgoing_lane": "963340891#6_0",
+   "via_lane": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_20_0",
+   "direction": "s",
+   "stop_line": [
+    1101.74,
+    964.99
+   ]
+  }
+ ]
+}

@@ -1,0 +1,3183 @@
+{
+ "contract_version": "1.0",
+ "net_file": "sumo/v2s/osm.net.xml.gz",
+ "net_sha256": "535bf6e53a20f9c4cd1a431263c187f10ffd4706b015408a331ea44e78b17126",
+ "coordinate_system": {
+  "netOffset": [
+   -291047.4,
+   -4084532.51
+  ],
+  "convBoundary": [
+   889.89,
+   413.92,
+   1675.17,
+   1493.68
+  ],
+  "projParameter": "+proj=utm +zone=36 +ellps=WGS84 +datum=WGS84 +units=m +no_defs",
+  "origin": [
+   889.89,
+   413.92
+  ],
+  "unity_mapping": "unity_x = sumo_x - origin_x; unity_z = sumo_y - origin_y; unity_y = 0 (origin = convBoundary xmin,ymin). SUMO x=east, y=north, metres. angle_deg: 0=north, clockwise."
+ },
+ "lanes": [
+  {
+   "id": ":1066429577_0_0",
+   "edge_id": ":1066429577_0",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 27.78,
+   "width_m": 3.2,
+   "length_m": 0.28,
+   "shape": [
+    [
+     1082.59,
+     683.23
+    ],
+    [
+     1082.63,
+     683.51
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":3432067639_0_0",
+   "edge_id": ":3432067639_0",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 6.46,
+   "width_m": 3.2,
+   "length_m": 9.03,
+   "shape": [
+    [
+     1105.91,
+     813.71
+    ],
+    [
+     1103.5,
+     814.32
+    ],
+    [
+     1101.88,
+     815.55
+    ],
+    [
+     1101.05,
+     817.41
+    ],
+    [
+     1101.01,
+     819.89
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":3432067639_1_0",
+   "edge_id": ":3432067639_1",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 27.78,
+   "width_m": 3.2,
+   "length_m": 11.2,
+   "shape": [
+    [
+     1099.61,
+     808.78
+    ],
+    [
+     1101.01,
+     819.89
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":3721270803_0_0",
+   "edge_id": ":3721270803_0",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 6.53,
+   "width_m": 3.2,
+   "length_m": 8.93,
+   "shape": [
+    [
+     1277.29,
+     981.45
+    ],
+    [
+     1276.87,
+     979.03
+    ],
+    [
+     1275.78,
+     977.31
+    ],
+    [
+     1274.04,
+     976.29
+    ],
+    [
+     1271.64,
+     975.96
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":3721270803_1_0",
+   "edge_id": ":3721270803_1",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 27.78,
+   "width_m": 3.2,
+   "length_m": 10.93,
+   "shape": [
+    [
+     1282.63,
+     975.78
+    ],
+    [
+     1271.64,
+     975.96
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":3721270803_1_1",
+   "edge_id": ":3721270803_1",
+   "index": 1,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 27.78,
+   "width_m": 3.2,
+   "length_m": 10.93,
+   "shape": [
+    [
+     1282.54,
+     972.58
+    ],
+    [
+     1271.61,
+     972.76
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":3721270803_1_2",
+   "edge_id": ":3721270803_1",
+   "index": 2,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 27.78,
+   "width_m": 3.2,
+   "length_m": 10.93,
+   "shape": [
+    [
+     1282.44,
+     969.38
+    ],
+    [
+     1271.58,
+     969.56
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429305_3431898809_0_0",
+   "edge_id": ":cluster_1066429305_3431898809_0",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 27.78,
+   "width_m": 3.2,
+   "length_m": 11.2,
+   "shape": [
+    [
+     1120.6,
+     1053.64
+    ],
+    [
+     1119.1,
+     1042.54
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429305_3431898809_1_0",
+   "edge_id": ":cluster_1066429305_3431898809_1",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 5.29,
+   "width_m": 3.2,
+   "length_m": 8.87,
+   "shape": [
+    [
+     1127.42,
+     1041.42
+    ],
+    [
+     1125.76,
+     1044.82
+    ],
+    [
+     1123.82,
+     1046.14
+    ],
+    [
+     1121.6,
+     1045.38
+    ],
+    [
+     1121.34,
+     1045.08
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429305_3431898809_3_0",
+   "edge_id": ":cluster_1066429305_3431898809_3",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 5.29,
+   "width_m": 3.2,
+   "length_m": 3.39,
+   "shape": [
+    [
+     1121.34,
+     1045.08
+    ],
+    [
+     1119.1,
+     1042.54
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429305_3431898809_2_0",
+   "edge_id": ":cluster_1066429305_3431898809_2",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 6.46,
+   "width_m": 3.2,
+   "length_m": 9.03,
+   "shape": [
+    [
+     1114.26,
+     1048.75
+    ],
+    [
+     1116.66,
+     1048.13
+    ],
+    [
+     1118.27,
+     1046.89
+    ],
+    [
+     1119.08,
+     1045.02
+    ],
+    [
+     1119.1,
+     1042.54
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_0_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_0",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 7.94,
+   "width_m": 3.2,
+   "length_m": 12.64,
+   "shape": [
+    [
+     1111.22,
+     984.16
+    ],
+    [
+     1110.3,
+     981.28
+    ],
+    [
+     1108.44,
+     979.23
+    ],
+    [
+     1105.62,
+     978.02
+    ],
+    [
+     1101.86,
+     977.64
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_1_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_1",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 27.78,
+   "width_m": 3.2,
+   "length_m": 34.23,
+   "shape": [
+    [
+     1111.22,
+     984.16
+    ],
+    [
+     1106.74,
+     950.23
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_2_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_2",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 11.31,
+   "width_m": 3.2,
+   "length_m": 20.95,
+   "shape": [
+    [
+     1111.22,
+     984.16
+    ],
+    [
+     1111.82,
+     976.43
+    ],
+    [
+     1114.9,
+     967.97
+    ],
+    [
+     1117.3,
+     964.54
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_3_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_3",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 5.67,
+   "width_m": 3.2,
+   "length_m": 10.98,
+   "shape": [
+    [
+     1111.22,
+     984.16
+    ],
+    [
+     1113.27,
+     980.23
+    ],
+    [
+     1115.58,
+     978.73
+    ],
+    [
+     1118.16,
+     979.69
+    ],
+    [
+     1118.83,
+     980.49
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_21_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_21",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 11.31,
+   "width_m": 3.2,
+   "length_m": 10.63,
+   "shape": [
+    [
+     1117.3,
+     964.54
+    ],
+    [
+     1119.69,
+     961.1
+    ],
+    [
+     1125.42,
+     958.16
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_22_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_22",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 5.67,
+   "width_m": 3.2,
+   "length_m": 3.4,
+   "shape": [
+    [
+     1118.83,
+     980.49
+    ],
+    [
+     1121.01,
+     983.09
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_4_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_4",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 6.29,
+   "width_m": 3.2,
+   "length_m": 9.01,
+   "shape": [
+    [
+     1126.11,
+     977.3
+    ],
+    [
+     1123.64,
+     977.69
+    ],
+    [
+     1121.97,
+     978.78
+    ],
+    [
+     1121.09,
+     980.58
+    ],
+    [
+     1121.01,
+     983.09
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_5_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_5",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 27.78,
+   "width_m": 3.2,
+   "length_m": 24.16,
+   "shape": [
+    [
+     1126.11,
+     977.3
+    ],
+    [
+     1101.86,
+     977.64
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_5_1",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_5",
+   "index": 1,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 27.78,
+   "width_m": 3.2,
+   "length_m": 24.16,
+   "shape": [
+    [
+     1125.99,
+     974.11
+    ],
+    [
+     1101.83,
+     974.44
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_5_2",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_5",
+   "index": 2,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 27.78,
+   "width_m": 3.2,
+   "length_m": 24.16,
+   "shape": [
+    [
+     1125.88,
+     970.91
+    ],
+    [
+     1101.8,
+     971.24
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_8_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_8",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 11.89,
+   "width_m": 3.2,
+   "length_m": 18.51,
+   "shape": [
+    [
+     1125.88,
+     970.91
+    ],
+    [
+     1119.73,
+     968.95
+    ],
+    [
+     1113.77,
+     963.9
+    ],
+    [
+     1111.34,
+     960.43
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_9_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_9",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 6.35,
+   "width_m": 3.2,
+   "length_m": 15.22,
+   "shape": [
+    [
+     1125.88,
+     970.91
+    ],
+    [
+     1120.98,
+     967.89
+    ],
+    [
+     1119.28,
+     964.76
+    ],
+    [
+     1120.75,
+     961.52
+    ],
+    [
+     1122.66,
+     960.15
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_23_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_23",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 11.89,
+   "width_m": 3.2,
+   "length_m": 11.29,
+   "shape": [
+    [
+     1111.34,
+     960.43
+    ],
+    [
+     1109.08,
+     957.19
+    ],
+    [
+     1106.74,
+     950.23
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_24_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_24",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 6.35,
+   "width_m": 3.2,
+   "length_m": 3.41,
+   "shape": [
+    [
+     1122.66,
+     960.15
+    ],
+    [
+     1125.42,
+     958.16
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_10_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_10",
+   "index": 0,
+   "allow": [
+    "tram"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 24.02,
+   "shape": [
+    [
+     1125.79,
+     968.42
+    ],
+    [
+     1101.78,
+     968.99
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_11_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_11",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 7.45,
+   "width_m": 3.2,
+   "length_m": 11.33,
+   "shape": [
+    [
+     1117.14,
+     948.96
+    ],
+    [
+     1117.94,
+     951.68
+    ],
+    [
+     1119.57,
+     953.59
+    ],
+    [
+     1122.03,
+     954.68
+    ],
+    [
+     1125.31,
+     954.96
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_12_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_12",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 27.78,
+   "width_m": 3.2,
+   "length_m": 34.35,
+   "shape": [
+    [
+     1117.14,
+     948.96
+    ],
+    [
+     1121.01,
+     983.09
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_13_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_13",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 10.87,
+   "width_m": 3.2,
+   "length_m": 19.19,
+   "shape": [
+    [
+     1117.14,
+     948.96
+    ],
+    [
+     1116.46,
+     956.15
+    ],
+    [
+     1113.22,
+     963.37
+    ],
+    [
+     1110.48,
+     966.36
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_14_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_14",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 5.8,
+   "width_m": 3.2,
+   "length_m": 11.9,
+   "shape": [
+    [
+     1117.14,
+     948.96
+    ],
+    [
+     1115.01,
+     953.18
+    ],
+    [
+     1112.57,
+     954.79
+    ],
+    [
+     1109.81,
+     953.81
+    ],
+    [
+     1108.95,
+     952.81
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_25_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_25",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 10.87,
+   "width_m": 3.2,
+   "length_m": 10.23,
+   "shape": [
+    [
+     1110.48,
+     966.36
+    ],
+    [
+     1108.1,
+     968.96
+    ],
+    [
+     1101.8,
+     971.24
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_26_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_26",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 5.8,
+   "width_m": 3.2,
+   "length_m": 3.4,
+   "shape": [
+    [
+     1108.95,
+     952.81
+    ],
+    [
+     1106.74,
+     950.23
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_15_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_15",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 6.31,
+   "width_m": 3.2,
+   "length_m": 9.06,
+   "shape": [
+    [
+     1101.65,
+     956.08
+    ],
+    [
+     1104.14,
+     955.67
+    ],
+    [
+     1105.81,
+     954.55
+    ],
+    [
+     1106.68,
+     952.74
+    ],
+    [
+     1106.74,
+     950.23
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_16_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_16",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 27.78,
+   "width_m": 3.2,
+   "length_m": 23.72,
+   "shape": [
+    [
+     1101.65,
+     956.08
+    ],
+    [
+     1125.31,
+     954.96
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_16_1",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_16",
+   "index": 1,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 27.78,
+   "width_m": 3.2,
+   "length_m": 23.72,
+   "shape": [
+    [
+     1101.68,
+     959.28
+    ],
+    [
+     1125.42,
+     958.16
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_18_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_18",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 12.21,
+   "width_m": 3.2,
+   "length_m": 16.98,
+   "shape": [
+    [
+     1101.68,
+     959.28
+    ],
+    [
+     1107.62,
+     961.69
+    ],
+    [
+     1113.7,
+     967.81
+    ],
+    [
+     1114.73,
+     969.46
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_19_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_19",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 6.16,
+   "width_m": 3.2,
+   "length_m": 14.07,
+   "shape": [
+    [
+     1101.68,
+     959.28
+    ],
+    [
+     1106.2,
+     962.23
+    ],
+    [
+     1107.72,
+     965.2
+    ],
+    [
+     1106.26,
+     968.21
+    ],
+    [
+     1104.61,
+     969.33
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_27_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_27",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 12.21,
+   "width_m": 3.2,
+   "length_m": 15.12,
+   "shape": [
+    [
+     1114.73,
+     969.46
+    ],
+    [
+     1118.6,
+     975.62
+    ],
+    [
+     1121.01,
+     983.09
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_28_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_28",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 6.16,
+   "width_m": 3.2,
+   "length_m": 3.4,
+   "shape": [
+    [
+     1104.61,
+     969.33
+    ],
+    [
+     1101.8,
+     971.24
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_20_0",
+   "edge_id": ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_20",
+   "index": 0,
+   "allow": [
+    "tram"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 23.91,
+   "shape": [
+    [
+     1101.74,
+     964.99
+    ],
+    [
+     1125.64,
+     964.39
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429632_1066429720_3431898810_3431898811_0_0",
+   "edge_id": ":cluster_1066429632_1066429720_3431898810_3431898811_0",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 27.78,
+   "width_m": 3.2,
+   "length_m": 15.45,
+   "shape": [
+    [
+     1139.02,
+     1187.83
+    ],
+    [
+     1136.77,
+     1172.54
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429660_3431898812_0_0",
+   "edge_id": ":cluster_1066429660_3431898812_0",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 27.78,
+   "width_m": 3.2,
+   "length_m": 0.25,
+   "shape": [
+    [
+     1153.6,
+     1289.33
+    ],
+    [
+     1153.57,
+     1289.09
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429684_3431898806_0_0",
+   "edge_id": ":cluster_1066429684_3431898806_0",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 5.69,
+   "width_m": 3.2,
+   "length_m": 11.24,
+   "shape": [
+    [
+     1088.24,
+     798.77
+    ],
+    [
+     1090.25,
+     794.73
+    ],
+    [
+     1092.58,
+     793.17
+    ],
+    [
+     1095.22,
+     794.09
+    ],
+    [
+     1095.95,
+     794.94
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429684_3431898806_2_0",
+   "edge_id": ":cluster_1066429684_3431898806_2",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 5.69,
+   "width_m": 3.2,
+   "length_m": 3.4,
+   "shape": [
+    [
+     1095.95,
+     794.94
+    ],
+    [
+     1098.18,
+     797.51
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": ":cluster_1066429684_3431898806_1_0",
+   "edge_id": ":cluster_1066429684_3431898806_1",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 27.78,
+   "width_m": 3.2,
+   "length_m": 3.02,
+   "shape": [
+    [
+     1097.78,
+     794.51
+    ],
+    [
+     1098.18,
+     797.51
+    ]
+   ],
+   "is_internal": true
+  },
+  {
+   "id": "336112873#0_0",
+   "edge_id": "336112873#0",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 207.44,
+   "shape": [
+    [
+     1185.46,
+     1493.68
+    ],
+    [
+     1175.57,
+     1466.31
+    ],
+    [
+     1173.25,
+     1448.47
+    ],
+    [
+     1172.77,
+     1444.79
+    ],
+    [
+     1159.46,
+     1342.23
+    ],
+    [
+     1153.6,
+     1289.33
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "336112873#1_0",
+   "edge_id": "336112873#1",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 102.3,
+   "shape": [
+    [
+     1153.57,
+     1289.09
+    ],
+    [
+     1139.02,
+     1187.83
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "336112873#3_0",
+   "edge_id": "336112873#3",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 120.0,
+   "shape": [
+    [
+     1136.77,
+     1172.54
+    ],
+    [
+     1120.6,
+     1053.64
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "336112873#4_0",
+   "edge_id": "336112873#4",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 58.9,
+   "shape": [
+    [
+     1119.1,
+     1042.54
+    ],
+    [
+     1111.22,
+     984.16
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "336112873#8_0",
+   "edge_id": "336112873#8",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 152.58,
+   "shape": [
+    [
+     1106.74,
+     950.23
+    ],
+    [
+     1088.24,
+     798.77
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "336128150_0",
+   "edge_id": "336128150",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 112.43,
+   "shape": [
+    [
+     1212.68,
+     832.96
+    ],
+    [
+     1158.52,
+     808.23
+    ],
+    [
+     1105.91,
+     813.71
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "662641801#3_0",
+   "edge_id": "662641801#3",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 192.6,
+   "shape": [
+    [
+     1283.91,
+     1173.94
+    ],
+    [
+     1277.29,
+     981.45
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "91763900#0_0",
+   "edge_id": "91763900#0",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 203.69,
+   "shape": [
+    [
+     911.82,
+     1071.25
+    ],
+    [
+     921.89,
+     1070.43
+    ],
+    [
+     1114.26,
+     1048.75
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "91763916#3_0",
+   "edge_id": "91763916#3",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 175.18,
+   "shape": [
+    [
+     1457.77,
+     968.17
+    ],
+    [
+     1410.45,
+     972.01
+    ],
+    [
+     1373.45,
+     973.1
+    ],
+    [
+     1282.63,
+     975.78
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "91763916#3_1",
+   "edge_id": "91763916#3",
+   "index": 1,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 175.18,
+   "shape": [
+    [
+     1457.51,
+     964.98
+    ],
+    [
+     1410.27,
+     968.81
+    ],
+    [
+     1373.36,
+     969.9
+    ],
+    [
+     1282.54,
+     972.58
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "91763916#3_2",
+   "edge_id": "91763916#3",
+   "index": 2,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 175.18,
+   "shape": [
+    [
+     1457.25,
+     961.79
+    ],
+    [
+     1410.09,
+     965.61
+    ],
+    [
+     1373.27,
+     966.7
+    ],
+    [
+     1282.44,
+     969.38
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "91763916#5_0",
+   "edge_id": "91763916#5",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 145.52,
+   "shape": [
+    [
+     1271.64,
+     975.96
+    ],
+    [
+     1126.11,
+     977.3
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "91763916#5_1",
+   "edge_id": "91763916#5",
+   "index": 1,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 145.52,
+   "shape": [
+    [
+     1271.61,
+     972.76
+    ],
+    [
+     1125.99,
+     974.11
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "91763916#5_2",
+   "edge_id": "91763916#5",
+   "index": 2,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 145.52,
+   "shape": [
+    [
+     1271.58,
+     969.56
+    ],
+    [
+     1125.88,
+     970.91
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "91763916#7_0",
+   "edge_id": "91763916#7",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 166.91,
+   "shape": [
+    [
+     1101.86,
+     977.64
+    ],
+    [
+     974.64,
+     978.91
+    ],
+    [
+     936.74,
+     980.1
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "91763916#7_1",
+   "edge_id": "91763916#7",
+   "index": 1,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 166.91,
+   "shape": [
+    [
+     1101.83,
+     974.44
+    ],
+    [
+     974.57,
+     975.71
+    ],
+    [
+     934.94,
+     976.96
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "91763916#7_2",
+   "edge_id": "91763916#7",
+   "index": 2,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 166.91,
+   "shape": [
+    [
+     1101.8,
+     971.24
+    ],
+    [
+     974.5,
+     972.51
+    ],
+    [
+     933.66,
+     973.8
+    ],
+    [
+     933.17,
+     973.87
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "91763930#0_0",
+   "edge_id": "91763930#0",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 112.03,
+   "shape": [
+    [
+     1082.63,
+     683.51
+    ],
+    [
+     1097.78,
+     794.51
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "91763930#1_0",
+   "edge_id": "91763930#1",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 11.36,
+   "shape": [
+    [
+     1098.18,
+     797.51
+    ],
+    [
+     1099.61,
+     808.78
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "91763930#2_0",
+   "edge_id": "91763930#2",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 130.07,
+   "shape": [
+    [
+     1101.01,
+     819.89
+    ],
+    [
+     1117.14,
+     948.96
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "91763930#6_0",
+   "edge_id": "91763930#6",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 58.68,
+   "shape": [
+    [
+     1121.01,
+     983.09
+    ],
+    [
+     1127.42,
+     1041.42
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "91764170#1_0",
+   "edge_id": "91764170#1",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 271.52,
+   "shape": [
+    [
+     1068.52,
+     414.98
+    ],
+    [
+     1059.69,
+     453.65
+    ],
+    [
+     1056.33,
+     470.17
+    ],
+    [
+     1055.21,
+     485.49
+    ],
+    [
+     1070.99,
+     605.53
+    ],
+    [
+     1073.8,
+     626.91
+    ],
+    [
+     1082.59,
+     683.23
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "963338738#0_0",
+   "edge_id": "963338738#0",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 208.24,
+   "shape": [
+    [
+     891.83,
+     954.65
+    ],
+    [
+     897.7,
+     956.66
+    ],
+    [
+     903.62,
+     958.85
+    ],
+    [
+     911.58,
+     960.21
+    ],
+    [
+     1101.65,
+     956.08
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "963338738#0_1",
+   "edge_id": "963338738#0",
+   "index": 1,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 208.24,
+   "shape": [
+    [
+     890.79,
+     957.68
+    ],
+    [
+     896.62,
+     959.68
+    ],
+    [
+     902.78,
+     961.95
+    ],
+    [
+     911.34,
+     963.41
+    ],
+    [
+     1101.68,
+     959.28
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "963338738#3_0",
+   "edge_id": "963338738#3",
+   "index": 0,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 154.35,
+   "shape": [
+    [
+     1125.31,
+     954.96
+    ],
+    [
+     1279.55,
+     949.41
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "963338738#3_1",
+   "edge_id": "963338738#3",
+   "index": 1,
+   "allow": [
+    "passenger",
+    "emergency",
+    "bus",
+    "truck",
+    "bicycle",
+    "pedestrian",
+    "delivery",
+    "taxi"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 154.35,
+   "shape": [
+    [
+     1125.42,
+     958.16
+    ],
+    [
+     1279.67,
+     952.61
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "963340891#3_0",
+   "edge_id": "963340891#3",
+   "index": 0,
+   "allow": [
+    "tram"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 169.69,
+   "shape": [
+    [
+     932.07,
+     967.67
+    ],
+    [
+     1101.74,
+     964.99
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "963340891#6_0",
+   "edge_id": "963340891#6",
+   "index": 0,
+   "allow": [
+    "tram"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 549.79,
+   "shape": [
+    [
+     1125.64,
+     964.39
+    ],
+    [
+     1214.96,
+     961.86
+    ],
+    [
+     1299.99,
+     957.74
+    ],
+    [
+     1324.23,
+     956.92
+    ],
+    [
+     1373.02,
+     955.28
+    ],
+    [
+     1406.02,
+     954.16
+    ],
+    [
+     1468.54,
+     953.73
+    ],
+    [
+     1612.14,
+     948.14
+    ],
+    [
+     1674.95,
+     943.47
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "963340892#11_0",
+   "edge_id": "963340892#11",
+   "index": 0,
+   "allow": [
+    "tram"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 541.09,
+   "shape": [
+    [
+     1675.24,
+     947.53
+    ],
+    [
+     1610.64,
+     951.92
+    ],
+    [
+     1510.72,
+     956.53
+    ],
+    [
+     1406.22,
+     962.88
+    ],
+    [
+     1373.23,
+     963.85
+    ],
+    [
+     1324.82,
+     965.29
+    ],
+    [
+     1280.14,
+     966.62
+    ],
+    [
+     1217.21,
+     965.8
+    ],
+    [
+     1125.79,
+     968.42
+    ]
+   ],
+   "is_internal": false
+  },
+  {
+   "id": "963340892#14_0",
+   "edge_id": "963340892#14",
+   "index": 0,
+   "allow": [
+    "tram"
+   ],
+   "speed_limit_ms": 13.89,
+   "width_m": 3.2,
+   "length_m": 169.55,
+   "shape": [
+    [
+     1101.78,
+     968.99
+    ],
+    [
+     932.24,
+     970.98
+    ]
+   ],
+   "is_internal": false
+  }
+ ],
+ "junctions": [
+  {
+   "id": "1066429577",
+   "type": "priority",
+   "x": 1082.61,
+   "y": 683.37,
+   "shape": [
+    [
+     1081.04,
+     683.73
+    ],
+    [
+     1084.21,
+     683.29
+    ],
+    [
+     1084.17,
+     682.98
+    ],
+    [
+     1081.01,
+     683.48
+    ]
+   ]
+  },
+  {
+   "id": "3432067639",
+   "type": "priority",
+   "x": 1100.11,
+   "y": 812.71,
+   "shape": [
+    [
+     1099.42,
+     820.09
+    ],
+    [
+     1102.59,
+     819.69
+    ],
+    [
+     1102.76,
+     817.44
+    ],
+    [
+     1103.22,
+     816.61
+    ],
+    [
+     1103.92,
+     815.98
+    ],
+    [
+     1104.88,
+     815.54
+    ],
+    [
+     1106.08,
+     815.31
+    ],
+    [
+     1105.75,
+     812.12
+    ],
+    [
+     1103.44,
+     811.92
+    ],
+    [
+     1102.59,
+     811.45
+    ],
+    [
+     1101.93,
+     810.73
+    ],
+    [
+     1101.46,
+     809.78
+    ],
+    [
+     1101.2,
+     808.58
+    ],
+    [
+     1098.02,
+     808.98
+    ]
+   ]
+  },
+  {
+   "id": "3721270803",
+   "type": "priority",
+   "x": 1278.59,
+   "y": 972.7,
+   "shape": [
+    [
+     1275.69,
+     981.51
+    ],
+    [
+     1278.89,
+     981.4
+    ],
+    [
+     1279.25,
+     979.22
+    ],
+    [
+     1279.77,
+     978.44
+    ],
+    [
+     1280.51,
+     977.88
+    ],
+    [
+     1281.48,
+     977.52
+    ],
+    [
+     1282.68,
+     977.38
+    ],
+    [
+     1282.4,
+     967.79
+    ],
+    [
+     1271.57,
+     967.96
+    ],
+    [
+     1271.65,
+     977.56
+    ],
+    [
+     1273.84,
+     977.99
+    ],
+    [
+     1274.61,
+     978.53
+    ],
+    [
+     1275.18,
+     979.3
+    ],
+    [
+     1275.54,
+     980.29
+    ]
+   ]
+  },
+  {
+   "id": "cluster_1066429305_3431898809",
+   "type": "priority",
+   "x": 1124.14,
+   "y": 1049.15,
+   "shape": [
+    [
+     1119.02,
+     1053.85
+    ],
+    [
+     1122.19,
+     1053.42
+    ],
+    [
+     1122.42,
+     1050.59
+    ],
+    [
+     1123.71,
+     1048.72
+    ],
+    [
+     1125.53,
+     1047.32
+    ],
+    [
+     1127.37,
+     1045.92
+    ],
+    [
+     1128.7,
+     1044.04
+    ],
+    [
+     1129.01,
+     1041.2
+    ],
+    [
+     1117.52,
+     1042.75
+    ],
+    [
+     1117.37,
+     1045.01
+    ],
+    [
+     1116.92,
+     1045.84
+    ],
+    [
+     1116.23,
+     1046.48
+    ],
+    [
+     1115.28,
+     1046.92
+    ],
+    [
+     1114.08,
+     1047.16
+    ],
+    [
+     1114.43,
+     1050.34
+    ],
+    [
+     1116.74,
+     1050.53
+    ],
+    [
+     1117.6,
+     1050.99
+    ],
+    [
+     1118.27,
+     1051.7
+    ],
+    [
+     1118.74,
+     1052.65
+    ]
+   ]
+  },
+  {
+   "id": "cluster_1066429535_1066429547_3431898807_3431898808_#4more",
+   "type": "traffic_light",
+   "x": 1113.98,
+   "y": 966.23,
+   "shape": [
+    [
+     1109.63,
+     984.34
+    ],
+    [
+     1122.6,
+     982.92
+    ],
+    [
+     1122.8,
+     980.7
+    ],
+    [
+     1123.27,
+     979.93
+    ],
+    [
+     1123.99,
+     979.37
+    ],
+    [
+     1124.95,
+     979.03
+    ],
+    [
+     1126.16,
+     978.9
+    ],
+    [
+     1125.25,
+     953.36
+    ],
+    [
+     1121.89,
+     952.95
+    ],
+    [
+     1120.66,
+     952.32
+    ],
+    [
+     1119.72,
+     951.41
+    ],
+    [
+     1119.07,
+     950.23
+    ],
+    [
+     1118.73,
+     948.76
+    ],
+    [
+     1105.15,
+     950.42
+    ],
+    [
+     1104.97,
+     952.64
+    ],
+    [
+     1104.51,
+     953.42
+    ],
+    [
+     1103.8,
+     953.99
+    ],
+    [
+     1102.84,
+     954.34
+    ],
+    [
+     1101.63,
+     954.48
+    ],
+    [
+     1101.88,
+     979.24
+    ],
+    [
+     1104.05,
+     979.36
+    ],
+    [
+     1105.88,
+     979.78
+    ],
+    [
+     1107.35,
+     980.48
+    ],
+    [
+     1108.46,
+     981.48
+    ],
+    [
+     1109.22,
+     982.76
+    ]
+   ]
+  },
+  {
+   "id": "cluster_1066429632_1066429720_3431898810_3431898811",
+   "type": "priority",
+   "x": 1140.41,
+   "y": 1179.78,
+   "shape": [
+    [
+     1137.44,
+     1188.06
+    ],
+    [
+     1140.6,
+     1187.6
+    ],
+    [
+     1138.36,
+     1172.32
+    ],
+    [
+     1135.18,
+     1172.76
+    ]
+   ]
+  },
+  {
+   "id": "cluster_1066429660_3431898812",
+   "type": "priority",
+   "x": 1156.2,
+   "y": 1288.92,
+   "shape": [
+    [
+     1152.01,
+     1289.51
+    ],
+    [
+     1155.19,
+     1289.16
+    ],
+    [
+     1155.16,
+     1288.86
+    ],
+    [
+     1151.99,
+     1289.32
+    ]
+   ]
+  },
+  {
+   "id": "cluster_1066429684_3431898806",
+   "type": "priority",
+   "x": 1093.02,
+   "y": 796.67,
+   "shape": [
+    [
+     1086.65,
+     798.97
+    ],
+    [
+     1099.77,
+     797.3
+    ],
+    [
+     1099.37,
+     794.3
+    ],
+    [
+     1096.2,
+     794.73
+    ]
+   ]
+  },
+  {
+   "id": "4343120734",
+   "type": "dead_end",
+   "x": 1185.46,
+   "y": 1493.68,
+   "shape": [
+    [
+     1186.96,
+     1493.14
+    ],
+    [
+     1183.96,
+     1494.22
+    ]
+   ]
+  },
+  {
+   "id": "3432067641",
+   "type": "dead_end",
+   "x": 1213.34,
+   "y": 831.5,
+   "shape": [
+    [
+     1213.34,
+     831.5
+    ],
+    [
+     1212.01,
+     834.41
+    ]
+   ]
+  },
+  {
+   "id": "1066429806",
+   "type": "dead_end",
+   "x": 1285.51,
+   "y": 1173.88,
+   "shape": [
+    [
+     1285.51,
+     1173.88
+    ],
+    [
+     1282.31,
+     1173.99
+    ]
+   ]
+  },
+  {
+   "id": "1066429698",
+   "type": "dead_end",
+   "x": 911.95,
+   "y": 1072.84,
+   "shape": [
+    [
+     911.95,
+     1072.84
+    ],
+    [
+     911.69,
+     1069.65
+    ]
+   ]
+  },
+  {
+   "id": "3721270775",
+   "type": "dead_end",
+   "x": 1457.51,
+   "y": 964.98,
+   "shape": [
+    [
+     1457.12,
+     960.2
+    ],
+    [
+     1457.9,
+     969.76
+    ]
+   ]
+  },
+  {
+   "id": "cluster_1066429903_12518573211_12518573212_8910968532",
+   "type": "dead_end",
+   "x": 892.33,
+   "y": 972.12,
+   "shape": [
+    [
+     890.27,
+     959.19
+    ],
+    [
+     892.35,
+     953.14
+    ],
+    [
+     937.64,
+     981.68
+    ],
+    [
+     932.31,
+     972.38
+    ],
+    [
+     931.65,
+     972.5
+    ],
+    [
+     931.57,
+     972.54
+    ],
+    [
+     931.66,
+     972.56
+    ],
+    [
+     931.91,
+     972.58
+    ],
+    [
+     932.33,
+     972.58
+    ],
+    [
+     931.99,
+     966.07
+    ]
+   ]
+  },
+  {
+   "id": "cluster_1066429344_4969126350",
+   "type": "dead_end",
+   "x": 1063.88,
+   "y": 413.92,
+   "shape": [
+    [
+     1066.96,
+     414.62
+    ],
+    [
+     1070.08,
+     415.34
+    ]
+   ]
+  },
+  {
+   "id": "3721270804",
+   "type": "dead_end",
+   "x": 1279.61,
+   "y": 951.01,
+   "shape": [
+    [
+     1279.49,
+     947.81
+    ],
+    [
+     1279.73,
+     954.21
+    ]
+   ]
+  },
+  {
+   "id": "cluster_1066429395_355835185_9203015709_9203015710",
+   "type": "dead_end",
+   "x": 1675.11,
+   "y": 945.53,
+   "shape": [
+    [
+     1675.14,
+     945.93
+    ],
+    [
+     1675.35,
+     949.12
+    ],
+    [
+     1674.84,
+     941.87
+    ],
+    [
+     1675.08,
+     945.06
+    ]
+   ]
+  }
+ ],
+ "tram_tracks": [
+  "963340891#3_0",
+  "963340891#6_0",
+  "963340892#11_0",
+  "963340892#14_0",
+  ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_10_0",
+  ":cluster_1066429535_1066429547_3431898807_3431898808_#4more_20_0"
+ ],
+ "stop_lines": [
+  {
+   "lane_id": "336112873#4_0",
+   "x": 1111.22,
+   "y": 984.16
+  },
+  {
+   "lane_id": "91763916#5_0",
+   "x": 1126.11,
+   "y": 977.3
+  },
+  {
+   "lane_id": "91763916#5_1",
+   "x": 1125.99,
+   "y": 974.11
+  },
+  {
+   "lane_id": "91763916#5_2",
+   "x": 1125.88,
+   "y": 970.91
+  },
+  {
+   "lane_id": "963340892#11_0",
+   "x": 1125.79,
+   "y": 968.42
+  },
+  {
+   "lane_id": "91763930#2_0",
+   "x": 1117.14,
+   "y": 948.96
+  },
+  {
+   "lane_id": "963338738#0_0",
+   "x": 1101.65,
+   "y": 956.08
+  },
+  {
+   "lane_id": "963338738#0_1",
+   "x": 1101.68,
+   "y": 959.28
+  },
+  {
+   "lane_id": "963340891#3_0",
+   "x": 1101.74,
+   "y": 964.99
+  }
+ ]
+}
