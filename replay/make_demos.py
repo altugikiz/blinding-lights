@@ -101,42 +101,138 @@ def main():
         v = subprocess.run([PY, str(HERE/"validate_replay.py"), str(out)], env=ENV, capture_output=True, text=True)
         pct = m.get("percentile_in_cell") or {}
         amb = m.get("ambulance") or {}
+        a4 = m.get("ambulance_paired_improvement_percentile") or {}
+        sc = m.get("stored_comparison") or {}
+        sc_counts = {k: sum(1 for x in sc.values() if x["status"] == k) for k in ("match", "not_available", "mismatch")}
         rows.append({
             "scenario": ep["scenario"], "controller": ep["controller"],
             "car_e3_s": m.get("car_e3_s"), "tram_delay_s": m.get("tram_delay_s"),
             "amb_timeloss_s": amb.get("timeloss_zone_s"), "amb_halt_s": amb.get("halt_zone_s"),
             "gridlock": m.get("gridlock"), "collisions": m.get("collisions"),
+            "teleports": m.get("teleports"),
+            "internal_warn": m.get("junction_internal_collision_warnings"),
+            "notclear": m.get("notclear_at_green_onset"),
             "pct_car_e3": pct.get("car_e3"), "pct_tram": pct.get("tram_delay"),
+            "a4_tl_pctile": a4.get("absolute_timeloss_percentile_in_cell"),
+            "a4_improve_s": a4.get("paired_on_off_improvement_s"),
+            "a4_improve_pct_pool": a4.get("improvement_percentile_pooled_over_approaches"),
+            "a4_improve_pct_app": a4.get("improvement_percentile_same_approach"),
             "depart_s": (man.get("ambulance") or {}).get("depart_s"),
             "valid": "PASS" if v.returncode == 0 else "FAIL",
+            "sc_match": sc_counts["match"], "sc_na": sc_counts["not_available"], "sc_mismatch": sc_counts["mismatch"],
             "size_kb": round(dir_size(out)/1024, 1),
         })
     (DEMO/"demos_index.json").write_text(json.dumps(rows, indent=1))
-    write_readme(rows)
+    speed = speed_ratio_summary()
+    write_readme(rows, speed)
     total = dir_size(DEMO) + dir_size(HERE/"network")
     print(f"\nTotal replay size (demo + network): {total/1024/1024:.1f} MB over {len(rows)} replays")
+    print("speed ratio per class (max speed/limit):", speed)
     nfail = sum(1 for r in rows if r["valid"] != "PASS")
+    nmis = sum(r["sc_mismatch"] for r in rows)
+    print(f"stored_comparison across all replays: match={sum(r['sc_match'] for r in rows)} "
+          f"not_available={sum(r['sc_na'] for r in rows)} mismatch={nmis}")
     print("ALL VALID" if nfail == 0 else f"{nfail} INVALID")
+    if nmis:
+        print(f"WARNING: {nmis} stored_comparison mismatches")
 
 
-def write_readme(rows):
+def speed_ratio_summary():
+    """Max (speed / lane speed-limit) per vehicle class across all demo vehicles.csv.gz."""
+    import gzip, csv as _csv
+    net = json.load(open(HERE/"network"/"network.json"))
+    lim = {l["id"]: l["speed_limit_ms"] for l in net["lanes"]}
+    mx = {}
+    for f in DEMO.glob("*/vehicles.csv.gz"):
+        with gzip.open(f, "rt", newline="") as fh:
+            for row in _csv.DictReader(fh):
+                L = lim.get(row["lane_id"])
+                if not L or float(L) <= 0:
+                    continue
+                r = float(row["speed_ms"]) / float(L)
+                c = row["type"]
+                if r > mx.get(c, 0):
+                    mx[c] = round(r, 3)
+    return mx
+
+
+def _study_reduction():
+    """Study ambulance zone time-loss OFF->ON reduction % per controller x {1x,2x}, from the
+    pre-registered summary.csv (so the note cites the study, not the demo)."""
+    import pandas as pd
+    s = pd.read_csv(REPO/"rl"/"results"/"ambulance_final"/"summary.csv")
+    out = {}
+    for ctrl in ("V3bD_w30_mg60_s0", "MPpTSP"):
+        for d in ("1x", "2x"):
+            off = s[(s.controller == ctrl) & (s.density == d) & (s["rule"] == "off")]["amb_timeloss_zone"]
+            on = s[(s.controller == ctrl) & (s.density == d) & (s["rule"] == "on")]["amb_timeloss_zone"]
+            if len(off) and len(on):
+                o, n = float(off.iloc[0]), float(on.iloc[0])
+                out[f"{ctrl}|{d}"] = (o, n, round(100 * (o - n) / o, 1))
+    return out
+
+
+def write_readme(rows, speed):
+    def f(x):
+        return "" if x is None else x
+    red = _study_reduction()
     lines = ["# Demo replays — index", "",
-             "Each row is **one deterministic episode**, not a statistical result; percentiles locate",
-             "the episode inside its stored test cell (Study D test, or ambulance-final cell) for",
-             "context only. Statistical conclusions live in `rl/results/RESULTS.md`.", "",
-             "| scenario | controller | car E3 (s) | tram delay (s) | amb time-loss (s) | amb halt (s) | gridlock | coll | car-E3 pctile | tram pctile | valid | size |",
-             "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+             "> **A single fixed demo episode does not reflect the study result.** Each row below is",
+             "> **one deterministic episode**; percentiles locate it inside its stored test cell for",
+             "> context only. The pre-registered statistical conclusions live in",
+             "> `rl/results/RESULTS.md` and `rl/results/ambulance_final/`.", "",
+             "## All replays",
+             "| scenario | controller | car E3 (s) | tram (s) | amb time-loss (s) | amb halt (s) | gridlock | coll | tele | int.warn | notclr | car-E3 %ile | tram %ile | valid | stored cmp (m/na/mm) | size |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
-        def f(x):
-            return "" if x is None else x
-        lines.append(f"| {r['scenario']} | {r['controller']} | {f(r['car_e3_s'])} | {f(r['tram_delay_s'])} | "
-                     f"{f(r['amb_timeloss_s'])} | {f(r['amb_halt_s'])} | {f(r['gridlock'])} | {f(r['collisions'])} | "
-                     f"{f(r['pct_car_e3'])} | {f(r['pct_tram'])} | {r['valid']} | {r['size_kb']} KB |")
+        lines.append(
+            f"| {r['scenario']} | {r['controller']} | {f(r['car_e3_s'])} | {f(r['tram_delay_s'])} | "
+            f"{f(r['amb_timeloss_s'])} | {f(r['amb_halt_s'])} | {f(r['gridlock'])} | {f(r['collisions'])} | "
+            f"{f(r['teleports'])} | {f(r['internal_warn'])} | {f(r['notclear'])} | "
+            f"{f(r['pct_car_e3'])} | {f(r['pct_tram'])} | {r['valid']} | "
+            f"{r['sc_match']}/{r['sc_na']}/{r['sc_mismatch']} | {r['size_kb']} KB |")
+
+    # Ambulance A4 percentiles
+    lines += ["", "## Ambulance demos — A4 percentiles",
+              "Absolute time-loss percentile is within the matching controller × density × rule cell.",
+              "Paired ON−OFF improvement (s) = stored OFF − demo ON time-loss for this exact",
+              "(seed, window, approach); its percentile is among the study's paired improvements.", "",
+              "| scenario | controller | amb time-loss (s) | abs. %ile in cell | ON−OFF improve (s) | improve %ile (pooled) | improve %ile (approach) |",
+              "|---|---|---|---|---|---|---|"]
+    for r in rows:
+        if r["amb_timeloss_s"] is None:
+            continue
+        lines.append(f"| {r['scenario']} | {r['controller']} | {f(r['amb_timeloss_s'])} | "
+                     f"{f(r['a4_tl_pctile'])} | {f(r['a4_improve_s'])} | {f(r['a4_improve_pct_pool'])} | "
+                     f"{f(r['a4_improve_pct_app'])} |")
+
+    # single demo vs study note (numbers from files)
+    def demo_tl(scn, ctrl):
+        m = next((x for x in rows if x["scenario"] == scn and x["controller"] == ctrl), None)
+        return m["amb_timeloss_s"] if m else None
+    rl1 = red.get("V3bD_w30_mg60_s0|1x"); rl2 = red.get("V3bD_w30_mg60_s0|2x")
+    mp1 = red.get("MPpTSP|1x"); mp2 = red.get("MPpTSP|2x")
+    rl_off = demo_tl("ambulance_2x_off", "RL"); rl_on = demo_tl("ambulance_2x_on", "RL")
+    mp_off = demo_tl("ambulance_2x_off", "MPpTSP"); mp_on = demo_tl("ambulance_2x_on", "MPpTSP")
+    lines += ["", "## The demo is one episode, not the study result",
+              f"In the **pre-registered study** (`rl/results/ambulance_final/summary.csv`) **both** controllers",
+              f"reduce ambulance zone time-loss by about **64–68%** at 1x/2x: RL "
+              f"{rl1[0]:.2f}→{rl1[1]:.2f} s (−{rl1[2]}%) at 1x, {rl2[0]:.2f}→{rl2[1]:.2f} s (−{rl2[2]}%) at 2x; "
+              f"MP+pTSP {mp1[0]:.2f}→{mp1[1]:.2f} s (−{mp1[2]}%) at 1x, {mp2[0]:.2f}→{mp2[1]:.2f} s (−{mp2[2]}%) at 2x.",
+              f"In **this single 2x demo episode** (seed 9021, window 0809, baha_north) the reduction is "
+              f"atypical: MP+pTSP {mp_off}→{mp_on} s (small), RL {rl_off}→{rl_on} s (large). A single episode "
+              f"is not the paired study mean — see the A4 percentiles above for where this episode sits."]
+
+    # speed ratio
+    lines += ["", "## Observed max speed / lane-limit ratio per vehicle class (all demos)",
+              "| class | max speed/limit |", "|---|---|"]
+    for c in sorted(speed):
+        lines.append(f"| {c} | {speed[c]} |")
     lines += ["",
-              "**Percentile** = share of episodes in the same stored test cell with a value below this",
-              "episode's (so a low car-E3 percentile = this episode is among the faster ones in its cell).",
-              "Ambulance departure times follow the PROTOCOL_AMBULANCE_FINAL deterministic rule and are",
-              "identical for the OFF/ON pair. See `../CONTRACT.md` and `../README.md`."]
+              "SUMO's default `speedFactor` (passenger `norm(1.0, 0.1)`) lets drivers exceed the posted",
+              "limit by design; the recorder's speed check uses lane limit × the vehicle's own",
+              "`speedFactor` + 1 m/s (see `../CONTRACT.md`). Ambulance departs follow PROTOCOL_AMBULANCE_FINAL",
+              "and are identical for the OFF/ON pair. See `../README.md` and `../CONTRACT.md`."]
     (DEMO/"README.md").write_text("\n".join(lines) + "\n")
 
 

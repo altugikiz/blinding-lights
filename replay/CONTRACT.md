@@ -141,10 +141,15 @@ does not exist is `not_available` (never a match — e.g. the ambulance per-epis
 teleport/internal/notclear/phase_switch columns). **Any `mismatch` fails the export** (non-zero exit).
 
 ## Built-in validation (export fails if any trips)
-1. Any vehicle speed > its lane speed limit × the vehicle's SUMO speed factor + 1 m/s (i.e. a gross
-   violation beyond legitimate `speedFactor` variation; `speedFactor` read once per vehicle, constant;
-   trams measured against the tram lane limit). The raw +1 m/s rule would false-positive on normal
-   SUMO `speedFactor` (default `norm(1.0, 0.1)` for passenger vehicles).
+1. **Speed rule (as implemented):** flag a vehicle only if its speed exceeds `lane_speed_limit ×
+   the vehicle's own SUMO speedFactor + 1 m/s`. SUMO's default `speedFactor` is a per-vehicle draw
+   from `norm(1.0, 0.1)` (clipped) for passenger vehicles, so drivers **routinely exceed the posted
+   limit by design** (a vehicle with factor 1.2 legally drives 20 % over). A raw "limit + 1 m/s"
+   rule would therefore false-positive on normal traffic; the per-vehicle `speedFactor` (read once,
+   constant per vehicle) makes the check catch only gross violations (coordinate/teleport warps).
+   **Observed max speed / posted-limit ratio across the 18 demo replays:** passenger **1.366**,
+   tram **1.0**, emergency **1.0** (passenger 1.366 ≈ a ~1.37 speedFactor draw, well within the
+   distribution; trams and the ambulance never exceed their lane limit).
 2. Any phase transition not exactly yellow 3 s then all-red 3 s.
 3. Any conflicting green (`signal_safety.check_states` b/c > 0; `a`/`d` are all-red artifacts).
 4. Any file not matching its JSON Schema.

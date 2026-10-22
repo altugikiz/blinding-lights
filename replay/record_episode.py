@@ -41,6 +41,7 @@ ALLRED = "r" * len(GREEN_PHASE_STATES[0])
 OVERLAY = "--collision.check-junctions true --collision.action warn"
 RLMODEL = REPO/"rl"/"models"/"final"/"V3bD_w30_mg60_s0.zip"
 LEVELNUM = {"1x": 1.0, "2x": 2.0, "3x": 3.0}
+RECORDER_VERSION = "replay-export/1.1 (live metrics + stored_comparison)"
 TRAM_STOPLINES = {  # tram approach lane -> stop-line distance (lane end)
     "963340892#11_0": None, "963340891#3_0": None,
 }
@@ -422,8 +423,10 @@ def main():
     if a.stored_cell and Path(a.stored_cell).exists():
         pct = _percentile_in_cell(a, metrics)
     metrics["percentile_in_cell"] = pct
+    a4 = None
     if a.ambulance in ("on", "off"):
-        metrics["ambulance_paired_improvement_percentile"] = _amb_improvement_percentile(a, metrics)
+        a4 = _amb_improvement_percentile(a, metrics)
+        metrics["ambulance_paired_improvement_percentile"] = a4
     metrics["stored_comparison"] = stored_comparison
     # A2: any real mismatch fails the export
     mismatches = [f"{k}: replay={v['replay']} stored={v['stored']} (tol {v['tolerance']})"
@@ -435,6 +438,8 @@ def main():
     t0 = min((r[0] for r in sig_rows), default=0)
     t1 = max((r[0] for r in sig_rows), default=0)
     manifest = _manifest(a, amb_depart, t0, t1, out)
+    if a4 is not None:
+        manifest["a4_ambulance_percentiles"] = a4
     (out/"manifest.json").write_text(json.dumps(manifest, indent=1))
 
     # ── schema validation of written files ──
@@ -506,44 +511,70 @@ def _build_stored_comparison(metrics, stored, stored_raw):
 
 
 def _amb_improvement_percentile(a, metrics):
-    """A4: percentile of this demo's paired ON-OFF ambulance time-loss improvement among the study's
-    paired improvements for the same controller x density, pooled over approaches and for this
-    approach. Uses ONLY stored ambulance-study per-episode data (not a replay metric)."""
+    """A4 (ambulance demos). Computed from the STORED ambulance-study per-episode data only (a
+    replay metric is never used here): the demo episode IS the stored (seed,window,approach)
+    episode, so its paired ON-OFF time-loss improvement = stored_off - stored_on for that exact
+    (seed,window,approach). Returns the improvement, the study's paired improvements pooled over
+    approaches and for this approach (same controller x density), and the improvement's percentile
+    in each; plus the absolute ON/OFF time-loss percentile within the matching cell."""
     import glob, pandas as pd
     pe = REPO/"rl"/"results"/"ambulance_final"/"per_episode"
     ctrl = "V3bD_w30_mg60_s0" if a.controller == "RL" else "MPpTSP"
-    def load(rule, approach=None):
-        pat = f"{ctrl}_{a.density}_{rule}_*_*_*.csv"
+
+    def _key(r):
+        # normalize window ("0809" may be read as int 809) so keys match
+        return (int(r["seed"]), str(r["window"]).zfill(4), r["approach"])
+
+    def load(rule):
         rows = []
-        for f in glob.glob(str(pe/pat)):
+        for f in glob.glob(str(pe/f"{ctrl}_{a.density}_{rule}_*.csv")):
             if f.endswith("_green.csv"):
                 continue
-            d = pd.read_csv(f).iloc[0]
-            if approach and d.get("approach") != approach:
-                continue
-            rows.append(d)
+            rows.append(pd.read_csv(f).iloc[0].to_dict())
         return rows
-    def paired(rowset_on, rowset_off):
-        off_by = {(r["seed"], r["window"], r["approach"]): r for r in rowset_off}
+
+    def paired(on_rows, off_rows, approach=None):
+        off_by = {_key(r): r for r in off_rows}
         imp = []
-        for r in rowset_on:
-            k = (r["seed"], r["window"], r["approach"])
+        for r in on_rows:
+            if approach and r["approach"] != approach:
+                continue
+            k = _key(r)
             if k in off_by:
                 imp.append(float(off_by[k]["amb_timeloss_zone"]) - float(r["amb_timeloss_zone"]))
         return imp
-    res = {}
+
+    def pctl(vals, x):
+        return round(100.0 * sum(1 for v in vals if v < x) / len(vals), 1) if vals else None
+
     try:
-        on_all, off_all = load("on"), load("off")
-        imp_pool = paired(on_all, off_all)
-        imp_app = paired([r for r in on_all if r["approach"] == a.approach],
-                         [r for r in off_all if r["approach"] == a.approach])
-        # this demo's own improvement (needs both on & off demos recorded; computed later in README).
-        res = {"pooled_n": len(imp_pool), "approach_n": len(imp_app),
-               "pooled_improvements_min_max": [round(min(imp_pool), 2), round(max(imp_pool), 2)] if imp_pool else None,
-               "note": "demo's own ON-OFF improvement and its percentile are computed in demo/README.md"}
+        on_rows, off_rows = load("on"), load("off")
+        key = (int(a.seed), str(a.window).zfill(4), a.approach)
+        on_by = {_key(r): r for r in on_rows}
+        off_by = {_key(r): r for r in off_rows}
+        this_on = on_by.get(key); this_off = off_by.get(key)
+        imp = (float(this_off["amb_timeloss_zone"]) - float(this_on["amb_timeloss_zone"])) \
+            if (this_on and this_off) else None
+        imp_pool = paired(on_rows, off_rows)
+        imp_app = paired(on_rows, off_rows, approach=a.approach)
+        # absolute time-loss percentile within this controller x density x rule-state cell
+        this_rule_rows = on_rows if a.ambulance == "on" else off_rows
+        tl_cell = [float(r["amb_timeloss_zone"]) for r in this_rule_rows]
+        tl_this = metrics.get("ambulance", {}).get("timeloss_zone_s")
+        return {
+            "controller": ctrl, "density": a.density, "rule": a.ambulance, "approach": a.approach,
+            "absolute_timeloss_s": tl_this,
+            "absolute_timeloss_percentile_in_cell": pctl(tl_cell, tl_this) if tl_this is not None else None,
+            "cell_n": len(tl_cell),
+            "paired_on_off_improvement_s": round(imp, 3) if imp is not None else None,
+            "improvement_percentile_pooled_over_approaches": pctl(imp_pool, imp) if imp is not None else None,
+            "pooled_paired_n": len(imp_pool),
+            "improvement_percentile_same_approach": pctl(imp_app, imp) if imp is not None else None,
+            "approach_paired_n": len(imp_app),
+            "note": "single deterministic episode; study means/CIs are in rl/results/ambulance_final/.",
+        }
     except Exception as e:
-        res = {"error": str(e)}
-    return res
+        return {"error": str(e)}
 
 
 def _num(v):
@@ -612,6 +643,16 @@ def _manifest(a, amb_depart, t0, t1, out):
     model_file = "rl/models/final/V3bD_w30_mg60_s0.zip" if a.controller == "RL" else None
     model_sha = sha256_file(RLMODEL) if a.controller == "RL" else None
     wall = {"0809": "08:00", "1700": "17:00"}.get(a.window, a.window)
+    tram_f = REPO/"sumo"/"v2"/f"v2.tram.{a.window}.rou.xml"
+    demand_f = Path(_demand(a.density, a.seed))
+    provenance = {
+        "source_commit": git_commit(), "contract_version": "1.0", "recorder_version": RECORDER_VERSION,
+        "net_file": "sumo/v2s/osm.net.xml.gz", "net_sha256": sha256_file(REPO/"sumo"/"v2s"/"osm.net.xml.gz"),
+        "tram_file": f"sumo/v2/v2.tram.{a.window}.rou.xml", "tram_sha256": sha256_file(tram_f) if tram_f.exists() else None,
+        "demand_file_name": demand_f.name, "demand_sha256": sha256_file(demand_f) if demand_f.exists() else None,
+        "demand_generator": "rl/make_v2_demand.py", "model_sha256": model_sha,
+        "metric_definitions": "see replay/CONTRACT.md section 'metrics.json' (per-field source table) and 'Built-in validation'",
+    }
     files = []
     for name in ("vehicles.csv.gz", "signals.csv.gz", "events.csv", "metrics.json"):
         p = out/name
@@ -631,7 +672,7 @@ def _manifest(a, amb_depart, t0, t1, out):
         "coordinate_system": {"origin": cs["origin"], "netOffset": cs["netOffset"],
                               "convBoundary": cs["convBoundary"], "projParameter": cs["projParameter"],
                               "unity_mapping": cs["unity_mapping"]},
-        "metrics_ref": "metrics.json", "files": files,
+        "metrics_ref": "metrics.json", "provenance": provenance, "files": files,
     }
 
 
