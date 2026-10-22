@@ -1,5 +1,18 @@
 # Experiment Results
 
+## Final audit (2026-10-22) — PASS
+
+An end-to-end scientific & technical audit of the final reference version (v2s net, all_red_s=3,
+decision_mode=green_only; final RL `V3bD_w30_mg60_s0`, final classical MP+pTSP mg60 D100) **passed
+all 6 items** before the Unity handoff — read-only, no model/result/protocol change. Full report:
+`rl/results/final_audit/FINAL_AUDIT.md`; reproducibility manifest: `rl/results/final_audit/MANIFEST.md`.
+Highlights: observation→DQN→action chain identical over 680 steps (0 NaN/inf, 0 out-of-box, model
+sha256 match); reward `out−in` with effective tram weight w−1, and **time-limit truncation handled
+correctly in training** (SB3 bootstraps on truncation — the 3600 s step is not a terminal-bootstrap
+error); Study D candidate selection reproduced exactly; 48/48 no-ambulance phase-timing cells
+deterministic-MATCH with yellow 3 s + all-red 3 s and no conflicting green; 3/3 constructed
+ambulance/tram coincidence scenarios PASS; and **35/35 headline numbers traceable to the CSVs**.
+
 ## Read this first
 
 Results produced **before the junction-only network** — **stages 1–2, the ambulance-rule
@@ -6024,6 +6037,8 @@ h3_vs_zeroshot,seed_robustness,safety,selection,d_selection,diagnostics}.csv`. B
 ## Study C (green_only decision timing): RL retrained with the all-red aliasing fix (branch allred-c)
 
 > **Erratum (2026-10-17):** `decision_mode=green_only` changed **both** decision timing **and** the effective min green (true greens restored from B's median ~9 s / mostly <10 s to ~10 s / ≥99.8% ≥10 s). The B→C improvement is **not attributable to decision timing alone**. See `rl/results/ERRATA.md` E4, `rl/results/green_timing/GREEN_TIMING.md`.
+>
+> **Addendum (FINAL_AUDIT, 2026-10-22):** in the final configuration (green_only + all_red_s=3) the independent audit re-run found every green < 10 s is an **episode-end truncation** (0.14 %, floor 5 s); **no rule- or controller-ended green < 10 s**, yellow 3 s + all-red 3 s on every transition, 0 conflicting green. See `rl/results/final_audit/FINAL_AUDIT.md`.
 
 Pre-registered `rl/configs/PROTOCOL_ALLRED_C.md` + `PROTOCOL_ALLRED_C_ADDENDUM.md` (committed
 before training/validation/test). **One change vs Study B:** `decision_mode="green_only"` for
@@ -6109,6 +6124,8 @@ not merged.
 ## Study D (explicit tram weight): tram-weighted RL reward under all-red + green_only (branch study-d)
 
 > **Erratum (2026-10-17):** the tram reward term is `-(w-1)·n_tram` (code), so the **effective** tram weight is w−1 = **9/29/99** for w=10/30/100 (not w); trams are absent from the base pressure count. Greens were spec-compliant (median 10 s), so Study D conclusions are unaffected. See `rl/results/ERRATA.md` E1/E2/E5.
+>
+> **Addendum (FINAL_AUDIT, 2026-10-22):** an independent audit reproduced the Study D candidate selection from the validation CSVs exactly (29/30 eligible, k=3, selected D mg40=D50/mg60=D100, 0 mismatches), confirmed effective tram weight w−1 and the reward sign (out−in), and reproduced 35/35 headline numbers from the CSVs; every green < 10 s in the final config is an episode-end truncation (no rule/controller-ended short green). See `rl/results/final_audit/FINAL_AUDIT.md`.
 
 Pre-registered `rl/configs/PROTOCOL_STUDY_D.md` + `PROTOCOL_STUDY_D_ADDENDUM.md` (committed before
 training/validation/test). **One change vs Study C:** the tram weight `w ∈ {10, 30, 100}` in the
@@ -6258,11 +6275,16 @@ green_timing,arrival_phase}.csv`. **Merged to main** (ff-only; branch archived a
 `archive/ambulance-final`).
 
 ### Limitations
-1. **Ambulance–tram-force precedence not exercised.** The documented precedence (ambulance served
-   first, tram 60 s force postponed) was verified by **code inspection only** (STEP 0). It was never
-   triggered in the 1920 test episodes — **tram_postponed = 0 in every cell** — because an ambulance
-   request and the tram force never coincided. Test T3 was therefore not exercised against a real
-   coincidence.
+1. **Ambulance–tram-force precedence: not triggered in the study, verified separately in the audit.**
+   The 1920-episode study itself never produced a coincidence — **tram_postponed = 0 in every cell**,
+   because an ambulance request and the tram 60 s force never co-occurred, so test T3 was not exercised
+   there. The documented precedence (ambulance served first, tram force postponed then served) was
+   subsequently verified by **3 deterministic constructed coincidence scenarios in FINAL_AUDIT** (ITEM 5,
+   `rl/results/final_audit/FINAL_AUDIT.md`), covering a phase-0 and a phase-2 ambulance — **all PASS**:
+   in every coincidence second the executed action was the ambulance's required phase (ambulance first)
+   while the RL base preference was the tram phase; the rule's `tram_postponed` counter was > 0; after
+   the override ended phase 1 was served and the tram departed; every transition kept yellow 3 s +
+   all-red 3 s; no conflicting green; and no rule-ended green < 10 s true green.
 2. **Arrival phase captured ON only.** The red/green-on-arrival mix (≈62 % red / ≈38 % green) was
    measured **only with the rule ON** (the detector keys on an active grant, which exists only ON).
    It was **not measured with the rule OFF** (`arrival_phase.csv` OFF rows = 0/0), so it is a

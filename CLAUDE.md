@@ -330,6 +330,21 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   note):** precedence code-verified only (tram_postponed=0, never triggered); arrival phase measured
   ON-only; the rule never ends a green before 10 s true green (conservative). See RESULTS.md
   "Ambulance rule — final configuration"; `rl/results/ambulance_final/`.
+- **FINAL_AUDIT — PASS on all 6 items; MERGED to main** (ff-only; branch archived at tag
+  `archive/final-audit`). Read-only end-to-end audit of the final reference version before the Unity
+  handoff (golden PASS start+end). **ITEM 1** obs→DQN→action chain identical over 680 steps (0
+  NaN/inf, 0 out-of-box, model sha256 match). **ITEM 2** reward `out−in` with effective tram weight
+  w−1 (=29 at w=30), σ₃₀=13.3839; **time-limit truncation handled correctly in training** — the
+  3600 s end is `truncated` and SB3 bootstraps on it (`dones·(1−timeouts)`), not a terminal-bootstrap
+  error; Study D selection reproduced exactly (29/30 eligible, k=3, D mg40=D50/mg60=D100). **ITEM 3**
+  48/48 no-amb cells deterministic-MATCH; yellow 3 s + all-red 3 s never skipped, 0 conflicting green,
+  0 over-max; every green < 10 s (0.14 %, floor 5 s) is an episode-end truncation (no rule/
+  controller-ended short green). **ITEM 4** same net/free-speed/zone/all-red/gridlock params; 6/6
+  recompute MATCH. **ITEM 5** 3/3 constructed ambulance/tram coincidence scenarios PASS (phase-0 and
+  phase-2; ambulance first, tram postponed then served) — the 1920-episode study never produced a
+  coincidence. **ITEM 6** manifest + **35/35 headline numbers traceable to the CSVs** + prereg
+  ordering verified; no doc contradictions. See `rl/results/final_audit/FINAL_AUDIT.md` and
+  `MANIFEST.md`.
 - **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
   (see "Demand provenance" above); the network is also PROVISIONAL (see "Network provenance").
 - **Pending real data** (CİMER request for real counts + signal plan). **Planned next

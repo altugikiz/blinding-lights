@@ -35,6 +35,12 @@ GREEN_TIMING.md):
 - **legacy, all-red 3 s** (Study B): median **9 s**, **68–89 %** of greens < 10 s.
 - **green_only, all-red 3 s** (Studies C/D): median **10 s**, **≤0.2 %** of greens < 10 s.
 - **No green exceeded max_green** in any configuration (the mask caps it).
+- **Final configuration (green_only + all_red_s=3), FINAL_AUDIT re-run (ITEM 3, 96 cells, RL
+  V3bD_w30_mg60_s0 and MP+pTSP mg60 D100):** every green shorter than 10 s observed — **0.14 %** of
+  greens (25 of 17 835), floor **5 s** — is an **episode-end truncation** (a green still running when
+  the 3600 s sim ended); **no rule- or controller-ended green < 10 s**. All 48 no-ambulance cells
+  reproduced the stored Study D test metrics (determinism MATCH); yellow 3 s + all-red 3 s on every
+  transition, 0 conflicting green, 0 over-max. See `rl/results/final_audit/FINAL_AUDIT.md`.
 
 ## E4 — Affected conclusions
 - **All-red sensitivity test** (PROTOCOL_ALLRED, seeds 5001–5020) and **Study B** ran under
@@ -58,10 +64,13 @@ teleports across all 7600 episodes.
 ## Limitations note — Ambulance rule (final configuration, not an erratum)
 These are scope limits of the accepted ambulance re-evaluation (RESULTS.md "Ambulance rule — final
 configuration"), recorded for honesty; no result changed.
-- **Precedence code-verified only.** Ambulance-first / tram-postponed precedence was verified by
-  code inspection (STEP 0), **never triggered** in the 1920 test episodes (`summary.csv`
-  tram_postponed = 0 everywhere; ambulance and tram force never coincided), so test T3 was not
-  exercised against a real coincidence.
+- **Precedence not triggered in the study, verified in the audit.** The 1920 test episodes never
+  produced a coincidence (`summary.csv` tram_postponed = 0 everywhere; ambulance and tram force never
+  co-occurred), so test T3 was not exercised there. The ambulance-first / tram-postponed-then-served
+  precedence was then verified by **3 deterministic constructed coincidence scenarios in FINAL_AUDIT**
+  (ITEM 5; phase-0 and phase-2 ambulances; all PASS — ambulance first, tram postponed then served,
+  yellow 3 s + all-red 3 s, no conflicting green, no rule-ended green < 10 s).
+  See `rl/results/final_audit/FINAL_AUDIT.md`.
 - **Arrival phase ON-only.** The ≈62 % red / ≈38 % green arrival mix was measured **only with the
   rule ON**; it was **not measured OFF** (`arrival_phase.csv` OFF rows 0/0) — a measurement
   limitation, not a result.
