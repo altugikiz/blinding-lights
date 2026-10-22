@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vehicles.schema.json",
+  "title": "vehicles.csv.gz",
+  "description": "CSV (gzip). One row per vehicle per 1 s step. This schema describes the row object; the file is CSV with the header below.",
+  "x-format": "csv.gz",
+  "x-columns": ["t", "id", "type", "length_m", "width_m", "x", "y", "angle_deg", "speed_ms", "lane_id", "lane_pos_m", "edge_id", "signals"],
+  "type": "object",
+  "required": ["t", "id", "type", "length_m", "width_m", "x", "y", "angle_deg", "speed_ms", "lane_id", "lane_pos_m", "edge_id", "signals"],
+  "properties": {
+    "t": {"type": "integer", "description": "simulation seconds"},
+    "id": {"type": "string"},
+    "type": {"type": "string", "enum": ["passenger", "tram", "emergency"]},
+    "length_m": {"type": "number", "minimum": 0},
+    "width_m": {"type": "number", "minimum": 0},
+    "x": {"type": "number", "description": "SUMO network x (east), metres"},
+    "y": {"type": "number", "description": "SUMO network y (north), metres"},
+    "angle_deg": {"type": "number", "description": "SUMO heading, degrees, 0=north, clockwise"},
+    "speed_ms": {"type": "number", "minimum": 0},
+    "lane_id": {"type": "string"},
+    "lane_pos_m": {"type": "number", "minimum": 0, "description": "distance from lane start along the lane shape"},
+    "edge_id": {"type": "string"},
+    "signals": {"type": "integer", "description": "SUMO signals bitmask, -1 if unavailable"}
+  }
+}

@@ -1,0 +1,125 @@
+# SUMO → Unity replay data contract
+
+**Contract version: `1.0`**
+Produced from `main @ 1603349` on branch `replay-export` (recording/visualisation layer only — no
+model, reward, observation, network, demand, controller, ambulance rule, protocol or result was
+changed). JSON Schemas in `replay/schema/` are the normative definition; this file is the prose
+guide. Validate any replay folder with `replay/validate_replay.py`.
+
+> **A demo replay is one deterministic episode, not a statistical result.** Percentiles printed in
+> a manifest/README locate that single episode inside its test cell for context only. **All
+> statistical conclusions live in `rl/results/RESULTS.md`** (and the pre-registered protocols). Do
+> not derive performance claims from a replay.
+
+## Final reference configuration recorded
+- Network `sumo/v2s/osm.net.xml.gz` (sha256 `535bf6e5…b17126`), `all_red_s=3`,
+  `decision_mode="green_only"`, overlay `--collision.check-junctions true --collision.action warn`,
+  event logging on.
+- Controllers: **RL = `V3bD_w30_mg60_s0`**, **classical = MP+pTSP mg60 D100**.
+- Ambulance rule in **action mode** (PROTOCOL_AMBULANCE_FINAL.md): the rule never writes the TLS;
+  it overrides the agent/controller action with the ambulance's protected-G phase.
+- **SUMO step length = 1 s** (SUMO default; sumo-rl calls `simulationStep()` with no argument). The
+  controller **decision interval = 5 s** (`delta_time`), min_green 10 s, yellow 3 s, all-red 3 s,
+  max_green 60 s. `vehicles.csv.gz` has one row per vehicle per **1 s** step; `signals.csv.gz` one
+  row per **1 s**.
+
+## Coordinate system (units: metres)
+SUMO network coordinates are planar metres (UTM zone 36N + a netOffset applied by netconvert):
+`network_xy = UTM_xy + netOffset`. For the junction-only net:
+
+| parameter | value |
+|---|---|
+| `netOffset` | `-291047.40, -4084532.51` |
+| `convBoundary` (xmin,ymin,xmax,ymax, network m) | `889.89, 413.92, 1675.17, 1493.68` |
+| `origBoundary` (lon/lat) | `30.655062, 36.883802, 30.695814, 36.917021` |
+| `projParameter` | `+proj=utm +zone=36 +ellps=WGS84 +datum=WGS84 +units=m +no_defs` |
+
+**SUMO axes:** `x` = east, `y` = north, both metres. Vehicle/junction/lane coordinates in all files
+are **SUMO network coordinates** (the `convBoundary` frame).
+
+**Unity mapping** (right-handed, Y up; ground plane = Unity XZ):
+```
+origin = (convBoundary.xmin, convBoundary.ymin) = (889.89, 413.92)   # network m
+unity_x = sumo_x - origin_x
+unity_z = sumo_y - origin_y
+unity_y = 0                      # flat; add elevation later if needed
+```
+So the whole scene fits in `0..785.28 (x) × 0..1079.76 (z)` metres. `origin` and `netOffset` are
+repeated in every `manifest.json` so a replay is self-describing.
+
+**Angle:** SUMO heading in **degrees, 0 = north, clockwise (90 = east)**. To a Unity Y-rotation
+where 0 = +Z (north) and clockwise looking down, use `unity_yaw_deg = sumo_angle` directly; if your
+Unity convention is counter-clockwise, negate it. Documented per-file in the schema.
+
+---
+
+## `network/` (exported once by `export_network.py`, shared by all replays)
+
+### `network.json` — see `schema/network.schema.json`
+- `lanes[]`: `id`, `edge_id`, `index` (0 = rightmost), `allow` (list of SUMO vClasses permitted;
+  empty list means "all but disallowed"), `speed_limit_ms` (m/s), `width_m`, `length_m`,
+  `shape` (ordered list of `[x,y]` SUMO points; **interpolate vehicles ALONG this polyline by
+  lane position, not by a straight line** — see README), `is_internal` (junction-internal lane).
+- `junctions[]`: `id`, `type`, `x`, `y` (centre), `shape` (`[[x,y]…]` polygon).
+- `tram_tracks[]`: lane ids carrying `tram` (the T3 tracks).
+- `stop_lines[]`: `{lane_id, x, y}` — the downstream end of each TLS-controlled incoming lane.
+
+### `tls_links.json` — see `schema/tls_links.schema.json`
+Maps each character position of the TLS state string to one physical signal head.
+- `tls_id`, `n_links`, `state_string_length` (**must equal `n_links` = 21**).
+- `links[]`: `index` (0-based char position), `incoming_lane`, `outgoing_lane`, `via_lane`
+  (junction-internal lane the movement crosses), `direction` (`s` straight, `l` left, `r` right,
+  `t` turn-around/U-turn), `stop_line` `[x,y]`.
+
+### `phases.json` — see `schema/phases.schema.json`
+- `green_phases`: `{"0":{"state","name"},"1":…,"2":…}` — names: 0 = *Meltem through*,
+  1 = *Tram + right turns*, 2 = *Baha Sürelsan through*.
+- `yellow_after`: `{"0","1","2"}` the yellow shown **after** each green (pairwise yellow for a
+  non-adjacent switch is the standard SUMO rule: a link losing right-of-way shows `y`).
+- `all_red`: 21× `r`.
+- Char meaning: `G` protected green, `g` permissive green, `y` yellow, `r` red.
+
+---
+
+## Per-replay folder (one episode)
+
+### `manifest.json` — see `schema/manifest.schema.json`
+Self-describing header: `contract_version`, `scenario`, `controller` `{name, model_file, sha256}`,
+`seed`, `window` `{key, wall_clock_start}`, `density`, `all_red_s`, `decision_mode`,
+`ambulance` `{enabled, approach, depart_s}` (approach/depart null if none), `sumo_version`,
+`git_commit`, `step_length_s`, `decision_interval_s`, `time_range_s` `[t0,t1]`, `coordinate_system`
+(origin, netOffset, projParameter, convBoundary + the unity mapping formula), `metrics_ref`
+(`metrics.json`), and `files[]` `{name, sha256, rows?}`. A replay with any file whose sha256 does
+not match `files[]` is **invalid**.
+
+### `vehicles.csv.gz` — see `schema/vehicles.schema.json`
+One row per vehicle per 1 s step. Columns (header in file):
+`t` (sim seconds, int), `id`, `type` (`passenger`|`tram`|`emergency`), `length_m`, `width_m`,
+`x`, `y` (SUMO network m), `angle_deg` (SUMO: 0=N, CW), `speed_ms`, `lane_id`, `lane_pos_m`
+(distance from lane start along the lane shape), `edge_id`, `signals` (SUMO signals bitmask int,
+`-1` if unavailable).
+
+### `signals.csv.gz` — see `schema/signals.schema.json`
+One row per 1 s. Columns: `t`, `state` (21-char TLS string), `phase`
+(`0`|`1`|`2`|`yellow`|`allred`), `seconds_in_state` (seconds since this exact `state` began).
+
+### `events.csv` — see `schema/events.schema.json`
+Columns: `t`, `type`, `ids` (space-separated vehicle/link ids, may be empty), `details` (free text).
+`type` ∈ `ambulance_insert, ambulance_request, ambulance_served, ambulance_exit, tram_detected,
+tram_stopline, tram_served, tram_force, collision_warning, junction_conflict_warning`.
+Meanings in `replay/README.md`.
+
+### `metrics.json` — see `schema/metrics.schema.json`
+Computed by the **existing evaluation code** (`evaluation.run_episode` /
+`JunctionControlDelayTracker` / `check_states` / ambulance rule), **not reimplemented** by the
+recorder: `car_e3_s`, `tram_delay_s`, `ambulance` `{timeloss_zone_s, halt_zone_s}` (null if none),
+`gridlock` (0/1), `collisions`, `teleports`, `junction_internal_warnings`, `phase_switches`,
+`n_arrived_cars`, `n_scheduled_cars`. Plus `percentile_in_cell` `{car_e3, tram_delay}` locating this
+episode within its stored test cell (context only).
+
+## Built-in validation (export fails if any trips)
+1. Any vehicle speed > its lane speed limit + 1 m/s (trams measured against the tram lane limit).
+2. Any phase transition not exactly yellow 3 s then all-red 3 s.
+3. Any conflicting green (`signal_safety.check_states` b/c > 0; `a`/`d` are all-red artifacts).
+4. Any file not matching its JSON Schema.
+5. Any `manifest.json` sha256 mismatch.

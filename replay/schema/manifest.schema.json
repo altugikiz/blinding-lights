@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "manifest.schema.json",
+  "title": "manifest.json",
+  "description": "Self-describing header for one replay (one deterministic episode).",
+  "type": "object",
+  "required": ["contract_version", "scenario", "controller", "seed", "window", "density",
+               "all_red_s", "decision_mode", "ambulance", "sumo_version", "git_commit",
+               "step_length_s", "decision_interval_s", "time_range_s", "coordinate_system", "files"],
+  "additionalProperties": true,
+  "properties": {
+    "contract_version": {"type": "string", "const": "1.0"},
+    "scenario": {"type": "string"},
+    "single_episode_note": {"type": "string"},
+    "controller": {
+      "type": "object",
+      "required": ["name", "model_file", "sha256"],
+      "properties": {
+        "name": {"type": "string"},
+        "model_file": {"type": ["string", "null"]},
+        "sha256": {"type": ["string", "null"]}
+      }
+    },
+    "seed": {"type": "integer"},
+    "window": {
+      "type": "object",
+      "required": ["key", "wall_clock_start"],
+      "properties": {"key": {"type": "string"}, "wall_clock_start": {"type": "string"}}
+    },
+    "density": {"type": "string"},
+    "all_red_s": {"type": "integer"},
+    "decision_mode": {"type": "string"},
+    "ambulance": {
+      "type": "object",
+      "required": ["enabled", "approach", "depart_s"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "approach": {"type": ["string", "null"]},
+        "depart_s": {"type": ["number", "null"]}
+      }
+    },
+    "sumo_version": {"type": "string"},
+    "git_commit": {"type": "string"},
+    "step_length_s": {"type": "number"},
+    "decision_interval_s": {"type": "number"},
+    "time_range_s": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "coordinate_system": {
+      "type": "object",
+      "required": ["origin", "netOffset", "convBoundary", "projParameter", "unity_mapping"],
+      "properties": {
+        "origin": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "netOffset": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "convBoundary": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+        "projParameter": {"type": "string"},
+        "unity_mapping": {"type": "string"}
+      }
+    },
+    "metrics_ref": {"type": "string"},
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "sha256"],
+        "properties": {
+          "name": {"type": "string"},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "rows": {"type": "integer"}
+        }
+      }
+    }
+  }
+}

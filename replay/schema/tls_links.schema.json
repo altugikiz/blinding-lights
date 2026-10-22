@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tls_links.schema.json",
+  "title": "tls_links.json",
+  "description": "Maps each character position of the controlled TLS state string to one physical signal head.",
+  "type": "object",
+  "required": ["contract_version", "tls_id", "n_links", "state_string_length", "direction_legend", "links"],
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {"type": "string", "const": "1.0"},
+    "tls_id": {"type": "string"},
+    "n_links": {"type": "integer", "minimum": 1},
+    "state_string_length": {"type": "integer", "minimum": 1},
+    "direction_legend": {"type": "object"},
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["index", "incoming_lane", "outgoing_lane", "via_lane", "direction", "stop_line"],
+        "additionalProperties": false,
+        "properties": {
+          "index": {"type": "integer", "minimum": 0},
+          "incoming_lane": {"type": "string"},
+          "outgoing_lane": {"type": "string"},
+          "via_lane": {"type": ["string", "null"]},
+          "direction": {"type": "string", "enum": ["s", "l", "r", "t", "L", "R", "invalid"]},
+          "stop_line": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}
+        }
+      }
+    }
+  }
+}

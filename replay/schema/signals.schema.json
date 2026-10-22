@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "signals.schema.json",
+  "title": "signals.csv.gz",
+  "description": "CSV (gzip). One row per 1 s. Describes the row object; file is CSV with the header below.",
+  "x-format": "csv.gz",
+  "x-columns": ["t", "state", "phase", "seconds_in_state"],
+  "type": "object",
+  "required": ["t", "state", "phase", "seconds_in_state"],
+  "properties": {
+    "t": {"type": "integer"},
+    "state": {"type": "string", "description": "21-char TLS state (maps to tls_links.json by position)"},
+    "phase": {"type": "string", "enum": ["0", "1", "2", "yellow", "allred"]},
+    "seconds_in_state": {"type": "integer", "minimum": 1}
+  }
+}

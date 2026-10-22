@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "phases.schema.json",
+  "title": "phases.json",
+  "description": "The env's green phases, the yellow shown after each, and the all-red string.",
+  "type": "object",
+  "required": ["contract_version", "state_char_legend", "green_phases", "yellow_after", "all_red"],
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {"type": "string", "const": "1.0"},
+    "state_char_legend": {"type": "object"},
+    "green_phases": {
+      "type": "object",
+      "patternProperties": {
+        "^[0-2]$": {
+          "type": "object",
+          "required": ["state", "name"],
+          "additionalProperties": false,
+          "properties": {"state": {"type": "string"}, "name": {"type": "string"}}
+        }
+      },
+      "additionalProperties": false
+    },
+    "yellow_after": {
+      "type": "object",
+      "patternProperties": {"^[0-2]$": {"type": "string"}},
+      "additionalProperties": false
+    },
+    "all_red": {"type": "string"}
+  }
+}

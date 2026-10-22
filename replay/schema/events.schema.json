@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "events.schema.json",
+  "title": "events.csv",
+  "description": "CSV (plain). Discrete events during the episode.",
+  "x-format": "csv",
+  "x-columns": ["t", "type", "ids", "details"],
+  "type": "object",
+  "required": ["t", "type", "ids", "details"],
+  "properties": {
+    "t": {"type": "integer"},
+    "type": {"type": "string", "enum": ["ambulance_insert", "ambulance_request", "ambulance_served", "ambulance_exit", "tram_detected", "tram_stopline", "tram_served", "tram_force", "collision_warning", "junction_conflict_warning"]},
+    "ids": {"type": "string"},
+    "details": {"type": "string"}
+  }
+}

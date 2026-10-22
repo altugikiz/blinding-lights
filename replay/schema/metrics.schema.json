@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "metrics.schema.json",
+  "title": "metrics.json",
+  "description": "Episode metrics computed by the existing evaluation code (not reimplemented by the recorder).",
+  "type": "object",
+  "required": ["car_e3_s", "tram_delay_s", "ambulance", "gridlock", "collisions", "teleports", "junction_internal_warnings", "phase_switches", "n_arrived_cars", "n_scheduled_cars"],
+  "additionalProperties": true,
+  "properties": {
+    "car_e3_s": {"type": ["number", "null"]},
+    "tram_delay_s": {"type": ["number", "null"]},
+    "ambulance": {
+      "type": ["object", "null"],
+      "properties": {
+        "timeloss_zone_s": {"type": ["number", "null"]},
+        "halt_zone_s": {"type": ["number", "null"]}
+      }
+    },
+    "gridlock": {"type": "integer", "enum": [0, 1]},
+    "collisions": {"type": "integer", "minimum": 0},
+    "teleports": {"type": "integer", "minimum": 0},
+    "junction_internal_warnings": {"type": "integer", "minimum": 0},
+    "phase_switches": {"type": "integer", "minimum": 0},
+    "n_arrived_cars": {"type": "integer", "minimum": 0},
+    "n_scheduled_cars": {"type": "integer", "minimum": 0},
+    "percentile_in_cell": {
+      "type": ["object", "null"],
+      "properties": {
+        "car_e3": {"type": ["number", "null"]},
+        "tram_delay": {"type": ["number", "null"]},
+        "cell": {"type": "string"},
+        "n_in_cell": {"type": "integer"}
+      }
+    }
+  }
+}
