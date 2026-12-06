@@ -1,0 +1,162 @@
+[
+ {
+  "ctrl": "fixed",
+  "scenario": "main",
+  "density": "1x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "fixed",
+  "scenario": "main",
+  "density": "3x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "fixed",
+  "scenario": "sens",
+  "density": "1x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "fixed",
+  "scenario": "sens",
+  "density": "3x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "replica:3:40",
+  "scenario": "main",
+  "density": "1x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "replica:3:40",
+  "scenario": "main",
+  "density": "3x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "replica:3:40",
+  "scenario": "sens",
+  "density": "1x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "replica:3:40",
+  "scenario": "sens",
+  "density": "3x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "mp:headlink",
+  "scenario": "main",
+  "density": "1x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "mp:headlink",
+  "scenario": "main",
+  "density": "3x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "mp:headlink",
+  "scenario": "sens",
+  "density": "1x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "mp:headlink",
+  "scenario": "sens",
+  "density": "3x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "mp:full",
+  "scenario": "main",
+  "density": "1x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "mp:full",
+  "scenario": "main",
+  "density": "3x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "mp:full",
+  "scenario": "sens",
+  "density": "1x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "mp:full",
+  "scenario": "sens",
+  "density": "3x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "rl_random",
+  "scenario": "main",
+  "density": "1x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "rl_random",
+  "scenario": "main",
+  "density": "3x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "rl_random",
+  "scenario": "sens",
+  "density": "1x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ },
+ {
+  "ctrl": "rl_random",
+  "scenario": "sens",
+  "density": "3x",
+  "seed": 101,
+  "window": "0809",
+  "guard": true
+ }
+]
