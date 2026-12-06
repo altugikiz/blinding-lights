@@ -138,3 +138,43 @@ training run (upper 77), 20 s CPU per episode, 1 core per run.
 - **Total ≈ 11.8–12.5 h** of machine time, excluding thermal throttling. The fanless machine may
   throttle under sustained load: **unknown**, to be measured in the smoke training.
 - At 40 cores: training ≈ 66–77 min (one batch), episodes 5293 × 20 s / 40 ≈ 44 min, total ≈ 2 h.
+
+
+---
+
+## Amendment 2/3 update (2026-12-06): Kaggle execution, 32 training runs
+
+Measured on Kaggle (platform check, branch `kaggle-runs` @ eb9096e,
+`rl/results/platform_check/kaggle/timing.json`): Intel Xeon @ 2.20 GHz, 4 logical CPUs (2
+physical), Python 3.12.12, eclipse-sumo 1.27.1, torch 2.14.0+cpu. Batch ("Save Version") sessions
+are capped at **12 h**.
+
+| quantity | value | source |
+|---|---|---|
+| evaluation episode, 1 worker | 13.03 s (156.4 s / 12 episodes) | timing.json `eval.1` |
+| evaluation episode, 4 workers | **4.59 s** effective (55.1 s / 12 episodes) | timing.json `eval.4` |
+| training, 1 run alone | 20.1 steps/s | smoke.json (10 000 steps in 496.7 s) |
+| training, 4 concurrent runs | **15.8 steps/s per run** (63.3 aggregate) | timing.json `train.4` |
+
+Projections (all **ESTIMATES**: training throughput comes from a 10 000-step smoke run with an
+early, untrained policy; later throughput may differ):
+
+- **One run** (200 000 steps, 4 in parallel): 200 000 / 15.8 = 12 658 s = **3.52 h**.
+- **Training, 32 runs (Amendment 2: 2 arms × 16 seeds), one session lane** (4 runs at a time):
+  32 / 4 = 8 waves × 3.52 h = **28.1 h** → 3 sessions of ≤ 12 h (3 + 3 + 2 waves; 3 waves =
+  10.55 h fit in one 12 h session with ≈ 0.2 h for the gate and a 0.75 h margin).
+- **Three lanes** (round-robin, 11 / 11 / 10 runs): ⌈11 / 4⌉ = 3 waves × 3.52 h = **10.5 h**, one
+  session per lane.
+- **Determinism gate** at each lane session start: 2 concurrent smoke runs of 10 000 steps at
+  ≈ 15.8–20.1 steps/s → 10 000 / 15.8 = 633 s ≈ **0.18 h** (plus bootstrap; its duration is
+  **unknown**, not timed in the platform check).
+- **Training-health check** (Amendment 2 d): 32 × 2 × 3 + 18 = 210 episodes × 4.59 s = 964 s =
+  **0.27 h** on one lane.
+- **Phase C test** (for planning; not changed by this update except the RL model count): (32 RL +
+  replica + MP+pTSP + fixed-time) = 35 controllers × 2 scenarios × 3 densities × 40 episodes =
+  8 400 episodes × 4.59 s = 38 556 s = **10.7 h** on one lane (≈ 3.6 h on three lanes).
+- Training core-hours (for reference): 32 × 3.52 h = 112.5 run-hours on 4-run sessions.
+- **Unknown:** throughput later in training (episode length grows from ≈ 357 decision steps under the
+  untrained policy towards 604 under fixed-time; wall-clock per simulated hour is roughly constant,
+  so steps/s may change), Kaggle queueing delays, and whether every Kaggle session gets the same
+  CPU type.

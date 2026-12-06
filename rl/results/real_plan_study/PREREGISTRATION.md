@@ -464,3 +464,106 @@ MAX_WORKERS=1 and MAX_WORKERS=4 must give identical outputs.
 8-episode validation set (seeds 101/102 × windows 0809/1700 × densities 1.5x/2x). The tuning grids
 are **additionally** run at 1x, 2.5x and 3x on the same validation seeds and windows. These results
 are **descriptive only** and never enter the selection.
+
+
+---
+
+## Amendment 2 (2026-12-06, before any full training or evaluation)
+
+Committed together with Amendment 3 and the updated COMPUTE_ESTIMATE.md, and nothing else, **before
+any Phase B training run and before any evaluation episode on seeds 10001–10020**. At this point
+only Phase A exists: verification, baseline tuning on validation seeds 101/102, the σ probe and a
+10 000-step smoke training (NOT FOR ANALYSIS).
+
+**a. Information parity (limitation, kept).**
+- MP headlink reads the **head vehicle's next movement** (`pressure.lane_demands` → `_head_link`),
+  and every controller's upstream-zone counts use **vehicle routes** (`rp_detectors.zone_count`,
+  `pressure.lane_demands`: an upstream vehicle counts only if its route continues onto the
+  approach). A real loop detector can observe neither.
+- Accepted as a limitation and kept, for continuity with the final configuration (whose RL
+  observation and MP used the same zone definition, §3).
+- Rationale: under the real plan each approach has its own phase (P1–P4), so all movements of an
+  approach are green together; movement-level information has little control value.
+- Quantified by a **DESCRIPTIVE** approach-level-only MP variant (`mp:approach`): a phase's score is
+  the number of vehicles on its own car approach lanes within 200 m of the stop line (lane
+  positions only: no movement, no head link, no route, no upstream edges, no outgoing counts); same
+  proactive tram rule, schedule and masks as `mp:headlink`. Run on validation seeds 101/102 ×
+  windows 0809/1700 at 1x, 1.5x, 2x, 2.5x and 3x (20 episodes), compared with the stored
+  `mp:headlink` tuning episodes on the same seeds. Reported in TUNING.md "Amendment 2a
+  descriptive". **Selection and frozen parameters are unchanged** (`frozen_baselines.yaml`).
+
+**b. Exploration: two training arms.**
+- Finding: in the final configuration the action mask overrides SB3's ε-greedy prediction.
+  SB3 `OffPolicyAlgorithm._sample_action` calls `self.predict(obs, deterministic=False)` after
+  warm-up, and SB3 `DQN.predict` is where ε-greedy lives; `MaskedDQN.predict`
+  (`rl/masked_dqn.py`) and `RPMaskedDQN.predict` (`rl/real_plan_study/rp_masked_dqn.py`) replace it
+  with a masked argmax and never read `exploration_rate`. So after the 1 000 random warm-up steps
+  (`learning_starts`) the agent never explores, and the ε schedule has no effect.
+- Two arms, same 16 seeds 4101–4116, **paired by seed**:
+  - **PRIMARY `eps` — masked ε-greedy.** After warm-up, at every action choice during training:
+    with probability ε the action is drawn **uniformly among the currently valid actions** (the
+    scheduler's exact mask); otherwise argmax Q over valid actions (unchanged). ε follows the final
+    configuration's schedule exactly as configured: `exploration_initial_eps=1.0`,
+    `exploration_final_eps=0.05`, `exploration_fraction=0.1` (`rl/train_study_d.py:252–258`;
+    `rp_train.py` `HYPER`), i.e. SB3's linear schedule ε = 1.0 − 0.95 · t / 20 000 for timestep
+    t < 20 000 of a 200 000-step run, then 0.05. The warm-up (first 1 000 steps, unmasked uniform
+    actions, invalid ones replaced by the environment) is unchanged. Evaluation is greedy
+    (`deterministic=True`) in both arms.
+  - **SECONDARY `faithful` — exact final-configuration behaviour** (`rp_train.py` as in Phase A,
+    the default `--arm faithful`).
+  - Everything else (hyperparameters, σ, reward, observation, mask, demand range, checkpoints,
+    200 000 steps) is identical between arms.
+- **Hypothesis tests and the dominance decision use the PRIMARY arm only.** Comparisons: for each
+  primary-arm candidate c (k ≤ 3, §4a), H1, H1-reverse, H2, H2-reverse at main 1x and 2x =
+  k × 4 × 2 comparisons; confidence level 1 − 0.05/k (Bonferroni over candidates, §9, unchanged);
+  failure criteria §11 apply to the primary arm.
+- The **secondary arm** gets the same statistics (eligibility, candidates, H1/H2 with C1/C2/C3,
+  seed robustness, safety), **reported descriptively only**; it never enters the decision. The
+  paired primary − secondary difference per seed is reported descriptively.
+
+**c. RL model selection and aggregation.**
+- Already defined in PREREGISTRATION §4a and kept: the model of each run is its **final model at
+  200 000 steps** (§4a "Training length"); intermediate checkpoints are only used by the collapse
+  probe (D10). Eligibility and at most 3 candidates by the validation rule of §4a
+  ("Eligibility and candidate selection"); seed robustness over all seeds (§9, Amendment 1 a);
+  all runs reported (§11).
+- Clarified for two arms: eligibility and candidate selection are applied **within each arm**
+  (an arm's candidates are chosen among its own 16 models plus the two tuned baselines, on
+  validation only). **All 16 models of each arm** are evaluated on the test seeds and enter the
+  per-arm seed-robustness fractions and per-model tables. No checkpoint other than the final one,
+  no test-based or best-seed picking.
+
+**d. Training-health check (diagnostics only, never used for selection or exclusion).**
+- Every trained model (32) on validation seeds 101/102, window 0809, main scenario, densities
+  1x/2x/3x = 32 × 2 × 3 = **192 episodes**, plus the frozen baselines (replica:3:20, mp:headlink,
+  fixed-time) on the same 6 cells = **18 episodes**; 210 in total.
+- Flags per model: collapse (the D10 rule — one action is the unmasked argmax in ≥ 95 % of
+  decisions — applied to the health-check decisions), never selecting PT when PT is valid without
+  the 60 s force (tram detected), any 60 s force firing, any gridlock.
+- Written to `TRAINING_HEALTH.md`. It does not change eligibility (§4a), candidates or any
+  decision.
+
+## Amendment 3 (2026-12-06) — execution platform
+
+- **All Phase B trainings, the training-health check and all Phase C evaluation episodes (RL and
+  baselines) run on Kaggle** CPU notebooks: x86_64, Python 3.12.12 venv built from
+  `rl/requirements-lock.txt` by `rl/cloud/kaggle_bootstrap.sh`, eclipse-sumo 1.27.1, torch
+  2.14.0+cpu. They are never mixed with Mac runs. This replaces §10's macOS reference platform for
+  Phases B and C.
+- Evidence: platform check, branch `kaggle-runs` @ eb9096e (`rl/results/platform_check/kaggle/`).
+  Golden, the 20 verification episodes and the 112 tuning-selection episodes are byte-identical to
+  the Mac, and the frozen selection reproduces. So the Mac-tuned frozen parameters
+  (`frozen_baselines.yaml`) remain valid.
+- RL training differs from the Mac at float level once gradient updates start (first difference:
+  one td_loss value, 1 float32 ulp, at ≈ 1 900 steps; max |Δ parameter| 1.4e-1 after 10 000 steps;
+  different CPU architecture and kernels). Therefore all study models must come from one platform.
+- Kaggle self-determinism (`rl/cloud/KAGGLE_DETERMINISM.md`): **SELF_DETERMINISTIC** with the
+  current settings (`torch.set_num_threads(1)` in `rp_train.py`; no other determinism setting). The
+  Kaggle smoke run and 4 concurrent Kaggle copies have identical training logs (26/26 rows incl.
+  full-precision loss). Their model hashes were not recorded, so every Phase B lane session starts
+  with a determinism gate (two concurrent smoke runs, compared with each other and with the Kaggle
+  reference built from eb9096e, by log rows and policy-parameter hashes); a lane whose gate fails
+  does not train. **No Kaggle-only determinism setting** is used.
+- An incomplete training run is discarded and re-run from scratch in a later session (no
+  cross-session resume).
+- The Phase A smoke run on the Mac remains a pipeline check only.
