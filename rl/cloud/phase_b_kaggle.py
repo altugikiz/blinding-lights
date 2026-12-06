@@ -127,7 +127,8 @@ class PushRepo:
                             if tok else [])
         name, mail = PC.DEFAULT_AUTHOR_NAME, PC.DEFAULT_AUTHOR_EMAIL
         self.env = dict(os.environ, GIT_AUTHOR_NAME=name, GIT_AUTHOR_EMAIL=mail,
-                        GIT_COMMITTER_NAME=name, GIT_COMMITTER_EMAIL=mail, GIT_TERMINAL_PROMPT="0")
+                        GIT_COMMITTER_NAME=name, GIT_COMMITTER_EMAIL=mail, GIT_TERMINAL_PROMPT="0",
+                        LC_ALL="C", LANG="C")
 
     def git(self, *a, cwd=None, check=True):
         r = subprocess.run(self.g + list(a), cwd=str(cwd or REPO), env=self.env,
@@ -140,13 +141,14 @@ class PushRepo:
         """Fetch the push branch; returns whether it exists on the remote. Retries (shared
         .git between lanes on one machine can hit ref locks)."""
         for i in range(5):
+            ls = self.git("ls-remote", "--heads", "origin", f"refs/heads/{self.branch}", check=False)
+            if ls.returncode == 0 and not ls.stdout.strip():
+                return False
             r = self.git("fetch", "-q", "origin",
                          f"+refs/heads/{self.branch}:refs/remotes/origin/{self.branch}",
-                         check=False)
+                         check=False) if ls.returncode == 0 else ls
             if r.returncode == 0:
                 return True
-            if "couldn't find remote ref" in r.stderr:
-                return False
             time.sleep(2 + 3 * random.random())
         raise RuntimeError(f"fetch of {self.branch} failed: {r.stderr.strip()[-300:]}")
 
@@ -313,7 +315,7 @@ def package_run(rd: Path, dst: Path, meta: dict) -> dict:
         "collapse_final": int(fin["collapsed"]), "collapse_final_top_share": float(fin["raw_top_share"]),
         "collapsed_checkpoints": sum(int(r["collapsed"]) for r in col), "checkpoints_probed": len(col),
         "wall_train_s": rc["train_s"], "wall_probe_s": rc["probe_s"],
-        "steps_per_s": round(int(tl[-1]["num_timesteps"]) / rc["train_s"], 2) if tl else None,
+        "steps_per_s": round(int(meta["steps"]) / rc["train_s"], 2),
     }
     json.dump(summary, open(dst / "summary.json", "w"), indent=1)
     man = {"run": meta["run"], "complete": True, "note": "NOT a replay buffer or resume state; "
@@ -588,7 +590,7 @@ def health_episode(a):
     import rp_demand
     from rp_episode import RPEpisode
     from rp_run import run_one
-    spec = json.loads(a.episode)
+    spec = json.loads(a.health_episode)
     assert spec["seed"] not in EVAL_SEEDS
     out = Path(a.run_dir) / f"{spec['tag']}.json"
     if spec["kind"] == "baseline":
