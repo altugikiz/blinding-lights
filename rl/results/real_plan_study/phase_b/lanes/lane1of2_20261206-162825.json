@@ -1,0 +1,34 @@
+{
+ "lane": 1,
+ "lanes": 2,
+ "branch": "kaggle-dryrun",
+ "assigned": [
+  "faithful_4101",
+  "faithful_4102"
+ ],
+ "already_complete": [],
+ "completed_now": [
+  "faithful_4102",
+  "faithful_4101"
+ ],
+ "failed": [],
+ "deferred": [],
+ "discarded": [],
+ "session_t0": 1796563703.399059,
+ "budget_h": 12.0,
+ "margin_min": 45.0,
+ "elapsed_h": 0.131,
+ "gate": {
+  "pass": true,
+  "g1_g2_hashes_equal": true,
+  "g1_g2_log_equal": true,
+  "ref_hashes_equal": true,
+  "ref_log_equal": true,
+  "reference": "rl/cloud/reference/smoke_reference.json",
+  "seconds": 320.2
+ },
+ "progress": {
+  "faithful_4101": 2917,
+  "faithful_4102": 2836
+ }
+}
