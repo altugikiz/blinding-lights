@@ -26,6 +26,14 @@ If the source or date is unknown, leave it null and say so. Do not fill it with 
 - Any result that depends on a null or nominal value must be stamped **PROVISIONAL** and must not
   be used for performance evaluation.
 
+**Real signal plan (primary document).** The CİMER request (submitted 01.10.2026) was answered on
+28.10.2026 by Antalya BB Trafik Şube Müdürlüğü with the junction's signal plan:
+`sumo/data/real_signal_plan/Tramvayli_Kavsak_Sinyalizasyon_Plani_MELTEM.jpg`; source, verbatim
+transcription and the list of what it does NOT give (yellow/all-red, cycle, tram-phase limits,
+detectors, counts, lane counts, U-turns) are in `sumo/data/real_signal_plan/README.md`. Traffic
+counts were not part of the answer. Preparatory analysis (branch `real-plan-prep`, not merged):
+`sumo/data/real_signal_plan/REAL_PLAN_ANALYSIS.md`.
+
 ## Code conventions
 
 - No training in evaluation/analysis scripts. `DO NOT train` in a task description is absolute.

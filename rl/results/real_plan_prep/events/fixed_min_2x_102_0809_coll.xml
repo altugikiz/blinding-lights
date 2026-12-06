@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2026-12-06T07:32:23.871638+03:00 by Eclipse SUMO sumo 1.27.1
+<sumoConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/sumoConfiguration.xsd">
+
+    <input>
+        <net-file value="/Users/altugikiz/Documents/GitHub/blinding-lights/sumo/v2s/osm.net.xml.gz"/>
+        <route-files value="/Users/altugikiz/Documents/GitHub/blinding-lights/rl/results/real_plan_prep/demand/gen_2.0_102.rou.xml,/Users/altugikiz/Documents/GitHub/blinding-lights/sumo/v2/v2.tram.0809.rou.xml"/>
+        <additional-files value="/Users/altugikiz/Documents/GitHub/blinding-lights/sumo/v2s/tls_real_plan.add.xml"/>
+    </input>
+
+    <output>
+        <tripinfo-output value="/var/folders/rh/q8pfrjx50mn9l741h3kc17w40000gn/T/tmp3e4i9hkr_trip.xml"/>
+        <collision-output value="/Users/altugikiz/Documents/GitHub/blinding-lights/rl/results/real_plan_prep/events/fixed_min_2x_102_0809_coll.xml"/>
+    </output>
+
+    <processing>
+        <collision.action value="warn"/>
+        <collision.check-junctions value="true"/>
+        <time-to-teleport value="-1"/>
+        <waiting-time-memory value="1000"/>
+        <max-depart-delay value="-1"/>
+    </processing>
+
+    <report>
+        <no-warnings value="true"/>
+    </report>
+
+    <traci_server>
+        <remote-port value="53048"/>
+    </traci_server>
+
+    <random_number>
+        <seed value="102"/>
+    </random_number>
+
+</sumoConfiguration>
+-->
+
+<collisions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/collision_file.xsd">
+</collisions>

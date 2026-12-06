@@ -76,3 +76,55 @@ configuration"), recorded for honesty; no result changed.
   limitation, not a result.
 - **Conservative green floor.** The rule by design **never ends a green before 10 s true green**;
   the residual ON zone time-loss (≈3.4–5.6 s) partly reflects this choice, not an inherent floor.
+
+## E6 — `LINK_MOVEMENTS` movement labels (2026-12-06, branch `real-plan-prep`)
+`rl/approach_defs.py` `LINK_MOVEMENTS` gave wrong movement **text labels** for 14 of the 21 TLS
+links. The (from-edge, from-lane, to-edge) tuples were correct. Labels were corrected to SUMO's
+connection `dir` in `sumo/v2s/osm.net.xml.gz` (verified with sumolib: 0 mismatches after the fix;
+mapping table in `sumo/data/real_signal_plan/REAL_PLAN_ANALYSIS.md` §1). Only the labels changed.
+
+| link | approach | old label | new label |
+|---|---|---|---|
+| 0 | north | straight | right |
+| 1 | north | U-turn | straight |
+| 3 | north | right | U-turn |
+| 8 | east | U-turn | left |
+| 9 | east | left | U-turn |
+| 10 | tram | tram-T3:0 | tram westbound |
+| 11 | south | left | right |
+| 12 | south | right | straight |
+| 13 | south | straight | left |
+| 15 | west | straight | right |
+| 16 | west | U-turn | straight |
+| 18 | west | right | left |
+| 19 | west | left | U-turn |
+| 20 | tram | tram-T3:1 | tram eastbound |
+
+Unchanged: 2 left, 4 right, 5/6/7 straight, 14 U-turn, 17 straight.
+
+**Effect on logic and on study results: none.** A repo-wide grep (`grep -rn LINK_MOVEMENTS`) finds
+these consumers:
+- `ambulance_rule.py:77` matches links by (from-edge, to-edge) only; the label is unpacked and
+  ignored.
+- `make_v2net_routes.py:28`, `analysis/gridlock_diag.py:47,51`, `analysis/demand_saturation.py:61,67`
+  and `analysis/v2net_checks.py:38` use the label only through `.startswith("tram")`. The tram
+  labels still start with "tram", so the filter is unchanged.
+- `analysis/safety_audit.py:30` imports it and does not use it.
+- No controller, environment, reward, observation, mask, metric or gridlock rule reads the labels.
+
+No study result (E3, tram delay, gridlock, hypothesis verdicts) depends on them.
+
+**Effect on descriptive text/tables: yes, old names in these existing outputs (left unchanged):**
+- `rl/results/demand_saturation.md` per-movement tables. There, `meltem_west` "straight" =
+  straight + right merged (both old labels were "straight"; e.g. 107 at 1x), "left" is the west
+  U-turn, and "right" is the west left. The other approaches' names are permuted in the same way
+  as in the table above.
+- `rl/results/v2net_checks.md`: the collision/teleport table movement column (e.g.
+  "baha_south/right" is the south straight, "baha_north/U-turn" is the north straight) and the
+  text "meltem_west-left", which is the west U-turn.
+- `rl/results/ambulance_followup.md`: "Link 13 (straight)" is the south left; "Link 19 (left)" is
+  the west U-turn.
+- Console output of `rl/m2_diag.py` (head-vehicle movement column).
+
+The counts and link indices in these files are correct; only the movement names are wrong. To
+translate an old name, use the table above.

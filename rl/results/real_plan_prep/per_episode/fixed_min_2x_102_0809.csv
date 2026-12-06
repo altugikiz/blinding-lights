@@ -1,0 +1,2 @@
+controller,density,seed,window,n_scheduled_cars,n_arrived_cars,arrived_frac,gridlock,n_in_net_end,car_e3,tram_delay,tram_n,n_arrived_trams,maxq_north,maxq_east,maxq_south,maxq_west,backlog_north,backlog_east,backlog_south,backlog_west,backlog_uturn,coll_normal,coll_internal,viol_G_to_r_without_y,viol_r_to_y,min_green_observed,n_pt,n_tram_forced
+fixed_min,2x,102,0809,966,744,0.7702,1,80,205.03,73.65,10,10,6,48,8,38,0,90,0,35,17,0,0,0,0,8,10,10
