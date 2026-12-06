@@ -1,0 +1,170 @@
+"""
+rp_env.py — gymnasium environment for the RL controller of the real-plan study (§4a).
+
+Uses the shared episode core (rp_episode.RPEpisode: SUMO, DetectorInterface, Scheduler,
+metrics), so an RL episode executes exactly the code path of every other controller.
+
+* action  : Discrete(5) = next phase among P1..P4, PT at a decision point (D1)
+* mask    : the Scheduler's exact mask, exposed by action_masks() (D2)
+* obs     : 31 features, DetectorInterface.rl_observation (D3)
+* reward  : final-configuration zone pressure out − in − (w−1)·n_tram, w = 30, divided by σ,
+            computed at the end of each decision step (D5/D6)
+* episode : 3600 s; the time limit is a truncation (SB3 bootstraps on it, as the final config)
+
+Training mode (train=True), as rl/train_study_d.py Stage3DemandEnv / TLSEnv: every reset draws a
+demand level from {1,1.5,2,2.5,3} and a demand seed from 1 100 005–1 599 999, plus a random 1 h
+tram window in 06:30–20:30 (make_tram_routes.py --provisional, routes cut to the v2s edges),
+all from ONE generator numpy default_rng(1000 + seed). SUMO --seed = the training seed.
+Evaluation mode: fixed scenario / density / demand seed / tram window file.
+
+An action invalid under the exact mask (possible only in SB3's unmasked warm-up) is replaced by
+'hold' if valid, else the lowest valid index; replacements are counted per episode.
+"""
+from __future__ import annotations
+
+import gzip
+import shutil
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import gymnasium as gym
+import numpy as np
+
+import rp_config as C
+import rp_demand
+from rp_episode import RPEpisode
+
+_NET_EDGES = None
+
+
+def _net_edges():
+    global _NET_EDGES
+    if _NET_EDGES is None:
+        _NET_EDGES = {e.get("id") for e in ET.parse(gzip.open(C.NET)).getroot().findall("edge")
+                      if e.get("function") != "internal"}
+    return _NET_EDGES
+
+
+class RPEnv(gym.Env):
+    metadata = {"render_modes": []}
+
+    def __init__(self, sigma: float, train: bool = True, seed: int = 0, scenario: str = "main",
+                 density: str | None = None, demand_seed: int | None = None,
+                 window: str | None = None, w: float = C.TRAM_WEIGHT):
+        super().__init__()
+        self.sigma, self.train, self.seed_, self.scenario, self.w = sigma, train, seed, scenario, w
+        self.density, self.demand_seed, self.window = density, demand_seed, window
+        self.observation_space = gym.spaces.Box(0.0, 1.0, shape=(C.OBS_DIM,), dtype=np.float32)
+        self.action_space = gym.spaces.Discrete(5)
+        self.rng = np.random.default_rng(1000 + seed)
+        self.rng_state_before_reset = None
+        self.tmp = Path(tempfile.mkdtemp(prefix="rp_train_")) if train else None
+        self.ep = None
+        self.ep_info = {}
+        self.last_episode = None
+        self._mask = None
+        self._files = []
+
+    # ── demand / trams ──────────────────────────────────────────────────────────
+    def _tram_file(self) -> str:
+        fmt = "%H:%M"
+        ws, we = datetime.strptime("06:30", fmt), datetime.strptime("20:30", fmt)
+        latest = int((we - ws).total_seconds()) - 3600
+        off = int(self.rng.integers(0, latest + 1))
+        start = ws + timedelta(seconds=off)
+        out = self.tmp / f"tram_{start.strftime('%H%M%S')}_{off}.rou.xml"
+        cmd = [sys.executable, str(C.RL / "make_tram_routes.py"), "--sim-start", start.strftime(fmt),
+               "--sim-end", (start + timedelta(hours=1)).strftime(fmt), "--out-file", str(out),
+               "--provisional"]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        if r.returncode != 0:
+            raise RuntimeError(r.stderr)
+        tree = ET.parse(out)
+        for rt in tree.getroot().findall("route"):
+            rt.set("edges", " ".join(e for e in rt.get("edges").split() if e in _net_edges()))
+        tree.write(out)
+        self.ep_info["tram_window_start"] = start.strftime("%H:%M")
+        return str(out)
+
+    def _episode_files(self):
+        if self.train:
+            level = float(self.rng.choice(C.TRAIN_LEVELS))
+            dseed = int(self.rng.integers(C.TRAIN_DEMAND_SEED_LO, C.TRAIN_DEMAND_SEED_HI + 1))
+            dem = rp_demand.main_file(level, dseed, out_dir=self.tmp)
+            self.ep_info.update(level=level, demand_seed=dseed)
+            tram = self._tram_file()
+            self._files = [dem, tram]
+            return dem, tram, self.seed_
+        dem = rp_demand.demand_file(self.scenario, self.density, self.demand_seed)
+        self.ep_info.update(level=C.LEVELNUM[self.density], demand_seed=self.demand_seed)
+        return dem, str(C.TRAM_FILES[self.window]), self.demand_seed
+
+    def _cleanup_files(self):
+        for f in self._files:
+            try:
+                Path(f).unlink()
+            except OSError:
+                pass
+        self._files = []
+
+    # ── gym API ─────────────────────────────────────────────────────────────────
+    def reset(self, seed=None, options=None):
+        super().reset(seed=seed)
+        self._close_episode()
+        self.rng_state_before_reset = self.rng.bit_generator.state
+        self.ep_info = {"invalid_actions": 0}
+        dem, tram, sumo_seed = self._episode_files()
+        sc = "main" if self.train else self.scenario
+        self.ep = RPEpisode(sc, [dem, tram], sumo_seed=sumo_seed, demand_file=dem)
+        self.ep.start()
+        if not self.ep.advance():
+            raise RuntimeError("episode ended before the first decision")
+        return self._obs(), {"action_mask": self._mask.copy()}
+
+    def _obs(self):
+        st = self.ep.sched.state()
+        self._mask = self.ep.sched.mask()
+        return self.ep.det.rl_observation(st["cur"], st["elapsed"])
+
+    def action_masks(self) -> np.ndarray:
+        return self._mask.copy()
+
+    def step(self, action):
+        a = int(action)
+        if self._mask[a] < 0.5:
+            self.ep_info["invalid_actions"] += 1
+            cur = self.ep.sched.cur
+            a = cur if self._mask[cur] > 0.5 else int(np.flatnonzero(self._mask > 0.5)[0])
+        self.ep.sched.apply(a, self.ep.t)
+        due = self.ep.advance()
+        reward = self.ep.det.rl_reward_raw(self.w) / self.sigma
+        if due:
+            return self._obs(), reward, False, False, {"action_mask": self._mask.copy()}
+        # time limit reached -> truncation
+        st = self.ep.sched.state()
+        obs = self.ep.det.rl_observation(st["cur"], st["elapsed"])
+        self._close_episode()
+        return obs, reward, False, True, {"action_mask": np.ones(5, dtype=np.float32),
+                                          "episode_metrics": self.last_episode}
+
+    def _close_episode(self):
+        if self.ep is not None and not getattr(self.ep, "_closed", False):
+            m = self.ep.finish()
+            self.ep._closed = True
+            self.last_episode = {**self.ep_info, **m}
+            if self.train:
+                self._cleanup_files()
+        self.ep = None
+
+    def close(self):
+        if self.ep is not None:
+            try:
+                self._close_episode()
+            except Exception:
+                pass
+        if self.tmp is not None:
+            shutil.rmtree(self.tmp, ignore_errors=True)

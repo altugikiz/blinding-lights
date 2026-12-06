@@ -1,0 +1,122 @@
+"""
+rp_masked_dqn.py — MaskedDQN for the 5-action real-plan environment (PREREGISTRATION §4a, D1/D2).
+
+Behaviour copied from rl/masked_dqn.py (the final configuration's algorithm), changed only in
+the mask (5 actions, real-plan rules):
+  * predict(): greedy argmax over VALID actions (like MaskedDQN.predict, which overrides SB3's
+    epsilon-greedy predict; so — as in the final configuration — exploration happens only in
+    SB3's warm-up phase (num_timesteps < learning_starts, unmasked uniform actions)). The
+    acting mask is the scheduler's EXACT mask (action_mask argument, or mask_fn set by the env
+    wrapper); without either it falls back to the observation-derived mask.
+  * train(): identical target computation to MaskedDQN.train, with max over actions valid under
+    the OBSERVATION-DERIVED mask of s' (the PT re-lock guard is not observable; it only affects
+    rare states — documented in VERIFICATION.md).
+  * collect_rollouts(): after a resume, the FIRST rollout is shortened so gradient updates stay
+    on absolute timestep multiples of train_freq (exact-resume support; no effect otherwise).
+
+Observation-derived mask (obs layout of rp_detectors.rl_observation):
+  current = argmax obs[0:5]; elapsed/max = obs[6]; tram detected iff a tram distance feature
+  obs[25] (T3:0) or obs[28] (T3:1) is <= 100/600; force iff obs[30] >= 1.
+"""
+from __future__ import annotations
+
+import numpy as np
+import torch as th
+from stable_baselines3 import DQN
+from stable_baselines3.common.type_aliases import TrainFreq, TrainFrequencyUnit
+
+N_ACT = 5
+PT = 4
+_DET = (100.0 + 1e-3) / 600.0
+
+
+def mask_from_obs(obs: th.Tensor) -> th.Tensor:
+    b = obs.shape[0]
+    m = th.zeros(b, N_ACT, dtype=th.float32, device=obs.device)
+    cur = obs[:, 0:5].argmax(dim=1)
+    exhausted = obs[:, 6] >= 1.0
+    detected = (obs[:, 25] <= _DET) | (obs[:, 28] <= _DET)
+    forced = obs[:, 30] >= 1.0
+    m[:, 0:4] = 1.0
+    rows = th.arange(b, device=obs.device)
+    is_pt = cur == PT
+    # vehicle phase current: hold valid iff not exhausted
+    m[rows, cur] = th.where(is_pt, m[rows, cur], (~exhausted).float())
+    # PT: as new phase iff detected; as hold iff detected and not exhausted
+    m[:, PT] = th.where(is_pt, (detected & ~exhausted).float(), detected.float())
+    # shared 60 s force
+    f_new = forced & ~is_pt
+    f_hold = forced & is_pt & ~exhausted
+    for sel in (f_new, f_hold):
+        idx = sel.nonzero(as_tuple=True)[0]
+        if len(idx):
+            m[idx, :] = 0.0
+            m[idx, PT] = 1.0
+    return m
+
+
+class RPMaskedDQN(DQN):
+    mask_fn = None            # set by the training script: callable -> exact mask (np array)
+    _resume_align = None      # steps for the first rollout after a resume
+
+    def predict(self, observation, state=None, episode_start=None, deterministic=False,
+                action_mask=None):
+        obs_np = np.array(observation, dtype=np.float32)
+        single = obs_np.ndim == 1
+        if single:
+            obs_np = obs_np[np.newaxis, :]
+        obs_t = th.tensor(obs_np, dtype=th.float32, device=self.device)
+        with th.no_grad():
+            q = self.q_net(obs_t)
+        if action_mask is None and self.mask_fn is not None and single:
+            action_mask = self.mask_fn()
+        if action_mask is not None:
+            m = th.tensor(np.asarray(action_mask, dtype=np.float32).reshape(1, -1).repeat(
+                obs_np.shape[0], axis=0), device=self.device)
+        else:
+            m = mask_from_obs(obs_t)
+        q = q.clone()
+        q[m < 0.5] = float("-inf")
+        a = q.argmax(dim=1).cpu().numpy()
+        return (a[0] if single else a), state
+
+    def collect_rollouts(self, env, callback, train_freq, replay_buffer, action_noise=None,
+                         learning_starts=0, log_interval=None):
+        if self._resume_align:
+            train_freq = TrainFreq(self._resume_align, TrainFrequencyUnit.STEP)
+            self._resume_align = None
+        return super().collect_rollouts(env, callback, train_freq, replay_buffer,
+                                        action_noise=action_noise,
+                                        learning_starts=learning_starts,
+                                        log_interval=log_interval)
+
+    def train(self, gradient_steps: int, batch_size: int = 100) -> None:
+        # identical to rl/masked_dqn.py MaskedDQN.train except mask_from_obs (5 actions)
+        for _ in range(gradient_steps):
+            if self.replay_buffer.size() < batch_size:
+                return
+            rd = self.replay_buffer.sample(batch_size, env=self._vec_normalize_env)
+            with th.no_grad():
+                next_q = self.q_net_target(rd.next_observations)
+                nm = mask_from_obs(rd.next_observations.float())
+                next_q = next_q.clone()
+                next_q[nm < 0.5] = float("-inf")
+                next_q_max, _ = next_q.max(dim=1)
+                next_q_max = th.where(th.isinf(next_q_max), th.zeros_like(next_q_max), next_q_max)
+                target_q = rd.rewards.flatten() + (1 - rd.dones.flatten()) * self.gamma * next_q_max
+            current_q = self.q_net(rd.observations)
+            taken = current_q.gather(1, rd.actions.long().flatten().unsqueeze(1)).squeeze(1)
+            loss = th.nn.functional.smooth_l1_loss(taken, target_q)
+            self._last_td_loss = float(loss.item())
+            try:
+                self.logger.record("train/loss", self._last_td_loss)
+            except Exception:
+                pass
+            self.policy.optimizer.zero_grad()
+            loss.backward()
+            th.nn.utils.clip_grad_norm_(self.policy.parameters(), self.max_grad_norm)
+            self.policy.optimizer.step()
+            self._n_updates += 1
+            if self._n_updates % self.target_update_interval == 0:
+                for p, tp in zip(self.q_net.parameters(), self.q_net_target.parameters()):
+                    tp.data.copy_(self.tau * p.data + (1 - self.tau) * tp.data)
