@@ -6,13 +6,29 @@ the mask (5 actions, real-plan rules):
   * predict(): greedy argmax over VALID actions (like MaskedDQN.predict, which overrides SB3's
     epsilon-greedy predict; so — as in the final configuration — exploration happens only in
     SB3's warm-up phase (num_timesteps < learning_starts, unmasked uniform actions)). The
-    acting mask is the scheduler's EXACT mask (action_mask argument, or mask_fn set by the env
-    wrapper); without either it falls back to the observation-derived mask.
+    acting mask is the scheduler's EXACT mask when action_mask is passed (evaluation) or, for a
+    1-D observation, mask_fn; otherwise the observation-derived mask. NOTE: SB3 training calls
+    predict with the VecEnv batch of shape (1, 31), so the greedy training action uses the
+    observation-derived mask (it differs from the exact mask only under the PT re-lock guard;
+    an action invalid there is replaced by the environment and counted). See PHASE_B_TESTS.md.
   * train(): identical target computation to MaskedDQN.train, with max over actions valid under
     the OBSERVATION-DERIVED mask of s' (the PT re-lock guard is not observable; it only affects
     rare states — documented in VERIFICATION.md).
-  * collect_rollouts(): after a resume, the FIRST rollout is shortened so gradient updates stay
+  * collect_rollouts(): after a resume at a rollout end (num_timesteps % train_freq == 0, past
+    learning_starts) the pending gradient update is run first; otherwise the FIRST rollout
+    after a resume is shortened so gradient updates stay
     on absolute timestep multiples of train_freq (exact-resume support; no effect otherwise).
+
+Training arms (PREREGISTRATION Amendment 2 b), attribute `arm` (runtime only, never saved):
+  * "faithful" (default): the behaviour above, exactly as in Phase A.
+  * "eps": masked epsilon-greedy. In a training action choice (predict with
+    deterministic=False, i.e. SB3 _sample_action after warm-up) with probability
+    self.exploration_rate (SB3's configured linear schedule) the action is drawn uniformly
+    among the currently VALID actions of the exact mask; otherwise the masked argmax. The
+    draws use numpy's global generator, which the trainer's resume state restores.
+    Evaluation (deterministic=True) is greedy in both arms. The warm-up is unchanged.
+  After every one-row predict, `_last_pred` holds (eps, explored, action)
+  for the trainer's action log; it does not affect behaviour.
 
 Observation-derived mask (obs layout of rp_detectors.rl_observation):
   current = argmax obs[0:5]; elapsed/max = obs[6]; tram detected iff a tram distance feature
@@ -55,14 +71,22 @@ def mask_from_obs(obs: th.Tensor) -> th.Tensor:
     return m
 
 
+ARMS = ("faithful", "eps")
+
+
 class RPMaskedDQN(DQN):
+    arm = "faithful"          # training arm (Amendment 2 b); set by the training script
+    _last_pred = None         # (eps, explored, action) of the last one-row predict
     mask_fn = None            # set by the training script: callable -> exact mask (np array)
     _resume_align = None      # steps for the first rollout after a resume
+    _resume_train_first = False   # resume exactly at a rollout end: run its pending update first
     _post_step_hook = None    # one-shot callable run at the END of _on_step (resume save)
 
     def _excluded_save_params(self):
         # runtime-only attributes: never pickled into model files
-        return super()._excluded_save_params() + ["mask_fn", "_post_step_hook", "_resume_align"]
+        return super()._excluded_save_params() + ["mask_fn", "_post_step_hook", "_resume_align",
+                                                  "_resume_train_first",
+                                                  "arm", "_last_pred"]
 
     def _on_step(self) -> None:
         # SB3 collect_rollouts order: env.step -> callback.on_step -> _store_transition ->
@@ -92,10 +116,39 @@ class RPMaskedDQN(DQN):
         q = q.clone()
         q[m < 0.5] = float("-inf")
         a = q.argmax(dim=1).cpu().numpy()
+        if obs_np.shape[0] == 1:
+            # SB3 training passes the VecEnv batch (1, 31) here, so `single` is False in
+            # training and the greedy choice above uses the observation-derived mask (as in
+            # Phase A). Exploration (eps arm) draws among the EXACT mask's valid actions.
+            eps = float(self.exploration_rate)
+            explored = False
+            if self.arm == "eps" and not deterministic:
+                if action_mask is not None:
+                    exact = np.asarray(action_mask, dtype=np.float32).reshape(-1)
+                elif self.mask_fn is not None:
+                    exact = np.asarray(self.mask_fn(), dtype=np.float32).reshape(-1)
+                else:
+                    exact = m[0].cpu().numpy()
+                valid = np.flatnonzero(exact > 0.5)
+                if np.random.rand() < eps:
+                    a = np.array([valid[np.random.randint(len(valid))]], dtype=a.dtype)
+                    explored = True
+            elif self.arm not in ARMS:
+                raise ValueError(f"unknown arm {self.arm!r}")
+            self._last_pred = (0.0 if deterministic else eps, explored, int(a[0]))
         return (a[0] if single else a), state
 
     def collect_rollouts(self, env, callback, train_freq, replay_buffer, action_noise=None,
                          learning_starts=0, log_interval=None):
+        if self._resume_train_first:
+            # The resume point is a rollout end (num_timesteps % train_freq == 0): the
+            # uninterrupted run performed this rollout's gradient update right after the saved
+            # step, before collecting the next step. Perform it now, inside learn() after
+            # _setup_learn, exactly as SB3's learn loop would have.
+            self._resume_train_first = False
+            gs = self.gradient_steps if self.gradient_steps >= 0 else train_freq.frequency
+            if gs > 0:
+                self.train(batch_size=self.batch_size, gradient_steps=gs)
         if self._resume_align:
             train_freq = TrainFreq(self._resume_align, TrainFrequencyUnit.STEP)
             self._resume_align = None

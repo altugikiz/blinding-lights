@@ -125,7 +125,8 @@ class DetectorInterface:
     def mp_scores(self, mode: str) -> np.ndarray:
         """Max-Pressure phase scores over the 4 vehicle phases (PT scored 0; it is selected by
         the proactive tram rule). headlink: pressure.lane_demands head-link assignment
-        (final configuration). full: PressLight Def 5.3 via pressure.movement_demands."""
+        (final configuration). full: PressLight Def 5.3 via pressure.movement_demands.
+        approach: Amendment 2a descriptive variant (approach lane counts only)."""
         import pressure
         s = np.zeros(len(C.PHASES), dtype=np.float64)
         if mode == "headlink":
@@ -141,6 +142,15 @@ class DetectorInterface:
                 for i, p in enumerate(C.PHASES[:4]):
                     if dmd["link"] in self.plan["green"][p]:
                         s[i] += dmd["q_in"] - dmd["q_out"]
+        elif mode == "approach":
+            # Amendment 2a (descriptive only): approach-level-only pressure = vehicles on the
+            # phase's own car approach lanes within ZONE_M of the stop line, from lane positions
+            # only (no movement / head link / route / upstream edges / outgoing counts).
+            for i, p in enumerate(C.PHASES[:4]):
+                for lane in self.phase_lanes[p]:
+                    start = max(0.0, self.lane_len[lane] - C.ZONE_M)
+                    s[i] += sum(1 for v in traci.lane.getLastStepVehicleIDs(lane)
+                                if traci.vehicle.getLanePosition(v) >= start)
         else:
             raise ValueError(mode)
         return s

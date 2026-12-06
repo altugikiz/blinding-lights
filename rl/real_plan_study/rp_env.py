@@ -135,6 +135,10 @@ class RPEnv(gym.Env):
 
     def step(self, action):
         a = int(action)
+        # pre-step mask and 60 s force state, read by the trainer's action log (no effect on
+        # the dynamics)
+        self.last_step_mask = self._mask.copy()
+        self.last_step_forced = self.ep.det.tram_max_wait() >= C.TRAM_FORCE_S
         if self._mask[a] < 0.5:
             self.ep_info["invalid_actions"] += 1
             cur = self.ep.sched.cur

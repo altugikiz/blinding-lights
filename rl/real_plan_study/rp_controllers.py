@@ -135,7 +135,8 @@ class RLPolicy:
 
 
 def build(spec: str, seed: int = 0, model=None):
-    """spec: fixed | replica:<g_p>:<d_det> | mp:<headlink|full> | rl_random | rl"""
+    """spec: fixed | replica:<g_p>:<d_det> | mp:<headlink|full|approach> | rl_random | rl
+    (mp:approach = Amendment 2a descriptive approach-level-only variant)"""
     if spec == "fixed":
         return FixedTime()
     if spec.startswith("replica:"):
