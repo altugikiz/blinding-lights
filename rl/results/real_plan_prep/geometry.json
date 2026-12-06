@@ -1,0 +1,192 @@
+{
+ "junction_centre_xy": [
+  1113.98,
+  966.23
+ ],
+ "net_proj": "UTM zone 36 (net location projParameter)",
+ "edges": {
+  "336112873#4": {
+   "name": "Baha Sürelsan Caddesi",
+   "lanes": 1,
+   "length_m": 58.9,
+   "heading_deg": 187.7,
+   "centroid_rel_m": [
+    1.2,
+    47.1
+   ],
+   "lane_widths_m": [
+    3.2
+   ],
+   "speed_ms": 13.89
+  },
+  "91763916#5": {
+   "name": "Meltem Bulvarı",
+   "lanes": 3,
+   "length_m": 145.5,
+   "heading_deg": 270.5,
+   "centroid_rel_m": [
+    84.8,
+    7.2
+   ],
+   "lane_widths_m": [
+    3.2,
+    3.2,
+    3.2
+   ],
+   "speed_ms": 13.89
+  },
+  "91763930#2": {
+   "name": "Baha Sürelsan Caddesi",
+   "lanes": 1,
+   "length_m": 130.1,
+   "heading_deg": 7.1,
+   "centroid_rel_m": [
+    -4.9,
+    -81.8
+   ],
+   "lane_widths_m": [
+    3.2
+   ],
+   "speed_ms": 13.89
+  },
+  "963338738#0": {
+   "name": "Meltem Bulvarı",
+   "lanes": 2,
+   "length_m": 208.2,
+   "heading_deg": 89.6,
+   "centroid_rel_m": [
+    -173.0,
+    -7.4
+   ],
+   "lane_widths_m": [
+    3.2,
+    3.2
+   ],
+   "speed_ms": 13.89
+  },
+  "963340892#11": {
+   "name": "(tram)",
+   "lanes": 1,
+   "length_m": 541.1,
+   "heading_deg": 272.2,
+   "centroid_rel_m": [
+    277.6,
+    -5.2
+   ],
+   "lane_widths_m": [
+    3.2
+   ],
+   "speed_ms": 13.89
+  },
+  "963340891#3": {
+   "name": "(tram)",
+   "lanes": 1,
+   "length_m": 169.7,
+   "heading_deg": 90.9,
+   "centroid_rel_m": [
+    -97.1,
+    0.1
+   ],
+   "lane_widths_m": [
+    3.2
+   ],
+   "speed_ms": 13.89
+  },
+  "91763916#7": {
+   "name": "Meltem Bulvarı",
+   "lanes": 3,
+   "length_m": 166.9,
+   "heading_deg": 270.9,
+   "centroid_rel_m": [
+    -110.2,
+    9.5
+   ],
+   "lane_widths_m": [
+    3.2,
+    3.2,
+    3.2
+   ],
+   "speed_ms": 13.89
+  },
+  "963338738#3": {
+   "name": "Meltem Bulvarı",
+   "lanes": 2,
+   "length_m": 154.3,
+   "heading_deg": 92.1,
+   "centroid_rel_m": [
+    88.5,
+    -12.4
+   ],
+   "lane_widths_m": [
+    3.2,
+    3.2
+   ],
+   "speed_ms": 13.89
+  },
+  "336112873#8": {
+   "name": "Baha Sürelsan Caddesi",
+   "lanes": 1,
+   "length_m": 152.6,
+   "heading_deg": 187.0,
+   "centroid_rel_m": [
+    -16.5,
+    -91.7
+   ],
+   "lane_widths_m": [
+    3.2
+   ],
+   "speed_ms": 13.89
+  },
+  "91763930#6": {
+   "name": "Baha Sürelsan Caddesi",
+   "lanes": 1,
+   "length_m": 58.7,
+   "heading_deg": 6.3,
+   "centroid_rel_m": [
+    10.2,
+    46.0
+   ],
+   "lane_widths_m": [
+    3.2
+   ],
+   "speed_ms": 13.89
+  },
+  "963340892#14": {
+   "name": "(tram)",
+   "lanes": 1,
+   "length_m": 169.6,
+   "heading_deg": 270.7,
+   "centroid_rel_m": [
+    -97.0,
+    3.8
+   ],
+   "lane_widths_m": [
+    3.2
+   ],
+   "speed_ms": 13.89
+  },
+  "963340891#6": {
+   "name": "(tram)",
+   "lanes": 1,
+   "length_m": 549.8,
+   "heading_deg": 92.2,
+   "centroid_rel_m": [
+    274.9,
+    -11.2
+   ],
+   "lane_widths_m": [
+    3.2
+   ],
+   "speed_ms": 13.89
+  }
+ },
+ "meltem_camii": {
+  "osm_way": 91763898,
+  "osm_name": "Meltem Camii",
+  "centroid_rel_m": [
+   45.2,
+   33.6
+  ],
+  "bearing_from_junction_deg": 53.4
+ }
+}

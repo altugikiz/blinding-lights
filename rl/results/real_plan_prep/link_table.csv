@@ -1,0 +1,22 @@
+link,from_lane,to_lane,dir,approach,street,from_heading_deg,req_index,expected_group,verified
+0,336112873#4_0,91763916#7_0,r,north,Baha Sürelsan Caddesi,187.7,0,4,yes
+1,336112873#4_0,336112873#8_0,s,north,Baha Sürelsan Caddesi,187.7,1,4,yes
+2,336112873#4_0,963338738#3_1,l,north,Baha Sürelsan Caddesi,187.7,2,4,yes
+3,336112873#4_0,91763930#6_0,t,north,Baha Sürelsan Caddesi,187.7,3,U-turn (not on plan),yes
+4,91763916#5_0,91763930#6_0,r,east,Meltem Bulvarı,270.5,4,2,yes
+5,91763916#5_0,91763916#7_0,s,east,Meltem Bulvarı,270.5,5,2,yes
+6,91763916#5_1,91763916#7_1,s,east,Meltem Bulvarı,270.5,6,2,yes
+7,91763916#5_2,91763916#7_2,s,east,Meltem Bulvarı,270.5,7,2,yes
+8,91763916#5_2,336112873#8_0,l,east,Meltem Bulvarı,270.5,8,15,yes
+9,91763916#5_2,963338738#3_1,t,east,Meltem Bulvarı,270.5,9,U-turn (not on plan),yes
+10,963340892#11_0,963340892#14_0,s,tram,(tram track),272.2,10,13,yes
+11,91763930#2_0,963338738#3_0,r,south,Baha Sürelsan Caddesi,7.1,11,3,yes
+12,91763930#2_0,91763930#6_0,s,south,Baha Sürelsan Caddesi,7.1,12,3,yes
+13,91763930#2_0,91763916#7_2,l,south,Baha Sürelsan Caddesi,7.1,13,3,yes
+14,91763930#2_0,336112873#8_0,t,south,Baha Sürelsan Caddesi,7.1,14,U-turn (not on plan),yes
+15,963338738#0_0,336112873#8_0,r,west,Meltem Bulvarı,89.6,15,1,yes
+16,963338738#0_0,963338738#3_0,s,west,Meltem Bulvarı,89.6,16,1,yes
+17,963338738#0_1,963338738#3_1,s,west,Meltem Bulvarı,89.6,17,1,yes
+18,963338738#0_1,91763930#6_0,l,west,Meltem Bulvarı,89.6,18,14,yes
+19,963338738#0_1,91763916#7_2,t,west,Meltem Bulvarı,89.6,19,U-turn (not on plan),yes
+20,963340891#3_0,963340891#6_0,s,tram,(tram track),90.9,20,13,yes

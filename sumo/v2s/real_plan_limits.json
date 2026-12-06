@@ -1,0 +1,84 @@
+{
+ "source": "Tramvayli_Kavsak_Sinyalizasyon_Plani_MELTEM.jpg (Antalya BB Trafik Şube Müdürlüğü, CİMER answer 28.10.2026), FAZ SIRALAMALARI table",
+ "retrieved": "2026-10-28",
+ "verified": true,
+ "phases": {
+  "P1": {
+   "groups": [
+    1,
+    7,
+    9,
+    11,
+    12,
+    14
+   ],
+   "min_green_s": 8,
+   "max_green_s": 55
+  },
+  "P2": {
+   "groups": [
+    2,
+    5,
+    7,
+    8,
+    11,
+    15
+   ],
+   "min_green_s": 8,
+   "max_green_s": 45
+  },
+  "P3": {
+   "groups": [
+    3,
+    5,
+    7,
+    9,
+    10
+   ],
+   "min_green_s": 8,
+   "max_green_s": 30
+  },
+  "P4": {
+   "groups": [
+    4,
+    5,
+    6,
+    9,
+    11
+   ],
+   "min_green_s": 8,
+   "max_green_s": 30
+  },
+  "PT": {
+   "groups": [
+    1,
+    2,
+    13
+   ],
+   "min_green_s": null,
+   "max_green_s": null,
+   "note": "TRAMVAY FAZI, on demand; the plan gives NO green limits for it"
+  }
+ },
+ "phase_index_in_tls_real_plan": {
+  "P1": 0,
+  "P2": 3,
+  "P3": 6,
+  "P4": 9,
+  "PT": 12
+ },
+ "not_given_by_plan": [
+  "yellow duration",
+  "all-red duration",
+  "cycle length",
+  "PT (tram phase) min/max green",
+  "detector positions",
+  "traffic counts",
+  "lane counts"
+ ],
+ "assumed_in_this_branch": {
+  "yellow_s": 3,
+  "all_red_s": 3,
+  "uturns": "red in all phases"
+ }
+}
