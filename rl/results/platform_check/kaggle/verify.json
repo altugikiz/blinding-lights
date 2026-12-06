@@ -1,0 +1,27 @@
+{
+ "verdict": "IDENTICAL",
+ "episodes": 20,
+ "compared": 20,
+ "missing": [],
+ "metric_files_byte_identical": 20,
+ "greens_files_identical": 20,
+ "greens_files_different": [],
+ "columns": 44,
+ "columns_all_exact": 44,
+ "mismatching_columns": {},
+ "hard_mismatch_columns": [],
+ "float_columns_over_tolerance": [],
+ "demand_regen": {
+  "rc": 0,
+  "files": 15,
+  "byte_identical": 15,
+  "different": [],
+  "seconds": 0.3
+ },
+ "batch_rc": 0,
+ "workers": 4,
+ "seconds": 102.1,
+ "resumed": false,
+ "s_per_episode_throughput": 5.1,
+ "section_wall_s": 102.9
+}

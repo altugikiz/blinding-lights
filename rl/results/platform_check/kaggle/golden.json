@@ -1,0 +1,19 @@
+{
+ "verdict": "IDENTICAL",
+ "golden_check_rc": 0,
+ "golden_pass": true,
+ "golden_table": [
+  "\u2500\u2500 GOLDEN regression: actuated(y3+skip), 1x, seed 42, 08:00-09:00, w/ trams \u2500\u2500",
+  "  metric                   got    golden    tol   status",
+  "  arrived                  821       821      0   PASS",
+  "  tram_delay_mean        20.65     20.65   0.05   PASS",
+  "  e3_mean                 8.73      8.73   0.05   PASS",
+  "  GOLDEN: PASS"
+ ],
+ "golden_values_equal_at_stored_precision": true,
+ "fields": 38,
+ "fields_exact": 38,
+ "field_diffs": {},
+ "seconds": 15.4,
+ "section_wall_s": 28.6
+}

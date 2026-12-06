@@ -1,0 +1,39 @@
+{
+ "verdict": "IDENTICAL",
+ "episodes": 112,
+ "compared": 112,
+ "missing": [],
+ "metric_files_byte_identical": 112,
+ "greens_files_identical": 112,
+ "greens_files_different": [],
+ "columns": 42,
+ "columns_all_exact": 42,
+ "mismatching_columns": {},
+ "hard_mismatch_columns": [],
+ "float_columns_over_tolerance": [],
+ "frozen_selection": {
+  "complete": true,
+  "selected_replica": "replica:3:20",
+  "rule_replica": "0-gridlock rule",
+  "selected_mp": "mp:headlink",
+  "rule_mp": "0-gridlock rule",
+  "picks_identical": true,
+  "yaml_values_identical": true,
+  "yaml_checks": {
+   "replica_spec": true,
+   "mp_spec": true,
+   "replica_car": true,
+   "replica_tram": true,
+   "replica_grid": true,
+   "mp_car": true,
+   "mp_tram": true,
+   "mp_grid": true
+  }
+ },
+ "batch_rc": 0,
+ "workers": 4,
+ "seconds": 512.4,
+ "resumed": false,
+ "s_per_episode_throughput": 4.57,
+ "section_wall_s": 512.4
+}

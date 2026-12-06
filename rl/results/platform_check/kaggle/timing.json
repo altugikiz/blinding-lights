@@ -1,0 +1,124 @@
+{
+ "verdict": "DIFFERENT",
+ "eval": {
+  "1": {
+   "rc": 0,
+   "wall_s": 156.4,
+   "s_per_episode": 13.03
+  },
+  "2": {
+   "rc": 0,
+   "wall_s": 100.1,
+   "s_per_episode": 8.34
+  },
+  "3": {
+   "rc": 0,
+   "wall_s": 72.3,
+   "s_per_episode": 6.02
+  },
+  "4": {
+   "rc": 0,
+   "wall_s": 55.1,
+   "s_per_episode": 4.59
+  }
+ },
+ "best_workers": 4,
+ "timing_jobs": 12,
+ "train": {
+  "1": {
+   "steps_per_s_per_run": 20.1,
+   "source": "section 4 (smoke run)"
+  },
+  "4": {
+   "steps_per_s_per_run": 15.8,
+   "per_copy": [
+    15.8,
+    15.8,
+    15.9,
+    15.8
+   ],
+   "aggregate_steps_per_s": 63.3,
+   "wall_s": 639.6
+  }
+ },
+ "concurrent_copies": {
+  "copy1": {
+   "rc": 0,
+   "verdict": "DIFFERENT",
+   "hashes_equal": false
+  },
+  "copy2": {
+   "rc": 0,
+   "verdict": "DIFFERENT",
+   "hashes_equal": false
+  },
+  "copy3": {
+   "rc": 0,
+   "verdict": "DIFFERENT",
+   "hashes_equal": false
+  },
+  "copy4": {
+   "rc": 0,
+   "verdict": "DIFFERENT",
+   "hashes_equal": false
+  }
+ },
+ "projections": {
+  "training_32runs_1_session": {
+   "runs": 32,
+   "steps_per_run": 200000,
+   "parallel_per_session": 4,
+   "hours_per_run": 3.52,
+   "waves": 8,
+   "wall_h": 28.1,
+   "12h_sessions_needed_per_lane": 3
+  },
+  "training_32runs_3_session": {
+   "runs": 32,
+   "steps_per_run": 200000,
+   "parallel_per_session": 4,
+   "hours_per_run": 3.52,
+   "waves": 3,
+   "wall_h": 10.5,
+   "12h_sessions_needed_per_lane": 1
+  },
+  "training_16runs_1_session": {
+   "runs": 16,
+   "steps_per_run": 200000,
+   "parallel_per_session": 4,
+   "hours_per_run": 3.52,
+   "waves": 4,
+   "wall_h": 14.1,
+   "12h_sessions_needed_per_lane": 2
+  },
+  "training_16runs_3_session": {
+   "runs": 16,
+   "steps_per_run": 200000,
+   "parallel_per_session": 4,
+   "hours_per_run": 3.52,
+   "waves": 2,
+   "wall_h": 7.0,
+   "12h_sessions_needed_per_lane": 1
+  },
+  "training_32runs_1_session_1_worker": {
+   "wall_h": 88.4
+  },
+  "training_16runs_1_session_1_worker": {
+   "wall_h": 44.2
+  },
+  "health_check_1_session": {
+   "episodes": 210,
+   "workers": 4,
+   "s_per_episode": 4.59,
+   "wall_h": 0.27
+  },
+  "health_check_3_session": {
+   "episodes": 210,
+   "workers": 4,
+   "s_per_episode": 4.59,
+   "wall_h": 0.09
+  }
+ },
+ "note": "projections are estimates: training throughput from the 10 000-step smoke run (early, untrained policy); evaluation from 12 rl_random/mp:full episodes at 1x/2x/3x",
+ "section_wall_s": 1023.5
+}

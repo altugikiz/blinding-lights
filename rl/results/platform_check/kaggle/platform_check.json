@@ -1,0 +1,316 @@
+{
+ "verdict": "DIFFERENT",
+ "sections": {
+  "golden": "IDENTICAL",
+  "verify": "IDENTICAL",
+  "selection": "IDENTICAL",
+  "smoke": "DIFFERENT",
+  "timing": "DIFFERENT"
+ },
+ "env": {
+  "python": "3.12.12",
+  "executable": "/kaggle/temp/venv/bin/python",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "logical_cpus": 4,
+  "packages": {
+   "torch": "2.14.0+cpu",
+   "numpy": "2.5.3",
+   "stable_baselines3": "2.9.0",
+   "gymnasium": "1.3.0",
+   "sumo-rl": "1.4.5",
+   "traci": "1.27.1",
+   "sumolib": "1.27.1",
+   "pandas": "3.0.6",
+   "scipy": "1.18.1",
+   "eclipse-sumo": "1.27.1"
+  },
+  "git_head": "c0d00a8980b7aa30ece3ea61a95066002c8a1cfc",
+  "sumo_home": "/kaggle/temp/venv/lib/python3.12/site-packages/sumo",
+  "how": "venv eclipse-sumo",
+  "sumo_version": "Eclipse SUMO sumo 1.27.1",
+  "sumo_build": "unknown"
+ },
+ "results": {
+  "golden": {
+   "verdict": "IDENTICAL",
+   "golden_check_rc": 0,
+   "golden_pass": true,
+   "golden_table": [
+    "\u2500\u2500 GOLDEN regression: actuated(y3+skip), 1x, seed 42, 08:00-09:00, w/ trams \u2500\u2500",
+    "  metric                   got    golden    tol   status",
+    "  arrived                  821       821      0   PASS",
+    "  tram_delay_mean        20.65     20.65   0.05   PASS",
+    "  e3_mean                 8.73      8.73   0.05   PASS",
+    "  GOLDEN: PASS"
+   ],
+   "golden_values_equal_at_stored_precision": true,
+   "fields": 38,
+   "fields_exact": 38,
+   "field_diffs": {},
+   "seconds": 15.4,
+   "section_wall_s": 28.6
+  },
+  "verify": {
+   "verdict": "IDENTICAL",
+   "episodes": 20,
+   "compared": 20,
+   "missing": [],
+   "metric_files_byte_identical": 20,
+   "greens_files_identical": 20,
+   "greens_files_different": [],
+   "columns": 44,
+   "columns_all_exact": 44,
+   "mismatching_columns": {},
+   "hard_mismatch_columns": [],
+   "float_columns_over_tolerance": [],
+   "demand_regen": {
+    "rc": 0,
+    "files": 15,
+    "byte_identical": 15,
+    "different": [],
+    "seconds": 0.3
+   },
+   "batch_rc": 0,
+   "workers": 4,
+   "seconds": 102.1,
+   "resumed": false,
+   "s_per_episode_throughput": 5.1,
+   "section_wall_s": 102.9
+  },
+  "selection": {
+   "verdict": "IDENTICAL",
+   "episodes": 112,
+   "compared": 112,
+   "missing": [],
+   "metric_files_byte_identical": 112,
+   "greens_files_identical": 112,
+   "greens_files_different": [],
+   "columns": 42,
+   "columns_all_exact": 42,
+   "mismatching_columns": {},
+   "hard_mismatch_columns": [],
+   "float_columns_over_tolerance": [],
+   "frozen_selection": {
+    "complete": true,
+    "selected_replica": "replica:3:20",
+    "rule_replica": "0-gridlock rule",
+    "selected_mp": "mp:headlink",
+    "rule_mp": "0-gridlock rule",
+    "picks_identical": true,
+    "yaml_values_identical": true,
+    "yaml_checks": {
+     "replica_spec": true,
+     "mp_spec": true,
+     "replica_car": true,
+     "replica_tram": true,
+     "replica_grid": true,
+     "mp_car": true,
+     "mp_tram": true,
+     "mp_grid": true
+    }
+   },
+   "batch_rc": 0,
+   "workers": 4,
+   "seconds": 512.4,
+   "resumed": false,
+   "s_per_episode_throughput": 4.57,
+   "section_wall_s": 512.4
+  },
+  "smoke": {
+   "verdict": "DIFFERENT",
+   "log_rows_ref": 27,
+   "log_rows_new": 26,
+   "log_rows_exact_excl_wall": 5,
+   "first_differing_row": {
+    "row": 5,
+    "fields": {
+     "td_loss": [
+      "3.1692893505096436",
+      "3.1692895889282227"
+     ]
+    }
+   },
+   "log_float_max_rel": {
+    "td_loss": 0.8565639882894643,
+    "ep_reward_scaled": 0.41871409926408615,
+    "car_e3": 0.5416326774238476,
+    "tram_delay": 0.9241267638214202
+   },
+   "hashes": {
+    "ck_2500_steps.zip": {
+     "ref": "028a1bd2a62e4aa1d477566b33f4512d32105625988e377c0000c3b581d64ad8",
+     "new": "17e1ebfdab6a2f317ea77f7d33e350fc5403b6f546d2e1a597f4fd13405d0cf2",
+     "equal": false
+    },
+    "ck_5000_steps.zip": {
+     "ref": "1a6c1d5a2386cbf9e843b342eaff1f191a13d31de6cb8840485731f0dbdd554f",
+     "new": "dbe6d7ff0c6be28181066648a3379c2867a2819e86c5c50f449161188c3ac06a",
+     "equal": false
+    },
+    "ck_7500_steps.zip": {
+     "ref": "f688b3dc172ebefb5da0d276500bbc22a30d725a17e1e26ccd528fd5c62e73d4",
+     "new": "dbb5b90d946f40d06aad06de56d6833d4eb0c9b1a608b84937c4257959eb32ec",
+     "equal": false
+    },
+    "ck_10000_steps.zip": {
+     "ref": "ee60e459c856d37b26221c62d648816b11cdfcc032e68078102c998c990fa08b",
+     "new": "524a49e924be728127b927d62f4b913694194666f55516f5773daff78d5bbb17",
+     "equal": false
+    },
+    "final.zip": {
+     "ref": "fae49c109a4061311779b0d06e797fa785644b69539348ff99097d79d972e821",
+     "new": "12e2debfb9cf7cbe439649d68cd0f525b7bc84b13a2b955227bdacff32ce8cee",
+     "equal": false
+    }
+   },
+   "params_max_abs_diff": {
+    "ck_2500_steps.zip": 0.0007363781332969666,
+    "ck_5000_steps.zip": 0.032049537636339664,
+    "ck_7500_steps.zip": 0.09846462309360504,
+    "ck_10000_steps.zip": 0.1434703916311264,
+    "final.zip": 0.1435314640402794
+   },
+   "train_rc": 0,
+   "seconds": 505.5,
+   "steps_per_s": 20.1,
+   "section_wall_s": 507.1
+  },
+  "timing": {
+   "verdict": "DIFFERENT",
+   "eval": {
+    "1": {
+     "rc": 0,
+     "wall_s": 156.4,
+     "s_per_episode": 13.03
+    },
+    "2": {
+     "rc": 0,
+     "wall_s": 100.1,
+     "s_per_episode": 8.34
+    },
+    "3": {
+     "rc": 0,
+     "wall_s": 72.3,
+     "s_per_episode": 6.02
+    },
+    "4": {
+     "rc": 0,
+     "wall_s": 55.1,
+     "s_per_episode": 4.59
+    }
+   },
+   "best_workers": 4,
+   "timing_jobs": 12,
+   "train": {
+    "1": {
+     "steps_per_s_per_run": 20.1,
+     "source": "section 4 (smoke run)"
+    },
+    "4": {
+     "steps_per_s_per_run": 15.8,
+     "per_copy": [
+      15.8,
+      15.8,
+      15.9,
+      15.8
+     ],
+     "aggregate_steps_per_s": 63.3,
+     "wall_s": 639.6
+    }
+   },
+   "concurrent_copies": {
+    "copy1": {
+     "rc": 0,
+     "verdict": "DIFFERENT",
+     "hashes_equal": false
+    },
+    "copy2": {
+     "rc": 0,
+     "verdict": "DIFFERENT",
+     "hashes_equal": false
+    },
+    "copy3": {
+     "rc": 0,
+     "verdict": "DIFFERENT",
+     "hashes_equal": false
+    },
+    "copy4": {
+     "rc": 0,
+     "verdict": "DIFFERENT",
+     "hashes_equal": false
+    }
+   },
+   "projections": {
+    "training_32runs_1_session": {
+     "runs": 32,
+     "steps_per_run": 200000,
+     "parallel_per_session": 4,
+     "hours_per_run": 3.52,
+     "waves": 8,
+     "wall_h": 28.1,
+     "12h_sessions_needed_per_lane": 3
+    },
+    "training_32runs_3_session": {
+     "runs": 32,
+     "steps_per_run": 200000,
+     "parallel_per_session": 4,
+     "hours_per_run": 3.52,
+     "waves": 3,
+     "wall_h": 10.5,
+     "12h_sessions_needed_per_lane": 1
+    },
+    "training_16runs_1_session": {
+     "runs": 16,
+     "steps_per_run": 200000,
+     "parallel_per_session": 4,
+     "hours_per_run": 3.52,
+     "waves": 4,
+     "wall_h": 14.1,
+     "12h_sessions_needed_per_lane": 2
+    },
+    "training_16runs_3_session": {
+     "runs": 16,
+     "steps_per_run": 200000,
+     "parallel_per_session": 4,
+     "hours_per_run": 3.52,
+     "waves": 2,
+     "wall_h": 7.0,
+     "12h_sessions_needed_per_lane": 1
+    },
+    "training_32runs_1_session_1_worker": {
+     "wall_h": 88.4
+    },
+    "training_16runs_1_session_1_worker": {
+     "wall_h": 44.2
+    },
+    "health_check_1_session": {
+     "episodes": 210,
+     "workers": 4,
+     "s_per_episode": 4.59,
+     "wall_h": 0.27
+    },
+    "health_check_3_session": {
+     "episodes": 210,
+     "workers": 4,
+     "s_per_episode": 4.59,
+     "wall_h": 0.09
+    }
+   },
+   "note": "projections are estimates: training throughput from the 10 000-step smoke run (early, untrained policy); evaluation from 12 rl_random/mp:full episodes at 1x/2x/3x",
+   "section_wall_s": 1023.5
+  }
+ },
+ "tolerances": {
+  "episode_abs": 0.01,
+  "episode_rel": 1e-06,
+  "log_float_rel": {
+   "ep_reward_scaled": 0.0001,
+   "td_loss": 0.001,
+   "car_e3": 1e-06,
+   "tram_delay": 1e-06
+  },
+  "param_abs": 1e-05
+ }
+}
