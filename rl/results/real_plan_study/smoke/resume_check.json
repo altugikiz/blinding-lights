@@ -1,0 +1,23 @@
+{
+ "killed_at": {
+  "episodes_logged": 12,
+  "checkpoints": [
+   "ck_2500_steps.zip"
+  ]
+ },
+ "resume_rc": 0,
+ "resume_line": "resume from resume at num_timesteps=4195 (episodes 12), remaining 5805",
+ "resume_wall_s": 117.2,
+ "final_params_identical": true,
+ "checkpoints_identical": {
+  "ck_10000_steps.zip": true,
+  "ck_2500_steps.zip": true,
+  "ck_5000_steps.zip": true,
+  "ck_7500_steps.zip": true
+ },
+ "train_log_identical_except_wall": true,
+ "train_log_rows": [
+  27,
+  27
+ ]
+}
