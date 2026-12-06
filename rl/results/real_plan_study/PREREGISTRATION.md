@@ -376,3 +376,91 @@ print(f"demand files with candidate seed or in training range: {fn_hits or 'NONE
 print("stated demand-seed ranges in code/protocols:")
 for r in rng[:15]: print("   ", r)
 ```
+
+
+---
+
+## Amendment 1 (2026-12-06, before any implementation or run)
+
+Committed together with the updated COMPUTE_ESTIMATE.md and nothing else, **before any code of this
+study was written and before any run**. Items a–d and g amend or clarify the design. Item e is an
+execution note. Item f is the compute update.
+
+**a. RL training seeds: 5 → 16, seeds 4101–4116.**
+- Reason 1: compute is much cheaper than first assumed (COMPUTE_ESTIMATE.md: about 18 core-hours for
+  the 5-seed design).
+- Reason 2: the earlier studies showed high seed-to-seed variance. Genuine tram service emerged in 1
+  of 16 trainings before the explicit tram weight (PROTOCOL_STUDY_D.md, "Motivation": "Across the 16
+  prior training runs only V3bmg60_s0 learned genuine tram service"). Five seeds are too few to
+  support either a negative or a positive conclusion.
+- Names: `RP_w30_s{4101..4116}`. The training-demand range rule is unchanged: demand draws from
+  1 100 005–1 599 999 with env RNG `default_rng(1000 + seed)`, i.e. 5101–5116.
+- Everything else in §4a (eligibility, at most 3 candidates, Bonferroni 1 − 0.05/k) is unchanged.
+  Seed robustness (§9) is now reported over 16 seeds.
+- Seed-novelty check for the 11 new seeds 4106–4116: same script as Appendix A with
+  `EVAL = []; TRAIN = list(range(4106, 4117))`. Run on 2026-12-06 at commit ecae4c0. Output,
+  verbatim:
+
+```
+CSV files with seed columns scanned: 28610 (28971 seed columns)
+candidate seeds found in CSV seed columns: NONE
+training-demand range 1100000-1599999 values found in CSV seed columns: NONE
+text files scanned: 480; word-boundary hits for candidate seeds: 2
+   HIT ('4106', 'rl/results/real_plan_study/PREREGISTRATION.md', 338, 'EVAL = list(range(10001, 10021)); TRAIN = list(range(4101, 4106)); DLO, DHI = 1_100_000, 1_599_999')
+   HIT ('4112', 'rl/results/real_plan_prep/capacity_tables.md', 11, '| real | PT | 0.587 | 2114 | 514 | 4112 |')
+demand files with candidate seed or in training range: NONE
+stated demand-seed ranges in code/protocols:
+    ('rl/train_stage3b.py', 48, 'DEMAND_SEED_LO, DEMAND_SEED_HI = 500_000, 999_999   # disjoint from 42-51, 101, 102')
+    ('rl/train_stage3b.py', 50, '# 500000-500004 one per level, 08:00; 3600 steps). Fixed for all runs.')
+    ('rl/train_stage4.py', 48, 'DEMAND_SEED_LO, DEMAND_SEED_HI = 500_000, 999_999   # disjoint from 42-51, 101, 102')
+    ('rl/train_stage4.py', 50, '# 500000-500004 one per level, 08:00; 3600 steps). Fixed for all runs.')
+    ('rl/train_study_d.py', 52, 'DEMAND_SEED_LO, DEMAND_SEED_HI = 500_000, 999_999   # disjoint from 42-51, 101, 102')
+    ('rl/train_study_d.py', 54, '# 500000-500004 one per level, 08:00; 3600 steps). Fixed for all runs.')
+    ('rl/train_stage3.py', 44, 'DEMAND_SEED_LO, DEMAND_SEED_HI = 500_000, 999_999   # disjoint from 42-51, 101, 102')
+    ('rl/train_allred_c.py', 52, 'DEMAND_SEED_LO, DEMAND_SEED_HI = 500_000, 999_999   # disjoint from 42-51, 101, 102')
+    ('rl/train_allred_c.py', 54, '# 500000-500004 one per level, 08:00; 3600 steps). Fixed for all runs.')
+    ('rl/train_allred_b.py', 52, 'DEMAND_SEED_LO, DEMAND_SEED_HI = 500_000, 999_999   # disjoint from 42-51, 101, 102')
+    ('rl/train_allred_b.py', 54, '# 500000-500004 one per level, 08:00; 3600 steps). Fixed for all runs.')
+    ('rl/analysis/test_green_only.py', 3, 'Validation seed 101 / training seed 500000 only; prints PASS/FAIL (no delay values).')
+    ('rl/analysis/test_green_only.py', 112, 'dT,_,aT = rollout(3,"green_only",False,500000,model=model)       # cfg install (train)')
+    ('rl/analysis/test_green_only.py', 113, 'dE,_,_  = rollout(3,"green_only",True,500000,actions=aT)          # param install (eval)')
+    ('rl/analysis/d5_learning.py', 5, 'all_red_s=0 vs 3 (seed 500000, 2x, 0809), to check whether SIGMA=3.2080 is still a reasonable')
+```
+
+- Both text hits are **not seed uses**. "4106" is the exclusive upper bound of `range(4101, 4106)`
+  in this document's own Appendix A script. "4112" is a green-seconds total in the capacity-check
+  table (`capacity_tables.md`, column "green s used"). No new seed appears in any CSV seed column or
+  demand file. **Result: 4106–4116 were not used before.**
+
+**b. The 60 s tram-wait force is a shared safety net, applied identically to ALL controllers** (RL,
+municipal replica, MP+pTSP-adapted, fixed-time).
+- Counter: one counter per tram, advanced every simulated second while the tram is within 12 m of
+  its stop line and below 0.1 m/s, and reset when it leaves that state. The 12 m and 0.1 m/s values
+  are the existing `tram_max_stopline_wait` definition.
+- Trigger: counter ≥ 60 s. Then PT is the only valid choice at the next decision point that
+  respects the current phase's minimum green.
+- Implemented once, in the shared scheduler, not inside individual controllers.
+- Its **firing count per controller** (episodes and total firings) will be reported in validation
+  and test.
+
+**c. Limitation (decision granularity).** All controllers decide at second 8 of a green and then
+every 5 s (§2). A real actuated controller typically extends in gap-out steps of roughly 3 s, so the
+5 s granularity may slightly handicap the municipal replica. It was chosen so that decision timing
+is identical across controllers. Reported as a limitation of the replica.
+
+**d. Note for the thesis (semantic change).** The tram-wait counter advances **every simulated
+second**. In the final configuration it advanced by delta_time once per decision step
+(PROTOCOL_ALLRED_C_ADDENDUM C2), which could undercount by ≤ 1 s per switch step. This is a semantic
+change from the final configuration, applied to all controllers (b).
+
+**e. Execution note (not a methodological change).** Runs use at most 4 parallel worker processes
+(environment variable MAX_WORKERS, default 4), because the reference machine is a fanless laptop.
+Results must not depend on the worker count. This is verified before tuning: the same batch run with
+MAX_WORKERS=1 and MAX_WORKERS=4 must give identical outputs.
+
+**f. Compute.** COMPUTE_ESTIMATE.md is updated with the 16-seed totals (section "Amendment 1 update").
+
+**g. Clarification of §6 (tuning densities).** Baseline selection stays on the pre-registered
+8-episode validation set (seeds 101/102 × windows 0809/1700 × densities 1.5x/2x). The tuning grids
+are **additionally** run at 1x, 2.5x and 3x on the same validation seeds and windows. These results
+are **descriptive only** and never enter the selection.

@@ -109,3 +109,32 @@ Assumptions (estimates):
   pytest 9.1.1 is installed, but no file in `rl/` or `replay/` imports it.
 - Full `pip freeze` (37 packages): `rl/requirements-lock.txt`.
 - **No GPU is needed.**
+
+
+---
+
+## Amendment 1 update (2026-12-06): 16 RL training seeds, at most 4 workers
+
+The design otherwise stays as in §2. Same per-unit assumptions, all **estimates**: 66 min per
+training run (upper 77), 20 s CPU per episode, 1 core per run.
+
+| block | count | arithmetic | core-hours |
+|---|---|---|---|
+| RL training | 16 runs (4101–4116) | 16 × 66 min = 1056 min (upper 16 × 77 = 1232 min) | **17.6** (upper 20.5) |
+| σ probe | 5 episodes | 5 × 20 s | 0.03 |
+| collapse probe | 16 runs × 20 checkpoints = 320 episodes | 320 × 20 s = 6400 s | 1.78 |
+| validation, selection set (1.5x/2x) | replica 12 × 8 + MP 2 × 8 + RL 16 × 8 = 240 episodes | 240 × 20 s = 4800 s | 1.33 |
+| descriptive tuning densities (Amendment 1 g: 1x/2.5x/3x) | (12 + 2) configs × 2 seeds × 2 windows × 3 densities = 168 episodes | 168 × 20 s = 3360 s | 0.93 |
+| test evaluation | 19 controllers (16 RL + replica + MP+pTSP + fixed-time) × 2 scenarios × 3 densities × 40 = **4560 episodes** | 4560 × 20 s = 91 200 s | **25.3** |
+| platform checks | | | < 0.1 |
+| **total** | | 17.6 + 0.03 + 1.78 + 1.33 + 0.93 + 25.3 + 0.1 | **≈ 47.1** (upper ≈ 50.0) |
+| with the 2× margin | | 2 × 50.0 | **≈ 100 core-hours** |
+
+**Wall-clock at MAX_WORKERS = 4** (estimate):
+- **Training:** 16 runs / 4 = 4 sequential batches × 66–77 min = **4.4–5.1 h**. This assumes one
+  run's duration does not grow at 4 concurrent runs; Study D's 66 min was measured with 10
+  concurrent runs on this machine.
+- **Episodes:** 5 + 320 + 240 + 168 + 4560 = 5293 episodes × 20 s / 4 = 26 465 s = **7.4 h**.
+- **Total ≈ 11.8–12.5 h** of machine time, excluding thermal throttling. The fanless machine may
+  throttle under sustained load: **unknown**, to be measured in the smoke training.
+- At 40 cores: training ≈ 66–77 min (one batch), episodes 5293 × 20 s / 40 ≈ 44 min, total ≈ 2 h.
