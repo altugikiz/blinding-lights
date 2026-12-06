@@ -1,0 +1,8 @@
+name,kind,episodes,car_e3_mean,tram_delay_mean,gridlocks,force_firings,raw_top_share,collapsed,pt_valid_unforced,pt_chosen_unforced,never_pt_when_detected
+eps_4101,rl,6,517.85,3.75,6,0,1.0,1,60,60,0
+faithful_4101,rl,6,105.98,5.75,2,0,1.0,1,60,60,0
+eps_4102,rl,6,495.31,3.75,6,0,1.0,1,60,60,0
+faithful_4102,rl,6,496.66,3.75,6,0,1.0,1,60,60,0
+replica:3:20,baseline,6,26.46,4.73,0,0,,,,,
+mp:headlink,baseline,6,37.27,5.67,0,0,,,,,
+fixed,baseline,6,70.8,0.79,0,0,,,,,
