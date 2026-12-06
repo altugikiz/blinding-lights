@@ -1,0 +1,786 @@
+[
+ {
+  "ctrl": "replica:2:20",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:2:20",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:2:20",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:2:20",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:2:20",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:2:20",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:2:20",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:2:20",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:2:40",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:2:40",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:2:40",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:2:40",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:2:40",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:2:40",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:2:40",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:2:40",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:2:60",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:2:60",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:2:60",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:2:60",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:2:60",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:2:60",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:2:60",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:2:60",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:3:20",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:3:20",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:3:20",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:3:20",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:3:20",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:3:20",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:3:20",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:3:20",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:3:40",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:3:40",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:3:40",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:3:40",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:3:40",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:3:40",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:3:40",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:3:40",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:3:60",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:3:60",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:3:60",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:3:60",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:3:60",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:3:60",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:3:60",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:3:60",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:4:20",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:4:20",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:4:20",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:4:20",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:4:20",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:4:20",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:4:20",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:4:20",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:4:40",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:4:40",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:4:40",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:4:40",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:4:40",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:4:40",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:4:40",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:4:40",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:4:60",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:4:60",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:4:60",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:4:60",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:4:60",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:4:60",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:4:60",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:4:60",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:5:20",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:5:20",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:5:20",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:5:20",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:5:20",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:5:20",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:5:20",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:5:20",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:5:40",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:5:40",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:5:40",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:5:40",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:5:40",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:5:40",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:5:40",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:5:40",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:5:60",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:5:60",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:5:60",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:5:60",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:5:60",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:5:60",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "replica:5:60",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "replica:5:60",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "mp:headlink",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "mp:headlink",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "mp:headlink",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "mp:headlink",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "mp:headlink",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "mp:headlink",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "mp:headlink",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "mp:headlink",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "mp:full",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "mp:full",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "mp:full",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "mp:full",
+  "scenario": "main",
+  "density": "1.5x",
+  "seed": 102,
+  "window": "1700"
+ },
+ {
+  "ctrl": "mp:full",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "0809"
+ },
+ {
+  "ctrl": "mp:full",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 101,
+  "window": "1700"
+ },
+ {
+  "ctrl": "mp:full",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "0809"
+ },
+ {
+  "ctrl": "mp:full",
+  "scenario": "main",
+  "density": "2x",
+  "seed": 102,
+  "window": "1700"
+ }
+]
