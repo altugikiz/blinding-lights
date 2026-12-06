@@ -1,5 +1,7 @@
 # Real-plan study — Pre-registration (branch `real-plan-study`)
 
+**Pre-registration commit: `4134609`** (this file was committed alone in that commit; this line was added afterwards in a separate commit; no other change).
+
 Frozen and committed **alone, before any implementation, training, tuning or evaluation run** of this
 study. Base: `main` @ 9d7e2d8 (merge of `real-plan-prep`). Golden regression (821 / 20.65 / 8.73)
 PASS before commit. Follows CLAUDE.md data-provenance and metric policy. Every result of this study
