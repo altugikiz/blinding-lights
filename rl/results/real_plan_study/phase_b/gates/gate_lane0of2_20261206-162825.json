@@ -1,0 +1,51 @@
+{
+ "rc": [
+  0,
+  0
+ ],
+ "seconds": 320.4,
+ "steps_per_s_each": 31.2,
+ "g1_g2_hashes_equal": true,
+ "g1_g2_log_equal": true,
+ "g1_g2_first_diff": null,
+ "g1_hashes": {
+  "ck_2500_steps.zip": "028a1bd2a62e4aa1d477566b33f4512d32105625988e377c0000c3b581d64ad8",
+  "ck_5000_steps.zip": "1a6c1d5a2386cbf9e843b342eaff1f191a13d31de6cb8840485731f0dbdd554f",
+  "ck_7500_steps.zip": "f688b3dc172ebefb5da0d276500bbc22a30d725a17e1e26ccd528fd5c62e73d4",
+  "ck_10000_steps.zip": "ee60e459c856d37b26221c62d648816b11cdfcc032e68078102c998c990fa08b",
+  "final.zip": "fae49c109a4061311779b0d06e797fa785644b69539348ff99097d79d972e821"
+ },
+ "g1_log_rows": 27,
+ "reference": "rl/cloud/reference/smoke_reference.json",
+ "ref_hashes_equal": true,
+ "ref_log_equal": true,
+ "ref_first_diff": null,
+ "pass": true,
+ "lane": 0,
+ "lanes": 2,
+ "env": {
+  "python": "3.12.12",
+  "executable": "/Users/altugikiz/Documents/GitHub/blinding-lights/rl/venv/bin/python",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "machine": "arm64",
+  "cpu": "Apple M4",
+  "logical_cpus": 10,
+  "packages": {
+   "torch": "2.14.0",
+   "numpy": "2.5.3",
+   "stable_baselines3": "2.9.0",
+   "gymnasium": "1.3.0",
+   "sumo-rl": "1.4.5",
+   "traci": "1.27.1",
+   "sumolib": "1.27.1",
+   "pandas": "3.0.6",
+   "scipy": "1.18.1",
+   "eclipse-sumo": "not installed"
+  },
+  "git_head": "0094dbcf4fff2208e1e57d4102130075589f3157",
+  "sumo_home": "/Library/Frameworks/EclipseSUMO.framework/Versions/Current/EclipseSUMO/share/sumo",
+  "how": "--sumo-home",
+  "sumo_version": "Eclipse SUMO sumo 1.27.1",
+  "sumo_build": "unknown"
+ }
+}
