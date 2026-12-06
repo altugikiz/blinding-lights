@@ -1,0 +1,30 @@
+{
+ "lane": 1,
+ "lanes": 2,
+ "branch": "kaggle-dryrun",
+ "assigned": [
+  "faithful_4101",
+  "faithful_4102",
+  "faithful_4103",
+  "faithful_4104"
+ ],
+ "already_complete": [
+  "faithful_4101",
+  "faithful_4102",
+  "faithful_4103"
+ ],
+ "completed_now": [],
+ "failed": [],
+ "deferred": [],
+ "discarded": [
+  "faithful_4104"
+ ],
+ "session_t0": 1796522545.0981739,
+ "budget_h": 12.0,
+ "margin_min": 0.0,
+ "elapsed_h": 11.609,
+ "gate": "skipped (dry run)",
+ "progress": {
+  "faithful_4104": 1488
+ }
+}
