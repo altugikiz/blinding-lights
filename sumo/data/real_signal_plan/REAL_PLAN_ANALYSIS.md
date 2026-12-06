@@ -48,12 +48,14 @@ SUMO's connection `dir`. Table: `rl/results/real_plan_prep/link_table.csv`.
 **Result:** the expected mapping holds for all 21 links. Group 4 → 0,1,2; group 2 → 4–7; group 15 → 8;
 group 3 → 11–13; group 1 → 15–17; group 14 → 18; tram 13 → 10, 20; U-turns → 3, 9, 14, 19.
 
-**Side finding (documentation only, nothing changed):** the movement *text labels* in
-`rl/approach_defs.py` `LINK_MOVEMENTS` do not match the net's `dir`. For example, link 1 is labelled
-"U-turn" but is `s`, and link 3 is labelled "right" but is `t`. The (from-edge, to-edge) pairs are
-correct. Its users (`ambulance_rule.py`, `make_v2net_routes.py`) match only on the edge pairs, so no
-logic is affected. Some `Approach.description` strings also give the wrong travel direction (e.g.
-`baha_north` "northbound"); the approach names themselves (= location) are correct.
+**Side finding (now fixed, labels only):** the movement *text labels* in `rl/approach_defs.py`
+`LINK_MOVEMENTS` did not match the net's `dir`. For example, link 1 was labelled "U-turn" but is
+`s`, and link 3 "right" but is `t`. The (from-edge, to-edge) pairs were correct. The labels were
+corrected on this branch. The full old→new table, the consumer grep, and the existing descriptive
+outputs that still carry old names are in `rl/results/ERRATA.md` E6. No logic reads the labels except
+through `.startswith("tram")`, which is unchanged. Some `Approach.description` strings still give
+the wrong travel direction (e.g. `baha_north` "northbound"); they are not changed here, and the
+approach names themselves (= location) are correct.
 
 ### Orientation (verified with network coordinates)
 
@@ -318,3 +320,65 @@ at every density, because a tram can only enter through the 60 s rule.
 - pedestrians not modelled
 
 All results above depend on these inputs and must not be used for performance evaluation.
+
+## 6. Run log: discarded first capacity batch
+
+Reconstructed from the working session of 2026-12-06. That batch was never committed, so git
+history holds no trace of it; git contains only the final code (commit 8cc81a1).
+
+- **Pilot (discarded):** 4 episodes, 1x / seed 101 / window 0809, one per controller (fixed_max,
+  fixed_min, actuated, mp_ref). Run before the `--program` switch existed; used to find the U-turn
+  blocking. Outputs deleted before the batches.
+- **First full batch (discarded):** 140/140 episodes, all exit code 0, same episode set as the final
+  batch. Bug: `Recorder.step` counted a stop-line "crossing" whenever a vehicle left an *individual*
+  approach lane, so a lane change on the approach edge (e.g. east L1→L2) was counted as a discharge.
+  This affected only the per-phase `discharged` counts, i.e. the saturation-rate S and the X
+  estimate. The arrivals, gridlock, car E3, tram delay, queue and backlog code was identical
+  in both batches.
+- **What was discarded:** `rl/results/real_plan_prep/per_episode/`, `events/`, `logs/` and `pids.txt`
+  of the first batch were deleted, without being summarised, before the re-run.
+- **Fix and re-run:** a crossing now means leaving the *union* of all car approach lanes, which is
+  only possible through the junction. All 140 episodes were re-run from scratch (140/140, exit
+  code 0). §3 reports only that run.
+- **Not recoverable:** the first batch's numbers (deleted), so how much S/X changed cannot be
+  stated. Also not recoverable is its PID file; the PID file of the final run was kept outside the
+  repo and is not committed.
+- **Later summariser-only change:** `min_green_observed` was recomputed in `summarize.py` from the
+  phase logs, excluding greens that reach the 3600 s episode end. No episode was re-run for this.
+
+## 7. Scenario decision (post-analysis)
+
+Decided after the analysis above, so this is **not** part of a pre-registration.
+
+- **The U-turns-red gridlock is a modelling artefact, not a capacity finding.** The demand contains
+  U-turn trips (12 / 24 / 36 per hour at 1x / 2x / 3x) while the signal never serves them. With
+  teleporting off, the first U-turn vehicle blocks its shared lane (east L2, west L1) for the rest of
+  the hour. In reality a U-turn is either prohibited, in which case drivers would not make that trip
+  and it should not be in the demand, or allowed, in which case it is served.
+- **Main scenario for the study: the U-turn variant** (`sumo/v2s/tls_real_plan_uturn_sens.add.xml`).
+  Each U-turn is green only in its own approach's phase (19 in P1, 9 in P2, 14 in P3, 3 in P4) and
+  red in PT. Rationale: this matches the common practice of U-turns moving with the approach's
+  protected left arrow, and 0 conflicts were verified (§2, `static_safety_uturn_sens.csv`).
+- **Sensitivity scenario: U-turns prohibited AND U-turn trips removed from the demand.** The
+  generator gives each movement `round(level × base)` vehicles, so the U-turn count per demand file
+  is the same for every seed (`rl/results/real_plan_prep/uturn_demand.csv`):
+
+  | level | vehicles in file | U-turn trips removed (east link 9 + west link 19) | remaining |
+  |---|---|---|---|
+  | 1x | 483 | 12 (11 + 1) | 471 |
+  | 1.5x | 731 | 18 (16 + 2) | 713 |
+  | 2x | 966 | 24 (22 + 2) | 942 |
+  | 2.5x | 1201 | 30 (28 + 2) | 1171 |
+  | 3x | 1449 | 36 (33 + 3) | 1413 |
+
+  The north and south approaches have 0 U-turn trips.
+- **Still unverified:** whether U-turns are allowed at the real junction. Street-level imagery or a
+  site visit would settle it.
+- **Known limitations carried into the study:**
+  - Pedestrian groups 5–12 are not modelled. Real pedestrian clearance may lengthen minimum greens
+    beyond 8 s.
+  - Lane counts are unverified. The impact is lower than under the 3-phase plan, because every
+    approach has its own phase, so a shared lane cannot block across phases.
+  - The 12 m stop-line tram detection used in the capacity check is a placeholder and will be
+    replaced by approach detection.
+  - 3x is close to saturation: the Baha approaches reach X ≈ 1.0 (§3).
