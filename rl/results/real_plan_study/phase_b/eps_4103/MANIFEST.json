@@ -1,0 +1,16 @@
+{
+ "run": "eps_4103",
+ "complete": true,
+ "note": "NOT a replay buffer or resume state; pushed files only",
+ "files": {
+  "action_log.csv": "8d68f3fee7c46f05c23b531ed5b0af3d24bfba2016d549921446a9824c45802b",
+  "ck_1000_steps.zip": "dbcf94be6f33d6585414d0e95bd2e22247b8fbf63339dfb2dfb33ef2b52a356f",
+  "ck_2000_steps.zip": "5fd47f89d18fbe7ea92786f13962d015eaa90e779aaaa52d53ae7f28cd1ac897",
+  "ck_3000_steps.zip": "8f8a2e8dea9f93daddfcfc44c2c7c06d1b1e775cc12570354223371f36a907d0",
+  "collapse.csv": "9b01dc64dbca3fad8006b81ddef762ce4676112e24e760adf19833f64ba8af32",
+  "final.zip": "fc7ca5058ded279946f77efce944e1e93db29ab3ca90409540cb4be6b274391e",
+  "summary.json": "f4bd90ed8dded6b1180267e3d398d93378e282587cdaac5547c7bb9ffc2af4db",
+  "train_log.csv": "48baa98ad28e2556d2b63b51e992a1e10dc4a0fd171e90cdf385e20a11525e1b",
+  "train_stdout.log.gz": "fa3a35081ce2923ae22fcf88b7eebd16c7f66b58e4501a78f2d1f900c96372ae"
+ }
+}

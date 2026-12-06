@@ -1,0 +1,5 @@
+checkpoint,decisions,raw_a0,raw_a1,raw_a2,raw_a3,raw_a4,applied_a0,applied_a1,applied_a2,applied_a3,applied_a4,raw_top_share,collapsed,car_e3,tram_delay,gridlock
+ck_1000_steps.zip,554,24,0,0,0,530,501,0,0,43,10,0.9567,1,434.4,3.75,1
+ck_2000_steps.zip,487,0,0,0,0,487,5,61,411,0,10,1.0,1,669.69,3.75,1
+ck_3000_steps.zip,554,0,0,0,0,554,501,8,0,35,10,1.0,1,353.4,3.75,1
+final.zip,554,0,0,0,0,554,501,7,0,36,10,1.0,1,585.24,3.75,1
