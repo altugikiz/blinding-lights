@@ -84,7 +84,9 @@ class TrainCallback(BaseCallback):
                     w.writeheader()
                 w.writerow(row)
             self.ep_r, self.ep_n = 0.0, 0
-            save_resume(m, self.env, self.out, self.n_logged)
+            n = self.n_logged
+            # executed by RPMaskedDQN._on_step after the transition is stored (see there)
+            m._post_step_hook = lambda: save_resume(m, self.env, self.out, n)
         return True
 
 

@@ -58,6 +58,20 @@ def mask_from_obs(obs: th.Tensor) -> th.Tensor:
 class RPMaskedDQN(DQN):
     mask_fn = None            # set by the training script: callable -> exact mask (np array)
     _resume_align = None      # steps for the first rollout after a resume
+    _post_step_hook = None    # one-shot callable run at the END of _on_step (resume save)
+
+    def _excluded_save_params(self):
+        # runtime-only attributes: never pickled into model files
+        return super()._excluded_save_params() + ["mask_fn", "_post_step_hook", "_resume_align"]
+
+    def _on_step(self) -> None:
+        # SB3 collect_rollouts order: env.step -> callback.on_step -> _store_transition ->
+        # _on_step. Running the resume save here (not in the callback) makes the saved replay
+        # buffer contain the step's transition and _n_calls include the step.
+        super()._on_step()
+        if self._post_step_hook is not None:
+            hook, self._post_step_hook = self._post_step_hook, None
+            hook()
 
     def predict(self, observation, state=None, episode_start=None, deterministic=False,
                 action_mask=None):
