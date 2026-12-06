@@ -1,0 +1,25 @@
+{
+ "lane": 0,
+ "lanes": 2,
+ "branch": "kaggle-dryrun",
+ "assigned": [
+  "eps_4101",
+  "eps_4102",
+  "eps_4103"
+ ],
+ "already_complete": [
+  "eps_4101",
+  "eps_4102"
+ ],
+ "completed_now": [],
+ "failed": [],
+ "deferred": [
+  "eps_4103"
+ ],
+ "discarded": [],
+ "session_t0": 1796523530.7098198,
+ "budget_h": 12.0,
+ "margin_min": 45.0,
+ "elapsed_h": 11.301,
+ "gate": "skipped (dry run)"
+}
