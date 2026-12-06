@@ -1,0 +1,376 @@
+# Real-plan study — Pre-registration (branch `real-plan-study`)
+
+Frozen and committed **alone, before any implementation, training, tuning or evaluation run** of this
+study. Base: `main` @ 9d7e2d8 (merge of `real-plan-prep`). Golden regression (821 / 20.65 / 8.73)
+PASS before commit. Follows CLAUDE.md data-provenance and metric policy. Every result of this study
+is **PROVISIONAL**: demand (synthetic turning shares, uniform arrivals) and network geometry/lane
+counts are unverified (CLAUDE.md "Demand provenance", "Network provenance"). The phase *structure* and
+green limits are real (CİMER answer, `sumo/data/real_signal_plan/README.md`).
+
+Any definition below that is **not** listed as a deviation is the final reference configuration's
+definition, cited by file. "Final configuration" = v2s net, all_red_s=3, decision_mode `green_only`,
+RL with explicit tram weight w=30 (CLAUDE.md "Final reference configuration"; `rl/results/RESULTS.md`
+"Study D", "Final audit"; `rl/results/final_audit/FINAL_AUDIT.md`).
+
+## 1. Question
+
+Under the **real municipal phase plan** of the Meltem Bulvarı × Baha Sürelsan junction, can RL
+**match or beat** (a) a replica of the municipal fully-actuated controller with proactive tram
+priority and (b) the adapted classical baseline MP+pTSP, when all controllers receive **the same
+detector information** and are judged on **the same objective** (car delay, tram delay, gridlock)?
+
+## 2. Phase plan
+
+Program files (verified 0 conflicting green pairs in every phase and transition,
+`sumo/data/real_signal_plan/REAL_PLAN_ANALYSIS.md` §2):
+- main scenario: `sumo/v2s/tls_real_plan_uturn_sens.add.xml` (programID `real_plan_uturn_sens`)
+- sensitivity scenario: `sumo/v2s/tls_real_plan.add.xml` (programID `real_plan`)
+
+| item | value | status |
+|---|---|---|
+| P1 (groups 1+14) | links 15–18 G (+ U-turn 19 in main scenario) | from plan (U-turn: assumption, §5) |
+| P2 (groups 2+15) | links 4–8 G (+ U-turn 9 in main) | from plan (U-turn: assumption) |
+| P3 (group 3) | links 11–13 G (+ U-turn 14 in main) | from plan (U-turn: assumption) |
+| P4 (group 4) | links 0–2 G (+ U-turn 3 in main) | from plan (U-turn: assumption) |
+| PT (groups 1+2+13) | links 4–7, 10, 15–17, 20 G; U-turns red | from plan |
+| min green P1–P4 | 8 s | from plan |
+| max green | P1 55 / P2 45 / P3 30 / P4 30 s | from plan |
+| PT min green | 8 s | assumption (plan: "on demand", no limits) |
+| PT end | when no tram is within the detection zone (§3), cap 30 s | assumption |
+| yellow | 3 s | assumption (project ITE value; plan gives none) |
+| all-red | 3 s | assumption (PROTOCOL_ALLRED.md Step 0; plan gives none) |
+| links green in both phases of a transition | stay green through yellow and all-red | assumption |
+| phase order | free for RL and MP (any phase may follow any other); fixed P1→P2→P3→P4 for the replica and fixed-time | design (plan numbers the phases; it does not say whether order is fixed) |
+| pedestrians (groups 5–12) | not modelled (net has 0 crossings) | limitation |
+
+**Decision schedule (identical for every controller).** Decisions happen only in green (green_only
+semantics, `rl/evaluation.py` `_install_all_red`, PROTOCOL_ALLRED_C.md). The first decision is at
+second **8** of a green, then every **5 s** (13, 18, …). If the next decision point would exceed the
+phase's max green, that step is shortened so the green ends **exactly** at its max. A switch runs
+yellow 3 s + all-red 3 s with no decision, and the next green starts a new schedule. *(Deviation: the
+final configuration used a fixed 5 s step with a min-green counter of 10 s in decision units; see
+ERRATA E3. Here min green is 8 true green seconds.)*
+
+## 3. Information parity
+
+All controllers read the **same raw sensing**, and each computes its own features only from it:
+- **Cars:** vehicle positions, speeds and halting state on the 7 car approach lanes and their 200 m
+  upstream zones. This is the zone used by the RL observation and MP pressure in the final
+  configuration (`rl/tls_env.py` `compute_v2_obs`, `upstream_density_queue`; `rl/max_pressure.py`,
+  zone_m=200).
+- **Trams:** approach detection at **D = 100 m** from the stop line on both tram approach lanes
+  (963340892#11_0, 963340891#3_0). A tram is "detected" iff `lane.getLength − getLanePosition ≤ 100`.
+  This is the distance rule of MP+pTSP in the final configuration (`rl/mp_ptsp.py` `_checked_in`,
+  selected D=100 for mg60 in Study D, `rl/results/RESULTS.md` "Study D"). It replaces the 12 m
+  stop-line placeholder of the capacity check.
+- **Common tram backstop:** the final configuration's 60 s stop-line rule. A tram within 12 m of its
+  stop line, stopped, with ≥ 60 s accumulated wait, forces PT at the next decision
+  (`rl/tls_env.py` `tram_max_stopline_wait`, `rl/tram_mask.py`; inherited by MP+pTSP). Here the wait
+  is accumulated per simulated second instead of per decision (deviation; PROTOCOL_ALLRED_C_ADDENDUM
+  C2 documents the old ≤ 1 s/switch quantisation).
+- **PT re-lock guard (all controllers):** if PT ended at its 30 s cap while a tram was still
+  detected, PT stays unavailable until one other phase has been served.
+
+No controller sees anything beyond this, e.g. a tram beyond 100 m, or vehicles beyond 200 m.
+
+## 4. Controllers
+
+### 4a. RL (DQN)
+
+Reused from the final configuration (cite):
+- **Algorithm and network:** `MaskedDQN` (`rl/masked_dqn.py`), SB3 `MlpPolicy` default
+  architecture.
+- **Hyperparameters** (`rl/train_study_d.py:252–259`): lr 1e-4, batch 32, buffer 50 000,
+  learning_starts 1000, train_freq 4, gradient_steps 1, target_update_interval 500, γ 0.99,
+  exploration_fraction 0.1, ε 1.0→0.05.
+- **Training length:** 200 000 timesteps, checkpoint every 10 000. The model used is the run's
+  final model at 200 000 steps, as promoted in Studies B/C/D (`rl/eval_study_d_run.py:98`).
+- **Episodes and demand:** 3600 s episodes, 1 env. Training demand from `make_v2_demand`, levels
+  {1, 1.5, 2, 2.5, 3}× uniform. Random tram window 06:30–20:30, cut T3 trams
+  (`rl/train_study_d.py:204–219`).
+- **Reward:** zone pressure over 200 m, code `out − in`, tram term `−(w−1)·n_tram` with
+  **w = 30** (effective weight 29), scaled `r/σ` (`rl/results/ERRATA.md` E1;
+  FINAL_AUDIT ITEM 2). The final configuration's RL is `V3bD_w30_mg60_s0`.
+- **Time-limit handling:** truncation, SB3 bootstraps on it (FINAL_AUDIT ITEM 2).
+
+**Adaptations, each a deviation from the final configuration:**
+- **D1 Action space:** Discrete(3) → **Discrete(5)** = next phase ∈ {P1, P2, P3, P4, PT}. Choosing
+  the current phase = hold for one decision step.
+- **D2 Action mask:**
+  - Before 8 s of green, only the current phase is valid.
+  - At the phase's max green, the current phase is invalid.
+  - PT is valid only while a tram is detected (§3), and not under the re-lock guard.
+  - After the 60 s backstop fires, only PT is valid.
+  - Old mask: min 10 / single max_green 40 or 60, 3 phases.
+- **D3 Observation (31 dims; old 29):**
+  - [0–4] phase one-hot of size 5 (old 3).
+  - [5] min-green flag at **8 s** (old 10).
+  - [6] elapsed green / max green **of the current phase** (55/45/30/30; PT 30). Old: one
+    max_green.
+  - [7–13] car-lane densities, [14–20] car-lane queues, [21–24] Baha N/S upstream density and
+    queue: **unchanged** (`compute_v2_obs`).
+  - [25–29] tram features `tram_features_v2`, with every tram feature computed **only from trams
+    within the 100 m detection zone**. A tram beyond 100 m reads as "no tram" (distance 1.0 after
+    the existing /600 m normalisation; `at_meltem` and `stopped` flags 0).
+  - [30] tram stop-line wait / 60 s (backstop feature, unchanged).
+  - `obs_outgoing` stays off.
+- **D4 Decision schedule:** §2 (first decision at 8 s, then 5 s, with a shortened final step). Old:
+  fixed 5 s steps with a 6 s switch step.
+- **D5 Reward scale σ re-derived** by the Study D procedure: std of raw per-step reward under a
+  reference policy, one probe episode per level 1x–3x, window 0809 (`analysis/study_d_sigma.py`,
+  PROTOCOL_STUDY_D.md). No 5-phase RL exists to serve as the reference policy, so the reference
+  policy is **controller 4d (fixed-time)**. Probe demand seeds: **1 100 000–1 100 004** (one per
+  level). Old: σ₃₀ = 13.3839 with reference V3mg40_s0.
+- **D6 w fixed to 30.** w is not re-selected among {10, 30, 100} as Study D did, to limit compute;
+  30 is the final configuration's choice.
+- **D7 Max green per phase** from the plan instead of the mg40/mg60 variants. So there is one
+  variant, not two.
+- **D8 Training seeds** 4101–4105 (old 0–4), and training demand seeds drawn from
+  **1 100 005–1 599 999** (old 500 000–999 999); §7.
+- **D9 Training scenario = main scenario only.** The sensitivity scenario is evaluated with the same
+  frozen models (and with every other controller frozen as well).
+- **D10 Collapse probe adapted to 5 actions:** same rule, unmasked argmax on one action in ≥ 95 % of
+  probe decisions (`rl/analysis/collapse_check.py`). Same probe definition otherwise (one fixed 2x
+  episode); the probe demand seed is 1 100 005.
+- **D11 Transitions keep continuing links green.** The final configuration's all-red set every link
+  red, so continuing links went G→r without yellow (FINAL_AUDIT ITEM 3, "expected all-red
+  artifacts").
+
+**Runs:** 5 (seeds 4101–4105), names `RP_w30_s{4101..4105}`.
+
+**Eligibility and candidate selection:** as PROTOCOL_ALLRED_B.md + B-addendum §1–§7.
+- **Eligible:** not collapsed, 0 validation gridlocks, and 0 validation collisions/teleports;
+  alternation-like models are flagged.
+- **Candidates:** non-dominated on validation mean (car delay, tram delay) against all eligible RL
+  and the baseline set {tuned replica, tuned MP+pTSP-adapted}. If more than 3, keep the 3 with the
+  lowest validation car delay (ties per B-addendum §4).
+- If none qualifies, the result is "no eligible RL candidate" and the test still runs for the
+  baselines.
+
+### 4b. Municipal replica (fully actuated, proactive tram priority)
+
+- **Sequence:** P1→P2→P3→P4, cyclic.
+- **Skip:** when the sequence reaches a phase, it is skipped if there are **0 vehicles** on its
+  approach lanes and their 200 m zone at that moment. If all four are empty, the current phase is
+  held.
+- **Gap-out:** a virtual point detector at distance d_det upstream of the stop line on each lane of
+  the phase. At each decision point (8 s, then every 5 s) the phase is extended if any vehicle
+  crossed a detector of the phase within the last g_p seconds; otherwise it ends. Max green is
+  absolute.
+- **Tram:** if a tram is detected (D100), PT is inserted at the next decision point at which the
+  current phase has reached its 8 s minimum. After PT the sequence returns to the phase that was
+  **interrupted**, which gets a fresh green.
+- **Tunable parameters:** g_p and d_det (§6).
+
+### 4c. MP+pTSP adapted
+
+- **Pressure:** Max-Pressure in **headlink** mode (final configuration, `rl/max_pressure.py`;
+  `rl/eval_study_d_run.py` label `ptsp_mg60_D100`), computed over the 4 vehicle phases with each
+  phase's own links. At each decision point it takes the argmax over valid phases.
+- **Greens:** the same min/max greens as above.
+- **Tram:** proactive rule of `rl/mp_ptsp.py` with D = 100: while a tram is detected, select PT at
+  the first valid decision. PT end follows the common rule (§2), then argmax again. The 60 s
+  backstop also applies.
+- **Tunable:** pressure mode ∈ {headlink, full} (`MaxPressureController(mode=…)`, PROTOCOL_MPFULL.md).
+
+### 4d. Fixed-time (lower-bound reference only)
+
+- P1 55 / P2 45 / P3 30 / P4 30 s, sequence P1→P2→P3→P4, no skipping.
+- PT is inserted on tram detection (D100) at the next decision point after the current 8 s
+  minimum, then the sequence resumes with the interrupted phase.
+- **Not part of any hypothesis test.** It also serves as the σ reference policy (D5).
+
+## 5. Scenarios and densities
+
+- **Main:** U-turn variant program + demand from `rl/make_v2_demand.py` (unchanged).
+- **Sensitivity:** `real_plan` program (U-turns red) **with U-turn trips removed** from each demand
+  file. These are routes whose junction crossing uses a U-turn link: east 9, west 19. Removed per
+  file: 12 / 24 / 36 at 1x / 2x / 3x (`REAL_PLAN_ANALYSIS.md` §7). Scheduled count = vehicles
+  remaining in the file.
+- **Densities: 1x, 2x, 3x.** 3x is flagged **"near saturation"** (the Baha phases reach X ≈ 1.0,
+  `REAL_PLAN_ANALYSIS.md` §3). Every 3x number is reported with its gridlock-episode share (CLAUDE.md
+  metric policy).
+- No ambulances.
+
+## 6. Tuning (validation only)
+
+- **Validation set** (B-addendum §1): seeds **101/102** × windows 0809/1700 × densities 1.5x/2x
+  = **8 episodes** per configuration, main scenario. No evaluation seed is ever used for tuning or
+  selection.
+- **Replica grid (12 configurations):** g_p ∈ {2, 3, 4, 5} s × d_det ∈ {20, 40, 60} m.
+- **MP+pTSP-adapted grid (2 configurations):** mode ∈ {headlink, full}. D is fixed at 100 m (§3).
+- **Selection rule for both baselines:** lowest validation mean car delay among configurations with
+  **0 validation gridlocks**. Ties go to lower tram delay, then to the earliest in the grid order
+  listed above. If none has 0 gridlocks, choose the fewest gridlocks, then the lowest car delay.
+- **RL:** 5 training runs (seeds 4101–4105), each with its final model validated on the same 8
+  episodes.
+- **Budget statement:** validation episodes are replica 96, MP 16, RL 40 (+ 5 × 200 k training
+  steps). The classical baselines' total tuning episodes (112) are of the same order as RL's
+  validation budget plus its training (which RL needs and the baselines do not). This asymmetry is
+  stated, not equalised.
+
+## 7. Seeds
+
+- Validation: **101, 102**, reused by design as in every earlier study.
+- Evaluation: **10001–10020** (× windows 0809/1700 → n = 40 per cell).
+- RL training seeds (SB3 seed and env RNG): **4101–4105**. The training env's demand-draw RNG is
+  `default_rng(1000 + seed)` = 5101–5105, as in `rl/train_study_d.py:92`.
+- σ probe demand seeds: **1 100 000–1 100 004**. Collapse probe: **1 100 005**. Training demand
+  draws: **1 100 005–1 599 999**, disjoint from the old 500 000–999 999.
+
+**Novelty check (run 2026-12-06 on main @ 9d7e2d8, script in Appendix A).** Output, verbatim:
+
+```
+CSV files with seed columns scanned: 28610 (28971 seed columns)
+candidate seeds found in CSV seed columns: NONE
+training-demand range 1100000-1599999 values found in CSV seed columns: NONE
+text files scanned: 477; word-boundary hits for candidate seeds: 0
+demand files with candidate seed or in training range: NONE
+stated demand-seed ranges in code/protocols:
+    ('rl/train_stage3b.py', 48, 'DEMAND_SEED_LO, DEMAND_SEED_HI = 500_000, 999_999   # disjoint from 42-51, 101, 102')
+    ('rl/train_stage3b.py', 50, '# 500000-500004 one per level, 08:00; 3600 steps). Fixed for all runs.')
+    ('rl/train_stage4.py', 48, 'DEMAND_SEED_LO, DEMAND_SEED_HI = 500_000, 999_999   # disjoint from 42-51, 101, 102')
+    ('rl/train_stage4.py', 50, '# 500000-500004 one per level, 08:00; 3600 steps). Fixed for all runs.')
+    ('rl/train_study_d.py', 52, 'DEMAND_SEED_LO, DEMAND_SEED_HI = 500_000, 999_999   # disjoint from 42-51, 101, 102')
+    ('rl/train_study_d.py', 54, '# 500000-500004 one per level, 08:00; 3600 steps). Fixed for all runs.')
+    ('rl/train_stage3.py', 44, 'DEMAND_SEED_LO, DEMAND_SEED_HI = 500_000, 999_999   # disjoint from 42-51, 101, 102')
+    ('rl/train_allred_c.py', 52, 'DEMAND_SEED_LO, DEMAND_SEED_HI = 500_000, 999_999   # disjoint from 42-51, 101, 102')
+    ('rl/train_allred_c.py', 54, '# 500000-500004 one per level, 08:00; 3600 steps). Fixed for all runs.')
+    ('rl/train_allred_b.py', 52, 'DEMAND_SEED_LO, DEMAND_SEED_HI = 500_000, 999_999   # disjoint from 42-51, 101, 102')
+    ('rl/train_allred_b.py', 54, '# 500000-500004 one per level, 08:00; 3600 steps). Fixed for all runs.')
+    ('rl/analysis/test_green_only.py', 3, 'Validation seed 101 / training seed 500000 only; prints PASS/FAIL (no delay values).')
+    ('rl/analysis/test_green_only.py', 112, 'dT,_,aT = rollout(3,"green_only",False,500000,model=model)       # cfg install (train)')
+    ('rl/analysis/test_green_only.py', 113, 'dE,_,_  = rollout(3,"green_only",True,500000,actions=aT)          # param install (eval)')
+    ('rl/analysis/d5_learning.py', 5, 'all_red_s=0 vs 3 (seed 500000, 2x, 0809), to check whether SIGMA=3.2080 is still a reasonable')
+```
+
+The candidates were 10001–10020 and 4101–4105 (every integer), and the range 1 100 000–1 599 999.
+"CSV seed columns" means every column whose name contains "seed" in every CSV under `rl/` and
+`replay/`. The text search covers `.py .md .yaml .yml .sh .json .txt .cfg .toml` files outside
+`venv/` and `.git/`. **Result: none of the new seeds was used before.**
+
+## 8. Metrics
+
+- **Car mean delay:** junction-zone car control delay E3, `JunctionControlDelayTracker` with
+  `JCD_FREE_SPD` (`rl/evaluation.py`, `rl/eval_v2net_c.py`). This is the primary car metric per the
+  CLAUDE.md metric policy.
+- **Tram mean delay:** same tracker, trams; incomplete trams are flushed at 3600 s
+  (`rl/evaluation.py`).
+- **Gridlock:** arrived cars < 0.9 × scheduled, where scheduled = the demand file's `<vehicle>`
+  count (Definition A, `replay/SCHEDULED_COUNT_AUDIT.md`; `rl/eval_study_d_run.py:122`).
+- **Safety**, under the overlay `--collision.check-junctions true --collision.action warn`
+  (dynamics-identical, PROTOCOL_ALLRED_B.md):
+  - normal-lane collisions, internal-lane collision warnings and teleports;
+  - per-link signal checks on the 1 s state log: no G→r without yellow, no r→y, no two foes (request
+    table ∪ TraCI internal foes, `rl/real_plan_prep/net_mapping.py`) green at once;
+  - true min green ≥ 8 s except at episode end; max green respected;
+  - Clopper–Pearson 95 % intervals on episode counts (`rl/analysis/study_d_test.py` `cp`).
+- **Secondary:** total delay with its zone / elsewhere / unfinished / backlog decomposition
+  (`rl/evaluation.py`); max queue per approach; max red time per approach (descriptive, because RL
+  and MP are not sequence-bound).
+
+## 9. Hypotheses and decision rule
+
+- **Primary cells:** main scenario, densities **1x and 2x**, for each RL candidate c:
+  - **H1:** c dominates the tuned replica. **H1-reverse:** the replica dominates c.
+  - **H2:** c dominates tuned MP+pTSP-adapted. **H2-reverse:** MP+pTSP-adapted dominates c.
+- **"X dominates Y"** means C1 ∧ C2 ∧ C3, with each condition reported **separately**
+  (PROTOCOL_ALLRED_B.md; code `rl/analysis/study_d_test.py` `cond`):
+  - **C1:** paired car-delay difference X − Y, CI upper bound < **+0.5 s**.
+  - **C2:** paired tram-delay difference X − Y, CI upper bound < **0**.
+  - **C3:** gridlock count X ≤ Y.
+- **Pairing:** by (seed, window), n = 40. CI = paired t interval
+  (`study_d_test.py` `paired`: mean ± t_{n−1}·sd/√n).
+- **Correction:** Bonferroni over candidates. Confidence level **1 − 0.05/k** for k = number of RL
+  candidates (k ≤ 3), exactly as the final configuration (`study_d_test.py` `LEVEL`). As in the
+  final configuration, there is no further correction across densities or comparisons; this is
+  stated next to every claim.
+- **Comparison count:** k × 4 directions × 2 densities.
+- **3x:** descriptive, with the gridlock share. Sensitivity scenario: the same tests reported as
+  **secondary**. Fixed-time (4d): descriptive only.
+- **Seed robustness:** per training seed, the H1/H2 condition outcomes on test, as a fraction of
+  seed-windows (B protocol "seed robustness"). It is reported next to every claim.
+- No reruns, parameter changes or model changes after seeing test results.
+
+## 10. Determinism and platform
+
+- The reference platform is **macOS arm64** (this machine), with the `rl/venv` stack recorded in
+  `rl/requirements-lock.txt` (written in the compute-estimate commit).
+- Any run on another platform (e.g. TRUBA Linux x86_64) must **first** reproduce the golden
+  regression (821 / 20.65 / 8.73) and a determinism spot-check there. The spot-check is 3 fixed
+  evaluation episodes of a classical controller on validation seeds, compared field by field
+  against the macOS values.
+- If either fails, results from that platform are not mixed with macOS results: the study then
+  runs entirely on one platform, chosen before any test run, and the choice is recorded.
+
+## 11. Failure criteria and unconditional reporting
+
+**RL failure** is declared if any of the following holds:
+- (i) no eligible RL candidate;
+- (ii) no candidate passes H1 or H2 at any primary cell;
+- (iii) H1-reverse or H2-reverse passes for every candidate at both primary densities.
+
+Partial outcomes are reported per condition (C1/C2/C3) without an overall winner (Study D
+interpretation rule).
+
+**Reported regardless of outcome:**
+- all 5 RL runs: learning curves, collapse/alternation flags, validation table and eligibility;
+- the full tuning grids and selection;
+- per-episode CSVs for every controller × scenario × density;
+- every hypothesis with C1/C2/C3 separately;
+- seed robustness;
+- safety with Clopper–Pearson intervals;
+- 3x gridlock share;
+- total-delay decomposition;
+- every deviation in §4a;
+- every assumption in §2.
+
+---
+
+## Appendix A — seed-novelty check script (as run)
+
+```python
+"""Seed-novelty check for the real-plan study pre-registration (read-only)."""
+import csv, glob, os, re, sys, gzip
+REPO = sys.argv[1]
+EVAL = list(range(10001, 10021)); TRAIN = list(range(4101, 4106)); DLO, DHI = 1_100_000, 1_599_999
+cands = set(EVAL + TRAIN)
+seen = set(); ncsv = 0; ncols = 0; range_hits = []
+for f in glob.glob(f"{REPO}/rl/**/*.csv", recursive=True) + glob.glob(f"{REPO}/replay/**/*.csv", recursive=True):
+    if "/venv/" in f: continue
+    try:
+        rd = csv.DictReader(open(f, newline="", errors="replace"))
+        cols = [c for c in (rd.fieldnames or []) if c and "seed" in c.lower()]
+        if not cols: continue
+        ncsv += 1; ncols += len(cols)
+        for r in rd:
+            for c in cols:
+                try: v = int(float(r[c]))
+                except Exception: continue
+                if v in cands: seen.add((v, f, c))
+                if DLO <= v <= DHI: range_hits.append((v, f, c))
+    except Exception: pass
+pat = re.compile(r"(?<![\d.])(" + "|".join(str(s) for s in sorted(cands)) + r")(?![\d.])")
+text_hits = []; nfiles = 0
+exts = (".py", ".md", ".yaml", ".yml", ".sh", ".json", ".txt", ".cfg", ".toml")
+for root, dirs, files in os.walk(REPO):
+    if "/venv" in root or "/.git" in root or "__pycache__" in root: continue
+    for fn in files:
+        if not fn.endswith(exts): continue
+        p = os.path.join(root, fn); nfiles += 1
+        for i, ln in enumerate(open(p, errors="replace"), 1):
+            for m in pat.finditer(ln):
+                text_hits.append((m.group(1), os.path.relpath(p, REPO), i, ln.strip()[:110]))
+fn_hits = [p for p in glob.glob(f"{REPO}/**/gen_*_*.rou.xml", recursive=True)
+           if int(re.search(r"gen_[\d.]+_(\d+)", p).group(1)) in cands or DLO <= int(re.search(r"gen_[\d.]+_(\d+)", p).group(1)) <= DHI]
+rng = [(os.path.relpath(p, REPO), i, ln.strip()[:110]) for p in glob.glob(f"{REPO}/rl/**/*.py", recursive=True) + glob.glob(f"{REPO}/rl/configs/*.md")
+       if "/venv/" not in p for i, ln in enumerate(open(p, errors="replace"), 1) if re.search(r"DEMAND_SEED_(LO|HI)\s*=|500[ _,]?000", ln)]
+print(f"CSV files with seed columns scanned: {ncsv} ({ncols} seed columns)")
+print(f"candidate seeds found in CSV seed columns: {sorted(seen) or 'NONE'}")
+print(f"training-demand range {DLO}-{DHI} values found in CSV seed columns: {range_hits[:5] or 'NONE'}")
+print(f"text files scanned: {nfiles}; word-boundary hits for candidate seeds: {len(text_hits)}")
+for h in text_hits: print("   HIT", h)
+print(f"demand files with candidate seed or in training range: {fn_hits or 'NONE'}")
+print("stated demand-seed ranges in code/protocols:")
+for r in rng[:15]: print("   ", r)
+```
