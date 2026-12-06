@@ -1,16 +1,19 @@
 # rl/cloud — running the real-plan study on a Kaggle CPU notebook
 
 Purpose: before Phase B runs on Kaggle instead of the reference Mac, check that Kaggle reproduces
-the Phase A outputs (platform equivalence). Nothing here changes study code, frozen parameters,
-demand files or results; evaluation seeds 10001–10020 are never used (only validation seeds
-101/102 and the Phase A smoke training seed 4101).
+the Phase A outputs (platform equivalence); then run Phase B there (`phase_b_kaggle.py`, section
+"Phase B on Kaggle"). Nothing here changes study code, frozen parameters, demand files or
+results; evaluation seeds 10001–10020 are never used (only validation seeds 101/102, the Phase A
+smoke training seed 4101, the training seeds 4101–4116 and the collapse-probe seed 1 100 005).
 
 | file | what |
 |---|---|
 | `kaggle_bootstrap.sh` | idempotent setup: uv, CPython 3.12.12, venv `/kaggle/temp/venv`, `rl/requirements-lock.txt` pinned (`--no-deps`), torch 2.14.0 from the PyTorch CPU index, eclipse-sumo 1.27.1; exits non-zero on any version mismatch with the lock |
 | `platform_check.py` | the check (one command, resumable, `--push`) |
 | `make_reference.py` | writes `reference/` on the Mac (already run; do not re-run elsewhere) |
-| `reference/` | Mac references: `golden_full.json` (all golden-episode fields), `smoke_reference.json` (policy-parameter sha256 of smoke run_A ck_2500/5000/7500/10000 + final), `smoke_params.npz` (same parameters, to size a drift), `train_log.csv` (committed run_A log), `MANIFEST.json` (sha256 of every committed comparison file) |
+| `phase_b_kaggle.py` | Phase B runner: sharded, resumable training lanes + training-health check (section "Phase B on Kaggle" below) |
+| `KAGGLE_DETERMINISM.md` | Kaggle self-determinism analysis of the platform check (SELF_DETERMINISTIC) |
+| `reference/` | Mac references: `golden_full.json` (all golden-episode fields), `smoke_reference.json` (policy-parameter sha256 of smoke run_A ck_2500/5000/7500/10000 + final), `smoke_params.npz` (same parameters, to size a drift), `train_log.csv` (committed run_A log), `MANIFEST.json` (sha256 of every committed comparison file); `kaggle_smoke_reference.json` = the Kaggle smoke run of eb9096e (hashes + log rows), the Phase B gate reference |
 
 Committed comparison material (used in place, not copied):
 `rl/results/real_plan_study/verify/batch_w4/` (20 verification episodes: metrics `<tag>.csv` +
@@ -26,7 +29,7 @@ Add-ons → Secrets, turn internet on, then run (interactive or "Save Version" b
 import os, subprocess
 from kaggle_secrets import UserSecretsClient
 os.environ['GITHUB_TOKEN'] = UserSecretsClient().get_secret('GITHUB_TOKEN')
-subprocess.run('cd /kaggle/temp && rm -rf blinding-lights && git clone -q --branch real-plan-study https://x-access-token:$GITHUB_TOKEN@github.com/altugikiz/blinding-lights.git && cd blinding-lights && git remote set-url origin https://github.com/altugikiz/blinding-lights.git && bash rl/cloud/kaggle_bootstrap.sh && MAX_WORKERS=4 /kaggle/temp/venv/bin/python rl/cloud/platform_check.py --push', shell=True, check=True)
+subprocess.run('mkdir -p /kaggle/temp && cd /kaggle/temp && rm -rf blinding-lights && git clone -q --branch real-plan-study https://x-access-token:$GITHUB_TOKEN@github.com/altugikiz/blinding-lights.git && cd blinding-lights && git remote set-url origin https://github.com/altugikiz/blinding-lights.git && bash rl/cloud/kaggle_bootstrap.sh && MAX_WORKERS=4 /kaggle/temp/venv/bin/python rl/cloud/platform_check.py --push', shell=True, check=True)
 ```
 
 The token is expanded by the shell only inside the clone URL; `set-url` removes it from
@@ -101,3 +104,100 @@ set before any non-Mac run.
 Projections are **estimates**. Training throughput comes from a 10 000-step smoke run (early,
 untrained policy); Phase A measured mean 357.5 steps per episode at that stage, against 604 under
 fixed time, so later throughput may differ. Evaluation throughput comes from 12 episodes.
+
+## Phase B on Kaggle (`phase_b_kaggle.py`)
+
+Pre-registered by PREREGISTRATION Amendments 2 and 3: 32 trainings = arms {eps, faithful} ×
+seeds 4101–4116, 200 000 steps each, checkpoint every 10 000, all on Kaggle. Determinism:
+`KAGGLE_DETERMINISM.md`. Results go to branch **`kaggle-runs`** under
+`rl/results/real_plan_study/phase_b/` (never to `real-plan-study`).
+
+What one lane session does:
+1. Clones `real-plan-study`, bootstraps the venv (`kaggle_bootstrap.sh`).
+2. Checks out `kaggle-runs` in a detached worktree and skips every run of this lane whose
+   `MANIFEST.json` sha256 values verify.
+3. **Determinism gate**: the Phase A smoke command twice concurrently; both must match each other
+   and `reference/kaggle_smoke_reference.json` (log rows excl. wall-clock, 5 policy-parameter
+   hashes). On failure: pushes `phase_b/gates/gate_lane…json` and stops without training.
+4. Runs its share of the work list (round-robin: run i goes to lane i mod N), 4 at a time. A run
+   starts only if elapsed + expected run time + 45 min margin < 12 h (elapsed from `SESSION_T0`,
+   set in the cell's first line; expected time measured live, prior 3.52 h). A hard stop 20 min
+   before 12 h kills and discards unfinished runs.
+5. Each finished run (training + D10 collapse probe on every checkpoint) is pushed as one commit:
+   `phase_b/<arm>_<seed>/` = `ck_*_steps.zip` (20) + `final.zip`, `train_log.csv`,
+   `action_log.csv`, `collapse.csv`, `train_stdout.log.gz`, `summary.json` (invalid actions,
+   exploration count, PT choices, force firings, collapse, wall-clock, platform) and
+   `MANIFEST.json` (sha256). No replay buffer or resume state is ever pushed. An unfinished run is
+   re-run from scratch in a later session.
+6. Pushes `phase_b/lanes/lane<k>of<N>_<time>.json` (assigned / skipped / completed / deferred /
+   failed). Push = fetch–rebase–retry (5 attempts), so lanes never conflict.
+
+Scratch lives in `/kaggle/temp/phase_b`; `/kaggle/working/phase_b_lane<k>/` holds only
+`progress.json` and `lane.log` (2 files). The token is only read by a git credential helper at
+run time (never in a URL, file, log or `.git/config`).
+
+### Notebook cell — 1 lane (N = 1; 32 runs, 3 sessions of ≤ 12 h)
+
+Secrets: `GITHUB_TOKEN` (fine-grained, Contents read/write on this repo); internet on; run as
+"Save Version" (batch). Re-run the same cell in a new session to continue.
+
+```python
+import os, time, subprocess
+os.environ['SESSION_T0'] = str(time.time())
+from kaggle_secrets import UserSecretsClient
+os.environ['GITHUB_TOKEN'] = UserSecretsClient().get_secret('GITHUB_TOKEN')
+LANE, LANES = 0, 1
+cmd = r'''set -e
+mkdir -p /kaggle/temp
+cd /kaggle/temp && rm -rf blinding-lights
+git -c credential.helper='!f() { echo username=x-access-token; echo "password=$GITHUB_TOKEN"; }; f' clone -q --branch real-plan-study https://github.com/altugikiz/blinding-lights.git
+cd blinding-lights
+bash rl/cloud/kaggle_bootstrap.sh
+/kaggle/temp/venv/bin/python rl/cloud/phase_b_kaggle.py --lane $LANE --lanes $LANES
+'''
+subprocess.run(['bash', '-c', cmd], check=True, env=dict(os.environ, LANE=str(LANE), LANES=str(LANES)))
+```
+
+### Notebook cells — 3 lanes (N = 3; ≈ 10.5 h, one session each)
+
+Three notebooks (or three versions), started together; identical to the cell above except the
+`LANE` line:
+
+```python
+LANE, LANES = 0, 3      # notebook 1
+LANE, LANES = 1, 3      # notebook 2
+LANE, LANES = 2, 3      # notebook 3
+```
+
+Lane 0 runs eps_4101, eps_4102 (index 3), …; with N = 3 the lanes get 11 / 11 / 10 runs. Any
+N ≥ 1 works; a lane may be re-run any number of times (completed runs are skipped). Whether
+Kaggle lets three CPU sessions of one account run concurrently is not verified here.
+
+### Training-health check (after all 32 runs are on `kaggle-runs`)
+
+Same cell with the last line replaced by
+`/kaggle/temp/venv/bin/python rl/cloud/phase_b_kaggle.py --stage health` (210 episodes,
+≈ 0.3 h). Pushes `phase_b/health/TRAINING_HEALTH.md`, `health_episodes.csv`,
+`health_models.csv`. Diagnostic only (Amendment 2 d).
+
+### Progress
+
+- In the notebook: the log lines (`start …`, `done …`, `pushed …`, `budget: …`) and
+  `/kaggle/working/phase_b_lane<k>/progress.json` (assigned, completed, deferred, live
+  `progress` = timesteps per running run, elapsed hours).
+- On GitHub / locally:
+  `git fetch origin kaggle-runs && git ls-tree --name-only origin/kaggle-runs rl/results/real_plan_study/phase_b/`
+  lists completed runs (`eps_4101`, …), `gates/` and `lanes/`; each run's `summary.json` has its
+  numbers. 32 run directories = training done.
+
+### Dry run (Mac)
+
+```bash
+caffeinate -dimsu env GITHUB_TOKEN="$(gh auth token)" rl/venv/bin/python rl/cloud/phase_b_kaggle.py \
+  --dry-run --push-branch kaggle-dryrun --lane 0 --lanes 2 --seeds 4101,4102 --steps 3000 \
+  --ckpt-interval 1000 --work /tmp/pb_dry/lane0 --status-dir /tmp/pb_dry/status0 \
+  --gate-reference rl/cloud/reference/smoke_reference.json --sumo-home "$SUMO_HOME" --poll-s 5
+```
+
+(`--gate-reference` = the Mac smoke reference; `--gate skip`, `--prior-run-h` and `--budget-h`
+are for testing.) Results of the Mac dry run: `rl/results/real_plan_study/PHASE_B_DRYRUN.md`.
