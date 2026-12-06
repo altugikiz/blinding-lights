@@ -1,0 +1,16 @@
+{
+ "run": "faithful_4101",
+ "complete": true,
+ "note": "NOT a replay buffer or resume state; pushed files only",
+ "files": {
+  "action_log.csv": "a4cef4346353db3646dcca19b92cf1dce836861b7cbcf327cb4c40dc0d3cbefb",
+  "ck_1000_steps.zip": "4a7f9a611fca07982fd8c2cd458c88b969358da1af15832ff1976c5637382f18",
+  "ck_2000_steps.zip": "f94cf8597c3130bc5d66d129e82e15458afcf9b5b4b2fc023b4bb3ea231e7ec1",
+  "ck_3000_steps.zip": "29b9dee9f2d140528853ae87c47e617a2ac38e75cdca6e6f5fc5c7c1e08da7ab",
+  "collapse.csv": "a1b16157622b1296ce30f80d9d72b32080a8d9565d64d7a849c04b2ac5d5a923",
+  "final.zip": "be8083aac1939000aea64c60096d8168d45931603a00d3966fc5b478ba54cdc9",
+  "summary.json": "5be7629e8a24aa5c54aac6d5e7c4ae010637f314318c363f0852ac2f336af931",
+  "train_log.csv": "f3c629974b0e5727a84ce976ce3bef0392aa2a81b97a3f063294bd940d14a2da",
+  "train_stdout.log.gz": "bd1dda209ce3cc7cd446f7e2f954dd01ba2dd55f6c343e96e58253a6714e8981"
+ }
+}
