@@ -1,0 +1,59 @@
+{
+ "rc": [
+  0,
+  0
+ ],
+ "seconds": 646.4,
+ "steps_per_s_each": 15.5,
+ "g1_g2_hashes_equal": true,
+ "g1_g2_log_equal": true,
+ "g1_g2_first_diff": null,
+ "g1_hashes": {
+  "ck_2500_steps.zip": "579e5f1d8debe7aaf10948b696aa085601fad6b2d231d08e03c9d54fc88a024a",
+  "ck_5000_steps.zip": "53169f165ae842ecba69411baca8032d41de8b5f177e0d63f10a3721bdbe87c3",
+  "ck_7500_steps.zip": "54d8597b916b18ebcf2ce5da05be8eee673e4dea3f18ddbc9f2c7852d21d0d0d",
+  "ck_10000_steps.zip": "1c74e21a16dcded85e62512cf78e6e359753e21747e742ea5d8589df25fb3df7",
+  "final.zip": "a50e5c33b3078141f535b2f95458e439a14154c5ca033954cf2e0a86759637a3"
+ },
+ "g1_log_rows": 26,
+ "reference": "rl/cloud/reference/kaggle_smoke_reference.json",
+ "ref_hashes_equal": false,
+ "ref_log_equal": false,
+ "ref_first_diff": {
+  "row": 6,
+  "fields": {
+   "td_loss": [
+    "3.273780584335327",
+    "3.273780345916748"
+   ]
+  }
+ },
+ "pass": false,
+ "lane": 0,
+ "lanes": 3,
+ "env": {
+  "python": "3.12.12",
+  "executable": "/kaggle/temp/venv/bin/python",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "cpu": "AMD EPYC 7B12",
+  "logical_cpus": 4,
+  "packages": {
+   "torch": "2.14.0+cpu",
+   "numpy": "2.5.3",
+   "stable_baselines3": "2.9.0",
+   "gymnasium": "1.3.0",
+   "sumo-rl": "1.4.5",
+   "traci": "1.27.1",
+   "sumolib": "1.27.1",
+   "pandas": "3.0.6",
+   "scipy": "1.18.1",
+   "eclipse-sumo": "1.27.1"
+  },
+  "git_head": "7add2c80978260a5722f5c2523ede73e1dd9585f",
+  "sumo_home": "/kaggle/temp/venv/lib/python3.12/site-packages/sumo",
+  "how": "venv eclipse-sumo",
+  "sumo_version": "Eclipse SUMO sumo 1.27.1",
+  "sumo_build": "unknown"
+ }
+}
