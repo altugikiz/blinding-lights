@@ -1,0 +1,261 @@
+{
+ "started": "2026-12-07 09:13:33",
+ "eps_A_s": 149.8,
+ "eps_par4_s": 213.3,
+ "determinism": {
+  "runs": {
+   "eps_A_vs_c1": {
+    "hashes_equal": true,
+    "train_log.csv": true,
+    "train_log.csv_rows": [
+     26,
+     26
+    ],
+    "action_log.csv": true,
+    "action_log.csv_rows": [
+     26,
+     26
+    ],
+    "step_log.csv": "absent",
+    "step_log.csv_rows": [
+     0,
+     0
+    ],
+    "identical": true
+   },
+   "eps_A_vs_c2": {
+    "hashes_equal": true,
+    "train_log.csv": true,
+    "train_log.csv_rows": [
+     26,
+     26
+    ],
+    "action_log.csv": true,
+    "action_log.csv_rows": [
+     26,
+     26
+    ],
+    "step_log.csv": "absent",
+    "step_log.csv_rows": [
+     0,
+     0
+    ],
+    "identical": true
+   },
+   "eps_A_vs_c3": {
+    "hashes_equal": true,
+    "train_log.csv": true,
+    "train_log.csv_rows": [
+     26,
+     26
+    ],
+    "action_log.csv": true,
+    "action_log.csv_rows": [
+     26,
+     26
+    ],
+    "step_log.csv": "absent",
+    "step_log.csv_rows": [
+     0,
+     0
+    ],
+    "identical": true
+   },
+   "eps_A_vs_c4": {
+    "hashes_equal": true,
+    "train_log.csv": true,
+    "train_log.csv_rows": [
+     26,
+     26
+    ],
+    "action_log.csv": true,
+    "action_log.csv_rows": [
+     26,
+     26
+    ],
+    "step_log.csv": "absent",
+    "step_log.csv_rows": [
+     0,
+     0
+    ],
+    "identical": true
+   },
+   "eps_c1_vs_c2": {
+    "hashes_equal": true,
+    "train_log.csv": true,
+    "train_log.csv_rows": [
+     26,
+     26
+    ],
+    "action_log.csv": true,
+    "action_log.csv_rows": [
+     26,
+     26
+    ],
+    "step_log.csv": "absent",
+    "step_log.csv_rows": [
+     0,
+     0
+    ],
+    "identical": true
+   },
+   "faithful_A_vs_B": {
+    "hashes_equal": true,
+    "train_log.csv": true,
+    "train_log.csv_rows": [
+     26,
+     26
+    ],
+    "action_log.csv": true,
+    "action_log.csv_rows": [
+     26,
+     26
+    ],
+    "step_log.csv": "absent",
+    "step_log.csv_rows": [
+     0,
+     0
+    ],
+    "identical": true
+   }
+  },
+  "pass": true
+ },
+ "eps_vs_faithful_differ": true,
+ "v1_smoke_reproduces_reference": {
+  "hashes_equal": true,
+  "train_log_equal_excl_wall": true,
+  "pass": true
+ },
+ "resume": {
+  "eps_k8": {
+   "arm": "eps",
+   "kill_after_episodes": 8,
+   "killed_at": {
+    "episodes_logged": 8,
+    "rc_before_kill": null
+   },
+   "resume_line": "resume from resume at num_timesteps=2835 (episodes 8), remaining 7165, arm=eps design=v2",
+   "resume_timesteps": 2835,
+   "resume_mod_train_freq": 3,
+   "hashes_equal": true,
+   "train_log.csv": true,
+   "train_log.csv_rows": [
+    26,
+    26
+   ],
+   "action_log.csv": true,
+   "action_log.csv_rows": [
+    26,
+    26
+   ],
+   "step_log.csv": "absent",
+   "step_log.csv_rows": [
+    0,
+    0
+   ],
+   "identical": true,
+   "pass": true
+  },
+  "eps_k12": {
+   "arm": "eps",
+   "kill_after_episodes": 12,
+   "killed_at": {
+    "episodes_logged": 12,
+    "rc_before_kill": null
+   },
+   "resume_line": "resume from resume at num_timesteps=4428 (episodes 12), remaining 5572, arm=eps design=v2",
+   "resume_timesteps": 4428,
+   "resume_mod_train_freq": 0,
+   "hashes_equal": true,
+   "train_log.csv": true,
+   "train_log.csv_rows": [
+    26,
+    26
+   ],
+   "action_log.csv": true,
+   "action_log.csv_rows": [
+    26,
+    26
+   ],
+   "step_log.csv": "absent",
+   "step_log.csv_rows": [
+    0,
+    0
+   ],
+   "identical": true,
+   "pass": true
+  },
+  "faithful_k8": {
+   "arm": "faithful",
+   "kill_after_episodes": 8,
+   "killed_at": {
+    "episodes_logged": 8,
+    "rc_before_kill": null
+   },
+   "resume_line": "resume from resume at num_timesteps=2950 (episodes 8), remaining 7050, arm=faithful design=v2",
+   "resume_timesteps": 2950,
+   "resume_mod_train_freq": 2,
+   "hashes_equal": true,
+   "train_log.csv": true,
+   "train_log.csv_rows": [
+    26,
+    26
+   ],
+   "action_log.csv": true,
+   "action_log.csv_rows": [
+    26,
+    26
+   ],
+   "step_log.csv": "absent",
+   "step_log.csv_rows": [
+    0,
+    0
+   ],
+   "identical": true,
+   "pass": true
+  },
+  "faithful_k12": {
+   "arm": "faithful",
+   "kill_after_episodes": 12,
+   "killed_at": {
+    "episodes_logged": 12,
+    "rc_before_kill": null
+   },
+   "resume_line": "resume from resume at num_timesteps=4526 (episodes 12), remaining 5474, arm=faithful design=v2",
+   "resume_timesteps": 4526,
+   "resume_mod_train_freq": 2,
+   "hashes_equal": true,
+   "train_log.csv": true,
+   "train_log.csv_rows": [
+    26,
+    26
+   ],
+   "action_log.csv": true,
+   "action_log.csv_rows": [
+    26,
+    26
+   ],
+   "step_log.csv": "absent",
+   "step_log.csv_rows": [
+    0,
+    0
+   ],
+   "identical": true,
+   "pass": true
+  }
+ },
+ "resume_pass": true,
+ "invalid_greedy_after_warmup": {
+  "eps_A": 0,
+  "faithful_A": 0
+ },
+ "eps_A_train_summary": {
+  "episodes": 26,
+  "terminated_deadlock": 0,
+  "maxred_firings": 745,
+  "gridlock": 18
+ },
+ "pass": true,
+ "finished": "2026-12-07 09:27:04"
+}

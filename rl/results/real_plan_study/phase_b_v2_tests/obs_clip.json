@@ -1,0 +1,102 @@
+{
+ "models": [
+  "eps_4102",
+  "eps_4110"
+ ],
+ "episodes": 12,
+ "pooled": {
+  "decisions": 5055,
+  "lane_density[7-13]": {
+   "v1_any_at_clip": 0.5808,
+   "v2_any_at_clip": 0.2374
+  },
+  "lane_queue[14-20]": {
+   "v1_any_at_clip": 0.5774,
+   "v2_any_at_clip": 0.2366
+  },
+  "bahaN_lane_dens_queue[7,14]": {
+   "v1_any_at_clip": 0.5773,
+   "v2_any_at_clip": 0.0
+  },
+  "bahaS_lane_dens_queue[11,18]": {
+   "v1_any_at_clip": 0.5325,
+   "v2_any_at_clip": 0.0
+  },
+  "bahaN_upstream[21-22]": {
+   "v1_any_at_clip": 0.3547,
+   "v2_any_at_clip": 0.0
+  },
+  "bahaS_upstream[23-24]": {
+   "v1_any_at_clip": 0.1984,
+   "v2_any_at_clip": 0.1822
+  },
+  "all_count_features": {
+   "v1_any_at_clip": 0.5808,
+   "v2_any_at_clip": 0.2419
+  }
+ },
+ "per_model": {
+  "eps_4102": {
+   "decisions": 3191,
+   "lane_density[7-13]": {
+    "v1_any_at_clip": 0.9119,
+    "v2_any_at_clip": 0.3761
+   },
+   "lane_queue[14-20]": {
+    "v1_any_at_clip": 0.9116,
+    "v2_any_at_clip": 0.3748
+   },
+   "bahaN_lane_dens_queue[7,14]": {
+    "v1_any_at_clip": 0.9119,
+    "v2_any_at_clip": 0.0
+   },
+   "bahaS_lane_dens_queue[11,18]": {
+    "v1_any_at_clip": 0.838,
+    "v2_any_at_clip": 0.0
+   },
+   "bahaN_upstream[21-22]": {
+    "v1_any_at_clip": 0.5619,
+    "v2_any_at_clip": 0.0
+   },
+   "bahaS_upstream[23-24]": {
+    "v1_any_at_clip": 0.3143,
+    "v2_any_at_clip": 0.2886
+   },
+   "all_count_features": {
+    "v1_any_at_clip": 0.9119,
+    "v2_any_at_clip": 0.3833
+   }
+  },
+  "eps_4110": {
+   "decisions": 1864,
+   "lane_density[7-13]": {
+    "v1_any_at_clip": 0.0139,
+    "v2_any_at_clip": 0.0
+   },
+   "lane_queue[14-20]": {
+    "v1_any_at_clip": 0.0054,
+    "v2_any_at_clip": 0.0
+   },
+   "bahaN_lane_dens_queue[7,14]": {
+    "v1_any_at_clip": 0.0043,
+    "v2_any_at_clip": 0.0
+   },
+   "bahaS_lane_dens_queue[11,18]": {
+    "v1_any_at_clip": 0.0097,
+    "v2_any_at_clip": 0.0
+   },
+   "bahaN_upstream[21-22]": {
+    "v1_any_at_clip": 0.0,
+    "v2_any_at_clip": 0.0
+   },
+   "bahaS_upstream[23-24]": {
+    "v1_any_at_clip": 0.0,
+    "v2_any_at_clip": 0.0
+   },
+   "all_count_features": {
+    "v1_any_at_clip": 0.0139,
+    "v2_any_at_clip": 0.0
+   }
+  }
+ }
+}

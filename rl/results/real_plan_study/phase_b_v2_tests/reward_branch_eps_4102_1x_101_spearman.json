@@ -1,0 +1,23 @@
+[
+ {
+  "base": "eps_4102",
+  "t0": 308.0,
+  "n_actions": 4,
+  "spearman_G_v1_vs_neg_wait": 0.19999999999999998,
+  "spearman_G_v2_vs_neg_wait": 0.19999999999999998
+ },
+ {
+  "base": "eps_4102",
+  "t0": 910.0,
+  "n_actions": 4,
+  "spearman_G_v1_vs_neg_wait": -0.6000000000000001,
+  "spearman_G_v2_vs_neg_wait": -0.6000000000000001
+ },
+ {
+  "base": "eps_4102",
+  "t0": 1508.0,
+  "n_actions": 4,
+  "spearman_G_v1_vs_neg_wait": 1.0,
+  "spearman_G_v2_vs_neg_wait": 1.0
+ }
+]
