@@ -1,0 +1,5 @@
+checkpoint,decisions,raw_a0,raw_a1,raw_a2,raw_a3,raw_a4,applied_a0,applied_a1,applied_a2,applied_a3,applied_a4,raw_top_share,collapsed,car_e3,tram_delay,gridlock,exec_top_share,collapsed_raw,maxred_firings
+ck_1000_steps.zip,454,0,0,446,0,8,19,18,364,43,10,0.9824,0,336.42,39.77,1,0.8018,1,37
+ck_2000_steps.zip,509,0,0,0,0,509,421,44,17,17,10,1.0,0,185.94,7.0,1,0.8271,1,37
+ck_3000_steps.zip,479,0,0,0,0,479,403,19,17,30,10,1.0,0,248.66,5.53,1,0.8413,1,40
+final.zip,481,0,0,0,0,481,406,19,17,29,10,1.0,0,238.72,4.69,1,0.8441,1,42
