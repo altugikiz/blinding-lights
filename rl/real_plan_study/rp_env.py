@@ -24,7 +24,8 @@ design="v2" (PREREGISTRATION Amendment 4): the episode core runs with design v2 
 ENFORCED in the mask (maxred_enforce=True by default; the σ probe passes False so the fixed-time
 reference keeps its frozen behaviour); v2 observation and reward
 r = (−in − backlog − (w−1)·n_tram)/σ; every step's info carries the EXECUTED action and the exact
-mask of the next state (for the replay buffer). Training only (train=True): deadlock termination —
+mask of the next state (for the replay buffer). WITHDRAWN (Amendment 4 corrigendum 1; kept, disabled
+by default via deadlock_termination=False): training-only deadlock termination —
 if no car arrived for >= 300 s and cars in network + backlog >= 20 at the end of a step, the step
 is terminal (terminated=True) and its reward gets the penalty r_T × ⌈(3600 − t)/5⌉.
 """
@@ -65,8 +66,10 @@ class RPEnv(gym.Env):
     def __init__(self, sigma: float, train: bool = True, seed: int = 0, scenario: str = "main",
                  density: str | None = None, demand_seed: int | None = None,
                  window: str | None = None, w: float = C.TRAM_WEIGHT, design: str = "v1",
-                 maxred_enforce: bool = True):
+                 maxred_enforce: bool = True, deadlock_termination: bool = False):
         super().__init__()
+        # Amendment 4 E is withdrawn (corrigendum 1): off by default; tests only
+        self.deadlock_termination = bool(deadlock_termination)
         assert design in C.DESIGNS, design
         self.design = design
         self.maxred_enforce = maxred_enforce and design == "v2"
@@ -196,7 +199,7 @@ class RPEnv(gym.Env):
         if due:
             obs = self._obs()
             info["action_mask"] = self._mask.copy()
-            if self.train and self.deadlocked():
+            if self.train and self.deadlock_termination and self.deadlocked():
                 t = self.ep.t
                 total, n_rem = self.deadlock_penalty(reward, t)
                 self.ep_info.update(terminated_deadlock=1, deadlock_t=t, deadlock_n_rem=n_rem,

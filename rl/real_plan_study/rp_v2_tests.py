@@ -428,7 +428,8 @@ def deadlock_test(seed=4101) -> dict:
     holder = {}
 
     def make():
-        e = RPEnv(sigma=sig2, train=True, seed=seed, design="v2", maxred_enforce=False)
+        e = RPEnv(sigma=sig2, train=True, seed=seed, design="v2", maxred_enforce=False,
+                   deadlock_termination=True)        # withdrawn rule, enabled for the test only
         holder["env"] = e
         return e
     venv = DummyVecEnv([make])
