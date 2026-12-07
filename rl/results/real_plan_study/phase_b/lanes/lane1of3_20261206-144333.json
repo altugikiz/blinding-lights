@@ -1,0 +1,61 @@
+{
+ "lane": 1,
+ "lanes": 3,
+ "branch": "kaggle-runs",
+ "assigned": [
+  "faithful_4101",
+  "eps_4103",
+  "faithful_4104",
+  "eps_4106",
+  "faithful_4107",
+  "eps_4109",
+  "faithful_4110",
+  "eps_4112",
+  "faithful_4113",
+  "eps_4115",
+  "faithful_4116"
+ ],
+ "already_complete": [],
+ "completed_now": [
+  "eps_4103",
+  "eps_4106",
+  "faithful_4104",
+  "faithful_4101",
+  "eps_4109",
+  "faithful_4107",
+  "eps_4112",
+  "faithful_4110",
+  "faithful_4113",
+  "eps_4115",
+  "faithful_4116"
+ ],
+ "failed": [],
+ "deferred": [],
+ "discarded": [],
+ "session_t0": 1796568184.1125112,
+ "budget_h": 12.0,
+ "margin_min": 45.0,
+ "elapsed_h": 10.183,
+ "gate": {
+  "pass": true,
+  "g1_g2_hashes_equal": true,
+  "g1_g2_log_equal": true,
+  "ref_hashes_equal": true,
+  "ref_log_equal": true,
+  "reference": "rl/cloud/reference/kaggle_smoke_reference.json",
+  "seconds": 686.3
+ },
+ "progress": {
+  "faithful_4101": 199638,
+  "eps_4103": 199801,
+  "faithful_4104": 199614,
+  "eps_4106": 199897,
+  "faithful_4107": 199783,
+  "eps_4109": 199892,
+  "faithful_4110": 199692,
+  "eps_4112": 199753,
+  "faithful_4113": 199863,
+  "eps_4115": 199951,
+  "faithful_4116": 199685
+ }
+}
