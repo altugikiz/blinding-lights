@@ -178,3 +178,28 @@ early, untrained policy; later throughput may differ):
   untrained policy towards 604 under fixed-time; wall-clock per simulated hour is roughly constant,
   so steps/s may change), Kaggle queueing delays, and whether every Kaggle session gets the same
   CPU type.
+
+
+---
+
+## Amendment 4 update (2026-12-07): design v2 (Kaggle)
+
+Measured in Phase B v1 (branch `kaggle-runs`, `phase_b/<run>/summary.json`, Intel Xeon @ 2.20 GHz,
+4 runs in parallel per session): training **10 967–12 139 s** per 200 000-step run (16.5–18.2
+steps/s per run; e.g. eps_4101 11 022.8 s, faithful_4101 12 139.4 s, eps_4110 10 966.6 s,
+faithful_4116 11 400.3 s) plus **333–445 s** for the 21-episode collapse probe. So about **3.1–3.5 h
+per run**, consistent with the 3.52 h prior.
+
+| block | arithmetic | Kaggle wall-clock (ESTIMATE) |
+|---|---|---|
+| v2 training, 32 runs (2 arms × 16 seeds), 3 lanes | ⌈11 / 4⌉ = 3 waves × ≈ 3.5 h | **≈ 10.5 h** per lane, one session per lane |
+| v2 gate per lane session | CPU check + 2 concurrent 10 000-step v2 smoke runs | ≈ 0.2 h (included in the session above) |
+| v2 health check | 32 × 2 × 3 + 18 = 210 episodes × 4.59 s (4 workers) | ≈ 0.3 h (one session) |
+| Phase C | (32 v2 + 32 v1 descriptive + 3 baselines) = 67 controllers × 2 scenarios × 3 densities × 40 = 16 080 episodes × 4.59 s | ≈ 20.5 h on one lane, **≈ 6.9 h on 3 lanes** |
+
+- **Unknowns:** v2 steps/s (the deadlock termination shortens deadlocked training episodes, max-red
+  adds a few TraCI reads per decision; direction of the net effect unknown until measured);
+  evaluation-episode time of gridlocked v1 models (they run the full 3 600 s); Kaggle queueing; CPU
+  assignment per session (sessions on a CPU other than Intel Xeon @ 2.20 GHz run nothing and are
+  restarted).
+- The Mac pilot (Amendment 4 K) and the pre-training tests run on the Mac and are not counted here.

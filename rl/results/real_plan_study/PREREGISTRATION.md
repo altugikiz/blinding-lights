@@ -623,3 +623,175 @@ No hypothesis, comparison or decision rule changes.
 - **Requirement for Phase C:** every Phase C session must record its CPU model in a pushed
   artefact and verify `Intel(R) Xeon(R) CPU @ 2.20GHz` (the Phase B training CPU) **before** running
   any episode; a session on another CPU runs nothing and is restarted.
+
+---
+
+## Amendment 4 (2026-12-07) — design v2, after the Phase B v1 health check and diagnosis, before any use of evaluation seeds
+
+Committed together with the updated COMPUTE_ESTIMATE.md and nothing else, **before any v2 code is
+written and before any v2 run**. Evaluation seeds 10001–10020 have not been used by any run of this
+study.
+
+**A. Disclosure.**
+- **Phase B v1 health check** (Amendment 2 d; branch `kaggle-runs`, commit ac1dafe,
+  `phase_b/health/TRAINING_HEALTH.md`; validation seeds 101/102 × 1x/2x/3x, window 0809):
+  - RL: **164 / 192 episodes gridlocked** (eps arm 70 / 96: 1x 20, 2x 22, 3x 28; faithful arm
+    94 / 96: 1x 30, 2x 32, 3x 32). Models with ≥ 1 gridlock: 30 / 32 (the two without: eps_4101,
+    eps_4110). Collapsed (raw-argmax D10 rule) 8 / 32; never PT when detected 3 / 32; with 60 s
+    force firings 7 / 32.
+  - Frozen baselines (replica:3:20, mp:headlink, fixed): **0 / 18** gridlocked; car E3 means
+    26.46 / 37.27 / 70.80 s.
+- **Diagnosis:** `diagnosis/DIAGNOSIS.md`, commit **1d97260**. No code bug. Design flaw: nothing
+  stopped the RL from starving a one-lane Baha approach (starving P3 locks the network through exit
+  `336112873#8` → `91763930#1`), the baselines cycle or serve by construction, the lock forms outside
+  what the observation and reward can see (Baha features at the clip in 81–90 % of decisions;
+  insertion backlog invisible; the exit-lane `out` term rises when vehicles are stuck), and
+  deadlocked training episodes fill 71 % (eps) / 98 % (faithful) of the replay buffer.
+- **The 32 v1 models are retained unchanged** (`kaggle-runs`, `phase_b/`). In Phase C they are
+  evaluated **descriptively only**, labelled **"v1: unconstrained 5-action design"**, and never
+  enter eligibility, candidate selection or any decision test.
+- **Pre-check that shaped item B (disclosed).** Before this amendment was committed, a read-only
+  shadow run of the unchanged v1 code (validation seeds 101/102 only: the 112-episode tuning
+  selection set and the 18 health baseline episodes) counted the decision points at which the
+  max-red rule below *would* have restricted the mask. It would have changed the frozen baselines
+  (actions differ in 6/6 fixed-time, 10/14 mp:headlink and 2/14 replica:3:20 episodes), because the
+  fixed-time and replica give the PT-interrupted phase a fresh green and MP is not sequence-bound.
+  The user therefore decided that max-red restricts the **RL only** (item B). R_p was not changed.
+
+**B. Max-red service guarantee — RL action set only.**
+- Rationale. Each baseline already has a structural service guarantee: the municipal replica by its
+  fixed sequence P1→P4 (with demand-based skipping), fixed-time by its cycle, MP by pressure (a
+  phase with a growing queue gains pressure). The v1 RL had none, and every cycling policy in D6
+  was gridlock-free. Max-red gives the RL an equivalent guarantee. It **only restricts the RL's
+  action set**; it never writes the signal and adds no information.
+- Definitions, for each vehicle phase p ∈ {P1, P2, P3, P4}:
+  - **r_p** = seconds since the end of p's last green (its following yellow and all-red included,
+    i.e. counted from the decision that switched away from p). A phase not yet served in the episode
+    counts from t = 0 (P1 is green at t = 0, so r_P1 starts at its first switch).
+  - **R_p** = Σ over the other vehicle phases q of (max green_q + 6 s) + (PT cap 30 s + 6 s), with
+    max green 55/45/30/30 s (§2) and 6 s = yellow 3 + all-red 3:
+    - **R_P1** = (45+6) + (30+6) + (30+6) + 36 = **159 s**
+    - **R_P2** = (55+6) + (30+6) + (30+6) + 36 = **169 s**
+    - **R_P3** = (55+6) + (45+6) + (30+6) + 36 = **184 s**
+    - **R_P4** = (55+6) + (45+6) + (30+6) + 36 = **184 s**
+  - **Demand** = at least one vehicle in p's approach zone on the shared detector interface
+    (`DetectorInterface.phase_demand(p) > 0`, the 200 m zone count already used by the replica's
+    skip rule).
+- Rule. At a decision point (never before 8 s of green, so minimum green is respected), p is
+  **overdue** if p is not the current phase, r_p ≥ R_p and p has demand. If any phase is overdue,
+  the RL mask allows only the overdue phase with the largest r_p − R_p (ties → lower phase index).
+- Precedence: the shared 60 s tram force (Amendment 1 b) first; max-red applies only when the force
+  does not restrict the mask at that decision point. Phases without detected demand are never forced.
+- **Firing** = a decision point at which max-red restricted the RL mask. Counted per episode
+  (`maxred_firings`) and per phase.
+- **Baselines (descriptive).** The same r_p / R_p / demand state is computed for every controller in
+  **shadow mode**: it never changes the mask of a baseline. Per episode, the shadow counts are the
+  decision points at which max-red *would* have fired and those at which the baseline's action
+  differed from the forced phase. They are reported descriptively in the v2 health check and in
+  Phase C. **Baselines keep `frozen_baselines.yaml` and must remain byte-identical to v1** (every v1
+  output field and the green log), verified before any training (tests, item J).
+- **Limitation (declared).** The guarantee is asymmetric: the RL gets max-red, the baselines keep
+  their own structural guarantees, which can leave a phase red for longer than R_p (pre-check
+  above). Every RL-vs-baseline comparison is reported with this caveat.
+- Consequences for the RL implementation (the RL must act and learn under the mask it is actually
+  given; max-red depends on r_p, which is not in the observation):
+  - training greedy actions use the scheduler's exact mask (v1 used the observation-derived mask,
+    which cannot see max-red);
+  - the replay buffer stores the **executed** action (after any replacement of an invalid warm-up
+    action) and the **exact mask of the next state**, and the bootstrap target maximises over the
+    actions valid under that stored mask (v1: the observation-derived mask of s'). This also removes
+    the v1 PT re-lock-guard approximation (VERIFICATION.md) for v2;
+  - the SB3 warm-up (first 1 000 steps, uniform over all 5 actions, invalid actions replaced by the
+    environment) is unchanged.
+
+**C. Observation scaling (same information, new scale).** No new sensor and no new feature: the
+31-dimensional layout, the vehicles counted by each feature, and the phase / elapsed / tram
+features [0–6], [25–30] are unchanged. Every count/occupancy feature is divided by the **jam
+capacity of its detection zone** (zone length / 7.5 m per vehicle, per lane) and clipped at 1:
+- [7–13] lane density and [14–20] lane queue (one feature per car approach lane; counted: vehicles
+  / halting vehicles on that lane). Detection zone = the §3 sensing zone of 200 m per lane, so the
+  normaliser is 200 / 7.5 = **26.667** for every lane.
+  - Old: lane length / (2.5 m + mean length of the vehicles on the lane), ≥ 1. With the
+    passenger-only demand (5 m) this is lane length / 7.5: Baha N `336112873#4_0` **7.853**,
+    Meltem E `91763916#5_{0,1,2}` **19.403**, Baha S `91763930#2_0` **17.343**, Meltem W
+    `963338738#0_{0,1}` **27.765**.
+- [21–22] Baha N upstream density / queue (counted: vehicles on the upstream zone edges whose route
+  continues onto the approach, unchanged). Detection zone = the counted region of the three
+  one-lane upstream edges (`336112873#3` 120.0 m, `91763900#0` from 55.1 m = 148.59 m,
+  `91763930#6` 58.68 m; total 327.27 m): **43.636**. Old: (200 − 58.9) / 7.5 = **18.813**.
+- [23–24] Baha S upstream density / queue: counted region `336128150` from 42.5 m = 69.93 m +
+  `91763930#1` 11.36 m = 81.29 m: **10.839**. Old: (200 − 130.1) / 7.5 = **9.320**.
+- (Lengths from `sumo/v2s/osm.net.xml.gz`; the implementation reads them from the network at run
+  time.) Note: a lane cannot hold more vehicles than its own jam capacity, so beyond a full lane the
+  information comes only from the upstream features; the rescale removes the clip of the per-lane
+  features but adds no sensing beyond the 200 m zone.
+
+**D. Reward v2.**
+- Removed: the exit-lane term `out` (vehicles within 200 m downstream on the departure lanes; it
+  rose when vehicles were stuck on a blocked exit, D4 finding 3).
+- Added: the **insertion backlog** B = number of cars scheduled but not yet inserted
+  (`traci.simulation.getPendingVehicles()`, trams excluded), each weighted like one halting vehicle
+  on an approach lane (weight 1, as each vehicle in the `in` count).
+- **Full v2 reward** (sampled once at the end of each decision step, as v1):
+
+  r = [ − in − B − (w − 1) · n_tram ] / σ_v2, with w = 30 (unchanged)
+
+  where `in` = vehicles (cars and trams) within 200 m upstream of the stop lines (v1 definition,
+  `ZoneFeatureComputer._incoming_zone_count(200)`), n_tram = trams within 200 m upstream
+  (`tram_zone_count(200)`). (v1: r = [out − in − (w − 1) · n_tram] / σ.)
+- **σ_v2** is re-derived with the pre-registered probe procedure (§4a D5): pooled std (ddof 1) of
+  the raw v2 per-step reward over the 5 probe episodes (1x–3x, demand seeds 1 100 000–1 100 004,
+  window 0809, main scenario, 3600 s) under the **fixed-time controller as frozen** (no max-red; its
+  trajectory is identical to v1, only the reward differs). Written to `sigma_v2.json`.
+
+**E. Training-only deadlock termination.**
+- At the end of every training decision step: if **no car has arrived for ≥ 300 s** (since the last
+  car arrival, or since t = 0 if none) **and** cars in the network + insertion backlog ≥ **20**, the
+  episode ends as **terminal** (`terminated=True`: no bootstrap).
+  - Cars, not trams: trams run on their own track and keep arriving during a car lock, so counting
+    them would hide the lock.
+- The terminal step's reward = its normal reward r_T **plus a penalty r_T × n_rem**, where n_rem =
+  ⌈(3600 − t) / 5⌉ = the number of remaining decision steps if every remaining step were a 5 s
+  hold (the shortest step).
+- Logged per training episode: terminated flag, end time, backlog and max-red firings.
+- **Evaluation episodes (validation, health, Phase C) are never terminated early.**
+
+**F. Training.** Arms **eps** (primary) and **faithful** (secondary), as Amendment 2 b; the same 16
+seeds 4101–4116; the same hyperparameters (§4a), the same training-demand range and the same
+200 000-step budget as v1. Kaggle **Intel(R) Xeon(R) CPU @ 2.20GHz** only (each training session
+verifies the CPU before anything else; a session on another CPU runs nothing). Outputs under
+`phase_b_v2/`. v2 is selected by an explicit design flag (`--design v2`); v1 code paths remain the
+default and stay reproducible.
+
+**G. No iteration.** v2 is the **final design**. After this amendment, changes are allowed only to
+fix demonstrable implementation bugs, each documented with its evidence. The design is never tuned
+on validation, health or pilot results. **Phase C runs on the v2 models whatever their health
+results.**
+
+**H. Health check v2 (diagnostic only).** The same 210 episodes (32 v2 models × seeds 101/102 ×
+1x/2x/3x, window 0809, main + the 18 frozen-baseline episodes). The **collapsed** flag is redefined
+on **executed** actions (after the mask): one executed action in ≥ 95 % of the model's decisions;
+the raw-argmax share is still reported. Added: RL max-red firings per model and phase; baselines'
+shadow max-red counts. The CPU is recorded and verified. It is never used for selection,
+eligibility or exclusion. (The per-run D10 collapse probe records both shares; the §4a eligibility
+rule itself is not changed by this amendment.)
+
+**I. Phase C.** Evaluation seeds 10001–10020 for the v2 models of both arms, the frozen baselines
+(with shadow max-red counts) and the 32 v1 models (descriptive, item A). Kaggle Intel only, the CPU
+recorded and verified in every session before any episode (Amendment 3 addendum). Decision tests
+(§9, Amendment 2 b) use the v2 primary arm only.
+
+**J. Pre-training tests (before any Kaggle v2 run; validation seeds 101/102 and training seeds only).**
+Max-red unit tests and the D6 skip policies under v2; baseline byte-identity (the 112-episode
+tuning selection set and the 18 health baseline episodes, max-red never enforced for them); reward
+checks (D4 branching states: Spearman of the discounted reward return vs true waiting, v1 vs v2;
+exit spillback no longer raises the reward; backlog lowers it); observation clip fractions v1 vs
+v2; deadlock-termination unit and scripted tests; σ_v2; determinism (same seed twice, 1 vs 4
+workers) and kill-and-resume equality for both arms. Reported in `PHASE_B_V2_TESTS.md`. Any failure
+stops the study before Kaggle.
+
+**K. Mac pilot (declared here; pipeline check only).** One eps v2 training (seed 4101, 50 000
+steps) on the Mac and its evaluation on validation seed 101 at 1x/2x/3x, labelled "PILOT — pipeline
+check, not a study result". It is never pooled with Kaggle results, and by item G no design
+parameter may change because of it; only a demonstrable implementation bug may be fixed (documented,
+affected tests re-run).
