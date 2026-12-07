@@ -1,0 +1,39 @@
+{
+ "lane": 1,
+ "lanes": 2,
+ "branch": "kaggle-dryrun-v2",
+ "assigned": [
+  "faithful_4101"
+ ],
+ "already_complete": [],
+ "completed_now": [
+  "faithful_4101"
+ ],
+ "failed": [],
+ "deferred": [],
+ "discarded": [],
+ "session_t0": 1796625139.2454011,
+ "budget_h": 12.0,
+ "margin_min": 45.0,
+ "design": "v2",
+ "cpu_check": {
+  "cpu": "Apple M4",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": false,
+  "bypassed": true,
+  "pass": true
+ },
+ "elapsed_h": 0.074,
+ "gate": {
+  "pass": true,
+  "g1_g2_hashes_equal": true,
+  "g1_g2_log_equal": true,
+  "ref_hashes_equal": true,
+  "ref_log_equal": true,
+  "reference": "/private/tmp/claude-501/s/967520583916/scratchpad/pb_dry_v2/lane1/push_wt/rl/cloud/reference/kaggle_smoke_reference_v2.json",
+  "seconds": 186.3
+ },
+ "progress": {
+  "faithful_4101": 2950
+ }
+}
