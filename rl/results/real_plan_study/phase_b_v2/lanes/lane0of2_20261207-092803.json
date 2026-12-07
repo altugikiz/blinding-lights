@@ -1,0 +1,39 @@
+{
+ "lane": 0,
+ "lanes": 2,
+ "branch": "kaggle-dryrun-v2",
+ "assigned": [
+  "eps_4101"
+ ],
+ "already_complete": [],
+ "completed_now": [
+  "eps_4101"
+ ],
+ "failed": [],
+ "deferred": [],
+ "discarded": [],
+ "session_t0": 1796624881.102462,
+ "budget_h": 12.0,
+ "margin_min": 45.0,
+ "design": "v2",
+ "cpu_check": {
+  "cpu": "Apple M4",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": false,
+  "bypassed": true,
+  "pass": true
+ },
+ "elapsed_h": 0.071,
+ "gate": {
+  "pass": true,
+  "g1_g2_hashes_equal": true,
+  "g1_g2_log_equal": true,
+  "ref_hashes_equal": true,
+  "ref_log_equal": true,
+  "reference": "created by this gate",
+  "seconds": 169.3
+ },
+ "progress": {
+  "eps_4101": 2835
+ }
+}
