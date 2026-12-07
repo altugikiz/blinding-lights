@@ -9,6 +9,12 @@ never receive a TraCI handle. What the interface exposes is limited to the pre-r
   * the shared 60 s tram-wait counter (Amendment 1 b): advanced EVERY simulated second while a
     tram is within 12 m of its stop line and below 0.1 m/s, deleted when it leaves that state.
 
+Design v2 (PREREGISTRATION Amendment 4; design="v2", default "v1" is unchanged):
+  * C: observation count features divided by the jam capacity of their detection zone
+       (zone length / 7.5 m per vehicle per lane), clipped at 1 (rl_observation_v2);
+  * D: reward -in - backlog - (w-1)*n_tram (no exit-lane term; rl_reward_raw);
+  * E: per-second tracking of the last car arrival and car counts (deadlock termination).
+
 ParityGuard is a runtime assertion: while a controller decides, a profile hook flags any call
 into the traci package whose call stack does not pass through this module.
 
@@ -34,7 +40,9 @@ PHASE_APPROACH = {"P1": "meltem_west", "P2": "meltem_east", "P3": "baha_south", 
 
 
 class DetectorInterface:
-    def __init__(self, plan: dict, loop_distances=()):
+    def __init__(self, plan: dict, loop_distances=(), design: str = "v1"):
+        assert design in C.DESIGNS, design
+        self.design = design
         self.plan = plan
         self.zf = ZoneFeatureComputer(traci)
         self.zf.initialize()
@@ -51,6 +59,23 @@ class DetectorInterface:
         self.tram_wait = {}                                # vid -> accumulated seconds
         self._trams = []                                   # [(lane, vid, dist, speed)]
         self.t = 0.0
+        self.last_car_arrival = 0.0                        # v2 (E): t = 0 until a car arrives
+        if design == "v2":
+            self._init_v2_caps()
+
+    def _init_v2_caps(self):
+        """Amendment 4 C normalisers. Lane features: the 200 m sensing zone per lane.
+        Upstream features: the counted region of the upstream zone edges (edge length minus the
+        zone start position, summed over the edges' lanes)."""
+        self.cap_lane = C.ZONE_M / C.JAM_M
+        self.cap_up = {}
+        for a in ("baha_north", "baha_south"):
+            ap = APPROACHES[a]
+            m = 0.0
+            for e, min_pos in ap.zone_upstream.items():
+                for li in range(traci.edge.getLaneNumber(e)):
+                    m += max(0.0, traci.lane.getLength(f"{e}_{li}") - min_pos)
+            self.cap_up[a] = m / C.JAM_M
 
     # ── per-second update (called by the episode core, not by controllers) ────────
     def tick(self, t: float):
@@ -70,6 +95,9 @@ class DetectorInterface:
             if v not in waiting:
                 del self.tram_wait[v]
         self._trams = trams
+        if self.design == "v2":
+            if any(not v.startswith("tram") for v in traci.simulation.getArrivedIDList()):
+                self.last_car_arrival = t
         if self.loop_distances:
             for lane in CAR_LANE_ORDER:
                 L = self.lane_len[lane]
@@ -157,6 +185,8 @@ class DetectorInterface:
 
     # ── RL observation (31) and reward (§4a D3, reward as final configuration) ───────
     def rl_observation(self, cur: int, elapsed: float) -> np.ndarray:
+        if self.design == "v2":
+            return self.rl_observation_v2(cur, elapsed)
         p = C.PHASES[cur]
         v = [float(cur == i) for i in range(5)]
         v.append(1.0 if elapsed >= C.MIN_GREEN[p] else 0.0)
@@ -173,6 +203,69 @@ class DetectorInterface:
         obs = np.array(v, dtype=np.float32)
         assert obs.shape == (C.OBS_DIM,)
         return obs
+
+    # ── v2 observation (Amendment 4 C): same counts, jam-capacity normalisers ──────────
+    def upstream_counts(self, approach: str) -> tuple[int, int]:
+        """(vehicles, halting) on the upstream zone edges whose route continues onto the
+        approach — the same counting as ZoneFeatureComputer.upstream_density_queue."""
+        ap = APPROACHES[approach]
+        if ap.length_m >= C.ZONE_M:
+            return 0, 0
+        n = h = 0
+        for up, min_pos in ap.zone_upstream.items():
+            try:
+                for li in range(traci.edge.getLaneNumber(up)):
+                    for v in traci.lane.getLastStepVehicleIDs(f"{up}_{li}"):
+                        if traci.vehicle.getLanePosition(v) < min_pos:
+                            continue
+                        try:
+                            r = traci.vehicle.getRoute(v)
+                            if ap.edge in r:
+                                ei = r.index(up) if up in r else -1
+                                if ei < r.index(ap.edge):
+                                    n += 1
+                                    if traci.vehicle.getSpeed(v) < 0.1:
+                                        h += 1
+                        except Exception:
+                            pass
+            except Exception:
+                pass
+        return n, h
+
+    def count_features_raw(self) -> dict:
+        """Raw counts behind obs [7-24] (lane vehicles / halting, upstream vehicles / halting)."""
+        lane_n = [traci.lane.getLastStepVehicleNumber(l) for l in CAR_LANE_ORDER]
+        lane_h = [traci.lane.getLastStepHaltingNumber(l) for l in CAR_LANE_ORDER]
+        return {"lane_n": lane_n, "lane_h": lane_h,
+                "up_n": self.upstream_counts("baha_north"), "up_s": self.upstream_counts("baha_south")}
+
+    def count_features_v2(self, raw: dict) -> list:
+        c = self.cap_lane
+        v = [min(1.0, n / c) for n in raw["lane_n"]] + [min(1.0, h / c) for h in raw["lane_h"]]
+        for key, a in (("up_n", "baha_north"), ("up_s", "baha_south")):
+            n, h = raw[key]
+            v += [min(1.0, n / self.cap_up[a]), min(1.0, h / self.cap_up[a])]
+        return v
+
+    def rl_observation_v2(self, cur: int, elapsed: float) -> np.ndarray:
+        p = C.PHASES[cur]
+        v = [float(cur == i) for i in range(5)]
+        v.append(1.0 if elapsed >= C.MIN_GREEN[p] else 0.0)
+        v.append(min(1.0, elapsed / C.MAX_GREEN[p]))
+        v += self.count_features_v2(self.count_features_raw())
+        v += self._tram_features_clipped()
+        v.append(min(1.0, self.tram_max_wait() / C.TRAM_FORCE_S))
+        obs = np.array(v, dtype=np.float32)
+        assert obs.shape == (C.OBS_DIM,)
+        return obs
+
+    # ── v2 backlog / deadlock information (Amendment 4 D, E) ─────────────────────────
+    def backlog(self) -> int:
+        """Cars scheduled but not yet inserted (trams excluded)."""
+        return sum(1 for v in traci.simulation.getPendingVehicles() if not v.startswith("tram"))
+
+    def cars_in_network(self) -> int:
+        return sum(1 for v in traci.vehicle.getIDList() if not v.startswith("tram"))
 
     def _tram_features_clipped(self) -> list:
         """tls_env.tram_features_v2 restricted to trams within 100 m (§4a D3): a tram beyond
@@ -195,11 +288,23 @@ class DetectorInterface:
         return out
 
     def rl_reward_raw(self, w: float = C.TRAM_WEIGHT) -> float:
-        """Final configuration reward: zone_pressure(200) (= out − in) − (w−1)·n_tram(200)."""
+        """v1 (final configuration): zone_pressure(200) (= out − in) − (w−1)·n_tram(200).
+        v2 (Amendment 4 D): − in − backlog − (w−1)·n_tram(200)."""
+        if self.design == "v2":
+            return self.rl_reward_raw_v2(w)
         r = self.zf.zone_pressure(C.ZONE_M)
         if w != 1.0:
             r -= (w - 1.0) * self.zf.tram_zone_count(C.ZONE_M)
         return float(r)
+
+
+    def rl_reward_raw_v2(self, w: float = C.TRAM_WEIGHT, parts: dict | None = None) -> float:
+        n_in = self.zf._incoming_zone_count(C.ZONE_M)
+        b = self.backlog()
+        n_tram = self.zf.tram_zone_count(C.ZONE_M) if w != 1.0 else 0
+        if parts is not None:
+            parts.update(r_in=n_in, backlog=b, n_tram=n_tram)
+        return float(-n_in - b - (w - 1.0) * n_tram)
 
 
 class ParityGuard:

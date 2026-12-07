@@ -9,7 +9,7 @@ rp_batch.py — resumable parallel batch of rp_run.py episodes (Phase A power/th
   run WITHOUT its marker is moved (never deleted) to <out>/quarantine/<timestamp>/ and re-run.
 * Child PIDs are appended to <out>/pids.txt; completion is checked by counting markers.
 
-Jobs file: JSON list of {"ctrl","scenario","density","seed","window"[,"guard"]}.
+Jobs file: JSON list of {"ctrl","scenario","density","seed","window"[,"guard"][,"design"]}.
 """
 from __future__ import annotations
 
@@ -93,7 +93,8 @@ def main():
         j, t = jt
         cmd = [sys.executable, str(HERE / "rp_run.py"), "--ctrl", j["ctrl"], "--scenario", j["scenario"],
                "--density", j["density"], "--seed", str(j["seed"]), "--window", j["window"],
-               "--out-dir", str(out)] + (["--guard"] if j.get("guard") else [])
+               "--out-dir", str(out)] + (["--guard"] if j.get("guard") else []) \
+            + (["--design", j["design"]] if j.get("design") else [])
         with open(out / "logs" / f"{t}.log", "w") as lg:
             p = subprocess.Popen(cmd, stdout=lg, stderr=subprocess.STDOUT, cwd=str(HERE))
             with open(out / "pids.txt", "a") as f:

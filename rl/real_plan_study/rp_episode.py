@@ -12,6 +12,10 @@ overlay, per-link signal checks every second (no two foes moving, no G->r withou
 r->y), green durations vs min/max, 60 s force firings, PT starts, total delay with the
 zone / elsewhere / unfinished / backlog decomposition (same arithmetic as
 evaluation.run_episode), max queue and max red time per approach (descriptive).
+
+design="v2" (PREREGISTRATION Amendment 4): max-red state in the Scheduler (enforced iff
+maxred_enforce, i.e. for the RL; shadow counts otherwise) and v2 detector features. The v1 output
+row is unchanged; v2 rows append design / max-red / shadow / backlog fields.
 """
 from __future__ import annotations
 
@@ -104,7 +108,10 @@ class Collector:
 class RPEpisode:
     def __init__(self, scenario: str, route_files: list, sumo_seed: int, loop_distances=(),
                  demand_file: str | None = None, keep_tripinfo: str | None = None,
-                 collision_out: str | None = None):
+                 collision_out: str | None = None, design: str = "v1",
+                 maxred_enforce: bool = False):
+        assert design in C.DESIGNS, design
+        self.design, self.maxred_enforce = design, maxred_enforce
         self.scenario = scenario
         self.plan = C.phase_plan(scenario)
         self.route_files = route_files
@@ -122,8 +129,9 @@ class RPEpisode:
         cmd = C.sumo_cmd(self.route_files, self.sumo_seed, self.scenario, self.trip, self.collision_out)
         traci.start(cmd, label=self.label)
         traci.switch(self.label)
-        self.det = DetectorInterface(self.plan, self.loop_distances)
-        self.sched = Scheduler(self.plan, self.det)
+        self.det = DetectorInterface(self.plan, self.loop_distances, design=self.design)
+        self.sched = Scheduler(self.plan, self.det, design=self.design,
+                               maxred_enforce=self.maxred_enforce)
         self.sched.start()
         self.col = Collector()
 
@@ -150,6 +158,7 @@ class RPEpisode:
                 continue
             innet_tl += traci.vehicle.getTimeLoss(v)
         pending = list(traci.simulation.getPendingVehicles())
+        t_end = self.t
         self.col.jcd.flush_active(self.t)
         summ = self.col.jcd.summary()
         zone_completed = sum(r["control_delay_s"] for r in self.col.jcd.results()
@@ -173,7 +182,7 @@ class RPEpisode:
         cars, trams = summ.get("cars", {}), summ.get("trams", {})
         r2 = lambda x: round(float(x), 3) if x is not None else ""
         col = self.col
-        return {
+        row = {
             "n_scheduled_cars": n_sched, "n_arrived_cars": tr["n_arrived_cars"],
             "arrived_frac": round(tr["n_arrived_cars"] / n_sched, 4) if n_sched else "",
             "gridlock": int(tr["n_arrived_cars"] < 0.9 * n_sched),
@@ -197,3 +206,16 @@ class RPEpisode:
             **{f"maxq_{a}": col.max_queue[a] for a in APPROACH_EDGE},
             **{f"maxred_{a}": col.max_red[a] for a in APPROACH_EDGE},
         }
+        if self.design == "v2":
+            s = self.sched
+            row.update({
+                "design": "v2", "maxred_enforced": int(s.maxred_enforce),
+                "maxred_firings": s.maxred_firings,
+                **{f"maxred_firings_{C.PHASES[i]}": s.maxred_by_phase[i] for i in range(4)},
+                "maxred_shadow_points": s.shadow_points,
+                "maxred_shadow_differs": s.shadow_differs,
+                **{f"maxred_shadow_{C.PHASES[i]}": s.shadow_by_phase[i] for i in range(4)},
+                "backlog_end": sum(1 for v in pending if not v.startswith("tram")),
+                "t_end": t_end,
+            })
+        return row

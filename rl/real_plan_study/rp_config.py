@@ -71,6 +71,23 @@ COLLAPSE_PROBE_SEED = 1_100_005                                            # D10
 OBS_DIM = 31
 TRAM_DIST_NORM = 600.0       # tls_env.TRAM_DIST_NORM
 
+# ── design v2 (PREREGISTRATION Amendment 4) ───────────────────────────────────────
+DESIGNS = ("v1", "v2")      # v1 = Phase B v1 (default, unchanged); v2 = Amendment 4
+TRANS_S = YELLOW_S + ALLRED_S
+# B: max-red threshold R_p = sum over the other vehicle phases q of (max green_q + 6 s)
+#    + (PT cap 30 s + 6 s)  ->  P1 159, P2 169, P3 184, P4 184
+MAXRED_R = {p: sum(MAX_GREEN[q] + TRANS_S for q in PHASES[:4] if q != p)
+            + MAX_GREEN["PT"] + TRANS_S for p in PHASES[:4]}
+JAM_M = 7.5                  # C: jam spacing per vehicle per lane (m)
+DEADLOCK_NO_ARRIVAL_S = 300  # E: no car arrival for this long ...
+DEADLOCK_MIN_VEH = 20        # E: ... while cars in network + backlog >= this
+SIGMA_V2_JSON = "sigma_v2.json"
+
+
+def sigma_file(design: str) -> str:
+    return "sigma.json" if design == "v1" else SIGMA_V2_JSON
+
+
 LEVELNUM = {"1x": 1.0, "1.5x": 1.5, "2x": 2.0, "2.5x": 2.5, "3x": 3.0}
 OVERLAY = ["--collision.check-junctions", "true", "--collision.action", "warn"]
 SIM_SECONDS = 3600

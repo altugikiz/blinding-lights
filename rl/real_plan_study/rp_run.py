@@ -8,6 +8,10 @@ and <tag>.done — the completion marker, written LAST and only after both files
 Seeds: this module refuses the evaluation block 10001-10020 unless --allow-eval-seeds is given
 (Phase A must not touch them).
 
+--design v2 (PREREGISTRATION Amendment 4): max-red enforced for the RL specs ("rl",
+"rl_random") only; for every baseline it runs in shadow mode (counted, never applied), so their
+dynamics and v1 output fields are unchanged. Default --design v1 = Phase B v1, unchanged.
+
 CLI:  python rp_run.py --ctrl replica:3:40 --scenario main --density 2x --seed 101 \
           --window 0809 --out-dir <dir> [--guard]
 """
@@ -34,15 +38,19 @@ def tag_of(ctrl, scenario, density, seed, window):
     return f"{ctrl.replace(':', '-')}_{scenario}_{density}_{seed}_{window}"
 
 
+RL_SPECS = ("rl", "rl_random")
+
+
 def run_one(ctrl_spec, scenario, density, seed, window, guard=False, model=None, rl_seed=0,
-            allow_eval_seeds=False):
+            allow_eval_seeds=False, design="v1"):
     if seed in EVAL_SEEDS and not allow_eval_seeds:
         raise RuntimeError(f"seed {seed} is an evaluation seed (10001-10020); refused")
     demand = rp_demand.demand_file(scenario, density, seed)
     ctrl = build(ctrl_spec, seed=rl_seed, model=model)
     ctrl.reset()
     ep = RPEpisode(scenario, [demand, str(C.TRAM_FILES[window])], sumo_seed=seed,
-                   loop_distances=ctrl.loop_distances, demand_file=demand)
+                   loop_distances=ctrl.loop_distances, demand_file=demand, design=design,
+                   maxred_enforce=(design == "v2" and ctrl_spec in RL_SPECS))
     ep.start()
     pg = ParityGuard() if guard else None
     while ep.advance():
@@ -95,6 +103,7 @@ def main():
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--guard", action="store_true")
     ap.add_argument("--rl-seed", type=int, default=0)
+    ap.add_argument("--design", choices=C.DESIGNS, default="v1")
     a = ap.parse_args()
     tag = tag_of(a.ctrl, a.scenario, a.density, a.seed, a.window)
     out = Path(a.out_dir)
@@ -102,7 +111,7 @@ def main():
         print(f"skip {tag}")
         return
     row, greens, _, _ = run_one(a.ctrl, a.scenario, a.density, a.seed, a.window,
-                                guard=a.guard, rl_seed=a.rl_seed)
+                                guard=a.guard, rl_seed=a.rl_seed, design=a.design)
     write_outputs(out, tag, row, greens)
     print(f"[{tag}] arr={row['n_arrived_cars']}/{row['n_scheduled_cars']} e3={row['car_e3']} "
           f"tram={row['tram_delay']} grid={row['gridlock']} force={row['force_firings']} "
