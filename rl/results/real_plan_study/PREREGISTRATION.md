@@ -795,3 +795,30 @@ steps) on the Mac and its evaluation on validation seed 101 at 1x/2x/3x, labelle
 check, not a study result". It is never pooled with Kaggle results, and by item G no design
 parameter may change because of it; only a demonstrable implementation bug may be fixed (documented,
 affected tests re-run).
+
+## Amendment 4 corrigendum (2026-12-07, before any v2 training run)
+
+Committed alone, after the STEP 3 deadlock-termination test (commit f593e7c, `PHASE_B_V2_TESTS.md`)
+and before any v2 training run. Evaluation seeds 10001–10020 remain unused.
+
+1. **Amendment 4 E (training-only deadlock termination) is WITHDRAWN.**
+   - Evidence: in a scripted locked v2 training episode (Meltem-only policy, max-red disabled for the
+     test; 256/731 arrived, backlog 212) cars kept arriving on movements that avoid the blocked exit
+     (longest gap between car arrivals 137 s), so the pre-registered trigger "no car arrival for
+     ≥ 300 s" never fired (`phase_b_v2_tests/deadlock.json`, `deadlock_arrival_gaps.json`).
+   - Rationale: the max-red guarantee (B) already prevents the starvation lock (the scripted skip-P3
+     and skip-P3+P4 policies no longer gridlock under v2: 455/483 and 449/483 arrived), and the v2
+     reward (D) penalises the insertion backlog. Redesigning the trigger after seeing a test result
+     would be design tuning, which Amendment 4 G excludes.
+   - Implementation: the termination code is kept but disabled (flag, default off). All v2 training
+     episodes run to 3 600 s with truncation and bootstrap, as v1.
+   - The deadlock-termination test is marked **"N/A — E withdrawn"**; its log is kept as the evidence
+     for this withdrawal.
+   - Training-episode gridlock rates and backlog are logged and reported **descriptively** in the v2
+     health check.
+2. **D10 collapse rule for v2 = EXECUTED actions.** For the v2 models, the collapse flag of the §4a D10
+   probe (and therefore v2 Phase C eligibility, "not collapsed") is: one **executed** action (after the
+   mask) in ≥ 95 % of the probe decisions, consistent with Amendment 4 H. Rationale: the raw argmax often
+   points at PT while PT is masked out, so it does not describe behaviour (v1 example: eps_4101 was
+   flagged collapsed with 0 health gridlocks). The raw-argmax share is reported descriptively. The v1
+   models keep the original raw-argmax definition in the descriptive v1 report.
