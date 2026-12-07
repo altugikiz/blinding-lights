@@ -1,0 +1,6 @@
+name,kind,episodes,car_e3_mean,tram_delay_mean,gridlocks,force_firings,raw_top_share,exec_top_share,collapsed,exec_share_P1,exec_share_P2,exec_share_P3,exec_share_P4,exec_share_PT,maxred_firings,maxred_firings_P1,maxred_firings_P2,maxred_firings_P3,maxred_firings_P4,pt_valid_unforced,pt_chosen_unforced,never_pt_when_detected,training_gridlock_rate,training_gridlock_rate_last_quarter,training_backlog_end_mean,training_maxred_firings_total,shadow_points,shadow_differs,episodes_action_would_differ
+eps_4101,rl,6,229.15,4.42,4,0,1.0,0.8252,0,0.8252,0.0413,0.0369,0.0749,0.0217,247,0,114,102,31,60,60,0,0.5,0.5,46.12,168,,,
+faithful_4101,rl,6,240.11,6.91,4,0,1.0,0.7933,0,0.1034,0.0427,0.0382,0.7933,0.0225,216,0,114,102,0,60,60,0,0.5,0.5,41.12,192,,,
+replica:3:20,baseline,6,26.46,4.73,0,0,,,,,,,,,,,,,,,,,,,,,15,6,2
+mp:headlink,baseline,6,37.27,5.67,0,0,,,,,,,,,,,,,,,,,,,,,50,38,3
+fixed,baseline,6,70.8,0.79,0,0,,,,,,,,,,,,,,,,,,,,,861,683,6
