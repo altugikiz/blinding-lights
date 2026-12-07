@@ -1,0 +1,59 @@
+{
+ "rc": [
+  0,
+  0
+ ],
+ "seconds": 456.2,
+ "steps_per_s_each": 21.9,
+ "g1_g2_hashes_equal": true,
+ "g1_g2_log_equal": true,
+ "g1_g2_first_diff": null,
+ "g1_hashes": {
+  "ck_2500_steps.zip": "db41f90e4128501e2b65818e409803c762b3bc2b9bf37f7cad0e9a9d42b3061a",
+  "ck_5000_steps.zip": "7a785bda0d656fbfe74c886ddfd3fa43480f378522ee2a12a63e27c5250f0719",
+  "ck_7500_steps.zip": "a62cd5e0e9ef3d452eac2b2d9a4d28d83199146b649f0dda680a8cda50dc084e",
+  "ck_10000_steps.zip": "f017b261a712c6747caef43000282cfcf4ba59df8ff7f425c0002b7d6a6a25c3",
+  "final.zip": "778a28e61391476faee65bd405320c7556aee303c31a8292a7c53d1db1772380"
+ },
+ "g1_log_rows": 26,
+ "reference": "/kaggle/temp/phase_b/push_wt/rl/cloud/reference/kaggle_smoke_reference_v2.json",
+ "ref_hashes_equal": true,
+ "ref_log_equal": true,
+ "ref_first_diff": null,
+ "pass": true,
+ "lane": 1,
+ "lanes": 3,
+ "env": {
+  "python": "3.12.12",
+  "executable": "/kaggle/temp/venv/bin/python",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "logical_cpus": 4,
+  "packages": {
+   "torch": "2.14.0+cpu",
+   "numpy": "2.5.3",
+   "stable_baselines3": "2.9.0",
+   "gymnasium": "1.3.0",
+   "sumo-rl": "1.4.5",
+   "traci": "1.27.1",
+   "sumolib": "1.27.1",
+   "pandas": "3.0.6",
+   "scipy": "1.18.1",
+   "eclipse-sumo": "1.27.1"
+  },
+  "git_head": "a64b6efafd7ecdcd939c1b907c0d82778ba4cb54",
+  "sumo_home": "/kaggle/temp/venv/lib/python3.12/site-packages/sumo",
+  "how": "venv eclipse-sumo",
+  "sumo_version": "Eclipse SUMO sumo 1.27.1",
+  "sumo_build": "unknown"
+ },
+ "design": "v2",
+ "cpu_check": {
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": true,
+  "bypassed": false,
+  "pass": true
+ }
+}
