@@ -1,0 +1,13 @@
+trace,first_backlog_north,first_halt20_north,first_backlog_east,first_halt20_east,first_backlog_south,first_halt20_south,first_backlog_west,first_halt20_west,first_300s_window_lt5_arrivals,max_backlog,arrived_end
+eps_4102_1x_101,1435,1267,1374,2194,898,1305,,3047,3085,45,201
+eps_4113_1x_101,1435,1267,1374,,1721,3344,1868,,,28,331
+faithful_4116_1x_101,1435,1267,1374,2431,898,1305,,3075,3085,43,208
+s-skip_P3_1x_101,2384,2163,1374,1757,898,1305,,3059,3071,35,214
+s-skip_P4_1x_101,1435,1267,1374,,1721,,1868,,,27,364
+s-skip_P3P4_1x_101,1435,1267,1374,2196,898,1305,,3005,3085,44,201
+s-hold_max_cycle_1x_101,,,1374,,1721,,,,,1,469
+s-switch_every_1x_101,,,1374,,1721,,,,,1,474
+s-never_pt_1x_101,,,1374,,1059,,1868,,,1,470
+s-random_switch_1x_101,,,1374,,1721,,,,,1,473
+replica_1x_101,,,1374,,1721,,1868,,,1,474
+eps_4110_1x_101,,,1374,,1721,,1868,,,1,474
