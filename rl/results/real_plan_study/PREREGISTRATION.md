@@ -567,3 +567,59 @@ only Phase A exists: verification, baseline tuning on validation seeds 101/102, 
 - An incomplete training run is discarded and re-run from scratch in a later session (no
   cross-session resume).
 - The Phase A smoke run on the Mac remains a pipeline check only.
+
+## Amendment 2a addendum (2026-12-07, descriptive; no decision rule changes)
+
+Written after Phase B training and the training-health check, **before any Phase C evaluation
+episode (seeds 10001–10020 untouched)**. It records a result and a caveat; selection, eligibility,
+frozen parameters and hypotheses are unchanged.
+
+**Result** (TUNING.md "Amendment 2a descriptive", validation seeds 101/102 × windows 0809/1700,
+4 episodes per cell). The approach-level-only MP variant (`mp:approach`) is within about ±1–2 s
+car delay per episode of `mp:headlink` at 1x–2.5x (0 gridlocks in both). At **3x** it gridlocks in
+**4/4** episodes (car 186.13 s) while `mp:headlink` gridlocks in **0/4** (car 72.67 s); paired car
+difference +113.46 s [+26.93, +294.75]. Movement / route information therefore barely matters up
+to 2.5x, but near saturation `mp:headlink` uses information that matters.
+
+**What the RL observation contains** (`rp_detectors.DetectorInterface.rl_observation`, 31 dims,
+§4a D3; `tls_env.ZoneFeatureComputer`):
+- [7–13] density and [14–20] queue per car approach **lane** (7 lanes, `per_lane_density_queue`:
+  `lane.getLastStepVehicleNumber` / `getLastStepHaltingNumber` over the whole lane, normalised by
+  lane capacity). Lane-level counts only: **no head-vehicle next movement, no per-movement
+  counts** (on Meltem the lane index implicitly carries the lane's permitted movements; on the
+  one-lane Baha approaches every movement shares one lane).
+- [21–24] Baha N/S upstream density and queue (`upstream_density_queue`): vehicles on the
+  upstream zone edges are counted **only if their route continues onto the approach edge**
+  (`vehicle.getRoute`). So the RL **does use route information**, but only as this aggregate
+  route filter for the two short Baha approaches; it never sees any vehicle's next movement.
+- No outgoing-lane features (`obs_outgoing` off), no vehicles beyond the 200 m zone.
+- `mp:headlink` additionally reads each lane's **head vehicle's next link** (`pressure._head_link`,
+  via its route) and assigns the lane's count to the phase serving that link. **The RL does not
+  observe next-movement information.**
+
+**Caveat (binding for reporting).** If the RL loses to `mp:headlink` at 3x (or at any density near
+saturation), this must be reported together with an **information-parity caveat**: near saturation
+`mp:headlink` has head-vehicle next-movement information that the RL observation lacks, and the
+approach-level MP shows that this information can decide between gridlock and no gridlock there.
+No hypothesis, comparison or decision rule changes.
+
+## Amendment 3 addendum (2026-12-07) — CPU record
+
+- **Every Phase B training ran on `Intel(R) Xeon(R) CPU @ 2.20GHz`** (4 logical CPUs): all 32
+  `phase_b/<run>/summary.json` files on branch `kaggle-runs` record it (lane 0 session
+  20261206-153029: 11 runs; lane 1 session 20261206-144333: 11 runs; lane 2 session
+  20261206-144344: 10 runs; all at code head 7add2c8).
+- The **first lane-0 session (20261206-144323) landed on `AMD EPYC 7B12`** and was rejected by the
+  determinism gate before any training (`kaggle-runs` commit **bacd3bd** "phase B gate lane 0/3:
+  FAIL": the two concurrent smoke copies agreed with each other, but differed from the Kaggle
+  reference at log row 6, td_loss 3.273780584335327 vs 3.273780345916748, and in all policy
+  hashes). The gates of the sessions that trained all PASSED on Intel Xeon: lane 2 **2aa5f13**,
+  lane 1 **d78544c**, lane 0 (re-run session) **8a31846**.
+- **Training-health check session (commit ac1dafe): CPU unknown.** It was not recorded in any
+  artefact pushed to `kaggle-runs` (`phase_b/health/` holds only TRAINING_HEALTH.md,
+  health_episodes.csv and health_models.csv; the stage's session log stays on the Kaggle machine).
+  The health check is inference-only (no gradient updates) and diagnostic only (Amendment 2 d); it
+  never enters selection or any decision.
+- **Requirement for Phase C:** every Phase C session must record its CPU model in a pushed
+  artefact and verify `Intel(R) Xeon(R) CPU @ 2.20GHz` (the Phase B training CPU) **before** running
+  any episode; a session on another CPU runs nothing and is restarted.
