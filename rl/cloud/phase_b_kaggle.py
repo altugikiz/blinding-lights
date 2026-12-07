@@ -43,6 +43,19 @@ progress.json + lane.log per lane (--status-dir), far below the ~500-file limit.
 --dry-run: --steps/--ckpt-interval/--seeds overrides allowed, --push-branch required and must not
 be kaggle-runs, --gate skip allowed, gate reference may be the Mac smoke reference.
 Evaluation seeds 10001-10020 are never used here.
+
+--design v2 (PREREGISTRATION Amendment 4 + corrigendum): same work list and protocol with
+rp_train.py --design v2 (max-red in the RL mask, v2 observation/reward, deadlock termination OFF);
+outputs under rl/results/real_plan_study/phase_b_v2/. Every v2 session (train and health) FIRST
+reads the CPU model name (/proc/cpuinfo) and requires "Intel(R) Xeon(R) CPU @ 2.20GHz"; otherwise
+it pushes a gate report with the CPU and exits without running anything. The v2 gate then runs the
+v2 smoke command (eps arm, seed 4101, 10 000 steps, ckpt 2 500) twice concurrently: both must be
+identical to each other and to rl/cloud/reference/kaggle_smoke_reference_v2.json, which the first
+passing Intel gate creates on the push branch. v2 collapse (D10 probe and health) = EXECUTED action
+share >= 95 % (corrigendum 2); the raw-argmax share is reported. The v2 health stage adds max-red
+firings, baseline shadow counts and the training gridlock / backlog record (descriptive).
+--dry-run-allow-cpu bypasses the CPU check (recorded) and is refused unless --dry-run is set.
+--design v1 (default) is unchanged.
 """
 from __future__ import annotations
 
@@ -84,6 +97,37 @@ SESSION_H = 12.0
 EVAL_SEEDS = set(range(10001, 10021))
 HEALTH_SEEDS, HEALTH_DENS, HEALTH_WINDOW = (101, 102), ("1x", "2x", "3x"), "0809"
 HEALTH_BASELINES = ("replica:3:20", "mp:headlink", "fixed")   # frozen_baselines.yaml + 4d
+# design v2 (Amendment 4)
+PB_REL_V2 = "rl/results/real_plan_study/phase_b_v2"
+REF_REL_V2 = "rl/cloud/reference/kaggle_smoke_reference_v2.json"
+SMOKE_ARGS_V2 = SMOKE_ARGS + ["--design", "v2", "--arm", "eps"]
+REQUIRED_CPU = "Intel(R) Xeon(R) CPU @ 2.20GHz"
+
+
+def pb_rel(a) -> str:
+    return PB_REL_V2 if getattr(a, "design", "v1") == "v2" else PB_REL
+
+
+def read_cpu_model() -> str:
+    """CPU model name: /proc/cpuinfo "model name" on Linux (Kaggle); platform_check.cpu_name
+    elsewhere (Mac dry runs)."""
+    try:
+        for ln in open("/proc/cpuinfo"):
+            if ln.startswith("model name"):
+                return ln.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return PC.cpu_name()
+
+
+def cpu_check(a, logf) -> dict:
+    cpu = read_cpu_model()
+    ok = cpu == REQUIRED_CPU
+    r = {"cpu": cpu, "required": REQUIRED_CPU, "match": ok,
+         "bypassed": bool(not ok and a.dry_run_allow_cpu)}
+    r["pass"] = ok or r["bypassed"]
+    log(f"CPU check: '{cpu}' {'OK' if ok else ('BYPASSED (dry run)' if r['bypassed'] else 'REJECTED')}", logf)
+    return r
 
 
 def log(msg: str, f=None):
@@ -196,8 +240,8 @@ class PushRepo:
         self.git("worktree", "prune", check=False)
 
 
-def run_complete(wt: Path, rid: str) -> tuple[bool, str]:
-    d = wt / PB_REL / rid
+def run_complete(wt: Path, rid: str, rel: str = PB_REL) -> tuple[bool, str]:
+    d = wt / rel / rid
     mf = d / "MANIFEST.json"
     if not mf.exists():
         return False, "no manifest"
@@ -214,9 +258,11 @@ def run_complete(wt: Path, rid: str) -> tuple[bool, str]:
 
 
 # ── training child: rp_train + collapse probe ───────────────────────────────────────────────────
-def collapse_probe(model_path: Path, work: Path) -> dict:
+def collapse_probe(model_path: Path, work: Path, design: str = "v1") -> dict:
     """PREREGISTRATION D10: one fixed 2x main-scenario episode (demand and SUMO seed 1 100 005,
-    tram window 0809); collapse iff the unmasked argmax is one action in >= 95 % of decisions."""
+    tram window 0809); v1: collapse iff the unmasked argmax is one action in >= 95 % of decisions;
+    v2 (corrigendum 2): episode under the v2 RL mask (max-red enforced), collapse iff one EXECUTED
+    action in >= 95 % of decisions (raw share reported)."""
     import numpy as np
     import torch as th
     sys.path.insert(0, str(STUDY_CODE))
@@ -227,7 +273,7 @@ def collapse_probe(model_path: Path, work: Path) -> dict:
     dem = rp_demand.main_file(C.LEVELNUM["2x"], C.COLLAPSE_PROBE_SEED, out_dir=work)
     model = RPMaskedDQN.load(str(model_path), device="cpu")
     ep = RPEpisode("main", [dem, str(C.TRAM_FILES["0809"])], sumo_seed=C.COLLAPSE_PROBE_SEED,
-                   demand_file=dem)
+                   demand_file=dem, design=design, maxred_enforce=(design == "v2"))
     ep.start()
     raw, applied = np.zeros(5, int), np.zeros(5, int)
     while ep.advance():
@@ -243,11 +289,16 @@ def collapse_probe(model_path: Path, work: Path) -> dict:
     row = ep.finish()
     n = int(raw.sum())
     top = float(raw.max() / n) if n else 0.0
-    return {"decisions": n, **{f"raw_a{i}": int(raw[i]) for i in range(5)},
-            **{f"applied_a{i}": int(applied[i]) for i in range(5)},
-            "raw_top_share": round(top, 4), "collapsed": int(top >= 0.95),
-            "car_e3": row.get("car_e3"), "tram_delay": row.get("tram_delay"),
-            "gridlock": row.get("gridlock")}
+    out = {"decisions": n, **{f"raw_a{i}": int(raw[i]) for i in range(5)},
+           **{f"applied_a{i}": int(applied[i]) for i in range(5)},
+           "raw_top_share": round(top, 4), "collapsed": int(top >= 0.95),
+           "car_e3": row.get("car_e3"), "tram_delay": row.get("tram_delay"),
+           "gridlock": row.get("gridlock")}
+    if design == "v2":
+        etop = float(applied.max() / n) if n else 0.0
+        out.update(exec_top_share=round(etop, 4), collapsed=int(etop >= 0.95),
+                   collapsed_raw=int(top >= 0.95), maxred_firings=row.get("maxred_firings"))
+    return out
 
 
 def do_run(a):
@@ -260,7 +311,7 @@ def do_run(a):
     t0 = time.time()
     cmd = [sys.executable, str(STUDY_CODE / "rp_train.py"), "--seed", str(a.seed),
            "--steps", str(a.steps), "--ckpt-interval", str(a.ckpt_interval), "--out-dir", str(tr),
-           "--arm", a.arm]
+           "--arm", a.arm, "--design", a.design]
     with open(rd / "train.log", "a") as lg:
         rc = subprocess.run(cmd, stdout=lg, stderr=subprocess.STDOUT, cwd=str(STUDY_CODE),
                             env=env).returncode
@@ -274,7 +325,7 @@ def do_run(a):
     cks = sorted(tr.glob("ck_*_steps.zip"), key=lambda p: int(p.stem.split("_")[1]))
     rows = []
     for p in cks + [tr / "final.zip"]:
-        rows.append({"checkpoint": p.name, **collapse_probe(p, tmp)})
+        rows.append({"checkpoint": p.name, **collapse_probe(p, tmp, a.design)})
     with open(rd / "collapse.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader(); w.writerows(rows)
@@ -317,6 +368,19 @@ def package_run(rd: Path, dst: Path, meta: dict) -> dict:
         "wall_train_s": rc["train_s"], "wall_probe_s": rc["probe_s"],
         "steps_per_s": round(int(meta["steps"]) / rc["train_s"], 2),
     }
+    if meta.get("design") == "v2":
+        n = len(tl)
+        q = tl[-max(1, n // 4):]
+        summary.update(
+            design="v2", collapse_rule="executed action share >= 0.95 (Amendment 4 corrigendum 2)",
+            collapse_final_exec_top_share=float(fin["exec_top_share"]),
+            collapse_final_raw=int(fin["collapsed_raw"]),
+            training_gridlock_rate=round(sum(int(r["gridlock"]) for r in tl) / max(1, n), 4),
+            training_gridlock_rate_last_quarter=round(sum(int(r["gridlock"]) for r in q) / max(1, len(q)), 4),
+            training_backlog_end_mean=round(sum(float(r["backlog_end"] or 0) for r in tl) / max(1, n), 2),
+            training_maxred_firings_total=sum(int(r["maxred_firings"] or 0) for r in tl),
+            training_terminated_deadlock=sum(int(r["terminated_deadlock"] or 0) for r in tl),
+            executed_counts={f"x{i}": sum(int(r[f"x{i}"]) for r in al) for i in range(5)})
     json.dump(summary, open(dst / "summary.json", "w"), indent=1)
     man = {"run": meta["run"], "complete": True, "note": "NOT a replay buffer or resume state; "
            "pushed files only", "files": {p.name: sha256(p) for p in sorted(dst.iterdir())}}
@@ -351,7 +415,7 @@ def first_diff(ra, rb):
     return None if len(ra) == len(rb) else {"row": min(len(ra), len(rb)) + 1, "fields": "length"}
 
 
-def gate(work: Path, ref_path: Path, logf: Path) -> dict:
+def gate(work: Path, ref_path: Path, logf: Path, smoke_args=SMOKE_ARGS) -> dict:
     gd = work / "gate"
     shutil.rmtree(gd, ignore_errors=True)
     gd.mkdir(parents=True)
@@ -361,7 +425,7 @@ def gate(work: Path, ref_path: Path, logf: Path) -> dict:
         (gd / f"tmp{i}").mkdir()
         env = dict(os.environ, TMPDIR=str(gd / f"tmp{i}"))
         lg = open(gd / f"g{i}.log", "w")
-        procs.append((subprocess.Popen([sys.executable, str(STUDY_CODE / "rp_train.py")] + SMOKE_ARGS
+        procs.append((subprocess.Popen([sys.executable, str(STUDY_CODE / "rp_train.py")] + list(smoke_args)
                                        + ["--out-dir", str(gd / f"g{i}")], stdout=lg,
                                        stderr=subprocess.STDOUT, cwd=str(STUDY_CODE), env=env), lg))
     rcs = []
@@ -379,6 +443,7 @@ def gate(work: Path, ref_path: Path, logf: Path) -> dict:
     if ref is None:
         rep["reference"] = "created by this gate" if self_ok else "missing; not created (gate failed)"
         rep["created_reference"] = {"policy_params_sha256": g1["hashes"], "train_log_rows": g1["rows"],
+                                    "smoke_args": list(smoke_args),
                                     "source": "first passing Phase B gate"} if self_ok else None
         rep["ref_hashes_equal"] = rep["ref_log_equal"] = self_ok
     else:
@@ -427,19 +492,37 @@ def train_stage(a, logf: Path, status: Path, t0: float):
     budget_h = a.budget_h
     elapsed_h = lambda: (time.time() - t0) / 3600       # noqa: E731
     work = Path(a.work)
+    rel = pb_rel(a)
+    v2 = a.design == "v2"
     repo = PushRepo(a.push_branch, work / "push_wt", logf, a.dry_run)
     repo.prepare()
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    if v2:
+        # Amendment 4 F/I: the CPU is checked FIRST; a session on another CPU runs nothing
+        cc = cpu_check(a, logf)
+        if not cc["pass"]:
+            gname = f"gate_lane{a.lane}of{a.lanes}_{stamp}.json"
+            repo.sync()
+            gdir = repo.wt / rel / "gates"
+            gdir.mkdir(parents=True, exist_ok=True)
+            json.dump({"pass": False, "stage": "cpu", "cpu_check": cc, "lane": a.lane, "lanes": a.lanes,
+                       "env": PC.env_info(a._sumo)}, open(gdir / gname, "w"), indent=1, default=str)
+            repo.commit_push([f"{rel}/gates/{gname}"],
+                             f"phase B v2 gate lane {a.lane}/{a.lanes}: FAIL (CPU {cc['cpu']})")
+            repo.close()
+            return 2
     seeds = [int(s) for s in a.seeds.split(",")] if a.seeds else SEEDS
     mine = lane_runs(work_list(seeds), a.lane, a.lanes)
     st = {"lane": a.lane, "lanes": a.lanes, "branch": a.push_branch, "assigned": [run_id(*r) for r in mine],
           "already_complete": [], "completed_now": [], "failed": [], "deferred": [], "discarded": [],
-          "session_t0": t0, "budget_h": budget_h, "margin_min": a.margin_min}
+          "session_t0": t0, "budget_h": budget_h, "margin_min": a.margin_min, "design": a.design}
+    if v2:
+        st["cpu_check"] = cc
     pending = []
     for r in mine:
-        ok, why = run_complete(repo.wt, run_id(*r))
+        ok, why = run_complete(repo.wt, run_id(*r), rel)
         (st["already_complete"] if ok else pending).append(run_id(*r) if ok else r)
         log(f"{run_id(*r)}: {'complete (' + why + '), skipped' if ok else 'to run (' + why + ')'}", logf)
-    stamp = time.strftime("%Y%m%d-%H%M%S")
 
     def save_status():
         st["elapsed_h"] = round(elapsed_h(), 3)
@@ -447,15 +530,15 @@ def train_stage(a, logf: Path, status: Path, t0: float):
 
     def push_status():
         save_status()
-        d = repo.wt / PB_REL / "lanes"
+        d = repo.wt / rel / "lanes"
         d.mkdir(parents=True, exist_ok=True)
         shutil.copy2(status, d / f"lane{a.lane}of{a.lanes}_{stamp}.json")
         try:
             repo.sync()
             d.mkdir(parents=True, exist_ok=True)
             shutil.copy2(status, d / f"lane{a.lane}of{a.lanes}_{stamp}.json")
-            repo.commit_push([f"{PB_REL}/lanes/lane{a.lane}of{a.lanes}_{stamp}.json"],
-                             f"phase B lane {a.lane}/{a.lanes} status {stamp}")
+            repo.commit_push([f"{rel}/lanes/lane{a.lane}of{a.lanes}_{stamp}.json"],
+                             f"phase B{' v2' if v2 else ''} lane {a.lane}/{a.lanes} status {stamp}")
         except Exception as e:                           # status push is best effort
             log(f"status push failed: {e}", logf)
 
@@ -466,23 +549,30 @@ def train_stage(a, logf: Path, status: Path, t0: float):
 
     # determinism gate
     if a.gate == "run":
-        ref_wt = repo.wt / REF_REL
-        ref_path = Path(a.gate_reference) if a.gate_reference else (ref_wt if ref_wt.exists() else REF_KAGGLE)
-        rep = gate(work, ref_path, logf)
-        rep.update(lane=a.lane, lanes=a.lanes, env=PC.env_info(a._sumo))
+        ref_wt = repo.wt / (REF_REL_V2 if v2 else REF_REL)
+        local_ref = HERE / "reference" / ("kaggle_smoke_reference_v2.json" if v2 else "kaggle_smoke_reference.json")
+        ref_path = Path(a.gate_reference) if a.gate_reference else (ref_wt if ref_wt.exists() else local_ref)
+        rep = gate(work, ref_path, logf, SMOKE_ARGS_V2 if v2 else SMOKE_ARGS)
+        rep.update(lane=a.lane, lanes=a.lanes, env=PC.env_info(a._sumo), design=a.design)
+        if v2:
+            rep["cpu_check"] = cc
         st["gate"] = {k: rep[k] for k in ("pass", "g1_g2_hashes_equal", "g1_g2_log_equal",
                                           "ref_hashes_equal", "ref_log_equal", "reference", "seconds")}
         gname = f"gate_lane{a.lane}of{a.lanes}_{stamp}.json"
         repo.sync()
-        gdir = repo.wt / PB_REL / "gates"
+        gdir = repo.wt / rel / "gates"
         gdir.mkdir(parents=True, exist_ok=True)
         json.dump(rep, open(gdir / gname, "w"), indent=1, default=str)
-        paths = [f"{PB_REL}/gates/{gname}"]
+        paths = [f"{rel}/gates/{gname}"]
         if rep.get("created_reference") and not ref_wt.exists():
             ref_wt.parent.mkdir(parents=True, exist_ok=True)
-            json.dump(rep["created_reference"], open(ref_wt, "w"), indent=1)
-            paths.append(REF_REL)
-        repo.commit_push(paths, f"phase B gate lane {a.lane}/{a.lanes}: {'PASS' if rep['pass'] else 'FAIL'}")
+            cr = dict(rep["created_reference"])
+            if v2:
+                cr["cpu"] = cc["cpu"]
+            json.dump(cr, open(ref_wt, "w"), indent=1)
+            paths.append(REF_REL_V2 if v2 else REF_REL)
+        repo.commit_push(paths, f"phase B{' v2' if v2 else ''} gate lane {a.lane}/{a.lanes}: "
+                                f"{'PASS' if rep['pass'] else 'FAIL'}")
         if not rep["pass"]:
             st["stopped"] = "determinism gate failed; no training"
             push_status(); repo.close(); return 2
@@ -516,7 +606,7 @@ def train_stage(a, logf: Path, status: Path, t0: float):
             rd.mkdir(parents=True)
             cmd = [sys.executable, str(Path(__file__).resolve()), "--do-run", "--arm", arm,
                    "--seed", str(seed), "--run-dir", str(rd), "--steps", str(a.steps),
-                   "--ckpt-interval", str(a.ckpt_interval)]
+                   "--ckpt-interval", str(a.ckpt_interval), "--design", a.design]
             lg = open(rd / "child.log", "w")
             p = subprocess.Popen(cmd, stdout=lg, stderr=subprocess.STDOUT, cwd=str(HERE),
                                  start_new_session=True)
@@ -550,9 +640,10 @@ def train_stage(a, logf: Path, status: Path, t0: float):
                             "ckpt_interval": a.ckpt_interval, "lane": a.lane, "lanes": a.lanes,
                             "session_stamp": stamp, "wall_total_s": round(time.time() - r["start"], 1),
                             "started_at_elapsed_h": r["start_elapsed_h"], "dry_run": a.dry_run,
+                            "design": a.design, "cpu_check": st.get("cpu_check"),
                             "code_head": PC.env_info(a._sumo)["git_head"], "env": PC.env_info(a._sumo)}
-                    summ = package_run(r["rd"], repo.wt / PB_REL / rid, meta)
-                    repo.commit_push([f"{PB_REL}/{rid}"], f"phase B run {rid} complete")
+                    summ = package_run(r["rd"], repo.wt / rel / rid, meta)
+                    repo.commit_push([f"{rel}/{rid}"], f"phase B{' v2' if v2 else ''} run {rid} complete")
                     st["completed_now"].append(rid)
                     log(f"done {rid}: {summ['episodes']} episodes, collapse_final={summ['collapse_final']}, "
                         f"invalid_after_warmup={summ['invalid_actions_after_warmup_episodes']}, "
@@ -593,6 +684,21 @@ def health_episode(a):
     spec = json.loads(a.health_episode)
     assert spec["seed"] not in EVAL_SEEDS
     out = Path(a.run_dir) / f"{spec['tag']}.json"
+    if spec.get("design") == "v2":
+        import torch as th
+        th.set_num_threads(1)
+        import rp_health as H
+        if spec["kind"] == "baseline":
+            r = H.baseline_episode(spec["ctrl"], spec["density"], spec["seed"], spec["window"], design="v2")
+        else:
+            from rp_masked_dqn import RPMaskedDQN
+            model = RPMaskedDQN.load(spec["model"], device="cpu")
+            r = H.rl_episode(model, spec["density"], spec["seed"], spec["window"], design="v2")
+        res = {**{k: spec[k] for k in ("tag", "kind", "name", "density", "seed", "window")}, **r}
+        tmp = out.with_suffix(".tmp")
+        json.dump(res, open(tmp, "w"), default=str)
+        os.replace(tmp, out)
+        return
     if spec["kind"] == "baseline":
         row, _, _, _ = run_one(spec["ctrl"], "main", spec["density"], spec["seed"], spec["window"])
         extra = {}
@@ -634,11 +740,26 @@ def health_episode(a):
 def health_stage(a, logf: Path, status: Path, t0: float):
     from concurrent.futures import ThreadPoolExecutor
     work = Path(a.work)
+    rel = pb_rel(a)
+    v2 = a.design == "v2"
     repo = PushRepo(a.push_branch, work / "push_wt", logf, a.dry_run)
     repo.prepare()
+    if v2:
+        cc = cpu_check(a, logf)
+        a._cpu_check = cc
+        if not cc["pass"]:
+            stamp = time.strftime("%Y%m%d-%H%M%S")
+            repo.sync()
+            gdir = repo.wt / rel / "health"
+            gdir.mkdir(parents=True, exist_ok=True)
+            json.dump({"pass": False, "stage": "health cpu", "cpu_check": cc}, open(gdir / f"cpu_reject_{stamp}.json", "w"),
+                      indent=1)
+            repo.commit_push([f"{rel}/health/cpu_reject_{stamp}.json"],
+                             f"phase B v2 health: CPU rejected ({cc['cpu']})")
+            repo.close(); return 2
     seeds = [int(s) for s in a.seeds.split(",")] if a.seeds else SEEDS
     runs = [run_id(*r) for r in work_list(seeds)]
-    missing = [r for r in runs if not run_complete(repo.wt, r)[0]]
+    missing = [r for r in runs if not run_complete(repo.wt, r, rel)[0]]
     if missing:
         log(f"health: {len(missing)} run(s) not complete: {missing}", logf)
         repo.close(); return 3
@@ -649,13 +770,14 @@ def health_stage(a, logf: Path, status: Path, t0: float):
         for s in HEALTH_SEEDS:
             for d in HEALTH_DENS:
                 jobs.append({"tag": f"{rid}_{d}_{s}", "kind": "rl", "name": rid, "density": d,
-                             "seed": s, "window": HEALTH_WINDOW,
-                             "model": str(repo.wt / PB_REL / rid / "final.zip")})
+                             "seed": s, "window": HEALTH_WINDOW, "design": a.design,
+                             "model": str(repo.wt / rel / rid / "final.zip")})
     for b in HEALTH_BASELINES:
         for s in HEALTH_SEEDS:
             for d in HEALTH_DENS:
                 jobs.append({"tag": f"{b.replace(':', '-')}_{d}_{s}", "kind": "baseline", "name": b,
-                             "ctrl": b, "density": d, "seed": s, "window": HEALTH_WINDOW})
+                             "ctrl": b, "density": d, "seed": s, "window": HEALTH_WINDOW,
+                             "design": a.design})
     todo = [j for j in jobs if not (hd / f"{j['tag']}.json").exists()]
     log(f"health: {len(jobs)} episodes, {len(todo)} to run, {a.parallel} workers", logf)
 
@@ -672,9 +794,81 @@ def health_stage(a, logf: Path, status: Path, t0: float):
     if len(res) != len(jobs):
         log(f"health: only {len(res)}/{len(jobs)} episodes complete (nonzero rc {sum(1 for r in rcs if r)})", logf)
         repo.close(); return 1
-    write_health(res, repo, logf, a)
+    (write_health_v2 if v2 else write_health)(res, repo, logf, a)
     repo.close()
     return 0
+
+
+def write_health_v2(res, repo, logf, a):
+    """Amendment 4 H + corrigendum: executed-action collapse, max-red firings, baseline shadow
+    counts, training gridlock / backlog record (descriptive). Diagnostic only."""
+    sys.path.insert(0, str(STUDY_CODE))
+    import rp_health as H
+    rel = pb_rel(a)
+    out = repo.wt / rel / "health"
+    repo.sync()
+    out.mkdir(parents=True, exist_ok=True)
+    fields = list(dict.fromkeys(k for r in res for k in r))
+    with open(out / "health_episodes.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fields); w.writeheader(); w.writerows(res)
+    mrows = []
+    for n in dict.fromkeys(r["name"] for r in res):
+        rs = [r for r in res if r["name"] == n]
+        row = {"name": n, "kind": rs[0]["kind"], "episodes": len(rs),
+               "car_e3_mean": round(sum(float(r["car_e3"]) for r in rs) / len(rs), 2),
+               "tram_delay_mean": round(sum(float(r["tram_delay"]) for r in rs) / len(rs), 2),
+               "gridlocks": sum(int(r["gridlock"]) for r in rs),
+               "force_firings": sum(int(r["force_firings"]) for r in rs)}
+        if rs[0]["kind"] == "rl":
+            row.update(H.model_flags(rs, design="v2"))
+            sj = repo.wt / rel / n / "summary.json"
+            if sj.exists():
+                sm = json.load(open(sj))
+                row.update({k: sm.get(k) for k in ("training_gridlock_rate", "training_gridlock_rate_last_quarter",
+                                                   "training_backlog_end_mean", "training_maxred_firings_total")})
+        else:
+            row.update(shadow_points=sum(int(r["maxred_shadow_points"]) for r in rs),
+                       shadow_differs=sum(int(r["maxred_shadow_differs"]) for r in rs),
+                       episodes_action_would_differ=sum(1 for r in rs if int(r["maxred_shadow_differs"]) > 0))
+        mrows.append(row)
+    mf = list(dict.fromkeys(k for r in mrows for k in r))
+    with open(out / "health_models.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=mf); w.writeheader(); w.writerows(mrows)
+    rl = [r for r in mrows if r["kind"] == "rl"]
+    cc = getattr(a, "_cpu_check", {})
+    L = ["# Training-health check v2 (PREREGISTRATION Amendment 4 H + corrigendum) — DIAGNOSTIC ONLY", "",
+         f"Generated {time.strftime('%Y-%m-%d %H:%M')} by `rl/cloud/phase_b_kaggle.py --design v2 --stage health` "
+         f"({'DRY RUN, NOT FOR ANALYSIS' if a.dry_run else 'Kaggle'}). CPU: `{cc.get('cpu')}` "
+         f"(required `{REQUIRED_CPU}`; match {cc.get('match')}{', BYPASSED for a dry run' if cc.get('bypassed') else ''}).",
+         "**Diagnostic only; never used for selection, eligibility or exclusion.**", "",
+         f"Episodes: {len(res)} = {len(rl)} v2 models × seeds {list(HEALTH_SEEDS)} × {list(HEALTH_DENS)} "
+         f"(window {HEALTH_WINDOW}, main) + frozen baselines {list(HEALTH_BASELINES)}. Validation seeds only. "
+         "PROVISIONAL demand and network.", "",
+         "Flags: **collapsed** = one EXECUTED action in ≥ 95 % of decisions (raw-argmax share shown); "
+         "**max-red** = decision points where the max-red rule restricted the RL mask (by phase); "
+         "**never PT** = PT valid without the force but never chosen; **gridlock** = arrived < 0.9 × scheduled. "
+         "Training columns (descriptive): gridlocked training episodes overall / last quarter, mean "
+         "insertion backlog at episode end.", "",
+         f"Summary: collapsed {sum(r['collapsed'] for r in rl)}/{len(rl)}; with gridlocks "
+         f"{sum(1 for r in rl if r['gridlocks'])}/{len(rl)}; never PT {sum(r['never_pt_when_detected'] for r in rl)}/{len(rl)}.", "",
+         "| model | car E3 | tram | gridlocks | force | exec top | raw top | collapsed | max-red P1/P2/P3/P4 | never PT | train gridlock (all / last ¼) | train backlog |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for r in rl:
+        L.append(f"| {r['name']} | {r['car_e3_mean']} | {r['tram_delay_mean']} | {r['gridlocks']} | {r['force_firings']} | "
+                 f"{r['exec_top_share']} | {r['raw_top_share']} | {r['collapsed']} | "
+                 f"{r['maxred_firings_P1']}/{r['maxred_firings_P2']}/{r['maxred_firings_P3']}/{r['maxred_firings_P4']} | "
+                 f"{r['never_pt_when_detected']} | {r.get('training_gridlock_rate')} / {r.get('training_gridlock_rate_last_quarter')} | "
+                 f"{r.get('training_backlog_end_mean')} |")
+    L += ["", "| baseline | car E3 | tram | gridlocks | force | shadow max-red points | ... action would differ | episodes affected |",
+          "|---|---|---|---|---|---|---|---|"]
+    for r in mrows:
+        if r["kind"] == "baseline":
+            L.append(f"| {r['name']} | {r['car_e3_mean']} | {r['tram_delay_mean']} | {r['gridlocks']} | {r['force_firings']} | "
+                     f"{r['shadow_points']} | {r['shadow_differs']} | {r['episodes_action_would_differ']} |")
+    L += ["", "Baselines never have max-red enforced (Amendment 4 B); shadow counts are descriptive. "
+          "Means over 6 episodes per model; not test results."]
+    (out / "TRAINING_HEALTH.md").write_text("\n".join(L) + "\n")
+    repo.commit_push([f"{rel}/health"], "phase B v2 training-health check (diagnostic only)")
 
 
 def write_health(res, repo, logf, a):
@@ -757,6 +951,10 @@ def main():
     ap.add_argument("--gate-reference", default=None)
     ap.add_argument("--sumo-home", default=None)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--design", choices=("v1", "v2"), default="v1",
+                    help="v1 (default, Phase B v1) or v2 (PREREGISTRATION Amendment 4)")
+    ap.add_argument("--dry-run-allow-cpu", action="store_true",
+                    help="v2 dry runs only: bypass the Intel Xeon CPU check (recorded)")
     ap.add_argument("--steps", type=int, default=STEPS)
     ap.add_argument("--ckpt-interval", type=int, default=CKPT)
     ap.add_argument("--seeds", default=None, help="dry run only: comma list of training seeds")
@@ -775,6 +973,8 @@ def main():
         PC.setup_sumo(a.sumo_home)
         return health_episode(a)
 
+    if a.dry_run_allow_cpu and not a.dry_run:
+        sys.exit("--dry-run-allow-cpu is refused without --dry-run")
     if not (a.lanes >= 1 and 0 <= a.lane < a.lanes):
         sys.exit("need --lanes >= 1 and 0 <= --lane < --lanes")
     if not 1 <= a.parallel <= 4:
@@ -794,10 +994,10 @@ def main():
     (work / "tmp").mkdir(exist_ok=True)
     os.environ["TMPDIR"] = str(work / "tmp")
     a.work = str(work)
-    sd = Path(a.status_dir or f"/kaggle/working/phase_b_lane{a.lane}")
+    sd = Path(a.status_dir or f"/kaggle/working/phase_b{'_v2' if a.design == 'v2' else ''}_lane{a.lane}")
     sd.mkdir(parents=True, exist_ok=True)
     logf, status = sd / "lane.log", sd / "progress.json"
-    log(f"phase B {a.stage} lane {a.lane}/{a.lanes} parallel {a.parallel} branch {a.push_branch} "
+    log(f"phase B {a.design} {a.stage} lane {a.lane}/{a.lanes} parallel {a.parallel} branch {a.push_branch} "
         f"steps {a.steps} {'DRY RUN' if a.dry_run else ''} (elapsed at start "
         f"{(time.time() - t0) / 3600:.2f} h)", logf)
     rc = (train_stage if a.stage == "train" else health_stage)(a, logf, status, t0)

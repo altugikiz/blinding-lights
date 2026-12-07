@@ -201,3 +201,83 @@ caffeinate -dimsu env GITHUB_TOKEN="$(gh auth token)" rl/venv/bin/python rl/clou
 
 (`--gate-reference` = the Mac smoke reference; `--gate skip`, `--prior-run-h` and `--budget-h`
 are for testing.) Results of the Mac dry run: `rl/results/real_plan_study/PHASE_B_DRYRUN.md`.
+
+## Phase B v2 on Kaggle (`phase_b_kaggle.py --design v2`)
+
+PREREGISTRATION Amendment 4 + corrigendum: the same 32 runs (arms {eps, faithful} × seeds
+4101–4116, 200 000 steps) with `rp_train.py --design v2` (max-red guarantee in the RL mask, v2
+observation and reward; deadlock termination withdrawn, off). Results go to `kaggle-runs` under
+`rl/results/real_plan_study/phase_b_v2/` (v1 `phase_b/` is never touched).
+
+Differences from v1, per lane session:
+1. **CPU first.** Before the gate it reads `/proc/cpuinfo` "model name". Anything other than
+   `Intel(R) Xeon(R) CPU @ 2.20GHz` → pushes `phase_b_v2/gates/gate_lane…json` (with the CPU) and
+   exits with rc 2, **no training**. Restart the session to get another machine.
+2. **v2 gate:** the v2 smoke command (`--design v2 --arm eps --seed 4101 --steps 10000
+   --ckpt-interval 2500`) twice concurrently; both identical to each other and to
+   `rl/cloud/reference/kaggle_smoke_reference_v2.json` on `kaggle-runs`. **The first passing Intel
+   gate creates and pushes that reference** (with the CPU recorded); later lanes must match it.
+   Start lane 0 first and wait for its gate push (~15–20 min) before starting lanes 1 and 2, so that
+   they compare against the same reference instead of each creating one.
+3. D10 collapse probe per checkpoint under the v2 mask; collapse = executed-action share ≥ 95 %
+   (corrigendum 2), raw share kept. `summary.json` adds the training gridlock rate (all / last
+   quarter), mean backlog at episode end, max-red firings, executed action counts, the CPU check.
+
+### Notebook cells — 3 lanes (v2)
+
+Secrets: `GITHUB_TOKEN`; internet on; "Save Version" (batch). One notebook per lane; only the
+`LANE` line differs (`0`, `1`, `2`).
+
+```python
+import os, time, subprocess
+os.environ['SESSION_T0'] = str(time.time())
+from kaggle_secrets import UserSecretsClient
+os.environ['GITHUB_TOKEN'] = UserSecretsClient().get_secret('GITHUB_TOKEN')
+LANE, LANES = 0, 3      # notebook 1; use 1 and 2 in notebooks 2 and 3
+cmd = r'''set -e
+mkdir -p /kaggle/temp
+grep -m1 "model name" /proc/cpuinfo
+cd /kaggle/temp && rm -rf blinding-lights
+git -c credential.helper='!f() { echo username=x-access-token; echo "password=$GITHUB_TOKEN"; }; f' clone -q --branch real-plan-study https://github.com/altugikiz/blinding-lights.git
+cd blinding-lights
+bash rl/cloud/kaggle_bootstrap.sh
+/kaggle/temp/venv/bin/python rl/cloud/phase_b_kaggle.py --design v2 --lane $LANE --lanes $LANES
+'''
+subprocess.run(['bash', '-c', cmd], check=True, env=dict(os.environ, LANE=str(LANE), LANES=str(LANES)))
+```
+
+A lane whose CPU check fails exits non-zero (the cell raises); re-run it as a new version.
+
+### Notebook cell — v2 training-health check (after all 32 v2 runs are on `kaggle-runs`)
+
+```python
+import os, time, subprocess
+os.environ['SESSION_T0'] = str(time.time())
+from kaggle_secrets import UserSecretsClient
+os.environ['GITHUB_TOKEN'] = UserSecretsClient().get_secret('GITHUB_TOKEN')
+cmd = r'''set -e
+mkdir -p /kaggle/temp
+grep -m1 "model name" /proc/cpuinfo
+cd /kaggle/temp && rm -rf blinding-lights
+git -c credential.helper='!f() { echo username=x-access-token; echo "password=$GITHUB_TOKEN"; }; f' clone -q --branch real-plan-study https://github.com/altugikiz/blinding-lights.git
+cd blinding-lights
+bash rl/cloud/kaggle_bootstrap.sh
+/kaggle/temp/venv/bin/python rl/cloud/phase_b_kaggle.py --design v2 --stage health
+'''
+subprocess.run(['bash', '-c', cmd], check=True, env=dict(os.environ))
+```
+
+It checks the CPU first (a mismatch pushes `phase_b_v2/health/cpu_reject_<time>.json` and stops), then
+runs 210 episodes (≈ 0.3 h) and pushes `phase_b_v2/health/TRAINING_HEALTH.md`,
+`health_episodes.csv`, `health_models.csv` (CPU recorded in the report). Diagnostic only.
+
+### Dry run (Mac, v2)
+
+```bash
+caffeinate -dimsu env GITHUB_TOKEN="$(gh auth token)" rl/venv/bin/python rl/cloud/phase_b_kaggle.py \
+  --design v2 --dry-run --dry-run-allow-cpu --push-branch kaggle-dryrun-v2 --lane 0 --lanes 2 \
+  --seeds 4101 --steps 3000 --ckpt-interval 1000 --work /tmp/pb_dry_v2/lane0 \
+  --status-dir /tmp/pb_dry_v2/status0 --sumo-home "$SUMO_HOME" --poll-s 5
+```
+
+`--dry-run-allow-cpu` is refused without `--dry-run`. Results: `PHASE_B_DRYRUN_V2.md`.
