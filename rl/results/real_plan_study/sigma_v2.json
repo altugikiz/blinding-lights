@@ -1,0 +1,42 @@
+{
+ "sigma": 12.9444,
+ "n_steps": 3020,
+ "w": 30.0,
+ "reference_policy": "fixed-time 4d as frozen (max-red not enforced)",
+ "window": "0809",
+ "per_level": {
+  "1x": {
+   "seed": 1100000,
+   "n_steps": 604,
+   "mean": -10.077814569536423,
+   "std": 6.143305584768438
+  },
+  "1.5x": {
+   "seed": 1100001,
+   "n_steps": 604,
+   "mean": -15.062913907284768,
+   "std": 7.38579260857768
+  },
+  "2x": {
+   "seed": 1100002,
+   "n_steps": 604,
+   "mean": -20.9635761589404,
+   "std": 7.15583453922258
+  },
+  "2.5x": {
+   "seed": 1100003,
+   "n_steps": 604,
+   "mean": -26.021523178807946,
+   "std": 7.517003412019376
+  },
+  "3x": {
+   "seed": 1100004,
+   "n_steps": 604,
+   "mean": -39.693708609271525,
+   "std": 10.868300711369814
+  }
+ },
+ "procedure": "rl/analysis/study_d_sigma.py (pooled raw per-step reward std, ddof=1)",
+ "design": "v2",
+ "reward": "-in - backlog - (w-1)*n_tram (PREREGISTRATION Amendment 4 D)"
+}

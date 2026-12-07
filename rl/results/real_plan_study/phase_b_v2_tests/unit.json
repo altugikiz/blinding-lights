@@ -1,0 +1,178 @@
+{
+ "R_values": {
+  "pass": true,
+  "info": {
+   "P1": 159,
+   "P2": 169,
+   "P3": 184,
+   "P4": 184
+  }
+ },
+ "no_force_before_R": {
+  "pass": true,
+  "info": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   0.0
+  ]
+ },
+ "largest_excess_first": {
+  "pass": true,
+  "info": [
+   0.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "no_force_without_demand_and_tie_lower_index": {
+  "pass": true,
+  "info": [
+   0.0,
+   0.0,
+   1.0,
+   0.0,
+   0.0
+  ]
+ },
+ "no_demand_no_force": {
+  "pass": true,
+  "info": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   0.0
+  ]
+ },
+ "threshold_boundary_P2": {
+  "pass": true,
+  "info": [
+   [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  ]
+ },
+ "demand_read_only_when_past_R": {
+  "pass": true,
+  "info": 0
+ },
+ "tram_force_precedence": {
+  "pass": true,
+  "info": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "maxred_after_force_clears": {
+  "pass": true,
+  "info": [
+   0.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "firing_counted": {
+  "pass": true,
+  "info": {
+   "p": 1,
+   "firings": 1
+  }
+ },
+ "served_phase_red_time_zero": {
+  "pass": true
+ },
+ "shadow_mask_unchanged": {
+  "pass": true,
+  "info": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   0.0
+  ]
+ },
+ "shadow_counted": {
+  "pass": true
+ },
+ "v1_untouched": {
+  "pass": true
+ },
+ "overdue_from_PT": {
+  "pass": true,
+  "info": [
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "exit_term_v1_raises_reward": {
+  "pass": true,
+  "info": [
+   -10.0,
+   10.0
+  ]
+ },
+ "exit_term_gone_in_v2": {
+  "pass": true,
+  "info": [
+   -10.0,
+   -10.0
+  ]
+ },
+ "backlog_lowers_v2_by_1_each_cars_only": {
+  "pass": true,
+  "info": [
+   -10.0,
+   -13.0
+  ]
+ },
+ "tram_weight_unchanged": {
+  "pass": true,
+  "info": [
+   -13.0,
+   -43.0
+  ]
+ },
+ "deadlock_rule_300s_and_20veh": {
+  "pass": true,
+  "info": [
+   false,
+   true,
+   false
+  ]
+ },
+ "deadlock_penalty": {
+  "pass": true,
+  "info": [
+   -1042.0,
+   520
+  ]
+ },
+ "deadlock_penalty_ceil": {
+  "pass": true,
+  "info": 1
+ },
+ "all_pass": true
+}
