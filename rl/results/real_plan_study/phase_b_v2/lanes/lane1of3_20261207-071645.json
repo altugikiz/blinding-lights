@@ -1,0 +1,69 @@
+{
+ "lane": 1,
+ "lanes": 3,
+ "branch": "kaggle-runs",
+ "assigned": [
+  "faithful_4101",
+  "eps_4103",
+  "faithful_4104",
+  "eps_4106",
+  "faithful_4107",
+  "eps_4109",
+  "faithful_4110",
+  "eps_4112",
+  "faithful_4113",
+  "eps_4115",
+  "faithful_4116"
+ ],
+ "already_complete": [],
+ "completed_now": [
+  "faithful_4104",
+  "eps_4106",
+  "faithful_4101",
+  "eps_4103",
+  "faithful_4107",
+  "faithful_4110",
+  "eps_4112",
+  "eps_4109",
+  "faithful_4113",
+  "faithful_4116",
+  "eps_4115"
+ ],
+ "failed": [],
+ "deferred": [],
+ "discarded": [],
+ "session_t0": 1796627778.6287608,
+ "budget_h": 12.0,
+ "margin_min": 45.0,
+ "design": "v2",
+ "cpu_check": {
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": true,
+  "bypassed": false,
+  "pass": true
+ },
+ "elapsed_h": 7.774,
+ "gate": {
+  "pass": true,
+  "g1_g2_hashes_equal": true,
+  "g1_g2_log_equal": true,
+  "ref_hashes_equal": true,
+  "ref_log_equal": true,
+  "reference": "/kaggle/temp/phase_b/push_wt/rl/cloud/reference/kaggle_smoke_reference_v2.json",
+  "seconds": 456.2
+ },
+ "progress": {
+  "faithful_4101": 199816,
+  "eps_4103": 199777,
+  "faithful_4104": 199732,
+  "eps_4106": 199660,
+  "faithful_4107": 199568,
+  "eps_4109": 199930,
+  "faithful_4110": 199843,
+  "eps_4112": 199903,
+  "faithful_4113": 199878,
+  "eps_4115": 199953,
+  "faithful_4116": 199907
+ }
+}
