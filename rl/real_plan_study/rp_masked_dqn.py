@@ -30,6 +30,15 @@ Training arms (PREREGISTRATION Amendment 2 b), attribute `arm` (runtime only, ne
   After every one-row predict, `_last_pred` holds (eps, explored, action)
   for the trainer's action log; it does not affect behaviour.
 
+Design v2 (PREREGISTRATION Amendment 4 B), attribute `design` (runtime only, set by the trainer;
+default "v1" = everything above, unchanged). Max-red depends on r_p, which is not observable, so:
+  * the greedy TRAINING action uses the scheduler's exact mask (mask_fn) also for the (1, 31)
+    VecEnv batch;
+  * the replay buffer (MaskReplayBuffer) stores the EXECUTED action (info["executed_action"],
+    i.e. after the environment replaced an invalid warm-up action) and the exact mask of the next
+    state (info["action_mask"]); the bootstrap target maximises over that stored mask.
+  * warm-up, epsilon schedule and exploration draws are unchanged.
+
 Observation-derived mask (obs layout of rp_detectors.rl_observation):
   current = argmax obs[0:5]; elapsed/max = obs[6]; tram detected iff a tram distance feature
   obs[25] (T3:0) or obs[28] (T3:1) is <= 100/600; force iff obs[30] >= 1.
@@ -39,6 +48,7 @@ from __future__ import annotations
 import numpy as np
 import torch as th
 from stable_baselines3 import DQN
+from stable_baselines3.common.buffers import ReplayBuffer
 from stable_baselines3.common.type_aliases import TrainFreq, TrainFrequencyUnit
 
 N_ACT = 5
@@ -74,8 +84,31 @@ def mask_from_obs(obs: th.Tensor) -> th.Tensor:
 ARMS = ("faithful", "eps")
 
 
+class MaskReplayBuffer(ReplayBuffer):
+    """v2 replay buffer: also stores the exact action mask of the next state. Sampling consumes
+    exactly the same random draws as ReplayBuffer (the masks are read at the sampled indices;
+    one environment, so the environment index is 0)."""
+
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        assert self.n_envs == 1, "MaskReplayBuffer supports one environment"
+        self.next_masks = np.ones((self.buffer_size, self.n_envs, N_ACT), dtype=np.float32)
+        self.last_next_masks = None
+
+    def add(self, obs, next_obs, action, reward, done, infos):
+        m = infos[0].get("action_mask")
+        self.next_masks[self.pos] = np.ones(N_ACT, np.float32) if m is None else np.asarray(m, np.float32)
+        super().add(obs, next_obs, action, reward, done, infos)
+
+    def _get_samples(self, batch_inds, env=None):
+        samples = super()._get_samples(batch_inds, env=env)
+        self.last_next_masks = self.to_torch(self.next_masks[batch_inds, 0, :])
+        return samples
+
+
 class RPMaskedDQN(DQN):
     arm = "faithful"          # training arm (Amendment 2 b); set by the training script
+    design = "v1"             # design (Amendment 4); set by the training script
     _last_pred = None         # (eps, explored, action) of the last one-row predict
     mask_fn = None            # set by the training script: callable -> exact mask (np array)
     _resume_align = None      # steps for the first rollout after a resume
@@ -86,7 +119,7 @@ class RPMaskedDQN(DQN):
         # runtime-only attributes: never pickled into model files
         return super()._excluded_save_params() + ["mask_fn", "_post_step_hook", "_resume_align",
                                                   "_resume_train_first",
-                                                  "arm", "_last_pred"]
+                                                  "arm", "_last_pred", "design"]
 
     def _on_step(self) -> None:
         # SB3 collect_rollouts order: env.step -> callback.on_step -> _store_transition ->
@@ -106,7 +139,8 @@ class RPMaskedDQN(DQN):
         obs_t = th.tensor(obs_np, dtype=th.float32, device=self.device)
         with th.no_grad():
             q = self.q_net(obs_t)
-        if action_mask is None and self.mask_fn is not None and single:
+        if action_mask is None and self.mask_fn is not None and (
+                single or (self.design == "v2" and obs_np.shape[0] == 1)):
             action_mask = self.mask_fn()
         if action_mask is not None:
             m = th.tensor(np.asarray(action_mask, dtype=np.float32).reshape(1, -1).repeat(
@@ -138,6 +172,14 @@ class RPMaskedDQN(DQN):
             self._last_pred = (0.0 if deterministic else eps, explored, int(a[0]))
         return (a[0] if single else a), state
 
+    def _store_transition(self, replay_buffer, buffer_action, new_obs, reward, dones, infos):
+        if self.design == "v2":
+            # store the action the environment EXECUTED (differs only for an invalid warm-up
+            # action, which the environment replaced)
+            buffer_action = np.array([int(i["executed_action"]) for i in infos],
+                                     dtype=buffer_action.dtype).reshape(buffer_action.shape)
+        super()._store_transition(replay_buffer, buffer_action, new_obs, reward, dones, infos)
+
     def collect_rollouts(self, env, callback, train_freq, replay_buffer, action_noise=None,
                          learning_starts=0, log_interval=None):
         if self._resume_train_first:
@@ -165,7 +207,10 @@ class RPMaskedDQN(DQN):
             rd = self.replay_buffer.sample(batch_size, env=self._vec_normalize_env)
             with th.no_grad():
                 next_q = self.q_net_target(rd.next_observations)
-                nm = mask_from_obs(rd.next_observations.float())
+                if self.design == "v2":
+                    nm = self.replay_buffer.last_next_masks
+                else:
+                    nm = mask_from_obs(rd.next_observations.float())
                 next_q = next_q.clone()
                 next_q[nm < 0.5] = float("-inf")
                 next_q_max, _ = next_q.max(dim=1)

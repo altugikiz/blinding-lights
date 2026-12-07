@@ -12,6 +12,12 @@ seed. torch uses 1 thread (one core per run).
 "eps" (masked epsilon-greedy, see rp_masked_dqn.py). The arm only changes action selection
 after the warm-up; models and train_log.csv of the faithful arm are unchanged.
 
+--design (PREREGISTRATION Amendment 4): "v1" (default; Phase B v1, unchanged) or "v2" (max-red
+enforced in the RL mask, v2 observation/reward, training-only deadlock termination, executed
+action + exact next mask in the replay buffer; σ from sigma_v2.json). v2 adds columns to
+train_log.csv (terminated, end time, backlog, max-red firings) and action_log.csv (executed
+action counts, max-red forced steps); v1 log layouts are unchanged.
+
 Outputs in --out-dir:
   ck_<N>_steps.zip   every --ckpt-interval timesteps (by num_timesteps, survives resumes)
   final.zip          after --steps timesteps
@@ -46,7 +52,7 @@ from stable_baselines3.common.callbacks import BaseCallback   # noqa: E402
 
 import rp_config as C                                         # noqa: E402
 from rp_env import RPEnv                                      # noqa: E402
-from rp_masked_dqn import ARMS, RPMaskedDQN                   # noqa: E402
+from rp_masked_dqn import ARMS, MaskReplayBuffer, RPMaskedDQN  # noqa: E402
 
 LOGS = ("train_log.csv", "action_log.csv", "step_log.csv")
 
@@ -61,6 +67,12 @@ LOG_FIELDS = ["episode", "num_timesteps", "level", "demand_seed", "tram_window_s
               "ep_reward_scaled", "n_steps", "n_arrived_cars", "n_scheduled_cars", "gridlock",
               "car_e3", "tram_delay", "force_firings", "invalid_actions", "td_loss",
               "wall_s"]
+# v2 (Amendment 4): extra columns, appended before wall_s
+LOG_FIELDS_V2 = LOG_FIELDS[:-1] + ["terminated_deadlock", "t_end", "deadlock_n_rem",
+                                   "backlog_end", "maxred_firings", "maxred_firings_P1",
+                                   "maxred_firings_P2", "maxred_firings_P3", "maxred_firings_P4",
+                                   "wall_s"]
+ACT_FIELDS_V2 = ACT_FIELDS + ["x0", "x1", "x2", "x3", "x4", "n_maxred_forced"]
 
 
 class TrainCallback(BaseCallback):
@@ -68,6 +80,9 @@ class TrainCallback(BaseCallback):
                  step_log: bool = False):
         super().__init__()
         self.env, self.out, self.ckpt_interval = env, out, ckpt_interval
+        self.v2 = env.design == "v2"
+        self.log_fields = LOG_FIELDS_V2 if self.v2 else LOG_FIELDS
+        self.act_fields = ACT_FIELDS_V2 if self.v2 else ACT_FIELDS
         self.ep_r, self.ep_n, self.n_logged = 0.0, 0, n_logged
         self.step_log = step_log
         self._steps = []
@@ -75,7 +90,7 @@ class TrainCallback(BaseCallback):
         self.t0 = time.time()
 
     def _reset_counts(self):
-        self.cnt = {k: 0 for k in ACT_FIELDS[2:]}
+        self.cnt = {k: 0 for k in (ACT_FIELDS_V2 if self.v2 else ACT_FIELDS)[2:]}
         self.cnt["eps_sum"] = 0.0
         self.cnt["eps_last"] = 0.0
 
@@ -102,6 +117,10 @@ class TrainCallback(BaseCallback):
         c["n_pt_valid_unforced"] += int(pt_unforced)
         c["n_pt_chosen_unforced"] += int(pt_unforced and a == C.PT)
         c["n_forced"] += int(forced)
+        if self.v2:
+            info = self.locals["infos"][0]
+            c[f"x{int(info['executed_action'])}"] += 1
+            c["n_maxred_forced"] += int(self.env.last_step_maxred)
         if self.step_log:
             self._steps.append({"t": m.num_timesteps, "eps": repr(eps), "warmup": int(warm),
                                 "explored": int(explored), "action": a, "valid": int(valid),
@@ -137,11 +156,17 @@ class TrainCallback(BaseCallback):
                    "invalid_actions": le.get("invalid_actions"),
                    "td_loss": getattr(m, "_last_td_loss", ""),
                    "wall_s": round(time.time() - self.t0, 1)}
-            self._append(self.out / "train_log.csv", LOG_FIELDS, [row])
+            if self.v2:
+                row.update({k: le.get(k) for k in ("terminated_deadlock", "t_end", "backlog_end",
+                                                   "maxred_firings", "maxred_firings_P1",
+                                                   "maxred_firings_P2", "maxred_firings_P3",
+                                                   "maxred_firings_P4")})
+                row["deadlock_n_rem"] = le.get("deadlock_n_rem", 0)
+            self._append(self.out / "train_log.csv", self.log_fields, [row])
             arow = {"episode": self.n_logged, "num_timesteps": m.num_timesteps, **self.cnt}
             arow["eps_sum"] = round(arow["eps_sum"], 9)
             arow["eps_last"] = repr(arow["eps_last"])
-            self._append(self.out / "action_log.csv", ACT_FIELDS, [arow])
+            self._append(self.out / "action_log.csv", self.act_fields, [arow])
             if self.step_log:
                 self._append(self.out / "step_log.csv", STEP_FIELDS, self._steps)
             self._steps = []
@@ -191,23 +216,30 @@ def main():
     ap.add_argument("--arm", choices=ARMS, default="faithful",
                     help="training arm (Amendment 2 b); default faithful = Phase A behaviour")
     ap.add_argument("--step-log", action="store_true", help="write step_log.csv (tests)")
+    ap.add_argument("--design", choices=C.DESIGNS, default="v1",
+                    help="v1 (default, Phase B v1) or v2 (PREREGISTRATION Amendment 4)")
     a = ap.parse_args()
     th.set_num_threads(1)
     out = Path(a.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     if (out / "DONE").exists():
         print("DONE already"); return
-    sigma = a.sigma if a.sigma is not None else json.load(open(C.RES / "sigma.json"))["sigma"]
-    env = RPEnv(sigma=sigma, train=True, seed=a.seed)
+    sigma = a.sigma if a.sigma is not None else \
+        json.load(open(C.RES / C.sigma_file(a.design)))["sigma"]
+    env = RPEnv(sigma=sigma, train=True, seed=a.seed, design=a.design)
+    log_fields = LOG_FIELDS_V2 if a.design == "v2" else LOG_FIELDS
+    act_fields = ACT_FIELDS_V2 if a.design == "v2" else ACT_FIELDS
+    extra = {"replay_buffer_class": MaskReplayBuffer} if a.design == "v2" else {}
     rd = _resume_dir(out)
     if rd is None:
         for f in list(out.glob("ck_*_steps.zip")) + [out / n for n in LOGS]:
             if f.exists():
                 f.unlink()                 # partial outputs of a run without any resume state
-        model = RPMaskedDQN("MlpPolicy", env, seed=a.seed, verbose=0, **HYPER)
+        model = RPMaskedDQN("MlpPolicy", env, seed=a.seed, verbose=0, **HYPER, **extra)
         n_logged = 0
         remaining, reset = a.steps, True
-        print(f"start seed={a.seed} steps={a.steps} sigma={sigma} arm={a.arm}", flush=True)
+        print(f"start seed={a.seed} steps={a.steps} sigma={sigma} arm={a.arm} design={a.design}",
+              flush=True)
     else:
         model = RPMaskedDQN.load(str(rd / "model.zip"), env=env)
         model.load_replay_buffer(str(rd / "replay.pkl"))
@@ -224,7 +256,7 @@ def main():
         # num_timesteps > learning_starts) and before the next one -> run that update first
         model._resume_train_first = (k == 0 and model.num_timesteps > model.learning_starts)
         # keep exactly the log rows written up to the resume point
-        for name, fields in (("train_log.csv", LOG_FIELDS), ("action_log.csv", ACT_FIELDS)):
+        for name, fields in (("train_log.csv", log_fields), ("action_log.csv", act_fields)):
             log = out / name
             if log.exists():
                 rows = list(csv.DictReader(open(log)))[:n_logged]
@@ -240,9 +272,13 @@ def main():
                 f.unlink()               # written after the resume point; will be rewritten
         remaining, reset = a.steps - model.num_timesteps, False
         print(f"resume from {rd.name} at num_timesteps={model.num_timesteps} "
-              f"(episodes {n_logged}), remaining {remaining}, arm={a.arm}", flush=True)
+              f"(episodes {n_logged}), remaining {remaining}, arm={a.arm} design={a.design}",
+              flush=True)
+        if a.design == "v2":
+            assert isinstance(model.replay_buffer, MaskReplayBuffer), "v2 resume needs MaskReplayBuffer"
     model.mask_fn = env.action_masks
     model.arm = a.arm
+    model.design = a.design
     cb = TrainCallback(env, out, a.ckpt_interval, n_logged, step_log=a.step_log)
     t0 = time.time()
     model.learn(total_timesteps=remaining, callback=cb, reset_num_timesteps=reset)

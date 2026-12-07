@@ -19,6 +19,14 @@ Evaluation mode: fixed scenario / density / demand seed / tram window file.
 
 An action invalid under the exact mask (possible only in SB3's unmasked warm-up) is replaced by
 'hold' if valid, else the lowest valid index; replacements are counted per episode.
+
+design="v2" (PREREGISTRATION Amendment 4): the episode core runs with design v2 and max-red
+ENFORCED in the mask (maxred_enforce=True by default; the σ probe passes False so the fixed-time
+reference keeps its frozen behaviour); v2 observation and reward
+r = (−in − backlog − (w−1)·n_tram)/σ; every step's info carries the EXECUTED action and the exact
+mask of the next state (for the replay buffer). Training only (train=True): deadlock termination —
+if no car arrived for >= 300 s and cars in network + backlog >= 20 at the end of a step, the step
+is terminal (terminated=True) and its reward gets the penalty r_T × ⌈(3600 − t)/5⌉.
 """
 from __future__ import annotations
 
@@ -30,6 +38,8 @@ import tempfile
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta
 from pathlib import Path
+
+import math
 
 import gymnasium as gym
 import numpy as np
@@ -54,8 +64,12 @@ class RPEnv(gym.Env):
 
     def __init__(self, sigma: float, train: bool = True, seed: int = 0, scenario: str = "main",
                  density: str | None = None, demand_seed: int | None = None,
-                 window: str | None = None, w: float = C.TRAM_WEIGHT):
+                 window: str | None = None, w: float = C.TRAM_WEIGHT, design: str = "v1",
+                 maxred_enforce: bool = True):
         super().__init__()
+        assert design in C.DESIGNS, design
+        self.design = design
+        self.maxred_enforce = maxred_enforce and design == "v2"
         self.sigma, self.train, self.seed_, self.scenario, self.w = sigma, train, seed, scenario, w
         self.density, self.demand_seed, self.window = density, demand_seed, window
         self.observation_space = gym.spaces.Box(0.0, 1.0, shape=(C.OBS_DIM,), dtype=np.float32)
@@ -117,9 +131,12 @@ class RPEnv(gym.Env):
         self._close_episode()
         self.rng_state_before_reset = self.rng.bit_generator.state
         self.ep_info = {"invalid_actions": 0}
+        if self.design == "v2":
+            self.ep_info.update(terminated_deadlock=0, executed=[0] * 5)
         dem, tram, sumo_seed = self._episode_files()
         sc = "main" if self.train else self.scenario
-        self.ep = RPEpisode(sc, [dem, tram], sumo_seed=sumo_seed, demand_file=dem)
+        self.ep = RPEpisode(sc, [dem, tram], sumo_seed=sumo_seed, demand_file=dem,
+                            design=self.design, maxred_enforce=self.maxred_enforce)
         self.ep.start()
         if not self.ep.advance():
             raise RuntimeError("episode ended before the first decision")
@@ -139,6 +156,8 @@ class RPEnv(gym.Env):
         # the dynamics)
         self.last_step_mask = self._mask.copy()
         self.last_step_forced = self.ep.det.tram_max_wait() >= C.TRAM_FORCE_S
+        self.last_step_maxred = (self.design == "v2" and self.ep.sched.maxred_enforce
+                                 and self.ep.sched.maxred_now is not None)
         if self._mask[a] < 0.5:
             self.ep_info["invalid_actions"] += 1
             cur = self.ep.sched.cur
@@ -146,6 +165,8 @@ class RPEnv(gym.Env):
         self.ep.sched.apply(a, self.ep.t)
         due = self.ep.advance()
         reward = self.ep.det.rl_reward_raw(self.w) / self.sigma
+        if self.design == "v2":
+            return self._step_v2(a, due, reward)
         if due:
             return self._obs(), reward, False, False, {"action_mask": self._mask.copy()}
         # time limit reached -> truncation
@@ -154,6 +175,43 @@ class RPEnv(gym.Env):
         self._close_episode()
         return obs, reward, False, True, {"action_mask": np.ones(5, dtype=np.float32),
                                           "episode_metrics": self.last_episode}
+
+    # ── v2 (Amendment 4) ────────────────────────────────────────────────────────
+    def deadlocked(self) -> bool:
+        """E: no car arrival for >= 300 s while cars in network + backlog >= 20."""
+        det = self.ep.det
+        if self.ep.t - det.last_car_arrival < C.DEADLOCK_NO_ARRIVAL_S:
+            return False
+        return det.cars_in_network() + det.backlog() >= C.DEADLOCK_MIN_VEH
+
+    @staticmethod
+    def deadlock_penalty(reward: float, t: float) -> tuple[float, int]:
+        """Terminal reward r_T + r_T × n_rem, n_rem = ⌈(3600 − t) / 5⌉."""
+        n_rem = int(math.ceil((C.SIM_SECONDS - t) / C.DECISION_STEP_S))
+        return reward + reward * n_rem, n_rem
+
+    def _step_v2(self, a: int, due: bool, reward: float):
+        self.ep_info["executed"][a] += 1
+        info = {"executed_action": a}
+        if due:
+            obs = self._obs()
+            info["action_mask"] = self._mask.copy()
+            if self.train and self.deadlocked():
+                t = self.ep.t
+                total, n_rem = self.deadlock_penalty(reward, t)
+                self.ep_info.update(terminated_deadlock=1, deadlock_t=t, deadlock_n_rem=n_rem,
+                                    deadlock_reward_raw_scaled=reward)
+                self._close_episode()
+                info["episode_metrics"] = self.last_episode
+                return obs, total, True, False, info
+            return obs, reward, False, False, info
+        # time limit reached -> truncation (bootstrapped): exact mask of the final state
+        st = self.ep.sched.state()
+        obs = self.ep.det.rl_observation(st["cur"], st["elapsed"])
+        info["action_mask"] = self.ep.sched.mask().copy()
+        self._close_episode()
+        info["episode_metrics"] = self.last_episode
+        return obs, reward, False, True, info
 
     def _close_episode(self):
         if self.ep is not None and not getattr(self.ep, "_closed", False):
