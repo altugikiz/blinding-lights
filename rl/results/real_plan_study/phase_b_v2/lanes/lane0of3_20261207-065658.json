@@ -1,0 +1,69 @@
+{
+ "lane": 0,
+ "lanes": 3,
+ "branch": "kaggle-runs",
+ "assigned": [
+  "eps_4101",
+  "faithful_4102",
+  "eps_4104",
+  "faithful_4105",
+  "eps_4107",
+  "faithful_4108",
+  "eps_4110",
+  "faithful_4111",
+  "eps_4113",
+  "faithful_4114",
+  "eps_4116"
+ ],
+ "already_complete": [],
+ "completed_now": [
+  "faithful_4105",
+  "eps_4104",
+  "faithful_4102",
+  "eps_4101",
+  "eps_4107",
+  "faithful_4111",
+  "faithful_4108",
+  "eps_4110",
+  "faithful_4114",
+  "eps_4116",
+  "eps_4113"
+ ],
+ "failed": [],
+ "deferred": [],
+ "discarded": [],
+ "session_t0": 1796626598.5971045,
+ "budget_h": 12.0,
+ "margin_min": 45.0,
+ "design": "v2",
+ "cpu_check": {
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": true,
+  "bypassed": false,
+  "pass": true
+ },
+ "elapsed_h": 8.369,
+ "gate": {
+  "pass": true,
+  "g1_g2_hashes_equal": true,
+  "g1_g2_log_equal": true,
+  "ref_hashes_equal": true,
+  "ref_log_equal": true,
+  "reference": "created by this gate",
+  "seconds": 519.4
+ },
+ "progress": {
+  "eps_4101": 199793,
+  "faithful_4102": 199560,
+  "eps_4104": 199835,
+  "faithful_4105": 199968,
+  "eps_4107": 199790,
+  "faithful_4108": 199879,
+  "eps_4110": 199770,
+  "faithful_4111": 199645,
+  "eps_4113": 199772,
+  "faithful_4114": 199970,
+  "eps_4116": 199721
+ }
+}
