@@ -175,3 +175,37 @@ effect there (descriptively).
 no RL candidate dominating the tuned classical controllers) **may be partly due to this flaw**:
 those agents never explored beyond their first 1 000 steps. This is a possibility, not an
 established cause; it was not tested in the earlier environments.
+
+## E8 — Exact-resume skipped one gradient update at rollout-end resume points (2026-12-07, branch `real-plan-study`)
+
+**Defect (found and fixed during Phase B pre-flight tests, commit 1c96024; PHASE_B_TESTS.md
+finding 2).** In `rl/real_plan_study/rp_train.py` + `rp_masked_dqn.py` before 1c96024: when a run
+resumed from `resume/` at a timestep that is a gradient-update step (num_timesteps divisible by
+`train_freq` = 4 and past `learning_starts`), the uninterrupted run performs that rollout's gradient
+update right after the saved step, but the resumed run skipped it. Fix: `RPMaskedDQN.
+_resume_train_first` runs the pending update first. **Expected effect per affected resume: exactly
+one skipped gradient update** (and from then on a run that is no longer bit-identical to the
+uninterrupted one). Fresh (uninterrupted) runs were never affected.
+
+**Scope of the audit.** The exact-resume mechanism exists only in the real-plan trainer
+(`rp_train.py`, `resume/`). Every earlier RL trainer (`train_*.py`, stages 1–4, B, C, D, V1 pilot)
+has no resume path (`grep resume` / `load_replay_buffer` over `rl/*.py`: none; `train_v1_pilot.py`
+passes `reset_num_timesteps=False` to a freshly created model, not a resume), so no earlier study
+training can have hit it. Sources audited: resume markers ("resume from …") in every training
+stdout log (`kaggle-runs` `phase_b/*/train_stdout.log.gz`, `kaggle-dryrun` stdout logs), the smoke
+logs (`real_plan_study/smoke/*.log`, `smoke/quarantine/*/run_B_part2.log`), and the test reports
+(`phase_b_tests/phase_b_tests.json`, `phase_b_tests/resume_retest.json`).
+
+| run | resume step | step mod 4 | code | hit the bug? |
+|---|---|---|---|---|
+| Phase A smoke `run_B` (seed 4101, faithful; SMOKE_SUMMARY.md) | 4 195 | 3 | pre-fix | no (not a rollout end) |
+| Phase A smoke first attempt, `quarantine/pre_resume_fix_20261206_092316/run_B` | 4 195 | 3 | pre-fix (different, earlier bug: save inside the step) | no (this bug); quarantined |
+| Phase B test `resume` (eps, seed 4101; phase_b_tests.json) | 4 664 | 0 | pre-fix | **yes** — FAIL (diverged at step 4 681); this is how the bug was found; scratch, NOT FOR ANALYSIS |
+| Phase B retest `eps_k12` (resume_retest.json) | 4 664 | 0 | fixed | no (fixed) — PASS |
+| Phase B retest `faithful_k11` | 3 864 | 0 | fixed | no (fixed) — PASS |
+| Phase B retest `faithful_k12` | 4 195 | 3 | fixed | no — PASS |
+| Phase B Kaggle runs, 32 (eps/faithful × 4101–4116) | none | — | fixed (7add2c8) | no — 0 resume markers in all 32 stdout logs; no cross-session resume (Amendment 3) |
+| Phase B Kaggle dry run (`kaggle-dryrun`, 6 runs) | none | — | fixed | no — 0 resume markers |
+
+**Result: no study model was affected.** The only affected run is the scratch test run that
+exposed the bug. No re-runs; no model, result or protocol changed.
