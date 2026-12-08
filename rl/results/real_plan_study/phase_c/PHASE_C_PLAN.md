@@ -1,5 +1,7 @@
 # Real-plan study — Phase C plan (evaluation on seeds 10001–10020)
 
+**PHASE_C_PLAN commit: `f0cd37a`** (this file and `jobs.json` were committed alone in that commit; this line was added afterwards in a separate commit; no other change). `jobs.json` is frozen from f0cd37a on.
+
 Written 2026-12-08 on branch `real-plan-study` @ a64b6ef, **before the Phase C runner and analysis
 code and before any episode on an evaluation seed** (only the job-list generator
 `rl/real_plan_study/phase_c/make_jobs.py` exists, committed later; it simulates nothing). Committed alone together with `jobs.json` (this directory). From
