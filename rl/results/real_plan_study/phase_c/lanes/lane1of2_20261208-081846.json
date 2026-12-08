@@ -1,0 +1,35 @@
+{
+ "stage": "eval",
+ "lane": 1,
+ "lanes": 2,
+ "branch": "kaggle-dryrun-c",
+ "dry_run": true,
+ "cpu_check": {
+  "cpu": "Apple M4",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": false,
+  "bypassed": true,
+  "pass": true
+ },
+ "assigned": 4,
+ "already_complete": [],
+ "completed_now": [
+  "v2_eps_4101__main_1x",
+  "v2_faithful_4101__main_3x",
+  "v2_eps_4102__sens_3x",
+  "v1_eps_4101__sens_2x"
+ ],
+ "failed": [],
+ "deferred": [],
+ "discarded": [],
+ "unit_seconds": {
+  "v2_eps_4101__main_1x": 14.1,
+  "v2_faithful_4101__main_3x": 17.1,
+  "v2_eps_4102__sens_3x": 16.1,
+  "v1_eps_4101__sens_2x": 13.1
+ },
+ "session_stamp": "20261208-081846",
+ "budget_h": 12.0,
+ "margin_min": 30.0,
+ "elapsed_h": 0.027
+}
