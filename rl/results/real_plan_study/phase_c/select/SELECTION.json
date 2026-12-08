@@ -1,0 +1,120 @@
+{
+ "pass": true,
+ "reasons": [],
+ "dry_run": true,
+ "note": "DRY RUN, NOT FOR ANALYSIS",
+ "rule": "PHASE_C_PLAN.md \u00a71.1",
+ "baselines": [
+  {
+   "name": "replica:3:20",
+   "n": 8,
+   "car": 24.3925,
+   "tram": 5.18,
+   "gridlocks": 0,
+   "collisions": 0,
+   "teleports": 0,
+   "internal_collisions": 0
+  },
+  {
+   "name": "mp:headlink",
+   "n": 8,
+   "car": 22.38625,
+   "tram": 5.51125,
+   "gridlocks": 0,
+   "collisions": 0,
+   "teleports": 0,
+   "internal_collisions": 0
+  }
+ ],
+ "arms": {
+  "eps": {
+   "models": [
+    {
+     "name": "eps_4101",
+     "n": 8,
+     "car": 154.77875,
+     "tram": 6.79,
+     "gridlocks": 8,
+     "collisions": 0,
+     "teleports": 0,
+     "internal_collisions": 0,
+     "collapsed": 0,
+     "collapsed_source": "phase_b_v2 collapse.csv final.zip (Amendment 4 corrigendum 2)",
+     "alternation_like": "",
+     "alternation_share": "unknown (dry run: probe seed >= 10000 refused)",
+     "eligible": 0,
+     "non_dominated": 0,
+     "dominated_by": "",
+     "candidate": 0,
+     "cut_by_k": 0
+    },
+    {
+     "name": "eps_4102",
+     "n": 8,
+     "car": 180.1975,
+     "tram": 4.18,
+     "gridlocks": 8,
+     "collisions": 0,
+     "teleports": 0,
+     "internal_collisions": 0,
+     "collapsed": 0,
+     "collapsed_source": "phase_b_v2 collapse.csv final.zip (Amendment 4 corrigendum 2)",
+     "alternation_like": "",
+     "alternation_share": "unknown (dry run: probe seed >= 10000 refused)",
+     "eligible": 0,
+     "non_dominated": 0,
+     "dominated_by": "",
+     "candidate": 0,
+     "cut_by_k": 0
+    }
+   ],
+   "candidates": [],
+   "k": 0,
+   "n_eligible": 0,
+   "n_non_dominated": 0
+  },
+  "faithful": {
+   "models": [
+    {
+     "name": "faithful_4101",
+     "n": 8,
+     "car": 89.04875,
+     "tram": 25.56125,
+     "gridlocks": 4,
+     "collisions": 0,
+     "teleports": 0,
+     "internal_collisions": 0,
+     "collapsed": 0,
+     "collapsed_source": "phase_b_v2 collapse.csv final.zip (Amendment 4 corrigendum 2)",
+     "alternation_like": "",
+     "alternation_share": "unknown (dry run: probe seed >= 10000 refused)",
+     "eligible": 0,
+     "non_dominated": 0,
+     "dominated_by": "",
+     "candidate": 0,
+     "cut_by_k": 0
+    }
+   ],
+   "candidates": [],
+   "k": 0,
+   "n_eligible": 0,
+   "n_non_dominated": 0
+  }
+ },
+ "primary_arm": "eps",
+ "k_primary": 0,
+ "candidates_primary": [],
+ "probe_check": "not run (dry run: probe seed 1 100 005 >= 10000 refused by the dry-run seed guard)",
+ "cpu_check": {
+  "cpu": "Apple M4",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": false,
+  "bypassed": true,
+  "pass": true
+ },
+ "session_stamp": "20261208-081650",
+ "code_head": "01e7b655afbbc9ab7fc31fcaea35ca7144301d85",
+ "jobs_sha256": "d162eb679ec8f4826476e5982d60c20f2b82afea89dae80735d0b3cd7bd63c56",
+ "episodes": 40,
+ "wall_s": 81.6
+}

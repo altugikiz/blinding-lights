@@ -1,0 +1,4 @@
+model,stored_collapsed,alternation_share,alternation_like,equal_to_stored
+eps_4101,0,unknown (dry run: probe seed >= 10000 refused),,not run (dry-run seed guard)
+faithful_4101,0,unknown (dry run: probe seed >= 10000 refused),,not run (dry-run seed guard)
+eps_4102,0,unknown (dry run: probe seed >= 10000 refused),,not run (dry-run seed guard)

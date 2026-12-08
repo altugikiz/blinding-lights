@@ -1,0 +1,11 @@
+{
+ "stage": "select",
+ "complete": true,
+ "cpu": "Apple M4",
+ "files": {
+  "SELECTION.json": "519b9e731d619d2b7096e700987465f66630d96c5bff8aeaba84f8bcabd4aa50",
+  "SELECTION.md": "f6d6a02b57287bf000bd88f441094b064bb13faa39aebc6ade0ac883b08bcc66",
+  "probe.csv": "fa785d7036fa036d7dc99b1c557c9b9602d5399e6b70f6937303343a2bf1370d",
+  "select_episodes.csv": "1dcf4708faa93834dd203e1a8267aabf10faab604e4842170ab65373ed08cd52"
+ }
+}
