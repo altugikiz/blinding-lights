@@ -1,0 +1,41 @@
+{
+ "unit": "replica-3-20__main_1x",
+ "complete": true,
+ "dry_run": true,
+ "note": "DRY RUN, NOT FOR ANALYSIS",
+ "n_episodes": 4,
+ "seeds": [
+  101,
+  102
+ ],
+ "windows": [
+  "0809",
+  "1700"
+ ],
+ "label": "replica-3-20",
+ "kind": "baseline",
+ "design": "v2",
+ "scenario": "main",
+ "density": "1x",
+ "model_path": null,
+ "model_sha256": null,
+ "ctrl": "replica:3:20",
+ "cpu": "Apple M4",
+ "cpu_check": {
+  "cpu": "Apple M4",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": false,
+  "bypassed": true,
+  "pass": true
+ },
+ "lane": 0,
+ "lanes": 2,
+ "session_stamp": "20261208-081846",
+ "wall_s": 14.1,
+ "code_head": "01e7b655afbbc9ab7fc31fcaea35ca7144301d85",
+ "jobs_sha256": "d162eb679ec8f4826476e5982d60c20f2b82afea89dae80735d0b3cd7bd63c56",
+ "files": {
+  "episodes.csv": "6da086b8c517e870fe684fba3436b3ad28d4e6a8c2de864c17c036000ae6c943",
+  "greens.csv.gz": "803e0e1b3fe179e42a9ef6b8ae6e2ff90a1c910cd6c814ee3565defccef9e96e"
+ }
+}
