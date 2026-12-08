@@ -1,0 +1,27 @@
+{
+ "stage": "eval",
+ "lane": 0,
+ "lanes": 1,
+ "branch": "kaggle-dryrun-c",
+ "dry_run": true,
+ "cpu_check": {
+  "cpu": "Apple M4",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": false,
+  "bypassed": true,
+  "pass": true
+ },
+ "assigned": 1,
+ "already_complete": [],
+ "completed_now": [],
+ "failed": [],
+ "deferred": [],
+ "discarded": [
+  "replica-3-20__sens_3x"
+ ],
+ "unit_seconds": {},
+ "session_stamp": "20261208-082125",
+ "budget_h": 12.0,
+ "margin_min": 0.0,
+ "elapsed_h": 11.75
+}
