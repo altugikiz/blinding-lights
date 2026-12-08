@@ -281,3 +281,83 @@ caffeinate -dimsu env GITHUB_TOKEN="$(gh auth token)" rl/venv/bin/python rl/clou
 ```
 
 `--dry-run-allow-cpu` is refused without `--dry-run`. Results: `PHASE_B_DRYRUN_V2.md`.
+
+## Phase C on Kaggle (`phase_c_kaggle.py`)
+
+Plan: `rl/results/real_plan_study/phase_c/PHASE_C_PLAN.md` (commit f0cd37a); frozen job list
+`rl/results/real_plan_study/phase_c/jobs.json` (402 units = 67 controllers × {main, sens} × {1x, 2x,
+3x}; each unit = 40 episodes on evaluation seeds 10001–10020 × windows 0809/1700; 16 080 episodes).
+Models are read from `kaggle-runs` (sha256 checked against `jobs.json`); outputs go to `kaggle-runs`
+under `rl/results/real_plan_study/phase_c/{gates,select,units,lanes}/`.
+
+Every session first checks the CPU (`Intel(R) Xeon(R) CPU @ 2.20GHz`, else a gate report is pushed
+and the session exits rc 2 — restart it) and then re-runs 4 v2 health episodes, which must equal
+`phase_b_v2/health/health_episodes.csv` @ 831acc1 field by field (else report + rc 2).
+
+**Order:** (1) the select stage, one session, until `phase_c/select/SELECTION.json` is pushed with
+`"pass": true` (≈ 0.5 h); (2) the 3 eval lanes. An eval session refuses to start without a passed
+select stage. A lane whose 12 h budget runs out defers its remaining units: re-run the same lane
+notebook as a new version; completed units are skipped (manifest sha256 verified).
+
+### Notebook cell — select stage (run first, once)
+
+Secrets: `GITHUB_TOKEN`; internet on; "Save Version" (batch).
+
+```python
+import os, time, subprocess
+os.environ['SESSION_T0'] = str(time.time())
+from kaggle_secrets import UserSecretsClient
+os.environ['GITHUB_TOKEN'] = UserSecretsClient().get_secret('GITHUB_TOKEN')
+cmd = r'''set -e
+mkdir -p /kaggle/temp
+grep -m1 "model name" /proc/cpuinfo
+cd /kaggle/temp && rm -rf blinding-lights
+git -c credential.helper='!f() { echo username=x-access-token; echo "password=$GITHUB_TOKEN"; }; f' clone -q --branch real-plan-study https://github.com/altugikiz/blinding-lights.git
+cd blinding-lights
+bash rl/cloud/kaggle_bootstrap.sh
+MAX_WORKERS=4 /kaggle/temp/venv/bin/python rl/cloud/phase_c_kaggle.py --stage select
+'''
+subprocess.run(['bash', '-c', cmd], check=True, env=dict(os.environ))
+```
+
+### Notebook cells — 3 eval lanes (after SELECTION.json is on `kaggle-runs`)
+
+One notebook per lane; only the `LANE` line differs (`0`, `1`, `2`). The lanes can start together.
+
+```python
+import os, time, subprocess
+os.environ['SESSION_T0'] = str(time.time())
+from kaggle_secrets import UserSecretsClient
+os.environ['GITHUB_TOKEN'] = UserSecretsClient().get_secret('GITHUB_TOKEN')
+LANE, LANES = 0, 3      # notebook 1; use 1 and 2 in notebooks 2 and 3
+cmd = r'''set -e
+mkdir -p /kaggle/temp
+grep -m1 "model name" /proc/cpuinfo
+cd /kaggle/temp && rm -rf blinding-lights
+git -c credential.helper='!f() { echo username=x-access-token; echo "password=$GITHUB_TOKEN"; }; f' clone -q --branch real-plan-study https://github.com/altugikiz/blinding-lights.git
+cd blinding-lights
+bash rl/cloud/kaggle_bootstrap.sh
+MAX_WORKERS=4 /kaggle/temp/venv/bin/python rl/cloud/phase_c_kaggle.py --stage eval --lane $LANE --lanes $LANES
+'''
+subprocess.run(['bash', '-c', cmd], check=True, env=dict(os.environ, LANE=str(LANE), LANES=str(LANES)))
+```
+
+`--stage verify-only` runs the gate alone (same cell, replace the last command line).
+Progress: `/kaggle/working/phase_c_<stage>_lane<k>/{lane.log, progress.json}` (2 files) and the
+pushed `phase_c/units/<unit>/MANIFEST.json` / `phase_c/lanes/*.json` on `kaggle-runs`.
+
+### Dry run (Mac; validation seeds only)
+
+```bash
+# gate reference reproduced on this machine by the ORIGINAL rp_health functions
+rl/venv/bin/python rl/real_plan_study/phase_c/make_gate_reference.py --kaggle-health <health_episodes.csv @831acc1> \
+  --models <kaggle-runs checkout>/rl/results/real_plan_study --work /tmp/pc_dry/ref --out /tmp/pc_dry/gate_ref_mac.csv
+caffeinate -dimsu env GITHUB_TOKEN="$(gh auth token)" MAX_WORKERS=2 rl/venv/bin/python rl/cloud/phase_c_kaggle.py \
+  --stage eval --dry-run --dry-run-allow-cpu --gate-reference /tmp/pc_dry/gate_ref_mac.csv \
+  --push-branch kaggle-dryrun-c --dry-run-seeds 101,102 --dry-run-units <u1,u2,...> --lane 0 --lanes 2 \
+  --work /tmp/pc_dry/lane0 --status-dir /tmp/pc_dry/status0 --sumo-home "$SUMO_HOME"
+```
+
+`--dry-run-seeds` must be < 10000 (any seed ≥ 10000 raises, also inside every episode process), so
+the dry-run select stage skips the D10 probe re-run (seed 1 100 005). Results:
+`rl/results/real_plan_study/phase_c/PHASE_C_DRYRUN.md`.
