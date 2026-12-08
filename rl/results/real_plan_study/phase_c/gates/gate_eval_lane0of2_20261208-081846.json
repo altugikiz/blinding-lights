@@ -1,0 +1,80 @@
+{
+ "stage": "eval",
+ "lane": 0,
+ "lanes": 2,
+ "cpu_check": {
+  "cpu": "Apple M4",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": false,
+  "bypassed": true,
+  "pass": true
+ },
+ "dry_run": true,
+ "jobs_sha256": "d162eb679ec8f4826476e5982d60c20f2b82afea89dae80735d0b3cd7bd63c56",
+ "env": {
+  "python": "3.12.12",
+  "executable": "/Users/altugikiz/Documents/GitHub/blinding-lights/rl/venv/bin/python",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "machine": "arm64",
+  "cpu": "Apple M4",
+  "logical_cpus": 10,
+  "packages": {
+   "torch": "2.14.0",
+   "numpy": "2.5.3",
+   "stable_baselines3": "2.9.0",
+   "gymnasium": "1.3.0",
+   "sumo-rl": "1.4.5",
+   "traci": "1.27.1",
+   "sumolib": "1.27.1",
+   "pandas": "3.0.6",
+   "scipy": "1.18.1",
+   "eclipse-sumo": "not installed"
+  },
+  "git_head": "01e7b655afbbc9ab7fc31fcaea35ca7144301d85",
+  "sumo_home": "/Library/Frameworks/EclipseSUMO.framework/Versions/Current/EclipseSUMO/share/sumo",
+  "how": "--sumo-home",
+  "sumo_version": "Eclipse SUMO sumo 1.27.1",
+  "sumo_build": "unknown"
+ },
+ "session_stamp": "20261208-081846",
+ "kaggle_health_csv_sha256": "3ad66c761a9027b71e38c70932efb7df294d8d52b1b05cc93f6f21d050b4475c",
+ "reference": "/private/tmp/claude-501/s/529871509340/scratchpad/pc_dry/gate_ref_mac.csv (dry run: Mac-reproduced health episodes)",
+ "gate_seconds": 16.1,
+ "episodes": [
+  {
+   "health_tag": "eps_4101_1x_101",
+   "fields_compared": 33,
+   "equal": true,
+   "diffs": {},
+   "equal_to_kaggle_831acc1": true,
+   "diffs_vs_kaggle": {}
+  },
+  {
+   "health_tag": "eps_4102_3x_101",
+   "fields_compared": 33,
+   "equal": true,
+   "diffs": {},
+   "equal_to_kaggle_831acc1": true,
+   "diffs_vs_kaggle": {}
+  },
+  {
+   "health_tag": "faithful_4101_3x_101",
+   "fields_compared": 33,
+   "equal": true,
+   "diffs": {},
+   "equal_to_kaggle_831acc1": true,
+   "diffs_vs_kaggle": {}
+  },
+  {
+   "health_tag": "replica-3-20_1x_101",
+   "fields_compared": 33,
+   "equal": true,
+   "diffs": {},
+   "equal_to_kaggle_831acc1": true,
+   "diffs_vs_kaggle": {}
+  }
+ ],
+ "failed_episodes": [],
+ "pass": true,
+ "info_equal_to_kaggle_831acc1": true
+}
