@@ -1,0 +1,41 @@
+{
+ "unit": "v2_eps_4102__sens_3x",
+ "complete": true,
+ "dry_run": true,
+ "note": "DRY RUN, NOT FOR ANALYSIS",
+ "n_episodes": 4,
+ "seeds": [
+  101,
+  102
+ ],
+ "windows": [
+  "0809",
+  "1700"
+ ],
+ "label": "v2_eps_4102",
+ "kind": "rl",
+ "design": "v2",
+ "scenario": "sens",
+ "density": "3x",
+ "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4102/final.zip",
+ "model_sha256": "1700147c614471e6973025e4b7934287e63dce631f29f85df19d18c54d030c5b",
+ "ctrl": null,
+ "cpu": "Apple M4",
+ "cpu_check": {
+  "cpu": "Apple M4",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": false,
+  "bypassed": true,
+  "pass": true
+ },
+ "lane": 1,
+ "lanes": 2,
+ "session_stamp": "20261208-081846",
+ "wall_s": 16.1,
+ "code_head": "01e7b655afbbc9ab7fc31fcaea35ca7144301d85",
+ "jobs_sha256": "d162eb679ec8f4826476e5982d60c20f2b82afea89dae80735d0b3cd7bd63c56",
+ "files": {
+  "episodes.csv": "3f50e8ffab760985f368c94b5973d56385b93a3e6f72de12a432a5782e8f40b9",
+  "greens.csv.gz": "6b78d1901b2de79cdc6b1f884957f3d95d041e6fa8dcf935100ea04a52aa1992"
+ }
+}
