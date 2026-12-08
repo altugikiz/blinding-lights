@@ -1,0 +1,58 @@
+U-turn check — remote imagery notes
+===================================
+Junction: Antalya, Meltem Bulvari x Ismail Baha Surelsan Caddesi
+Junction point used: 36.89260 N, 30.66757 E (from the SUMO network's traffic-light
+junction position, sumo/v2s/osm.net.xml.gz, UTM zone 36N).
+
+Approaches:
+  North = Baha Surelsan, traffic heading south
+  East  = Meltem, traffic heading west
+  South = Baha Surelsan, traffic heading north
+  West  = Meltem, traffic heading east
+
+Who observed: Claude (AI assistant) through a web browser, on 2026-12-08, at the
+user's request. Remote imagery only, NOT a field visit. Nothing checked on site.
+
+Sources checked (all accessed 2026-12-08)
+-----------------------------------------
+1. Google Maps Street View: no Street View panorama at this junction (the coverage layer
+   shows no line on Meltem Bulvari or Baha Surelsan Cd. near the junction).
+   -> No ground-level view of signs is available from Google.
+2. Mapillary: no coverage on Meltem Bulvari or Baha Surelsan Cd.
+3. Yandex Maps panorama: only year 2015 available. The 2015 panorama on Meltem shows
+   no tram tracks, so it predates the tram and the current layout. Not used for the
+   current U-turn status. Image kept for context: img/meltem_yandex_pano_2015_pre_tram.jpg
+4. Google Earth web (top-down and 3D tilted views): imagery date shown in the status
+   bar as "5/5/2026" (read as 2026-05-05). Images:
+     img/junction_topdown_gearth_2026-05-05.jpg  (top-down, whole junction)
+     img/north_gearth3d_2026-05-05.jpg           (3D, north arm, looking south)
+     img/east_gearth3d_2026-05-05.jpg            (3D, east arm, looking west)
+     img/west_gearth3d_2026-05-05.jpg            (3D, west arm, looking east)
+   No view dedicated to the south arm could be captured; the south arm appears at the
+   bottom of the top-down image and in the distance in the north-arm image.
+
+What can be seen in the Google Earth imagery (2026-05-05)
+---------------------------------------------------------
+- Two tram tracks run in the middle of Meltem and cross the junction.
+- At this resolution, no raised kerb or barrier is visible across the junction box
+  between the two Meltem carriageways. This does NOT show that U-turns are allowed:
+  signs, small kerbs and pavement markings cannot be resolved in this imagery.
+- U-turn prohibition signs: cannot be seen (top-down/oblique imagery does not show sign faces).
+- U-turn pavement arrows / no-U-turn markings: not readable.
+
+Per approach
+------------
+North: U-turn not verified. Sign: not visible. Marking: not readable. Barrier: not verified.
+East:  U-turn not verified. Sign: not visible. Marking: not readable. Barrier: none visible
+       at this resolution (not proof of absence).
+South: U-turn not verified. Sign: not visible. Marking: not readable. Barrier: not verified.
+West:  U-turn not verified. Sign: not visible. Marking: not readable. Barrier: none visible
+       at this resolution (not proof of absence).
+
+Related project fact (read-only, not new evidence): the official signal plan from the
+CIMER answer does not show any U-turn movement (sumo/data/real_signal_plan/README.md,
+row "U-turn movements": "not shown (no group, no arrow)").
+
+Conclusion: the U-turn status of all four approaches cannot be determined from the
+online imagery available on 2026-12-08. A site visit (photos of signs at each stop
+line) is needed.
