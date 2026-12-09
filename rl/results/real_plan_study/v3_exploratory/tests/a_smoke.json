@@ -1,0 +1,33 @@
+{
+ "test": "(a) v2 training smoke, flag off, vs pre-change reference",
+ "reference_commit": "868cf6b",
+ "cmd": "rp_train.py --seed 4101 --steps 10000 --ckpt-interval 2500 --design v2 --arm eps",
+ "rc": {
+  "default": 0,
+  "explicit_fixed": 0
+ },
+ "seconds": 209.1,
+ "compare_vs_reference": {
+  "default": {
+   "hashes_equal": true,
+   "train_log_equal": true,
+   "action_log_equal": true
+  },
+  "explicit_fixed": {
+   "hashes_equal": true,
+   "train_log_equal": true,
+   "action_log_equal": true
+  }
+ },
+ "hashes": {
+  "ck_2500_steps.zip": "aa549f658fbf80866d22ed6166f850655d3c3d8b3ecd1b3478f38c0314a905b1",
+  "ck_5000_steps.zip": "aefec4f89e7c475ffb98d4bc97c05592736d1a8e6155009efd1d1de88d5d069d",
+  "ck_7500_steps.zip": "1a4208919621a886aded5666df003f48d4c2ff33eaf1719c5583a2214c73eeb8",
+  "ck_10000_steps.zip": "b0fdf0bde555057f9b4d198e19f2d3a3bae8b211d9447ec51d995bba97fdf192",
+  "final.zip": "124bed0faf0f8914a9bb9419f9d607537f174535304b6010d0ec93614ad3d92b"
+ },
+ "train_log_rows": 26,
+ "pass": true,
+ "wall_s": 209.1,
+ "date": "2026-12-09 22:41"
+}

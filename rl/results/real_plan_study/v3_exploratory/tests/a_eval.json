@@ -1,0 +1,32 @@
+{
+ "test": "(a) v2 evaluation path (flag off) vs Kaggle health_episodes.csv @831acc1",
+ "episodes": [
+  {
+   "tag": "eps_4101_1x_101",
+   "fields_compared": 33,
+   "equal": true,
+   "diffs": {}
+  },
+  {
+   "tag": "eps_4102_3x_101",
+   "fields_compared": 33,
+   "equal": true,
+   "diffs": {}
+  },
+  {
+   "tag": "faithful_4101_3x_101",
+   "fields_compared": 33,
+   "equal": true,
+   "diffs": {}
+  },
+  {
+   "tag": "replica-3-20_1x_101",
+   "fields_compared": 33,
+   "equal": true,
+   "diffs": {}
+  }
+ ],
+ "pass": true,
+ "wall_s": 8.2,
+ "date": "2026-12-09 22:43"
+}
