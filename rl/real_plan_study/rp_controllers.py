@@ -65,13 +65,20 @@ class MunicipalReplica:
             return cur                                   # all empty: hold
         return _next_in_seq(cur)
 
+    def extends(self, phase: int, det) -> bool:
+        """The replica's extension (gap-out) test for vehicle phase index `phase`: a vehicle
+        crossed one of the phase's virtual point detectors (d_det m upstream of the stop line)
+        within the last g_p seconds. Used by decide() and, unchanged, by the v3 forced actuated
+        green of the scheduler (PREREGISTRATION Amendment 5.2)."""
+        return det.seconds_since_crossing(C.PHASES[phase], self.d_det) < self.g_p
+
     def decide(self, mask, state, det):
         cur = state["cur"]
         if cur == C.PT:
             return C.PT if mask[C.PT] else state["interrupted"]
         if mask[C.PT]:
             return C.PT
-        if mask[cur] and det.seconds_since_crossing(C.PHASES[cur], self.d_det) < self.g_p:
+        if mask[cur] and self.extends(cur, det):
             return cur
         return self._next_with_skip(cur, mask, det)
 

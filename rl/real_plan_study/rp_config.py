@@ -88,6 +88,23 @@ def sigma_file(design: str) -> str:
     return "sigma.json" if design == "v1" else SIGMA_V2_JSON
 
 
+# ── v3 exploratory (PREREGISTRATION Amendment 5) ─────────────────────────────────
+# forced_green is orthogonal to design and only meaningful with design="v2" and max-red ENFORCED
+# (the RL): "fixed" = v2 behaviour (default; a max-red forced green is an ordinary green that the
+# agent may end after the 8 s minimum); "actuated" = v3 (the forced green is extended with the
+# municipal replica's gap-out test until gap-out or max green, see rp_scheduler.Scheduler).
+FORCED_GREENS = ("fixed", "actuated")
+FROZEN_BASELINES_YAML = RES / "frozen_baselines.yaml"
+
+
+def replica_extension_params() -> tuple[float, float]:
+    """(g_p seconds, d_det metres) of the frozen municipal replica (frozen_baselines.yaml,
+    §6) — the ONLY source of the v3 extension parameters (no new parameter, Amendment 5.2)."""
+    import yaml
+    y = yaml.safe_load(open(FROZEN_BASELINES_YAML))["municipal_replica"]
+    return float(y["g_p_s"]), float(y["d_det_m"])
+
+
 LEVELNUM = {"1x": 1.0, "1.5x": 1.5, "2x": 2.0, "2.5x": 2.5, "3x": 3.0}
 OVERLAY = ["--collision.check-junctions", "true", "--collision.action", "warn"]
 SIM_SECONDS = 3600

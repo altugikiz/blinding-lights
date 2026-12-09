@@ -28,6 +28,11 @@ mask of the next state (for the replay buffer). WITHDRAWN (Amendment 4 corrigend
 by default via deadlock_termination=False): training-only deadlock termination —
 if no car arrived for >= 300 s and cars in network + backlog >= 20 at the end of a step, the step
 is terminal (terminated=True) and its reward gets the penalty r_T × ⌈(3600 − t)/5⌉.
+
+forced_green="actuated" (v3 exploratory, PREREGISTRATION Amendment 5; design v2 only): the episode
+core runs the forced actuated green; observation, reward and everything else are v2. Each step
+records whether its mask was a forced extension (last_step_fx, for the trainer's action log).
+Default "fixed" = v2, unchanged.
 """
 from __future__ import annotations
 
@@ -66,8 +71,12 @@ class RPEnv(gym.Env):
     def __init__(self, sigma: float, train: bool = True, seed: int = 0, scenario: str = "main",
                  density: str | None = None, demand_seed: int | None = None,
                  window: str | None = None, w: float = C.TRAM_WEIGHT, design: str = "v1",
-                 maxred_enforce: bool = True, deadlock_termination: bool = False):
+                 maxred_enforce: bool = True, deadlock_termination: bool = False,
+                 forced_green: str = "fixed"):
         super().__init__()
+        assert forced_green in C.FORCED_GREENS, forced_green
+        assert forced_green == "fixed" or design == "v2", "forced_green='actuated' needs design v2"
+        self.forced_green = forced_green
         # Amendment 4 E is withdrawn (corrigendum 1): off by default; tests only
         self.deadlock_termination = bool(deadlock_termination)
         assert design in C.DESIGNS, design
@@ -139,7 +148,8 @@ class RPEnv(gym.Env):
         dem, tram, sumo_seed = self._episode_files()
         sc = "main" if self.train else self.scenario
         self.ep = RPEpisode(sc, [dem, tram], sumo_seed=sumo_seed, demand_file=dem,
-                            design=self.design, maxred_enforce=self.maxred_enforce)
+                            design=self.design, maxred_enforce=self.maxred_enforce,
+                            forced_green=self.forced_green)
         self.ep.start()
         if not self.ep.advance():
             raise RuntimeError("episode ended before the first decision")
@@ -161,6 +171,7 @@ class RPEnv(gym.Env):
         self.last_step_forced = self.ep.det.tram_max_wait() >= C.TRAM_FORCE_S
         self.last_step_maxred = (self.design == "v2" and self.ep.sched.maxred_enforce
                                  and self.ep.sched.maxred_now is not None)
+        self.last_step_fx = bool(self.ep.sched.fx_hold_now)     # v3 forced extension step
         if self._mask[a] < 0.5:
             self.ep_info["invalid_actions"] += 1
             cur = self.ep.sched.cur

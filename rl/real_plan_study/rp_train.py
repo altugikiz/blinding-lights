@@ -18,6 +18,11 @@ action + exact next mask in the replay buffer; σ from sigma_v2.json). v2 adds c
 train_log.csv (terminated, end time, backlog, max-red firings) and action_log.csv (executed
 action counts, max-red forced steps); v1 log layouts are unchanged.
 
+--forced-green actuated (v3 exploratory, PREREGISTRATION Amendment 5; needs --design v2): the
+max-red forced green is actuated with the replica's extension test (rp_scheduler.Scheduler). v3 adds
+forced-green counts to train_log.csv and the number of extension-forced steps (n_fx_forced) to
+action_log.csv. Default "fixed" = v2; v1/v2 log layouts are unchanged.
+
 Outputs in --out-dir:
   ck_<N>_steps.zip   every --ckpt-interval timesteps (by num_timesteps, survives resumes)
   final.zip          after --steps timesteps
@@ -73,6 +78,18 @@ LOG_FIELDS_V2 = LOG_FIELDS[:-1] + ["terminated_deadlock", "t_end", "deadlock_n_r
                                    "maxred_firings_P2", "maxred_firings_P3", "maxred_firings_P4",
                                    "wall_s"]
 ACT_FIELDS_V2 = ACT_FIELDS + ["x0", "x1", "x2", "x3", "x4", "n_maxred_forced"]
+# v3 (Amendment 5.6): forced-green counts, appended before wall_s / at the end
+FX_FIELDS = ["fx_starts", "fx_ext_points", "fx_extended", "fx_end_gap", "fx_end_max",
+             "fx_end_tram_force", "fx_end_other", "fx_end_episode_end", "fx_actuated_s_total"]
+LOG_FIELDS_V3 = LOG_FIELDS_V2[:-1] + FX_FIELDS + ["wall_s"]
+ACT_FIELDS_V3 = ACT_FIELDS_V2 + ["n_fx_forced"]
+
+
+def log_layout(design: str, forced_green: str = "fixed"):
+    """(train_log fields, action_log fields) for a design / forced-green mode."""
+    if forced_green == "actuated":
+        return LOG_FIELDS_V3, ACT_FIELDS_V3
+    return (LOG_FIELDS_V2, ACT_FIELDS_V2) if design == "v2" else (LOG_FIELDS, ACT_FIELDS)
 
 
 class TrainCallback(BaseCallback):
@@ -81,8 +98,8 @@ class TrainCallback(BaseCallback):
         super().__init__()
         self.env, self.out, self.ckpt_interval = env, out, ckpt_interval
         self.v2 = env.design == "v2"
-        self.log_fields = LOG_FIELDS_V2 if self.v2 else LOG_FIELDS
-        self.act_fields = ACT_FIELDS_V2 if self.v2 else ACT_FIELDS
+        self.v3 = getattr(env, "forced_green", "fixed") == "actuated"
+        self.log_fields, self.act_fields = log_layout(env.design, getattr(env, "forced_green", "fixed"))
         self.ep_r, self.ep_n, self.n_logged = 0.0, 0, n_logged
         self.step_log = step_log
         self._steps = []
@@ -90,7 +107,7 @@ class TrainCallback(BaseCallback):
         self.t0 = time.time()
 
     def _reset_counts(self):
-        self.cnt = {k: 0 for k in (ACT_FIELDS_V2 if self.v2 else ACT_FIELDS)[2:]}
+        self.cnt = {k: 0 for k in self.act_fields[2:]}
         self.cnt["eps_sum"] = 0.0
         self.cnt["eps_last"] = 0.0
 
@@ -121,6 +138,8 @@ class TrainCallback(BaseCallback):
             info = self.locals["infos"][0]
             c[f"x{int(info['executed_action'])}"] += 1
             c["n_maxred_forced"] += int(self.env.last_step_maxred)
+        if self.v3:
+            c["n_fx_forced"] += int(self.env.last_step_fx)
         if self.step_log:
             self._steps.append({"t": m.num_timesteps, "eps": repr(eps), "warmup": int(warm),
                                 "explored": int(explored), "action": a, "valid": int(valid),
@@ -162,6 +181,8 @@ class TrainCallback(BaseCallback):
                                                    "maxred_firings_P2", "maxred_firings_P3",
                                                    "maxred_firings_P4")})
                 row["deadlock_n_rem"] = le.get("deadlock_n_rem", 0)
+            if self.v3:
+                row.update({k: le.get(k) for k in FX_FIELDS})
             self._append(self.out / "train_log.csv", self.log_fields, [row])
             arow = {"episode": self.n_logged, "num_timesteps": m.num_timesteps, **self.cnt}
             arow["eps_sum"] = round(arow["eps_sum"], 9)
@@ -218,7 +239,11 @@ def main():
     ap.add_argument("--step-log", action="store_true", help="write step_log.csv (tests)")
     ap.add_argument("--design", choices=C.DESIGNS, default="v1",
                     help="v1 (default, Phase B v1) or v2 (PREREGISTRATION Amendment 4)")
+    ap.add_argument("--forced-green", choices=C.FORCED_GREENS, default="fixed",
+                    help="fixed (default, v2) or actuated (v3 exploratory, Amendment 5; needs --design v2)")
     a = ap.parse_args()
+    if a.forced_green == "actuated" and a.design != "v2":
+        ap.error("--forced-green actuated needs --design v2")
     th.set_num_threads(1)
     out = Path(a.out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -226,9 +251,9 @@ def main():
         print("DONE already"); return
     sigma = a.sigma if a.sigma is not None else \
         json.load(open(C.RES / C.sigma_file(a.design)))["sigma"]
-    env = RPEnv(sigma=sigma, train=True, seed=a.seed, design=a.design)
-    log_fields = LOG_FIELDS_V2 if a.design == "v2" else LOG_FIELDS
-    act_fields = ACT_FIELDS_V2 if a.design == "v2" else ACT_FIELDS
+    env = RPEnv(sigma=sigma, train=True, seed=a.seed, design=a.design, forced_green=a.forced_green)
+    log_fields, act_fields = log_layout(a.design, a.forced_green)
+    fg = f" forced_green={a.forced_green}" if a.forced_green != "fixed" else ""   # v2 stdout unchanged
     extra = {"replay_buffer_class": MaskReplayBuffer} if a.design == "v2" else {}
     rd = _resume_dir(out)
     if rd is None:
@@ -238,7 +263,7 @@ def main():
         model = RPMaskedDQN("MlpPolicy", env, seed=a.seed, verbose=0, **HYPER, **extra)
         n_logged = 0
         remaining, reset = a.steps, True
-        print(f"start seed={a.seed} steps={a.steps} sigma={sigma} arm={a.arm} design={a.design}",
+        print(f"start seed={a.seed} steps={a.steps} sigma={sigma} arm={a.arm} design={a.design}{fg}",
               flush=True)
     else:
         model = RPMaskedDQN.load(str(rd / "model.zip"), env=env)
@@ -272,7 +297,7 @@ def main():
                 f.unlink()               # written after the resume point; will be rewritten
         remaining, reset = a.steps - model.num_timesteps, False
         print(f"resume from {rd.name} at num_timesteps={model.num_timesteps} "
-              f"(episodes {n_logged}), remaining {remaining}, arm={a.arm} design={a.design}",
+              f"(episodes {n_logged}), remaining {remaining}, arm={a.arm} design={a.design}{fg}",
               flush=True)
         if a.design == "v2":
             assert isinstance(model.replay_buffer, MaskReplayBuffer), "v2 resume needs MaskReplayBuffer"

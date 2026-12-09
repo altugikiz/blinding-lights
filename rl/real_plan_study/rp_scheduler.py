@@ -27,6 +27,16 @@ index) is the only valid action — ENFORCED only when maxred_enforce=True (the 
 tracked in SHADOW mode (counted, never applied), so baselines stay byte-identical to v1.
 With design="v1" (default) none of this runs.
 
+v3 exploratory (PREREGISTRATION Amendment 5; forced_green="actuated", design="v2", max-red ENFORCED
+only — inert otherwise; default forced_green="fixed" = v2, unchanged): a green started by an
+enforced max-red restriction ("forced green") is actuated. At each of its decision points
+(unchanged schedule: 8 s, then every 5 s, last step shortened to max green) the municipal replica's
+extension test (rp_controllers.MunicipalReplica.extends, frozen g_p / d_det from
+frozen_baselines.yaml) is applied: if it holds and elapsed < max green, the mask is {hold} only;
+otherwise (gap-out or max green) the forced actuation ends and the ordinary v2 mask applies from
+that decision point on. Precedence: 60 s tram force > forced-green extension > max-red of another
+phase (deferred while an extension holds).
+
 Timing convention: tick() is called once after every 1 s simulationStep; a signal state set in
 tick k is shown from simulation second k+1, so a green that ends after e ticks lasted e seconds.
 """
@@ -41,12 +51,30 @@ HOLD_FOREVER = 100000.0
 
 
 class Scheduler:
-    def __init__(self, plan: dict, detector, design: str = "v1", maxred_enforce: bool = False):
+    def __init__(self, plan: dict, detector, design: str = "v1", maxred_enforce: bool = False,
+                 forced_green: str = "fixed"):
         assert design in C.DESIGNS, design
+        assert forced_green in C.FORCED_GREENS, forced_green
+        assert forced_green == "fixed" or design == "v2", "forced_green='actuated' needs design v2"
         self.plan = plan
         self.det = detector
         self.design = design
         self.maxred_enforce = bool(maxred_enforce) and design == "v2"
+        # v3 (Amendment 5): active only where max-red is enforced (the RL); for a baseline
+        # (shadow mode) a forced green never occurs, so the flag is inert there.
+        self.forced_green = forced_green
+        self.fx_on = forced_green == "actuated" and self.maxred_enforce
+        self.fx_rule = None
+        if self.fx_on:
+            from rp_controllers import MunicipalReplica
+            self.fx_rule = MunicipalReplica(*C.replica_extension_params())
+        self.fx = None                # phase index of the current (or pending) forced green
+        self.fx_hold_now = False      # mask at this decision point = forced extension {hold}
+        self.fx_starts = 0            # forced greens started
+        self.fx_ext_points = 0        # decision points held by the forced extension
+        self.fx_end = {"gap": 0, "max": 0, "tram_force": 0, "other": 0, "episode_end": 0}
+        self.fx_log = []              # per forced green: phase, start, actuated_s, end, extensions
+        self._fx_ext_cur = 0
         # v2 max-red state (unused in v1)
         self.now = 0.0
         self.last_end = {0: None, 1: 0.0, 2: 0.0, 3: 0.0}   # P1 is green at t = 0
@@ -134,8 +162,37 @@ class Scheduler:
                     self.maxred_now = p
                     if self.maxred_enforce:
                         m[:] = 0.0; m[p] = 1.0
+            if self.fx_on:
+                self._forced_green_mask(m, force_restricts)
         self._last_mask = m
         return m
+
+    # ── v3 forced actuated green (Amendment 5.2) ───────────────────────────────────
+    def _forced_green_mask(self, m: np.ndarray, force_restricts: bool) -> None:
+        """Apply the forced-green extension to the v2 mask `m` in place (v3 only)."""
+        self.fx_hold_now = False
+        if self.fx is None or self.fx != self.cur or self.now >= C.SIM_SECONDS:
+            return
+        if force_restricts:
+            # the 60 s tram force has precedence; its mask stands unchanged. The forced
+            # actuation ends when this green ends (apply()).
+            return
+        if self.elapsed < C.MAX_GREEN[C.PHASES[self.cur]] and self.fx_rule.extends(self.cur, self.det):
+            m[:] = 0.0
+            m[self.cur] = 1.0
+            self.maxred_now = None       # max-red of another phase is deferred, not fired
+            self.fx_hold_now = True
+            return
+        # gap-out or max green: normal control resumes at this decision point (m = v2 mask)
+        self._fx_finish("max" if self.elapsed >= C.MAX_GREEN[C.PHASES[self.cur]] else "gap")
+
+    def _fx_finish(self, reason: str) -> None:
+        self.fx_end[reason] += 1
+        self.fx_log.append({"phase": C.PHASES[self.fx], "start": self._green_start,
+                            "actuated_s": self.elapsed if self.fx == self.cur else 0,
+                            "end": reason, "extensions": self._fx_ext_cur})
+        self.fx = None
+        self._fx_ext_cur = 0
 
     # ── max-red (v2) ────────────────────────────────────────────────────────────
     def red_time(self, i: int) -> float:
@@ -165,6 +222,13 @@ class Scheduler:
         m = self._last_mask
         assert m is not None and m[action] > 0.5, f"invalid action {action} under mask {m}"
         self.decisions += 1
+        # v3: does this decision execute an ENFORCED max-red restriction (-> forced green)?
+        maxred_forced = self.fx_on and self.maxred_now is not None
+        if self.fx_on and self.fx_hold_now:
+            assert action == self.cur, "forced extension mask allows hold only"
+            self.fx_ext_points += 1
+            self._fx_ext_cur += 1
+            self.fx_hold_now = False
         if self.design == "v2" and self.maxred_now is not None:
             p = self.maxred_now
             if self.maxred_enforce:
@@ -197,6 +261,16 @@ class Scheduler:
             self.last_end[self.cur] = t  # v2 max-red: p's green ends at this decision
         self.greens.append({"phase": C.PHASES[self.cur], "start": self._green_start,
                             "dur": self.elapsed, "end": t})
+        if self.fx_on:
+            if self.fx is not None and self.fx == self.cur:
+                # the forced green ends by a switch while still actuated (only the 60 s tram
+                # force can do this, since an extension mask allows hold only)
+                self._fx_finish("tram_force" if self.forced_now else "other")
+            if maxred_forced:
+                # the switch executes an enforced max-red restriction: the new green is forced
+                self.fx = action
+                self.fx_starts += 1
+                self._fx_ext_cur = 0
         self.prev, self.target = self.cur, action
         self._set(f"Y:{C.PHASES[self.cur]}->{C.PHASES[action]}")
         self.mode, self.trans_t = "yellow", 0
@@ -206,6 +280,18 @@ class Scheduler:
         if self.mode == "green":
             self.greens.append({"phase": C.PHASES[self.cur], "start": self._green_start,
                                 "dur": self.elapsed, "end": t, "truncated": True})
+        if self.fx_on and self.fx is not None:
+            self._fx_finish("episode_end")      # forced green still running at 3600 s
+
+    def fx_summary(self) -> dict:
+        """v3 per-episode forced-green counts (Amendment 5.6)."""
+        n = len(self.fx_log)
+        act = [g["actuated_s"] for g in self.fx_log]
+        return {"fx_starts": self.fx_starts, "fx_ext_points": self.fx_ext_points,
+                "fx_extended": sum(1 for g in self.fx_log if g["extensions"] > 0),
+                **{f"fx_end_{k}": v for k, v in self.fx_end.items()},
+                "fx_actuated_s_total": sum(act),
+                "fx_actuated_s_mean": round(sum(act) / n, 3) if n else ""}
 
     def state(self) -> dict:
         """Scheduler state available to controllers (no traffic information)."""

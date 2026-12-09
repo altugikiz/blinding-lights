@@ -109,9 +109,16 @@ class RPEpisode:
     def __init__(self, scenario: str, route_files: list, sumo_seed: int, loop_distances=(),
                  demand_file: str | None = None, keep_tripinfo: str | None = None,
                  collision_out: str | None = None, design: str = "v1",
-                 maxred_enforce: bool = False):
+                 maxred_enforce: bool = False, forced_green: str = "fixed"):
         assert design in C.DESIGNS, design
+        assert forced_green in C.FORCED_GREENS, forced_green
         self.design, self.maxred_enforce = design, maxred_enforce
+        self.forced_green = forced_green
+        if forced_green == "actuated":
+            # v3: the extension test reads the replica's point detector at d_det m
+            _, d_det = C.replica_extension_params()
+            if d_det not in tuple(loop_distances):
+                loop_distances = tuple(loop_distances) + (d_det,)
         self.scenario = scenario
         self.plan = C.phase_plan(scenario)
         self.route_files = route_files
@@ -131,7 +138,7 @@ class RPEpisode:
         traci.switch(self.label)
         self.det = DetectorInterface(self.plan, self.loop_distances, design=self.design)
         self.sched = Scheduler(self.plan, self.det, design=self.design,
-                               maxred_enforce=self.maxred_enforce)
+                               maxred_enforce=self.maxred_enforce, forced_green=self.forced_green)
         self.sched.start()
         self.col = Collector()
 
@@ -218,4 +225,6 @@ class RPEpisode:
                 "backlog_end": sum(1 for v in pending if not v.startswith("tram")),
                 "t_end": t_end,
             })
+            if self.forced_green == "actuated":
+                row.update({"forced_green": "actuated", **self.sched.fx_summary()})
         return row
