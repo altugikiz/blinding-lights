@@ -1,0 +1,59 @@
+{
+ "unit": "v2_eps_4103__sens_3x",
+ "complete": true,
+ "dry_run": false,
+ "note": "Phase C evaluation unit",
+ "n_episodes": 40,
+ "seeds": [
+  10001,
+  10002,
+  10003,
+  10004,
+  10005,
+  10006,
+  10007,
+  10008,
+  10009,
+  10010,
+  10011,
+  10012,
+  10013,
+  10014,
+  10015,
+  10016,
+  10017,
+  10018,
+  10019,
+  10020
+ ],
+ "windows": [
+  "0809",
+  "1700"
+ ],
+ "label": "v2_eps_4103",
+ "kind": "rl",
+ "design": "v2",
+ "scenario": "sens",
+ "density": "3x",
+ "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4103/final.zip",
+ "model_sha256": "936513889cc7d5feaade5cccafaa6a7ab56ff7275b1169a94df979257260b95b",
+ "ctrl": null,
+ "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+ "cpu_check": {
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": true,
+  "bypassed": false,
+  "pass": true
+ },
+ "lane": 2,
+ "lanes": 3,
+ "session_stamp": "20261209-074559",
+ "wall_s": 288.2,
+ "code_head": "0593fec186454cf74c08d95b8127c35748b26934",
+ "jobs_sha256": "d162eb679ec8f4826476e5982d60c20f2b82afea89dae80735d0b3cd7bd63c56",
+ "files": {
+  "episodes.csv": "4a4c6d1dddff5153e091c793783b99f0eaeb775241d185c6afe14cb2fcfc3eb2",
+  "greens.csv.gz": "5eb371195db649ac0112db41b7942e2220b2d6ff55d8f4477adc9e205dfd05b1"
+ }
+}

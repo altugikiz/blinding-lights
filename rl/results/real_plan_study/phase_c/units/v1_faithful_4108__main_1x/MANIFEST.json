@@ -1,0 +1,59 @@
+{
+ "unit": "v1_faithful_4108__main_1x",
+ "complete": true,
+ "dry_run": false,
+ "note": "Phase C evaluation unit",
+ "n_episodes": 40,
+ "seeds": [
+  10001,
+  10002,
+  10003,
+  10004,
+  10005,
+  10006,
+  10007,
+  10008,
+  10009,
+  10010,
+  10011,
+  10012,
+  10013,
+  10014,
+  10015,
+  10016,
+  10017,
+  10018,
+  10019,
+  10020
+ ],
+ "windows": [
+  "0809",
+  "1700"
+ ],
+ "label": "v1_faithful_4108",
+ "kind": "rl",
+ "design": "v1",
+ "scenario": "main",
+ "density": "1x",
+ "model_path": "rl/results/real_plan_study/phase_b/faithful_4108/final.zip",
+ "model_sha256": "0dab7b9630cf812b59714e2eab9a4b3605aa2e3c16df68207557c50107bc48d2",
+ "ctrl": null,
+ "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+ "cpu_check": {
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": true,
+  "bypassed": false,
+  "pass": true
+ },
+ "lane": 0,
+ "lanes": 3,
+ "session_stamp": "20261209-081314",
+ "wall_s": 261.1,
+ "code_head": "0593fec186454cf74c08d95b8127c35748b26934",
+ "jobs_sha256": "d162eb679ec8f4826476e5982d60c20f2b82afea89dae80735d0b3cd7bd63c56",
+ "files": {
+  "episodes.csv": "6710ccfe5fd304838330697d9e117a778c10ee5cedc09f5cfc3dfc26283285c9",
+  "greens.csv.gz": "489d4fc8893f8ca6c2d3827d7d9b39c089618df616b0956a3f60a09518c7933d"
+ }
+}

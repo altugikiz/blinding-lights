@@ -1,0 +1,59 @@
+{
+ "unit": "replica-3-20__sens_1x",
+ "complete": true,
+ "dry_run": false,
+ "note": "Phase C evaluation unit",
+ "n_episodes": 40,
+ "seeds": [
+  10001,
+  10002,
+  10003,
+  10004,
+  10005,
+  10006,
+  10007,
+  10008,
+  10009,
+  10010,
+  10011,
+  10012,
+  10013,
+  10014,
+  10015,
+  10016,
+  10017,
+  10018,
+  10019,
+  10020
+ ],
+ "windows": [
+  "0809",
+  "1700"
+ ],
+ "label": "replica-3-20",
+ "kind": "baseline",
+ "design": "v2",
+ "scenario": "sens",
+ "density": "1x",
+ "model_path": null,
+ "model_sha256": null,
+ "ctrl": "replica:3:20",
+ "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+ "cpu_check": {
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": true,
+  "bypassed": false,
+  "pass": true
+ },
+ "lane": 0,
+ "lanes": 3,
+ "session_stamp": "20261209-081314",
+ "wall_s": 203.1,
+ "code_head": "0593fec186454cf74c08d95b8127c35748b26934",
+ "jobs_sha256": "d162eb679ec8f4826476e5982d60c20f2b82afea89dae80735d0b3cd7bd63c56",
+ "files": {
+  "episodes.csv": "f5cca84be3e0d26d4c3cc9b44681efa90e3ef12884bd38104d8965f8642a4bfa",
+  "greens.csv.gz": "16648d86caefc5e396423c11301496476cdc949467bd7da4c0ddff24aa7cf557"
+ }
+}
