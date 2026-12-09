@@ -38,7 +38,7 @@ REPO = STUDY.parents[1]
 V3_REL = "rl/results/real_plan_study/v3_exploratory"
 JOBS_V3 = REPO / V3_REL / "jobs_v3.json"
 # sha256 of the frozen jobs_v3.json; written by make_jobs_v3.py's freeze step (see V3_PLAN.md)
-FROZEN_JOBS_V3_SHA256 = None
+FROZEN_JOBS_V3_SHA256 = "33fd7c03b119998abd6e21e0303b9f5766eed276694f6a10e2b54265bf5baee7"
 PHASE_C_EVAL_SEEDS = set(range(10001, 10021))
 EVAL_SEED_FLOOR = 10000
 V3_EVAL_SEEDS = list(range(20001, 20021))      # Amendment 5.4

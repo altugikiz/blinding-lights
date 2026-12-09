@@ -12,6 +12,7 @@ smoke training seed 4101, the training seeds 4101–4116 and the collapse-probe 
 | `platform_check.py` | the check (one command, resumable, `--push`) |
 | `make_reference.py` | writes `reference/` on the Mac (already run; do not re-run elsewhere) |
 | `phase_b_kaggle.py` | Phase B runner: sharded, resumable training lanes + training-health check (section "Phase B on Kaggle" below) |
+| `v3_kaggle.py` | v3 EXPLORATORY runner (PREREGISTRATION Amendment 5): stages `v3train` / `v3eval` / `verify-only` (section "v3 exploratory on Kaggle" below) |
 | `KAGGLE_DETERMINISM.md` | Kaggle self-determinism analysis of the platform check (SELF_DETERMINISTIC) |
 | `reference/` | Mac references: `golden_full.json` (all golden-episode fields), `smoke_reference.json` (policy-parameter sha256 of smoke run_A ck_2500/5000/7500/10000 + final), `smoke_params.npz` (same parameters, to size a drift), `train_log.csv` (committed run_A log), `MANIFEST.json` (sha256 of every committed comparison file); `kaggle_smoke_reference.json` = the Kaggle smoke run of eb9096e (hashes + log rows), the Phase B gate reference |
 
@@ -361,3 +362,82 @@ caffeinate -dimsu env GITHUB_TOKEN="$(gh auth token)" MAX_WORKERS=2 rl/venv/bin/
 `--dry-run-seeds` must be < 10000 (any seed ≥ 10000 raises, also inside every episode process), so
 the dry-run select stage skips the D10 probe re-run (seed 1 100 005). Results:
 `rl/results/real_plan_study/phase_c/PHASE_C_DRYRUN.md`.
+
+## v3 exploratory on Kaggle (`v3_kaggle.py`)
+
+**EXPLORATORY, not confirmatory** (PREREGISTRATION Amendment 5; plan
+`rl/results/real_plan_study/v3_exploratory/V3_PLAN.md`). One change vs v2: a max-red forced green is
+actuated with the replica's extension rule. Work list = the frozen
+`rl/results/real_plan_study/v3_exploratory/jobs_v3.json` (sha256 in V3_PLAN.md and
+`v3_episode.FROZEN_JOBS_V3_SHA256`): 16 training runs (eps arm, seeds 5101–5116, 200 000 steps), then
+180 evaluation units (6 624 episodes; seeds 20001–20020 × 0809/1700, plus validation seeds 101/102).
+Results go to `kaggle-runs` under `rl/results/real_plan_study/v3_exploratory/`. The Phase C evaluation
+seeds 10001–10020 are refused.
+
+Every session first checks the CPU (`Intel(R) Xeon(R) CPU @ 2.20GHz`, else gate report + rc 2: restart
+the session), then re-runs 4 gate episodes on validation seed 101, which must equal
+`rl/cloud/reference/v3/gate_episodes_mac.csv` (2 of them also equal the Kaggle health CSV @831acc1; 2
+drive Phase B v2 models in v3 mode). `v3train` additionally runs the v3 smoke command twice: identical to
+each other, to `rl/cloud/reference/kaggle_smoke_reference_v3.json` on `kaggle-runs` (**created by lane
+0's first passing gate**; lanes 1–2 wait up to 45 min for it, so all three notebooks can start together),
+and in their warm-up rows (≤ 1 000 steps) to the Mac reference `rl/cloud/reference/v3/mac_smoke_v3.json`.
+Kaggle training is not bit-identical to the Mac after the first gradient update (KAGGLE_DETERMINISM.md),
+so the Mac file cannot serve as the full training reference.
+
+**Order:** (1) `v3train` on 3 lanes (one session each, ≈ 7.5 h); (2) when all 16 runs are on
+`kaggle-runs`, `v3eval` on 3 lanes (one session each, ≈ 4.5 h). `v3eval` refuses to start until the 16
+runs are complete, and freezes their hashes in `v3_exploratory/eval/MODELS.json` the first time it runs.
+A lane that runs out of its 12 h budget (30 min margin) defers the rest: re-run the same notebook as a new
+version; complete runs/units are skipped (MANIFEST sha256 verified).
+
+### Notebook cells — v3train, 3 lanes
+
+Secrets: `GITHUB_TOKEN`; internet on; "Save Version" (batch). One notebook per lane; only the `LANE` line
+differs.
+
+```python
+import os, time, subprocess
+os.environ['SESSION_T0'] = str(time.time())
+from kaggle_secrets import UserSecretsClient
+os.environ['GITHUB_TOKEN'] = UserSecretsClient().get_secret('GITHUB_TOKEN')
+LANE, LANES = 0, 3      # notebook 1; use 1 and 2 in notebooks 2 and 3
+cmd = r'''set -e
+mkdir -p /kaggle/temp
+grep -m1 "model name" /proc/cpuinfo
+cd /kaggle/temp && rm -rf blinding-lights
+git -c credential.helper='!f() { echo username=x-access-token; echo "password=$GITHUB_TOKEN"; }; f' clone -q --branch real-plan-study https://github.com/altugikiz/blinding-lights.git
+cd blinding-lights
+bash rl/cloud/kaggle_bootstrap.sh
+MAX_WORKERS=4 /kaggle/temp/venv/bin/python rl/cloud/v3_kaggle.py --stage v3train --lane $LANE --lanes $LANES
+'''
+subprocess.run(['bash', '-c', cmd], check=True, env=dict(os.environ, LANE=str(LANE), LANES=str(LANES)))
+```
+
+### Notebook cells — v3eval, 3 lanes (after the 16 runs are on `kaggle-runs`)
+
+```python
+import os, time, subprocess
+os.environ['SESSION_T0'] = str(time.time())
+from kaggle_secrets import UserSecretsClient
+os.environ['GITHUB_TOKEN'] = UserSecretsClient().get_secret('GITHUB_TOKEN')
+LANE, LANES = 0, 3      # notebook 1; use 1 and 2 in notebooks 2 and 3
+cmd = r'''set -e
+mkdir -p /kaggle/temp
+grep -m1 "model name" /proc/cpuinfo
+cd /kaggle/temp && rm -rf blinding-lights
+git -c credential.helper='!f() { echo username=x-access-token; echo "password=$GITHUB_TOKEN"; }; f' clone -q --branch real-plan-study https://github.com/altugikiz/blinding-lights.git
+cd blinding-lights
+bash rl/cloud/kaggle_bootstrap.sh
+MAX_WORKERS=4 /kaggle/temp/venv/bin/python rl/cloud/v3_kaggle.py --stage v3eval --lane $LANE --lanes $LANES
+'''
+subprocess.run(['bash', '-c', cmd], check=True, env=dict(os.environ, LANE=str(LANE), LANES=str(LANES)))
+```
+
+`--stage verify-only` runs the CPU check and the 4 gate episodes only (same cell, replace the last line;
+`LANE`/`LANES` unused). Progress: `/kaggle/working/v3_<stage>_lane<k>/{lane.log, progress.json}` and the
+pushed `v3_exploratory/{gates,lanes}/*.json` on `kaggle-runs`.
+
+### Dry run (Mac; local bare remote, validation seeds only)
+
+See `rl/results/real_plan_study/v3_exploratory/V3_DRYRUN.md` for the exact commands (a local bare
+repository stands in for GitHub, so nothing is pushed anywhere).
