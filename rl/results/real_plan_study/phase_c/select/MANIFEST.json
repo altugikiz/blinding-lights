@@ -1,0 +1,11 @@
+{
+ "stage": "select",
+ "complete": true,
+ "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+ "files": {
+  "SELECTION.json": "af78a8c503bb3fcae7c1efbedad81df019df525ef04062eb573ba3fd2741daed",
+  "SELECTION.md": "9e036509855f9f6b4a700698fcdb670a54b243b3d0028177d73f961e9d50debe",
+  "probe.csv": "0b94a47100185da32eb8e3a659da3745646d52776aec87d7506b47d6aeea4c8e",
+  "select_episodes.csv": "4382b8f5c50f29da46c0a9873e024308a569ca75f7987988e6f105298995b591"
+ }
+}
