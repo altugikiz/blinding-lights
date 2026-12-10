@@ -1,7 +1,8 @@
-// Loads one replay folder plus the shared network folder and plays it back:
-// lanes as lines, vehicles as boxes (trams and emergency vehicles in their own colours),
-// one coloured sphere per TLS link. Time is continuous; positions between the 1 s samples
-// are interpolated along the lane shape (replay/README.md), never straight across a curve.
+// Loads one replay folder plus the shared network folder and plays it back.
+// The static network (lanes, junctions, signal heads) is a ReplayNetworkView saved in the scene;
+// this component colours the signal heads and moves the vehicle boxes (trams and emergency
+// vehicles in their own colours). Positions between the 1 s samples are interpolated along the
+// lane shape (ReplayKinematics). Works in Play mode and, for preview, in Edit mode.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -30,21 +31,38 @@ namespace BlindingLights.Replay
                  "is moved back by half its length along its heading so the box covers the vehicle body.")]
         public bool positionIsFrontBumper = true;
 
+        [Header("Scene objects")]
+        [Tooltip("Network built in the Editor (Blinding Lights → Rebuild Network In Scene). If missing or built " +
+                 "from another network, a temporary one is built at load time.")]
+        public ReplayNetworkView networkView;
+        public Material lineMaterial;
+        public Material signalMaterial;
+        public Material passengerMaterial;
+        public Material tramMaterial;
+        public Material emergencyMaterial;
+
         public NetworkData Network { get; private set; }
         public ReplayData Data { get; private set; }
         public float CurrentTime { get; private set; }
         public bool IsPlaying { get; set; }
         public string LastError { get; private set; }
 
-        private Transform _generated;
+        /// <summary>The network view in use (scene-saved or temporary).</summary>
+        public ReplayNetworkView View => _temporaryView != null ? _temporaryView : networkView;
+
+        /// <summary>Signal head renderer per TLS link index.</summary>
+        public IReadOnlyList<Renderer> SignalHeads => View != null ? View.signalHeads : Array.Empty<Renderer>();
+
+        private ReplayNetworkView _temporaryView;
         private Transform _vehicleRoot;
-        private Renderer[] _signalHeads;
         private readonly Dictionary<string, GameObject> _active = new Dictionary<string, GameObject>(StringComparer.Ordinal);
+        private readonly Dictionary<GameObject, VehicleKind> _kindOf = new Dictionary<GameObject, VehicleKind>();
         private readonly Dictionary<VehicleKind, Stack<GameObject>> _pool = new Dictionary<VehicleKind, Stack<GameObject>>();
-        private readonly Dictionary<VehicleKind, Material> _vehicleMaterials = new Dictionary<VehicleKind, Material>();
+        private readonly Dictionary<VehicleKind, Material> _runtimeMaterials = new Dictionary<VehicleKind, Material>();
         private readonly HashSet<string> _seen = new HashSet<string>(StringComparer.Ordinal);
         private readonly List<string> _toRelease = new List<string>();
         private string _lastSignalState;
+        private bool _signalsShown;
 
         // ------------------------------------------------------------------ lifecycle
 
@@ -64,6 +82,8 @@ namespace BlindingLights.Replay
             }
         }
 
+        private void OnDisable() => ClearGenerated();
+
         /// <summary>Resolves a path relative to the Unity project folder (the parent of Assets/).</summary>
         public static string ResolvePath(string path)
         {
@@ -73,22 +93,23 @@ namespace BlindingLights.Replay
             return Path.GetFullPath(Path.Combine(projectRoot, path));
         }
 
-        /// <summary>Loads (or reloads) a replay folder and rebuilds the scene. Returns false on error.</summary>
+        /// <summary>Loads (or reloads) a replay folder. Returns false on error (see <see cref="LastError"/>).</summary>
         public bool Load(string folder)
         {
             LastError = null;
             try
             {
-                string netPath = ResolvePath(networkFolder);
-                if (Network == null || Network.FolderPath != netPath) Network = ReplayLoader.LoadNetwork(netPath);
+                LoadNetworkData();
+                var data = ReplayLoader.LoadReplay(ResolvePath(folder));
+                if ((data.Origin - Network.Origin).sqrMagnitude > 1e-4f)
+                    Debug.LogWarning($"[Replay] manifest origin {data.Origin} differs from network origin {Network.Origin}; using the manifest origin.");
 
-                Data = ReplayLoader.LoadReplay(ResolvePath(folder));
+                ClearGenerated();
+                Data = data;
                 replayFolder = folder;
+                EnsureView();
+                CreateVehicleRoot();
 
-                if ((Data.Origin - Network.Origin).sqrMagnitude > 1e-4f)
-                    Debug.LogWarning($"[Replay] manifest origin {Data.Origin} differs from network origin {Network.Origin}; using the manifest origin.");
-
-                RebuildScene();
                 SetTime(Data.T0);
                 IsPlaying = Application.isPlaying && playOnLoad;
                 Debug.Log($"[Replay] Loaded {Data.Scenario} / {Data.ControllerName}: t={Data.T0}..{Data.T1}, " +
@@ -99,35 +120,68 @@ namespace BlindingLights.Replay
             {
                 LastError = e.Message;
                 Debug.LogError($"[Replay] Could not load '{folder}': {e}");
-                Data = null;
                 return false;
             }
         }
 
-        /// <summary>Removes all generated objects (also used by the editor screenshot tool).</summary>
-        public void ClearScene()
+        /// <summary>Reads the network folder (cached while the path does not change).</summary>
+        public NetworkData LoadNetworkData()
         {
-            if (_generated != null) DestroyGenerated(_generated.gameObject);
-            _generated = null;
-            _vehicleRoot = null;
-            _signalHeads = null;
-            _active.Clear();
-            _pool.Clear();
-            _lastSignalState = null;
+            string netPath = ResolvePath(networkFolder);
+            if (Network == null || Network.FolderPath != netPath) Network = ReplayLoader.LoadNetwork(netPath);
+            return Network;
         }
 
-        private void RebuildScene()
+        /// <summary>
+        /// Removes what Load() generated: vehicle boxes and a temporary network view. The scene-saved
+        /// network view is kept; its signal heads go back to grey.
+        /// </summary>
+        public void ClearGenerated()
         {
-            ClearScene();
-            _generated = new GameObject("Generated (runtime)").transform;
-            _generated.SetParent(transform, false);
-            _generated.gameObject.hideFlags = HideFlags.DontSave; // never saved into the scene file
+            if (_vehicleRoot != null) DestroyGenerated(_vehicleRoot.gameObject);
+            if (_temporaryView != null) DestroyGenerated(_temporaryView.gameObject);
+            _vehicleRoot = null;
+            _temporaryView = null;
+            _active.Clear();
+            _kindOf.Clear();
+            _pool.Clear();
+            _lastSignalState = null;
+            _signalsShown = false;
+            if (networkView != null) networkView.ShowState(null);
+            Data = null;
+            IsPlaying = false;
+        }
 
-            ReplayVisuals.BuildNetwork(Network, Data.Origin, _generated);
-            _signalHeads = ReplayVisuals.BuildSignalHeads(Network, Data.Origin, _generated);
+        private void EnsureView()
+        {
+            if (networkView != null && networkView.Matches(Network, Data.Origin)) return;
 
-            _vehicleRoot = new GameObject("Vehicles").transform;
-            _vehicleRoot.SetParent(_generated, false);
+            Debug.LogWarning(networkView == null
+                ? "[Replay] No network view in the scene; building a temporary one. Use Blinding Lights → Rebuild Network In Scene."
+                : "[Replay] The scene's network view was built from another network/origin; building a temporary one. " +
+                  "Use Blinding Lights → Rebuild Network In Scene.");
+            // In Play mode hide the outdated view; in Edit mode leave the scene untouched.
+            if (networkView != null && Application.isPlaying) networkView.gameObject.SetActive(false);
+
+            _temporaryView = ReplayNetworkView.Build(Network, Data.Origin, transform,
+                lineMaterial != null ? lineMaterial : ReplayVisuals.CreateLineMaterial(),
+                signalMaterial != null ? signalMaterial : ReplayVisuals.CreateLitMaterial(Color.gray, "SignalHead"),
+                "Network (temporary)");
+            MarkTemporary(_temporaryView.gameObject);
+        }
+
+        private void CreateVehicleRoot()
+        {
+            _vehicleRoot = new GameObject(Application.isPlaying ? "Vehicles" : "Vehicles (edit-mode preview)").transform;
+            _vehicleRoot.SetParent(transform, false);
+            MarkTemporary(_vehicleRoot.gameObject);
+        }
+
+        /// <summary>Edit-mode objects created by a preview are never saved into the scene file.</summary>
+        private static void MarkTemporary(GameObject go)
+        {
+            if (Application.isPlaying) return;
+            foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.hideFlags = HideFlags.DontSave;
         }
 
         // ------------------------------------------------------------------ time
@@ -158,13 +212,12 @@ namespace BlindingLights.Replay
                 VehicleSample? b = null;
                 if (hasNext && alpha > 0f && nextIndex.TryGetValue(a.Id, out int j)) b = Data.Frames[k + 1][j];
 
-                Vector2 front = InterpolatePosition(a, b, alpha);
-                float angle = b.HasValue ? Mathf.LerpAngle(a.AngleDeg, b.Value.AngleDeg, alpha) : a.AngleDeg;
+                Vector2 front = ReplayKinematics.Interpolate(Network, a, b, alpha, out _, out float angle);
+                Vector2 centre = ReplayKinematics.BoxCentre(front, angle, a.LengthM, positionIsFrontBumper);
 
-                Quaternion rot = SumoCoordinates.HeadingToRotation(angle);
                 float height = ReplayVisuals.VehicleHeight(a.Kind);
-                Vector3 pos = SumoCoordinates.ToUnity(front, Data.Origin, height * 0.5f);
-                if (positionIsFrontBumper) pos -= rot * Vector3.forward * (a.LengthM * 0.5f);
+                Vector3 pos = SumoCoordinates.ToUnity(centre, Data.Origin, height * 0.5f);
+                Quaternion rot = SumoCoordinates.HeadingToRotation(angle);
 
                 GameObject go = GetVehicle(a);
                 go.transform.SetPositionAndRotation(pos, rot);
@@ -176,39 +229,6 @@ namespace BlindingLights.Replay
             foreach (var kv in _active)
                 if (!_seen.Contains(kv.Key)) _toRelease.Add(kv.Key);
             foreach (string id in _toRelease) ReleaseVehicle(id);
-        }
-
-        /// <summary>
-        /// Front-bumper position between sample a (second t) and b (second t+1).
-        /// Same lane: interpolate lane position along the lane shape. Consecutive lanes (end of a's lane
-        /// touches start of b's lane): walk the remaining distance of a's lane, then into b's lane.
-        /// Otherwise (lateral lane change, unknown lane): straight interpolation of the recorded x,y.
-        /// </summary>
-        private Vector2 InterpolatePosition(VehicleSample a, VehicleSample? bOpt, float alpha)
-        {
-            if (!bOpt.HasValue || alpha <= 0f) return a.Position;
-            VehicleSample b = bOpt.Value;
-
-            if (!Network.Lanes.TryGetValue(a.LaneId, out LaneInfo la) ||
-                !Network.Lanes.TryGetValue(b.LaneId, out LaneInfo lb))
-                return Vector2.Lerp(a.Position, b.Position, alpha);
-
-            if (ReferenceEquals(la, lb) && b.LanePosM >= a.LanePosM)
-                return SumoCoordinates.PointOnLane(la, Mathf.Lerp(a.LanePosM, b.LanePosM, alpha), out _);
-
-            const float contactTolerance = 1.0f; // metres between a's lane end and b's lane start
-            if (!ReferenceEquals(la, lb) &&
-                Vector2.Distance(SumoCoordinates.LaneEnd(la), SumoCoordinates.LaneStart(lb)) <= contactTolerance)
-            {
-                float remainingA = Mathf.Max(0f, la.LengthM - a.LanePosM);
-                float total = remainingA + b.LanePosM;
-                float s = alpha * total;
-                return s <= remainingA
-                    ? SumoCoordinates.PointOnLane(la, a.LanePosM + s, out _)
-                    : SumoCoordinates.PointOnLane(lb, s - remainingA, out _);
-            }
-
-            return Vector2.Lerp(a.Position, b.Position, alpha);
         }
 
         private GameObject GetVehicle(VehicleSample s)
@@ -225,14 +245,25 @@ namespace BlindingLights.Replay
                 go = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 ReplayVisuals.RemoveCollider(go);
                 go.transform.SetParent(_vehicleRoot, false);
-                var r = go.GetComponent<Renderer>();
-                if (!_vehicleMaterials.TryGetValue(s.Kind, out var mat))
-                    _vehicleMaterials[s.Kind] = mat = ReplayVisuals.NewMaterialLike(r.sharedMaterial, ReplayVisuals.VehicleColor(s.Kind), "Vehicle_" + s.Kind);
-                r.sharedMaterial = mat;
+                MarkTemporary(go);
+                go.GetComponent<Renderer>().sharedMaterial = VehicleMaterial(s.Kind);
+                _kindOf[go] = s.Kind;
             }
             go.name = s.Id;
             _active[s.Id] = go;
             return go;
+        }
+
+        private Material VehicleMaterial(VehicleKind kind)
+        {
+            Material assigned = kind == VehicleKind.Passenger ? passengerMaterial
+                : kind == VehicleKind.Tram ? tramMaterial
+                : kind == VehicleKind.Emergency ? emergencyMaterial
+                : null;
+            if (assigned != null) return assigned;
+            if (!_runtimeMaterials.TryGetValue(kind, out var m))
+                _runtimeMaterials[kind] = m = ReplayVisuals.CreateLitMaterial(ReplayVisuals.VehicleColor(kind), "Vehicle_" + kind);
+            return m;
         }
 
         private void ReleaseVehicle(string id)
@@ -240,60 +271,49 @@ namespace BlindingLights.Replay
             var go = _active[id];
             _active.Remove(id);
             go.SetActive(false);
-            var kind = KindFromMaterial(go);
+            var kind = _kindOf.TryGetValue(go, out var k) ? k : VehicleKind.Unknown;
             if (!_pool.TryGetValue(kind, out var stack)) _pool[kind] = stack = new Stack<GameObject>();
             stack.Push(go);
         }
 
-        private VehicleKind KindFromMaterial(GameObject go)
+        /// <summary>Ids of the vehicles of one kind shown right now.</summary>
+        public List<string> ActiveVehicleIds(VehicleKind kind)
         {
-            var m = go.GetComponent<Renderer>().sharedMaterial;
-            foreach (var kv in _vehicleMaterials)
-                if (kv.Value == m) return kv.Key;
-            return VehicleKind.Unknown;
+            var ids = new List<string>();
+            foreach (var kv in _active)
+                if (_kindOf.TryGetValue(kv.Value, out var k) && k == kind) ids.Add(kv.Key);
+            ids.Sort(StringComparer.Ordinal);
+            return ids;
         }
+
+        /// <summary>Current box transform of a vehicle, or null if it is not on the network now.</summary>
+        public Transform VehicleTransform(string id) => id != null && _active.TryGetValue(id, out var go) ? go.transform : null;
 
         // ------------------------------------------------------------------ signals
 
         private void UpdateSignals(int k)
         {
-            if (_signalHeads == null) return;
+            var view = View;
+            if (view == null) return;
             SignalSample s = Data.Signals[k];
             string state = s.Present ? s.State : null;
-            if (state == _lastSignalState) return;
+            if (_signalsShown && state == _lastSignalState) return;
             _lastSignalState = state;
+            _signalsShown = true;
 
-            if (state != null && state.Length != _signalHeads.Length)
-                Debug.LogWarning($"[Replay] t={k + Data.T0}: state string length {state.Length} != {_signalHeads.Length} TLS links.");
-
-            for (int i = 0; i < _signalHeads.Length; i++)
-            {
-                if (_signalHeads[i] == null) continue;
-                Color c = state != null && i < state.Length ? ReplayVisuals.SignalColor(state[i]) : Color.gray;
-                _signalHeads[i].sharedMaterial.color = c;
-            }
+            if (state != null && state.Length != view.signalHeads.Length)
+                Debug.LogWarning($"[Replay] t={k + Data.T0}: state string length {state.Length} != {view.signalHeads.Length} TLS links.");
+            view.ShowState(state);
         }
 
         // ------------------------------------------------------------------ helpers
 
-        /// <summary>Approximate centre of the controlled junction (mean of the TLS stop lines), Unity space.</summary>
-        public Vector3 ControlledJunctionCenter()
-        {
-            if (Network == null || Network.Links.Count == 0 || Data == null) return Vector3.zero;
-            Vector2 sum = Vector2.zero;
-            foreach (var l in Network.Links) sum += l.StopLine;
-            return SumoCoordinates.ToUnity(sum / Network.Links.Count, Data.Origin);
-        }
+        /// <summary>Centre of the controlled junction in Unity space (from the network view).</summary>
+        public Vector3 ControlledJunctionCenter() => View != null ? View.junctionCenter : transform.position;
 
         private static void DestroyGenerated(UnityEngine.Object o)
         {
             if (Application.isPlaying) Destroy(o); else DestroyImmediate(o);
-        }
-
-        private void OnDisable()
-        {
-            // In edit mode, do not leave generated objects behind when the component is disabled.
-            if (!Application.isPlaying) ClearScene();
         }
     }
 }

@@ -1,5 +1,6 @@
-// Builds the static scene objects from NetworkData: lane centre-lines, junction outlines and
-// one signal head (sphere) per TLS link. Minimal placeholder visuals for the skeleton.
+// Builds the static scene objects from NetworkData (lane centre-lines, junction outlines, one
+// signal head per TLS link) and holds the placeholder colours. Used by the editor bake
+// (ReplayNetworkView) and, as a fallback, at runtime.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -20,23 +21,43 @@ namespace BlindingLights.Replay
         public const float SignalHeadHeight = 3f;
         public const float SignalHeadDiameter = 1.6f;
 
-        private static Material _lineMaterial;
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
+        private static MaterialPropertyBlock _block;
 
-        /// <summary>Unlit vertex-colour material for LineRenderers (built-in render pipeline).</summary>
-        public static Material LineMaterial
+        /// <summary>Fallback when no line material asset is assigned: unlit vertex colour (built-in pipeline).</summary>
+        public static Material CreateLineMaterial()
         {
-            get
-            {
-                if (_lineMaterial == null)
-                {
-                    Shader shader = Shader.Find("Sprites/Default") ?? Shader.Find("Unlit/Color");
-                    _lineMaterial = new Material(shader) { name = "ReplayLine" };
-                }
-                return _lineMaterial;
-            }
+            Shader shader = Shader.Find("Sprites/Default") ?? Shader.Find("Unlit/Color");
+            return new Material(shader) { name = "ReplayLine (runtime)" };
         }
 
-        public static void BuildNetwork(NetworkData net, Vector2 origin, Transform parent)
+        /// <summary>Fallback lit material in a colour (copy of the primitive default material, whose shader is always included).</summary>
+        public static Material CreateLitMaterial(Color color, string name)
+        {
+            var probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var m = new Material(probe.GetComponent<Renderer>().sharedMaterial) { name = name + " (runtime)", color = color };
+            if (Application.isPlaying) Object.Destroy(probe); else Object.DestroyImmediate(probe);
+            return m;
+        }
+
+        /// <summary>Per-renderer colour without creating a material (works in edit and play mode, not saved).</summary>
+        public static void SetColor(Renderer r, Color c)
+        {
+            _block ??= new MaterialPropertyBlock();
+            r.GetPropertyBlock(_block);
+            _block.SetColor(ColorId, c);
+            r.SetPropertyBlock(_block);
+        }
+
+        /// <summary>Colour last set with <see cref="SetColor"/> (falls back to the material colour).</summary>
+        public static Color GetColor(Renderer r)
+        {
+            _block ??= new MaterialPropertyBlock();
+            r.GetPropertyBlock(_block);
+            return _block.isEmpty ? r.sharedMaterial.color : _block.GetColor(ColorId);
+        }
+
+        public static void BuildNetwork(NetworkData net, Vector2 origin, Transform parent, Material lineMaterial)
         {
             var lanesRoot = new GameObject("Lanes").transform;
             lanesRoot.SetParent(parent, false);
@@ -46,7 +67,7 @@ namespace BlindingLights.Replay
                 // Internal lanes slightly above normal lanes so overlaps do not flicker.
                 float y = lane.IsInternal ? 0.02f : 0.01f;
                 float width = Mathf.Max(0.3f, lane.WidthM * 0.8f);
-                var lr = CreateLine(lane.Id, lanesRoot, color, width);
+                var lr = CreateLine(lane.Id, lanesRoot, lineMaterial, color, width);
                 lr.positionCount = lane.Shape.Length;
                 for (int i = 0; i < lane.Shape.Length; i++)
                     lr.SetPosition(i, SumoCoordinates.ToUnity(lane.Shape[i], origin, y));
@@ -57,7 +78,7 @@ namespace BlindingLights.Replay
             foreach (var j in net.Junctions)
             {
                 if (j.Shape == null || j.Shape.Length < 2) continue;
-                var lr = CreateLine(j.Id, junctionRoot, JunctionColor, 0.25f);
+                var lr = CreateLine(j.Id, junctionRoot, lineMaterial, JunctionColor, 0.25f);
                 lr.loop = true;
                 lr.positionCount = j.Shape.Length;
                 for (int i = 0; i < j.Shape.Length; i++)
@@ -70,7 +91,7 @@ namespace BlindingLights.Replay
         /// movement of the same incoming lane), so heads of the same stop line are spread sideways
         /// across the lane, ordered by link index. Returns renderers indexed by link index.
         /// </summary>
-        public static Renderer[] BuildSignalHeads(NetworkData net, Vector2 origin, Transform parent)
+        public static Renderer[] BuildSignalHeads(NetworkData net, Vector2 origin, Transform parent, Material signalMaterial)
         {
             var root = new GameObject("SignalHeads").transform;
             root.SetParent(parent, false);
@@ -108,7 +129,9 @@ namespace BlindingLights.Replay
                     go.transform.position = SumoCoordinates.ToUnity(p, origin, SignalHeadHeight);
                     go.transform.localScale = Vector3.one * SignalHeadDiameter;
                     var r = go.GetComponent<Renderer>();
-                    r.sharedMaterial = NewMaterialLike(r.sharedMaterial, Color.gray, go.name);
+                    r.sharedMaterial = signalMaterial;
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    SetColor(r, Color.gray);
                     if (links[i].Index >= 0 && links[i].Index < heads.Length) heads[links[i].Index] = r;
                 }
             }
@@ -149,13 +172,6 @@ namespace BlindingLights.Replay
             }
         }
 
-        /// <summary>Copy of a primitive's default material (keeps a shader that is always included).</summary>
-        public static Material NewMaterialLike(Material template, Color color, string name)
-        {
-            var m = new Material(template) { name = name, color = color };
-            return m;
-        }
-
         public static void RemoveCollider(GameObject go)
         {
             var c = go.GetComponent<Collider>();
@@ -163,7 +179,7 @@ namespace BlindingLights.Replay
             if (Application.isPlaying) Object.Destroy(c); else Object.DestroyImmediate(c);
         }
 
-        private static LineRenderer CreateLine(string name, Transform parent, Color color, float width)
+        private static LineRenderer CreateLine(string name, Transform parent, Material material, Color color, float width)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -172,7 +188,7 @@ namespace BlindingLights.Replay
             var lr = go.AddComponent<LineRenderer>();
             lr.useWorldSpace = true;
             lr.alignment = LineAlignment.TransformZ;
-            lr.sharedMaterial = LineMaterial;
+            lr.sharedMaterial = material;
             lr.startColor = lr.endColor = color;
             lr.startWidth = lr.endWidth = width;
             lr.numCapVertices = 2;
