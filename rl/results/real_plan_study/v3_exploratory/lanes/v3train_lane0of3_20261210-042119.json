@@ -1,0 +1,55 @@
+{
+ "stage": "v3train",
+ "lane": 0,
+ "lanes": 3,
+ "branch": "kaggle-runs",
+ "dry_run": false,
+ "cpu_check": {
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": true,
+  "bypassed": false,
+  "pass": true
+ },
+ "assigned": [
+  "eps_5101",
+  "eps_5104",
+  "eps_5107",
+  "eps_5110",
+  "eps_5113",
+  "eps_5116"
+ ],
+ "already_complete": [],
+ "completed_now": [
+  "eps_5101",
+  "eps_5107",
+  "eps_5104",
+  "eps_5110",
+  "eps_5116",
+  "eps_5113"
+ ],
+ "failed": [],
+ "deferred": [],
+ "discarded": [],
+ "run_seconds": {
+  "eps_5101": 12991.8,
+  "eps_5107": 13386.2,
+  "eps_5104": 13510.1,
+  "eps_5110": 13694.0,
+  "eps_5116": 12188.6,
+  "eps_5113": 12620.2
+ },
+ "session_stamp": "20261210-042119",
+ "budget_h": 12.0,
+ "margin_min": 30.0,
+ "steps": 200000,
+ "elapsed_h": 7.297,
+ "progress": {
+  "eps_5101": 199775,
+  "eps_5107": 199875,
+  "eps_5104": 199654,
+  "eps_5110": 199733,
+  "eps_5113": 199949,
+  "eps_5116": 199980
+ }
+}
