@@ -1,0 +1,106 @@
+{
+ "stage": "v3train",
+ "lane": 2,
+ "lanes": 3,
+ "cpu_check": {
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": true,
+  "bypassed": false,
+  "pass": true
+ },
+ "dry_run": false,
+ "jobs_sha256": "33fd7c03b119998abd6e21e0303b9f5766eed276694f6a10e2b54265bf5baee7",
+ "env": {
+  "python": "3.12.12",
+  "executable": "/kaggle/temp/venv/bin/python",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "logical_cpus": 4,
+  "packages": {
+   "torch": "2.14.0+cpu",
+   "numpy": "2.5.3",
+   "stable_baselines3": "2.9.0",
+   "gymnasium": "1.3.0",
+   "sumo-rl": "1.4.5",
+   "traci": "1.27.1",
+   "sumolib": "1.27.1",
+   "pandas": "3.0.6",
+   "scipy": "1.18.1",
+   "eclipse-sumo": "1.27.1"
+  },
+  "git_head": "34468881240db7b8ebac37b934cd235a11464602",
+  "sumo_home": "/kaggle/temp/venv/lib/python3.12/site-packages/sumo",
+  "how": "venv eclipse-sumo",
+  "sumo_version": "Eclipse SUMO sumo 1.27.1",
+  "sumo_build": "unknown"
+ },
+ "session_stamp": "20261210-042206",
+ "exploratory": true,
+ "episode_gate": {
+  "mac_reference": "rl/cloud/reference/v3/gate_episodes_mac.csv",
+  "seconds": 60.0,
+  "episodes": [
+   {
+    "tag": "gate_v2_eps_4101_main_1x_101_0809",
+    "fields_compared": 78,
+    "equal_mac": true,
+    "diffs_mac": {},
+    "equal_kaggle_health_831acc1": true,
+    "diffs_health": {}
+   },
+   {
+    "tag": "gate_replica-3-20_main_1x_101_0809",
+    "fields_compared": 78,
+    "equal_mac": true,
+    "diffs_mac": {},
+    "equal_kaggle_health_831acc1": true,
+    "diffs_health": {}
+   },
+   {
+    "tag": "gate_v3mode_eps_4102_main_2x_101_0809",
+    "fields_compared": 78,
+    "equal_mac": true,
+    "diffs_mac": {}
+   },
+   {
+    "tag": "gate_v3mode_eps_4101_main_3x_101_0809",
+    "fields_compared": 78,
+    "equal_mac": true,
+    "diffs_mac": {}
+   }
+  ],
+  "failed": [],
+  "pass": true
+ },
+ "train_gate": {
+  "rc": [
+   0,
+   0
+  ],
+  "seconds": 763.6,
+  "steps_per_s_each": 13.1,
+  "g1_g2_hashes_equal": true,
+  "g1_g2_log_equal": true,
+  "g1_g2_first_diff": null,
+  "g1_hashes": {
+   "ck_2500_steps.zip": "ca308d92ae3fefa59282ecb0ebfa0aad3a7c5b95fecef1fe98e9bdf0004ea16a",
+   "ck_5000_steps.zip": "3a7923d6b973958f6752b83d44fac55d159732a436c876a9a603c5dd6e9e79de",
+   "ck_7500_steps.zip": "d994cde4bd99dc928102e90972c017c34765b8b8300d2110df807cb02dbbdc29",
+   "ck_10000_steps.zip": "061ca00fb25a3d5b29c8c0cad7aa38d2f94f7fe2ff9bcaa9ffb55cbffe92622d",
+   "final.zip": "59341fff2a609503dc979077b2ca77d9a0964f490a6e8118d75fda953221592d"
+  },
+  "g1_log_rows": 26,
+  "reference": "/kaggle/temp/v3/push_wt/rl/cloud/reference/kaggle_smoke_reference_v3.json",
+  "ref_hashes_equal": true,
+  "ref_log_equal": true,
+  "ref_first_diff": null,
+  "pass": true,
+  "mac_warmup_rows": 2,
+  "pass_mac_warmup": true,
+  "mac_warmup_first_diff": null,
+  "kaggle_reference_path": "rl/cloud/reference/kaggle_smoke_reference_v3.json"
+ },
+ "pass": true
+}
