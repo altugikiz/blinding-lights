@@ -252,3 +252,22 @@ Runner: `rl/cloud/v3_kaggle.py` (`--stage v3train | v3eval | verify-only`); note
 
 Unknowns: the real v3 overhead, the run time of gridlocked episodes, Kaggle queueing and CPU
 assignment (a session on another CPU runs nothing and must be restarted).
+
+### Addendum 2 (2026-12-10) — analysis script committed before any v3eval output (step 6)
+
+Written while v3train runs on Kaggle; v3eval has not run and no v3 evaluation output exists. It does
+not change the amendment text, the job list or any threshold.
+
+- **Analysis script:** `rl/real_plan_study/v3/analyze_v3.py`, committed in **`0ecb7f252e5fb281c987df7498e38f1058ea8598`**
+  (with its tests `rl/real_plan_study/v3/test_analyze_v3.py`). It implements §5.5 by reusing the
+  Phase C functions unchanged (`analyze_phase_c`, `pc_select`, `phase_c_kaggle.frozen_baseline_means`,
+  `v3_episode.check_seed`). Output: `RESULTS_V3.md` plus CSVs in this directory, every one labelled
+  "EXPLORATORY (Amendment 5), not confirmatory".
+- **Guards before any computation:** the jobs_v3.json hash must equal the one recorded in Addendum 1;
+  Phase C evaluation seeds 10001–10020 are refused; all 180 units present exactly once with the planned
+  episodes and verified hashes; validation baselines equal `frozen_baselines.yaml` (§5.4).
+- **Tests (synthetic fixtures only):** Phase C outputs reproduced byte for byte by the reused functions;
+  guard failures; forced-green diagnostics on a hand-built fixture. The existing suite passes.
+- **Not computable from the v3 logs:** tram delay accrued while a forced green was active (affected
+  trams, seconds). The v3 unit outputs have no per-tram timing, so the script reports it as
+  "not recorded" and does not estimate it. The forced greens ended by the 60 s tram force are reported.
