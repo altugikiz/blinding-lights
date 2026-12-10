@@ -1,0 +1,65 @@
+{
+ "unit": "v3_eps_5104__sens_2x",
+ "complete": true,
+ "exploratory": true,
+ "dry_run": false,
+ "note": "v3 exploratory unit (Amendment 5)",
+ "n_episodes": 40,
+ "block": "eval",
+ "seeds": [
+  20001,
+  20002,
+  20003,
+  20004,
+  20005,
+  20006,
+  20007,
+  20008,
+  20009,
+  20010,
+  20011,
+  20012,
+  20013,
+  20014,
+  20015,
+  20016,
+  20017,
+  20018,
+  20019,
+  20020
+ ],
+ "windows": [
+  "0809",
+  "1700"
+ ],
+ "label": "v3_eps_5104",
+ "kind": "rl",
+ "mode": "v3",
+ "scenario": "sens",
+ "density": "2x",
+ "ctrl": null,
+ "model": {
+  "source": "v3_train",
+  "run": "eps_5104"
+ },
+ "model_sha256": "d902b9b5abca245d4e23fc36d4951f5b35288654345150a6fae2c079ae9af370",
+ "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+ "cpu_check": {
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": true,
+  "bypassed": false,
+  "pass": true
+ },
+ "lane": 1,
+ "lanes": 3,
+ "session_stamp": "20261210-134939",
+ "wall_s": 297.2,
+ "code_head": "34f9d40dfc891c5bcab8ac8b7cad299b128c6b44",
+ "jobs_sha256": "33fd7c03b119998abd6e21e0303b9f5766eed276694f6a10e2b54265bf5baee7",
+ "files": {
+  "episodes.csv": "b314abe2a01a435916bbe1a021ebf30ac59421ea70b2db9d9347c26afc0530df",
+  "forced_greens.csv.gz": "8ac2cf73cd0f818510d7309374b8711e1a582a77c98476ef4fcff3923abdd12b",
+  "greens.csv.gz": "0b6f95aa14ca03a3d7475fd8b517af04607ee50521efd7c29e6f1fb55930fbf9"
+ }
+}
