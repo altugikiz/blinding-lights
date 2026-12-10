@@ -60,6 +60,22 @@ namespace BlindingLights.Replay
             return Vector2.Lerp(a, b, f);
         }
 
+        /// <summary>Shortest distance (m) from a SUMO point to the lane centre-line polyline.</summary>
+        public static float DistanceToLane(LaneInfo lane, Vector2 p)
+        {
+            var pts = lane.Shape;
+            if (pts.Length == 1) return Vector2.Distance(pts[0], p);
+            float best = float.MaxValue;
+            for (int i = 1; i < pts.Length; i++)
+            {
+                Vector2 a = pts[i - 1], ab = pts[i] - a;
+                float len2 = ab.sqrMagnitude;
+                float t = len2 > 1e-12f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / len2) : 0f;
+                best = Mathf.Min(best, Vector2.Distance(a + ab * t, p));
+            }
+            return best;
+        }
+
         /// <summary>SUMO lane end point (last shape point).</summary>
         public static Vector2 LaneEnd(LaneInfo lane) => lane.Shape[lane.Shape.Length - 1];
 

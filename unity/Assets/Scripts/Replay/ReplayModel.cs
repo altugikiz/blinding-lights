@@ -52,8 +52,13 @@ namespace BlindingLights.Replay
     {
         public string FolderPath;
         public string ContractVersion;
+        public string NetSha256;        // network.json → net_sha256 (identifies the SUMO network export)
         public Vector2 Origin;          // coordinate_system.origin = convBoundary (xmin, ymin)
         public readonly Dictionary<string, LaneInfo> Lanes = new Dictionary<string, LaneInfo>();
+        // Derived: lanes whose start touches this lane's end (geometric connection, see ReplayKinematics).
+        public readonly Dictionary<string, List<LaneInfo>> Successors = new Dictionary<string, List<LaneInfo>>();
+        // Derived cache: lane-to-lane paths found by ReplayKinematics (null = no path within the search depth).
+        public readonly Dictionary<(string, string), LaneInfo[]> PathCache = new Dictionary<(string, string), LaneInfo[]>();
         public readonly List<JunctionInfo> Junctions = new List<JunctionInfo>();
         public readonly List<KeyValuePair<string, Vector2>> StopLines = new List<KeyValuePair<string, Vector2>>();
 

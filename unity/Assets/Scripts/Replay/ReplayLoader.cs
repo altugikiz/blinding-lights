@@ -26,6 +26,7 @@ namespace BlindingLights.Replay
             var root = MiniJson.Obj(MiniJson.Parse(ReadText(Path.Combine(networkFolder, "network.json"))), "network.json");
             net.ContractVersion = MiniJson.Str(MiniJson.Get(root, "contract_version"), "contract_version");
             WarnIfUnsupported(net.ContractVersion, "network.json");
+            net.NetSha256 = MiniJson.Str(MiniJson.Get(root, "net_sha256"), "net_sha256");
 
             var cs = MiniJson.Obj(MiniJson.Get(root, "coordinate_system"), "coordinate_system");
             net.Origin = ReadXY(MiniJson.Get(cs, "origin"), "coordinate_system.origin");
@@ -55,6 +56,8 @@ namespace BlindingLights.Replay
                 SumoCoordinates.PrepareLane(lane);
                 net.Lanes[lane.Id] = lane;
             }
+
+            ReplayKinematics.BuildSuccessors(net);
 
             foreach (object o in MiniJson.Arr(MiniJson.Get(root, "junctions"), "junctions"))
             {
