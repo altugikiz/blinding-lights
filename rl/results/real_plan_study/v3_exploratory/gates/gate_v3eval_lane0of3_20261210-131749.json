@@ -1,0 +1,78 @@
+{
+ "stage": "v3eval",
+ "lane": 0,
+ "lanes": 3,
+ "cpu_check": {
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": true,
+  "bypassed": false,
+  "pass": true
+ },
+ "dry_run": false,
+ "jobs_sha256": "33fd7c03b119998abd6e21e0303b9f5766eed276694f6a10e2b54265bf5baee7",
+ "env": {
+  "python": "3.12.12",
+  "executable": "/kaggle/temp/venv/bin/python",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "logical_cpus": 4,
+  "packages": {
+   "torch": "2.14.0+cpu",
+   "numpy": "2.5.3",
+   "stable_baselines3": "2.9.0",
+   "gymnasium": "1.3.0",
+   "sumo-rl": "1.4.5",
+   "traci": "1.27.1",
+   "sumolib": "1.27.1",
+   "pandas": "3.0.6",
+   "scipy": "1.18.1",
+   "eclipse-sumo": "1.27.1"
+  },
+  "git_head": "34f9d40dfc891c5bcab8ac8b7cad299b128c6b44",
+  "sumo_home": "/kaggle/temp/venv/lib/python3.12/site-packages/sumo",
+  "how": "venv eclipse-sumo",
+  "sumo_version": "Eclipse SUMO sumo 1.27.1",
+  "sumo_build": "unknown"
+ },
+ "session_stamp": "20261210-131749",
+ "exploratory": true,
+ "episode_gate": {
+  "mac_reference": "rl/cloud/reference/v3/gate_episodes_mac.csv",
+  "seconds": 54.0,
+  "episodes": [
+   {
+    "tag": "gate_v2_eps_4101_main_1x_101_0809",
+    "fields_compared": 78,
+    "equal_mac": true,
+    "diffs_mac": {},
+    "equal_kaggle_health_831acc1": true,
+    "diffs_health": {}
+   },
+   {
+    "tag": "gate_replica-3-20_main_1x_101_0809",
+    "fields_compared": 78,
+    "equal_mac": true,
+    "diffs_mac": {},
+    "equal_kaggle_health_831acc1": true,
+    "diffs_health": {}
+   },
+   {
+    "tag": "gate_v3mode_eps_4102_main_2x_101_0809",
+    "fields_compared": 78,
+    "equal_mac": true,
+    "diffs_mac": {}
+   },
+   {
+    "tag": "gate_v3mode_eps_4101_main_3x_101_0809",
+    "fields_compared": 78,
+    "equal_mac": true,
+    "diffs_mac": {}
+   }
+  ],
+  "failed": [],
+  "pass": true
+ },
+ "pass": true
+}

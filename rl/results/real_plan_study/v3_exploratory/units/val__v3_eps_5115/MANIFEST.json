@@ -1,0 +1,47 @@
+{
+ "unit": "val__v3_eps_5115",
+ "complete": true,
+ "exploratory": true,
+ "dry_run": false,
+ "note": "v3 exploratory unit (Amendment 5)",
+ "n_episodes": 8,
+ "block": "validation",
+ "seeds": [
+  101,
+  102
+ ],
+ "windows": [
+  "0809",
+  "1700"
+ ],
+ "label": "v3_eps_5115",
+ "kind": "rl",
+ "mode": "v3",
+ "scenario": "main",
+ "density": "val",
+ "ctrl": null,
+ "model": {
+  "source": "v3_train",
+  "run": "eps_5115"
+ },
+ "model_sha256": "6e97b6d6492ce0e51b453ba32e54f859de80a1ef94d28ad56e23118ff634754b",
+ "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+ "cpu_check": {
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": true,
+  "bypassed": false,
+  "pass": true
+ },
+ "lane": 2,
+ "lanes": 3,
+ "session_stamp": "20261210-131820",
+ "wall_s": 62.0,
+ "code_head": "34f9d40dfc891c5bcab8ac8b7cad299b128c6b44",
+ "jobs_sha256": "33fd7c03b119998abd6e21e0303b9f5766eed276694f6a10e2b54265bf5baee7",
+ "files": {
+  "episodes.csv": "171b65ff7856349fbc3a20af5648bce9956756a332781635520860cb7e3c14e1",
+  "forced_greens.csv.gz": "9a12bdba3ba8a49bac58edb65a361f94e93589a92ac6cf6e3bb54ed54ee35536",
+  "greens.csv.gz": "d4ef2137a99afa481edc97cc2be7629dcbac8eca939f90663ebac6dbbb396ffb"
+ }
+}

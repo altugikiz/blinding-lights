@@ -1,0 +1,18 @@
+# EXPLORATORY (Amendment 5), not confirmatory
+name,n,car,tram,gridlocks,collisions,teleports,internal_collisions,collapsed,collapsed_source,alternation_like,alternation_share,eligible,non_dominated,dominated_by,candidate,cut_by_k,label
+eps_5101,8,51.18875,11.71625,0,0,0,0,0,"v3 train collapse.csv final.zip (D10 probe, executed actions, v3 mask)",0,0.9417,1,0,eps_5102;eps_5104;eps_5105;eps_5107;eps_5109;eps_5110;eps_5111;eps_5112;eps_5114;replica:3:20;mp:headlink,0,0,v3_eps_5101
+eps_5102,8,31.115,5.68875,0,0,0,0,0,"v3 train collapse.csv final.zip (D10 probe, executed actions, v3 mask)",1,0.9959,1,0,eps_5110;replica:3:20;mp:headlink,0,0,v3_eps_5102
+eps_5103,8,56.019999999999996,8.3075,0,0,0,0,0,"v3 train collapse.csv final.zip (D10 probe, executed actions, v3 mask)",0,0.473,1,0,eps_5102;eps_5104;eps_5105;eps_5107;eps_5109;eps_5110;eps_5111;eps_5112;eps_5114;replica:3:20;mp:headlink,0,0,v3_eps_5103
+eps_5104,8,38.65125,6.45,0,0,0,0,0,"v3 train collapse.csv final.zip (D10 probe, executed actions, v3 mask)",0,0.8551,1,0,eps_5102;eps_5110;eps_5111;eps_5114;replica:3:20;mp:headlink,0,0,v3_eps_5104
+eps_5105,8,41.3125,6.18125,0,0,0,0,0,"v3 train collapse.csv final.zip (D10 probe, executed actions, v3 mask)",0,0.803,1,0,eps_5102;eps_5110;eps_5111;replica:3:20;mp:headlink,0,0,v3_eps_5105
+eps_5106,8,51.82125,71.9825,0,0,0,0,0,"v3 train collapse.csv final.zip (D10 probe, executed actions, v3 mask)",0,0.4255,1,0,eps_5101;eps_5102;eps_5104;eps_5105;eps_5107;eps_5109;eps_5110;eps_5111;eps_5112;eps_5114;eps_5116;replica:3:20;mp:headlink,0,0,v3_eps_5106
+eps_5107,8,46.9325,5.13375,0,0,0,0,0,"v3 train collapse.csv final.zip (D10 probe, executed actions, v3 mask)",0,0.7925,1,1,,1,0,v3_eps_5107
+eps_5108,8,36.77,74.3725,0,0,0,0,0,"v3 train collapse.csv final.zip (D10 probe, executed actions, v3 mask)",0,0.8986,1,0,eps_5102;eps_5110;eps_5111;eps_5114;replica:3:20;mp:headlink,0,0,v3_eps_5108
+eps_5109,8,43.90375,6.43875,0,0,0,0,0,"v3 train collapse.csv final.zip (D10 probe, executed actions, v3 mask)",0,0.9321,1,0,eps_5102;eps_5105;eps_5110;eps_5111;eps_5112;eps_5114;replica:3:20;mp:headlink,0,0,v3_eps_5109
+eps_5110,8,29.802500000000002,5.59875,0,0,0,0,0,"v3 train collapse.csv final.zip (D10 probe, executed actions, v3 mask)",0,0.8933,1,0,replica:3:20;mp:headlink,0,0,v3_eps_5110
+eps_5111,8,36.550000000000004,5.24,0,0,0,0,0,"v3 train collapse.csv final.zip (D10 probe, executed actions, v3 mask)",0,0.9319,1,0,replica:3:20,0,0,v3_eps_5111
+eps_5112,8,43.82,5.19875,0,0,0,0,0,"v3 train collapse.csv final.zip (D10 probe, executed actions, v3 mask)",0,0.838,1,0,replica:3:20,0,0,v3_eps_5112
+eps_5113,8,57.026250000000005,8.275,0,0,0,0,0,"v3 train collapse.csv final.zip (D10 probe, executed actions, v3 mask)",0,0.6743,1,0,eps_5102;eps_5104;eps_5105;eps_5107;eps_5109;eps_5110;eps_5111;eps_5112;eps_5114;replica:3:20;mp:headlink,0,0,v3_eps_5113
+eps_5114,8,28.2125,6.3175,0,0,0,0,0,"v3 train collapse.csv final.zip (D10 probe, executed actions, v3 mask)",0,0.8652,1,0,replica:3:20;mp:headlink,0,0,v3_eps_5114
+eps_5115,8,75.31625,7.66375,0,0,0,0,0,"v3 train collapse.csv final.zip (D10 probe, executed actions, v3 mask)",0,0.686,1,0,eps_5102;eps_5104;eps_5105;eps_5107;eps_5109;eps_5110;eps_5111;eps_5112;eps_5114;replica:3:20;mp:headlink,0,0,v3_eps_5115
+eps_5116,8,51.40875,8.46125,0,0,0,0,0,"v3 train collapse.csv final.zip (D10 probe, executed actions, v3 mask)",0,0.5321,1,0,eps_5102;eps_5104;eps_5105;eps_5107;eps_5109;eps_5110;eps_5111;eps_5112;eps_5114;replica:3:20;mp:headlink,0,0,v3_eps_5116
