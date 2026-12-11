@@ -1,0 +1,3 @@
+# Replay files are hashed byte-for-byte (manifest.json files[].sha256). Never convert
+# their line endings on checkout or commit (e.g. core.autocrlf=true on Windows).
+replay/** -text
