@@ -68,7 +68,7 @@ namespace BlindingLights.Replay.EditorTools
             camGo.AddComponent<AudioListener>();
             var controller = camGo.AddComponent<ReplayCameraController>();
             controller.player = player;
-            controller.Frame(); // start view on the junction, also visible in edit mode
+            controller.Frame(true); // start view on the junction, also visible in edit mode
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
@@ -143,7 +143,7 @@ namespace BlindingLights.Replay.EditorTools
                 return;
             }
             player.SetTime(time);
-            controller.Frame();
+            controller.Frame(true);
 
             var cam = controller.GetComponent<Camera>();
             const int width = 1600, height = 1000;
