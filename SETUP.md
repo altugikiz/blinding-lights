@@ -239,6 +239,27 @@ The skipped test needs `$KAGGLE_RUNS` (a checkout of the `kaggle-runs` branch). 
 plain `pytest rl`: several `rl/analysis/test_*.py` files are standalone scripts that call
 `sys.exit`, so pytest collection stops with an INTERNALERROR.
 
+**Known issue (Windows).** On Windows 11 with eclipse-sumo 1.27.1 from pip (complete install),
+five legacy tests in `rl/test_h.py` (`test_a2_zone_pressure_unit`, `test_a4_regression`,
+`test_c4_masking`, `test_d1_transitions`, `test_d2_queue_visibility`) fail with
+`FatalTraCIError: Connection closed by SUMO` (PR #16 review). All five run SUMO under TraCI on
+the legacy full network `sumo/osm.net.xml.gz` with `sumo/osm.passenger*.rou.xml`. Evidence
+reported there:
+
+- The Windows event log shows `sumo.exe` itself crashing (APPCRASH, exception `0xc0000005`, access
+  violation, faulting module `sumo.exe`). SUMO writes nothing to `--error-log`.
+- A minimal script with the same settings as `test_a2` (plain `sumo_rl.SumoEnvironment`, seed 42,
+  `delta_time=5`, action 0 every step) crashes at step 30. The same network and routes run to the
+  end without TraCI (`sumo -n … -r … -e 300`).
+- On the same machine, golden PASS (it also runs under TraCI on `sumo/osm.net.xml.gz`, with a
+  different controller and tram routes), and all `rl/real_plan_study` tests pass. Those tests do
+  not run a SUMO episode on the final network `sumo/v2s`, so `sumo/v2s` itself has **not** been
+  run under TraCI on Windows.
+
+These five tests are marked `xfail` on Windows only (`sys.platform == "win32"`, `strict=False`),
+so on Windows the expected pytest result is **64 passed, 1 skipped, 5 xfailed**. They run
+normally on macOS and Linux. The cause was not diagnosed.
+
 Replay files can be checked with (all 26 demo folders VALID):
 
 ```bash
