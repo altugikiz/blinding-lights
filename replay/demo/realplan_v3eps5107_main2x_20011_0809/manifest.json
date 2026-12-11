@@ -1,0 +1,114 @@
+{
+ "contract_version": "1.0",
+ "scenario": "realplan_main_2x",
+ "single_episode_note": "One deterministic episode, not a statistical result; see rl/results/real_plan_study/v3_exploratory/RESULTS_V3.md (EXPLORATORY).",
+ "controller": {
+  "name": "RL v3_eps_5107 (v3 exploratory, k_v3 candidate): design v2, max-red enforced, forced-green actuated",
+  "model_file": "rl/results/real_plan_study/v3_exploratory/train/eps_5107/final.zip",
+  "sha256": "edd253f2f4403dbe3accb1534b4515b1ce97775eeb2546086a804c4c154ff972"
+ },
+ "seed": 20011,
+ "window": {
+  "key": "0809",
+  "wall_clock_start": "08:00"
+ },
+ "density": "2x",
+ "all_red_s": 3,
+ "decision_mode": "real_plan_scheduler (first decision at 8 s of green, then every 5 s)",
+ "ambulance": {
+  "enabled": false,
+  "approach": null,
+  "depart_s": null
+ },
+ "sumo_version": "Eclipse SUMO sumo 1.27.1",
+ "git_commit": "7b61f95ba199b16841e82d1e7d2db1e2d2f78deb",
+ "step_length_s": 1.0,
+ "decision_interval_s": 5.0,
+ "time_range_s": [
+  1,
+  3600
+ ],
+ "coordinate_system": {
+  "origin": [
+   889.89,
+   413.92
+  ],
+  "netOffset": [
+   -291047.4,
+   -4084532.51
+  ],
+  "convBoundary": [
+   889.89,
+   413.92,
+   1675.17,
+   1493.68
+  ],
+  "projParameter": "+proj=utm +zone=36 +ellps=WGS84 +datum=WGS84 +units=m +no_defs",
+  "unity_mapping": "unity_x = sumo_x - origin_x; unity_z = sumo_y - origin_y; unity_y = 0 (origin = convBoundary xmin,ymin). SUMO x=east, y=north, metres. angle_deg: 0=north, clockwise."
+ },
+ "metrics_ref": "metrics.json",
+ "study": {
+  "name": "real-plan study, v3 exploratory follow-up (PREREGISTRATION Amendment 5)",
+  "exploratory": true,
+  "label": "v3_eps_5107",
+  "jobs_unit": "v3_eps_5107__main_2x",
+  "scenario_key": "main",
+  "tls_program": "real_plan_uturn_sens",
+  "design_flags": {
+   "design": "v2",
+   "maxred_enforced": true,
+   "forced_green": "actuated",
+   "mode": "v3",
+   "equivalent_cli": "--design v2 --forced-green actuated"
+  },
+  "selection_rule": "(seed, window) = the v3_eps_5107 main-2x eval episode whose car E3 is closest to that model's main-2x mean (ties: lowest seed, then 0809); both controllers replay the same (seed, window)"
+ },
+ "phase_labels": {
+  "greens": [
+   "P1",
+   "P2",
+   "P3",
+   "P4",
+   "PT"
+  ],
+  "yellow": "Y:a->b interval (3 s)",
+  "allred": "AR:a->b clearance (3 s); links continuing into the next green keep G",
+  "note": "real-plan phases; replay/network/phases.json describes the final-reference 0/1/2 plan and does not apply to these replays \u2014 use the state column"
+ },
+ "provenance": {
+  "source_commit": "7b61f95ba199b16841e82d1e7d2db1e2d2f78deb",
+  "recorder_version": "realplan-adapter/1.0 (v3_episode.run_spec + read-only Collector.step hook)",
+  "episode_driver": "rl/real_plan_study/v3/v3_episode.py run_spec (as rl/cloud/v3_kaggle.py)",
+  "jobs_v3_sha256": "33fd7c03b119998abd6e21e0303b9f5766eed276694f6a10e2b54265bf5baee7",
+  "frozen_baselines_sha256": "202bfc9db7c306ebed0f6f531fc62f932d6f3c8e846af468a00ba21f8894f28f",
+  "net_file": "sumo/v2s/osm.net.xml.gz",
+  "net_sha256": "535bf6e53a20f9c4cd1a431263c187f10ffd4706b015408a331ea44e78b17126",
+  "tls_add_file": "sumo/v2s/tls_real_plan_uturn_sens.add.xml",
+  "tls_add_sha256": "381b407da93a773fd63da6b768e80e4b6362efa4808eb12865021e3ac2bb5484",
+  "tram_file": "sumo/v2/v2.tram.0809.rou.xml",
+  "tram_sha256": "890029991fba3089bc9acb17a27a9a7a40a86f94c5f638eb7ee2f71c6e9e6104",
+  "demand_file_name": "gen_2.0_20011.rou.xml",
+  "demand_sha256": "91a315ac8a2d7ccbc20cd945bd7b08b76429ab82606ee9b77485be8298b750ef",
+  "demand_generator": "rl/real_plan_study/rp_demand.py",
+  "stored_row": "rl/results/real_plan_study/v3_exploratory/per_episode.csv",
+  "provisional": "network and demand are PROVISIONAL (see CLAUDE.md provenance sections)"
+ },
+ "files": [
+  {
+   "name": "vehicles.csv.gz",
+   "sha256": "6a1158a3ea784b2ed8bc0a3271bd9e1c06b5df3ac567ee95fe2974cc8e250236"
+  },
+  {
+   "name": "signals.csv.gz",
+   "sha256": "6723900b67750ce7d24d3102d4b29cef2c43b58d7687097bef784556e6c82878"
+  },
+  {
+   "name": "events.csv",
+   "sha256": "74cedd93c6b97f9ef9dde1590e697e53a6c29f704564853c4d95b1552f9a4da7"
+  },
+  {
+   "name": "metrics.json",
+   "sha256": "51d57ccf3e75ed8391fb326119e18119523ef8e6655109932e0903c8d91802b3"
+  }
+ ]
+}
