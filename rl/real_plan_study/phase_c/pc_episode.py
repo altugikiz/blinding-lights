@@ -59,7 +59,7 @@ def frozen_eval_seeds(jobs_path=JOBS_JSON) -> list[int]:
     h = file_sha256(jobs_path)
     if h != FROZEN_JOBS_SHA256:
         raise SeedError(f"jobs.json sha256 {h} != frozen {FROZEN_JOBS_SHA256}")
-    seeds = json.load(open(jobs_path))["eval_seeds"]
+    seeds = json.load(open(jobs_path, encoding="utf-8"))["eval_seeds"]
     if seeds != PREREG_EVAL_SEEDS:
         raise SeedError("jobs.json eval_seeds differ from PREREGISTRATION §7")
     return seeds
@@ -67,7 +67,7 @@ def frozen_eval_seeds(jobs_path=JOBS_JSON) -> list[int]:
 
 def frozen_probe_seed(jobs_path=JOBS_JSON) -> int:
     frozen_eval_seeds(jobs_path)                       # hash check
-    return int(json.load(open(jobs_path))["select_stage"]["collapse_probe"]["seed"])
+    return int(json.load(open(jobs_path, encoding="utf-8"))["select_stage"]["collapse_probe"]["seed"])
 
 
 def check_seed(seed: int, dry_run: bool, jobs_path=JOBS_JSON) -> None:

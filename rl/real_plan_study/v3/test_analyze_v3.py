@@ -109,7 +109,7 @@ def write_unit(root: Path, u: dict, specs: list[tuple], res: dict, model_sha):
 
 
 def refresh_manifest(d: Path, **upd):
-    m = json.load(open(d / "MANIFEST.json"))
+    m = json.load(open(d / "MANIFEST.json", encoding="utf-8"))
     m["files"] = {p.name: AV.sha256(p) for p in sorted(d.iterdir()) if p.name != "MANIFEST.json"}
     m.update(upd)
     PCK.jdump(m, d / "MANIFEST.json")
@@ -120,7 +120,7 @@ def build_fixture(root: Path, good: dict | None = None, seed: int = 0) -> dict:
     good: {run: (car, tram)} validation means for models that should be eligible (0 gridlocks)."""
     rng = np.random.default_rng(seed)
     good = good or {}
-    jobs = json.load(open(AV.JOBS))
+    jobs = json.load(open(AV.JOBS, encoding="utf-8"))
     ev = jobs["eval"]
     fz = {"val__replica-3-20": (24.392, 5.18, 0), "val__mp-headlink": (22.386, 5.511, 0)}
     models = {r["run"]: {"model_path": f"x/{r['run']}/final.zip", "model_sha256": FAKE_SHA} for r in jobs["train"]["runs"]}
@@ -152,9 +152,9 @@ def build_fixture(root: Path, good: dict | None = None, seed: int = 0) -> dict:
                       {"checkpoint": "final.zip", "collapsed": 0, "alternation_share": 0.61, "alternation_like": 0}]
                      ).to_csv(d / "collapse.csv", index=False)
         json.dump({"files": {"collapse.csv": AV.sha256(d / "collapse.csv"), "final.zip": FAKE_SHA}},
-                  open(d / "MANIFEST.json", "w"))
+                  open(d / "MANIFEST.json", "w", encoding="utf-8", newline="\n"))
     (root / "eval").mkdir()
-    json.dump({"frozen": True, "models": models}, open(root / "eval" / "MODELS.json", "w"))
+    json.dump({"frozen": True, "models": models}, open(root / "eval" / "MODELS.json", "w", encoding="utf-8", newline="\n"))
     return jobs
 
 
@@ -188,7 +188,7 @@ def test_a_phase_c_outputs_reproduced_byte_for_byte(tmp_path):
 def test_a_phase_c_selection_reproduced_by_reused_rule():
     """pc_select (reused by analyze_v3.selection) + the select-stage baseline tolerance reproduce
     the committed SELECTION.json from the committed select-stage episodes."""
-    sel = json.load(open(PC_DIR / "select" / "SELECTION.json"))
+    sel = json.load(open(PC_DIR / "select" / "SELECTION.json", encoding="utf-8"))
     rows = pd.read_csv(PC_DIR / "select" / "select_episodes.csv", dtype={"window": str}).to_dict("records")
     fz = PCK.frozen_baseline_means()
     bas = []
@@ -249,7 +249,7 @@ def test_b_wrong_jobs_sha256(data, tmp_path):
 
 def test_b_wrong_sha256_recorded_in_plan(data, tmp_path):
     plan = tmp_path / "V3_PLAN.md"
-    plan.write_text(AV.PLAN.read_text().replace(AV.V.FROZEN_JOBS_V3_SHA256, "0" * 64))
+    plan.write_text(AV.PLAN.read_text(encoding="utf-8").replace(AV.V.FROZEN_JOBS_V3_SHA256, "0" * 64), encoding="utf-8", newline="\n")
     with pytest.raises(AV.InputError, match="sha256 recorded"):
         AV.verify_inputs(data, AV.JOBS, plan)
 
@@ -296,7 +296,7 @@ def test_b_wrong_episode_count(data):
 
 def test_b_tampered_file_and_dry_run(data):
     u = data / "units" / "v3_eps_5110__main_1x"
-    with open(u / "episodes.csv", "a") as f:
+    with open(u / "episodes.csv", "a", encoding="utf-8", newline="\n") as f:
         f.write("\n")
     with pytest.raises(AV.InputError, match="sha256 mismatch"):
         AV.verify_inputs(data)
@@ -393,7 +393,7 @@ def test_c_forced_green_diagnostics_known_answers():
 
 # ── end to end on the complete synthetic layout ─────────────────────────────────────────────────
 def _read(out: Path, f: str) -> pd.DataFrame:
-    assert (out / f).read_text().splitlines()[0] == f"# {AV.LABEL}"
+    assert (out / f).read_text(encoding="utf-8").splitlines()[0] == f"# {AV.LABEL}"
     return pd.read_csv(out / f, comment="#")
 
 
@@ -403,7 +403,7 @@ def test_end_to_end_no_candidate(data, tmp_path):
     assert sel["k_v3"] == 0
     for f in AV.OUTPUT_FILES:
         assert (out / f).exists(), f
-    md = (out / "RESULTS_V3.md").read_text()
+    md = (out / "RESULTS_V3.md").read_text(encoding="utf-8")
     assert AV.LABEL in md and "No eligible v3 candidate" in md and "NOT RECORDED in the v3 logs" in md
     assert len(_read(out, "per_episode.csv")) == 40 * (96 + 18 + 48)
     assert _read(out, "decisions.csv").empty
@@ -436,4 +436,4 @@ def test_end_to_end_with_candidates(tmp_path):
     row = dec[(dec.candidate == "v3_eps_5103") & (dec.scenario == "main") & (dec.density == "2x")
               & (dec.comparison == "H1")].iloc[0]
     assert row.car_hi == pytest.approx(r["car_hi"]) and bool(row.dominates) == r["dominates"]
-    assert "C1 / C2 / C3 (descriptive, not decision tests" in (out / "RESULTS_V3.md").read_text()
+    assert "C1 / C2 / C3 (descriptive, not decision tests" in (out / "RESULTS_V3.md").read_text(encoding="utf-8")

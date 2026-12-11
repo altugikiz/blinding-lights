@@ -237,7 +237,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     out = Path(a.out)
     rp = out / "RESULTS_PHASE_C.md"
-    text = rp.read_text()
+    text = rp.read_text(encoding="utf-8")
     # strip anything this script wrote earlier so the analyzer's report is kept verbatim
     if HEAD_START in text:
         pre, rest = text.split(HEAD_START, 1)
@@ -252,7 +252,7 @@ def main(argv=None):
             + [TAIL_TEXT])
     new = (title + "\n\n" + HEAD_START + "\n" + HEADLINE + "\n" + HEAD_END + "\n" + body.lstrip("\n")
            + "\n" + TAIL_START + "\n\n" + "\n".join(tail) + "\n")
-    rp.write_text(new)
+    rp.write_text(new, encoding="utf-8", newline="\n")
     print(f"wrote {rp}")
 
 

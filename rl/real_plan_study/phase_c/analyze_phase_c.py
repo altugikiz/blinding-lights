@@ -101,7 +101,7 @@ def load(data: Path, jobs: dict):
             s["reason"] = "missing"
             status.append(s)
             continue
-        m = json.load(open(mf))
+        m = json.load(open(mf, encoding="utf-8"))
         bad = [f for f, h in m["files"].items() if not (d / f).exists() or sha256(d / f) != h]
         e = pd.read_csv(d / "episodes.csv") if (d / "episodes.csv").exists() else pd.DataFrame()
         s.update(cpu=m.get("cpu"), session=m.get("session_stamp"), lane=m.get("lane"),
@@ -385,7 +385,7 @@ def report(out: Path, df, status, sel, dec, fc, sr, grid, cpu_ok, dry):
         L.append(f"| {r.label} | {r.scenario} | {r.density} | {r.gridlock}/{r.n} | [{r.cp_lo}, {r.cp_hi}] |")
     L += ["", "v1 models: `gridlock_by_density.csv` (descriptive). Full tables: `summary.csv`, `safety.csv`, "
           "`seed_robustness.csv`, `v1_vs_v2.csv`, `eps_vs_faithful.csv`, `decisions.csv`."]
-    (out / "RESULTS_PHASE_C.md").write_text("\n".join(L) + "\n")
+    (out / "RESULTS_PHASE_C.md").write_text("\n".join(L) + "\n", encoding="utf-8", newline="\n")
 
 
 def main(argv=None):
@@ -396,28 +396,28 @@ def main(argv=None):
     a = ap.parse_args(argv)
     data, out = Path(a.data), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    jobs = json.load(open(a.jobs))
-    sel = json.load(open(data / "select" / "SELECTION.json"))
+    jobs = json.load(open(a.jobs, encoding="utf-8"))
+    sel = json.load(open(data / "select" / "SELECTION.json", encoding="utf-8"))
     df, status = load(data, jobs)
     dry = bool(sel.get("dry_run")) or bool(status.get("dry_run", pd.Series(dtype=bool)).fillna(False).any())
     present = status[status.present]
     cpu_ok = bool(len(present) and (present.cpu == REQUIRED_CPU).all())
-    status.to_csv(out / "cpu.csv", index=False)
-    df.to_csv(out / "per_episode.csv", index=False)
-    summary(df).to_csv(out / "summary.csv", index=False)
-    safety(df).to_csv(out / "safety.csv", index=False)
+    status.to_csv(out / "cpu.csv", index=False, lineterminator="\n")
+    df.to_csv(out / "per_episode.csv", index=False, lineterminator="\n")
+    summary(df).to_csv(out / "summary.csv", index=False, lineterminator="\n")
+    safety(df).to_csv(out / "safety.csv", index=False, lineterminator="\n")
     grid = gridlock_table(df)
-    grid.to_csv(out / "gridlock_by_density.csv", index=False)
+    grid.to_csv(out / "gridlock_by_density.csv", index=False, lineterminator="\n")
     dec = decisions(df, sel)
-    dec.to_csv(out / "decisions.csv", index=False)
+    dec.to_csv(out / "decisions.csv", index=False, lineterminator="\n")
     fc = failure_criteria(dec, sel)
-    json.dump(fc, open(out / "failure_criteria.json", "w"), indent=1)
+    json.dump(fc, open(out / "failure_criteria.json", "w", encoding="utf-8", newline="\n"), indent=1)
     labels = (models_of(jobs, "v2", "eps") + models_of(jobs, "v2", "faithful")
               + models_of(jobs, "v1", "eps") + models_of(jobs, "v1", "faithful"))
     sr = seed_robustness(df, labels)
-    sr.to_csv(out / "seed_robustness.csv", index=False)
-    v1_vs_v2(df, jobs).to_csv(out / "v1_vs_v2.csv", index=False)
-    eps_vs_faithful(df).to_csv(out / "eps_vs_faithful.csv", index=False)
+    sr.to_csv(out / "seed_robustness.csv", index=False, lineterminator="\n")
+    v1_vs_v2(df, jobs).to_csv(out / "v1_vs_v2.csv", index=False, lineterminator="\n")
+    eps_vs_faithful(df).to_csv(out / "eps_vs_faithful.csv", index=False, lineterminator="\n")
     report(out, df, status, sel, dec, fc, sr, grid, cpu_ok, dry)
     print(f"episodes {len(df)}; units {int(status.present.sum())}/{len(status)}; k_eps={fc['k']}; "
           f"rl_failure={fc['rl_failure']}; wrote {out}")

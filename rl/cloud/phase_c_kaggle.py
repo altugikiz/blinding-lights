@@ -74,7 +74,7 @@ log = PB.log
 # ── small helpers ───────────────────────────────────────────────────────────────────────────────
 def jdump(obj, path: Path):
     tmp = path.with_suffix(path.suffix + ".tmp")
-    with open(tmp, "w") as f:
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         json.dump(obj, f, indent=1, default=str)
     os.replace(tmp, path)
 
@@ -87,7 +87,7 @@ def as_cell(v) -> str:
 
 def write_csv(path: Path, rows: list[dict]):
     fields = list(dict.fromkeys(k for r in rows for k in r))
-    with open(path, "w", newline="") as f:
+    with open(path, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
         w.writerows(rows)
@@ -181,7 +181,7 @@ class Session:
         self.jobs_sha = PE.file_sha256(self.jobs_path)
         if not a.dry_run and self.jobs_sha != PE.FROZEN_JOBS_SHA256:
             raise SystemExit(f"jobs.json sha256 {self.jobs_sha} != frozen {PE.FROZEN_JOBS_SHA256}")
-        self.jobs = json.load(open(self.jobs_path))
+        self.jobs = json.load(open(self.jobs_path, encoding="utf-8"))
         if a.dry_run:
             self.eval_seeds = [int(s) for s in a.dry_run_seeds.split(",")]
             for s in self.eval_seeds:
@@ -302,7 +302,7 @@ class Session:
 # ── select stage (PHASE_C_PLAN §1.2) ────────────────────────────────────────────────────────────
 def frozen_baseline_means() -> dict:
     import yaml
-    y = yaml.safe_load(open(FROZEN_BASELINES))
+    y = yaml.safe_load(open(FROZEN_BASELINES, encoding="utf-8"))
     return {v["spec"]: {"car": float(v["validation_mean_car_delay_s"]),
                         "tram": float(v["validation_mean_tram_delay_s"]),
                         "gridlocks": int(v["validation_gridlocks"])} for v in y.values()}

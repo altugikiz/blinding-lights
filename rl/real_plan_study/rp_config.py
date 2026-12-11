@@ -43,7 +43,7 @@ UTURN_PAIRS = {("336112873#4", "91763930#6"), ("91763916#5", "963338738#3"),
 PHASES = ["P1", "P2", "P3", "P4", "PT"]          # action index order
 PT = 4
 SEQ = [0, 1, 2, 3]                              # replica / fixed-time sequence P1->P4
-_LIM = json.load(open(REPO / "sumo" / "v2s" / "real_plan_limits.json"))["phases"]
+_LIM = json.load(open(REPO / "sumo" / "v2s" / "real_plan_limits.json", encoding="utf-8"))["phases"]
 MIN_GREEN = {p: int(_LIM[p]["min_green_s"]) for p in PHASES[:4]}   # from plan: 8
 MAX_GREEN = {p: int(_LIM[p]["max_green_s"]) for p in PHASES[:4]}   # from plan: 55/45/30/30
 MIN_GREEN["PT"] = 8          # assumption (§2)
@@ -101,7 +101,7 @@ def replica_extension_params() -> tuple[float, float]:
     """(g_p seconds, d_det metres) of the frozen municipal replica (frozen_baselines.yaml,
     §6) — the ONLY source of the v3 extension parameters (no new parameter, Amendment 5.2)."""
     import yaml
-    y = yaml.safe_load(open(FROZEN_BASELINES_YAML))["municipal_replica"]
+    y = yaml.safe_load(open(FROZEN_BASELINES_YAML, encoding="utf-8"))["municipal_replica"]
     return float(y["g_p_s"]), float(y["d_det_m"])
 
 

@@ -97,7 +97,7 @@ def sha256(p: Path) -> str:
 # ── guards ──────────────────────────────────────────────────────────────────────────────────────
 def check_jobs_sha(jobs_path: Path, plan_path: Path) -> dict:
     """Guard 1: jobs sha256 == the one recorded in V3_PLAN.md == the frozen constant."""
-    found = set(re.findall(r"sha256 `([0-9a-f]{64})`", Path(plan_path).read_text()))
+    found = set(re.findall(r"sha256 `([0-9a-f]{64})`", Path(plan_path).read_text(encoding="utf-8")))
     if len(found) != 1:
         raise InputError(f"{plan_path}: expected exactly one recorded jobs sha256, found {sorted(found)}")
     rec = found.pop()
@@ -107,7 +107,7 @@ def check_jobs_sha(jobs_path: Path, plan_path: Path) -> dict:
     if rec != V.FROZEN_JOBS_V3_SHA256:
         raise InputError(f"sha256 recorded in {plan_path.name} {rec} != v3_episode.FROZEN_JOBS_V3_SHA256 "
                          f"{V.FROZEN_JOBS_V3_SHA256}")
-    return json.load(open(jobs_path))
+    return json.load(open(jobs_path, encoding="utf-8"))
 
 
 def check_seeds(data: Path, jobs: dict, jobs_path: Path) -> None:
@@ -152,7 +152,7 @@ def check_completeness(data: Path, jobs: dict) -> None:
     claims: dict[str, list[str]] = {}
     for d in dirs:
         mf = d / "MANIFEST.json"
-        name = json.load(open(mf)).get("unit") if mf.exists() else None
+        name = json.load(open(mf, encoding="utf-8")).get("unit") if mf.exists() else None
         claims.setdefault(name or f"<no manifest: {d.name}>", []).append(d.name)
     extra = sorted(d.name for d in dirs if d.name not in units)
     if extra:
@@ -174,7 +174,7 @@ def check_completeness(data: Path, jobs: dict) -> None:
         if not mf.exists():
             problems.append(f"{name}: no MANIFEST.json")
             continue
-        m = json.load(open(mf))
+        m = json.load(open(mf, encoding="utf-8"))
         exp = _expected_keys(u, ev)
         n_exp = ev["validation_episodes_per_unit"] if u["block"] == "validation" else ev["episodes_per_unit"]
         assert len(exp) == n_exp
@@ -214,7 +214,7 @@ def _check_models(data: Path, jobs: dict) -> list[str]:
     """Training collapse.csv (D10 probe) present + sha256; MODELS.json consistent with the units."""
     out, tr = [], jobs["train"]
     mj = data / "eval" / "MODELS.json"
-    models = json.load(open(mj))["models"] if mj.exists() else None
+    models = json.load(open(mj, encoding="utf-8"))["models"] if mj.exists() else None
     if models is None:
         out.append("eval/MODELS.json missing")
     for r in tr["runs"]:
@@ -223,7 +223,7 @@ def _check_models(data: Path, jobs: dict) -> list[str]:
         if not mf.exists() or not (d / "collapse.csv").exists():
             out.append(f"train/{r['run']}: MANIFEST.json or collapse.csv missing")
             continue
-        m = json.load(open(mf))
+        m = json.load(open(mf, encoding="utf-8"))
         if m.get("files", {}).get("collapse.csv") != sha256(d / "collapse.csv"):
             out.append(f"train/{r['run']}: collapse.csv sha256 != MANIFEST")
         if models is not None and models.get(r["run"], {}).get("model_sha256") != m.get("files", {}).get("final.zip"):
@@ -232,7 +232,7 @@ def _check_models(data: Path, jobs: dict) -> list[str]:
         mf = data / "units" / u["unit"] / "MANIFEST.json"
         if u["kind"] != "rl" or not mf.exists():
             continue
-        got = json.load(open(mf)).get("model_sha256")
+        got = json.load(open(mf, encoding="utf-8")).get("model_sha256")
         src = u["model"]
         want = (models or {}).get(src["run"], {}).get("model_sha256") if src["source"] == "v3_train" \
             else src["model_sha256"]
@@ -488,9 +488,9 @@ def forced_green_diagnostics(ep: pd.DataFrame, fx: pd.DataFrame, greens: pd.Data
 
 # ── output ──────────────────────────────────────────────────────────────────────────────────────
 def write_csv(df: pd.DataFrame, path: Path) -> None:
-    with open(path, "w", newline="") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(f"# {LABEL}\n")
-        df.to_csv(f, index=False)
+        df.to_csv(f, index=False, lineterminator="\n")
 
 
 def _f(x, nd=2, sign=False):
@@ -609,7 +609,7 @@ def report(out: Path, status, sel, dec, sr, vb, grid, saf, v2m, v2p, fxc, cpu_ok
           "Full tables: `summary.csv`, `safety.csv`, `gridlock_by_density.csv`, `seed_robustness.csv`, "
           "`decisions.csv`, `selection.csv`, `v3_vs_baselines.csv`, `v3_vs_v2_pooled.csv`, "
           "`forced_green_cells.csv`, `units_status.csv`, `per_episode.csv`."]
-    (out / "RESULTS_V3.md").write_text("\n".join(L) + "\n")
+    (out / "RESULTS_V3.md").write_text("\n".join(L) + "\n", encoding="utf-8", newline="\n")
 
 
 def main(argv=None):
@@ -628,7 +628,7 @@ def main(argv=None):
         fx, greens = load_fx(data, jobs)
     except InputError as e:
         sys.exit(f"analyze_v3: ABORT, nothing computed or written.\n{e}")
-    k_eps_pc = json.load(open(a.phase_c_selection))["k_primary"]
+    k_eps_pc = json.load(open(a.phase_c_selection, encoding="utf-8"))["k_primary"]
     out.mkdir(parents=True, exist_ok=True)
     cpu_ok = bool(len(status) and (status.cpu == AN.REQUIRED_CPU).all())
     dec = decisions(df, sel)

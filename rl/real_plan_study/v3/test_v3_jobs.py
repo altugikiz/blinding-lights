@@ -24,7 +24,7 @@ RUNNER = REPO / "rl" / "cloud" / "v3_kaggle.py"
 
 
 def jobs():
-    return json.load(open(V.JOBS_V3))
+    return json.load(open(V.JOBS_V3, encoding="utf-8"))
 
 
 def test_frozen_hash_matches_file():
@@ -65,12 +65,12 @@ def test_eval_block():
     assert len(val) == 18 and e["validation_episodes_per_unit"] == 8
     assert e["n_episodes"] == 162 * 40 + 18 * 8
     # no Phase C evaluation seed anywhere in the file
-    txt = V.JOBS_V3.read_text()
+    txt = V.JOBS_V3.read_text(encoding="utf-8")
     assert not any(f'"{s}"' in txt or f" {s}," in txt or f" {s}\n" in txt for s in range(10001, 10021))
 
 
 def test_v2_models_are_the_phase_c_ones():
-    pc = {m["name"]: m for m in json.load(open(REPO / "rl/results/real_plan_study/phase_c/jobs.json"))
+    pc = {m["name"]: m for m in json.load(open(REPO / "rl/results/real_plan_study/phase_c/jobs.json", encoding="utf-8"))
           ["select_stage"]["models"]}
     for m in jobs()["v2_models"]:
         assert m["model_sha256"] == pc[m["name"]]["model_sha256"] and m["model_path"] == pc[m["name"]]["model_path"]
@@ -93,7 +93,7 @@ def test_non_dry_seed_guard_uses_frozen_list():
 def test_tampered_jobs_refused(tmp_path):
     p = tmp_path / "jobs_v3.json"
     shutil.copy(V.JOBS_V3, p)
-    p.write_text(p.read_text().replace("20020", "20021"))
+    p.write_text(p.read_text(encoding="utf-8").replace("20020", "20021"), encoding="utf-8", newline="\n")
     with pytest.raises(V.SeedError):
         V.check_seed(20001, dry_run=False, jobs_path=p)
 
