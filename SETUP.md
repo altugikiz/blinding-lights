@@ -21,22 +21,46 @@ cd blinding-lights
 - Without credentials, Git stops with `could not read Username for 'https://github.com'`.
 - Windows with Git Credential Manager: **not tested on Windows**.
 
-**Windows: line endings.** The root `.gitattributes` marks `replay/**` as `-text`, so Git never
-converts line endings there. That matters because every replay folder is checked byte-for-byte
-against the sha256 values in its `manifest.json`. With `core.autocrlf=true` (the Git for Windows
-default) and no `.gitattributes`, all 26 demo folders fail validation (tested on macOS with
-`core.autocrlf=true`). If your clone was made **before** `.gitattributes` existed, pulling is not
-enough, because files Git has already converted are not rewritten. Re-create the folder once:
+**Windows: line endings.** Many files are checked byte-for-byte against recorded sha256 values
+(replay manifests, `jobs.json` / `jobs_v3.json`, the real-plan-study plans and episode files,
+`rl/cloud/reference/`). The root `.gitattributes` marks them `-text`, so Git never converts their
+line endings: `replay/**`, `rl/results/real_plan_study/**`, `rl/cloud/reference/**`,
+`sumo/v2/v2.tram.0809.rou.xml`, `sumo/v2/v2.tram.1700.rou.xml`, `rl/make_v2_demand.py` and
+`rl/make_ambulance_v2.py`. With `core.autocrlf=true` (the Git for Windows default) and without
+these entries, all 26 demo folders fail validation and 20 tests in `rl/real_plan_study` fail
+(tested on macOS with `core.autocrlf=true`).
+
+If your clone was made **before** these `.gitattributes` entries existed, pulling is not enough,
+because files Git has already converted are not rewritten. Re-create those paths once (or make a
+fresh clone):
 
 ```bash
 git pull
-rm -rf replay            # PowerShell: Remove-Item -Recurse -Force replay
-git restore replay       # or: git checkout -- replay
+rm -rf replay rl/results/real_plan_study rl/cloud/reference \
+  sumo/v2/v2.tram.0809.rou.xml sumo/v2/v2.tram.1700.rou.xml \
+  rl/make_v2_demand.py rl/make_ambulance_v2.py
+git restore replay rl/results/real_plan_study rl/cloud/reference \
+  sumo/v2/v2.tram.0809.rou.xml sumo/v2/v2.tram.1700.rou.xml \
+  rl/make_v2_demand.py rl/make_ambulance_v2.py
 ```
 
-Tested on macOS with `core.autocrlf=true`: 26/26 INVALID after `git pull` alone, 26/26 VALID
-after the two extra commands. The PowerShell `Remove-Item` line is **not tested on Windows**.
-Note that this deletes any untracked files you added under `replay/`.
+PowerShell (**not tested on Windows**):
+
+```powershell
+git pull
+$p = "replay", "rl/results/real_plan_study", "rl/cloud/reference",
+     "sumo/v2/v2.tram.0809.rou.xml", "sumo/v2/v2.tram.1700.rou.xml",
+     "rl/make_v2_demand.py", "rl/make_ambulance_v2.py"
+Remove-Item -Recurse -Force $p
+git restore $p
+```
+
+Tested on macOS with `core.autocrlf=true`, starting from a clone of the previous commit: after
+`git pull` alone, 30 hashed files still had CRLF; after the `rm`/`git restore` lines, none did and
+`python -m pytest -q rl/real_plan_study rl/test_h.py` gave 69 passed, 1 skipped. The earlier
+replay-only version of this step (`Remove-Item -Recurse -Force replay` + `git restore replay`)
+was reported working on Windows 11 in the PR #16 review (26/26 VALID). Note that these commands
+delete any untracked files you added under those paths.
 
 ## 2. Python environment
 
@@ -93,6 +117,37 @@ pip install eclipse-sumo==1.27.1 sumo-data==1.27.1
 export SUMO_HOME="$(python -c 'import sumo; print(sumo.SUMO_HOME)')"   # inside the activated venv
 sumo --version                                                         # Eclipse SUMO sumo 1.27.1
 ```
+
+**Windows: long paths.** `eclipse-sumo` contains deeply nested files (for example
+`sumo\tools\contributed\hybridPY\examples\scripts\tripdata_analysis_input_output_examples\output_files\…`).
+On a Windows 11 machine with default settings, `pip install eclipse-sumo` stopped with
+`OSError: [Errno 2] No such file or directory: …average_route_length_person_door_door.png` and the
+hint `This error might have occurred since this system does not have Windows Long Path support
+enabled` (reported in the PR #16 review). The install was left **partial**: `bin\sumo.exe` existed
+but the package was not complete, and `sumo` was not on `PATH`. Do one of the following **before**
+installing; both are **not tested by us**:
+
+1. **Enable Win32 long paths** (needs administrator rights). Per Microsoft's documentation
+   *"Maximum Path Length Limitation"* (Win32 apps, Microsoft Learn), set the registry value
+   `LongPathsEnabled` (`REG_DWORD`) to `1` under
+   `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\FileSystem`, or enable the Group Policy
+   `Computer Configuration > Administrative Templates > System > Filesystem > Enable Win32 long paths`.
+   The command given there, run in an elevated PowerShell:
+
+   ```powershell
+   New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" `
+   -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force
+   ```
+
+   That page says a reboot might be required; the Python documentation (*Using Python on
+   Windows*, "Removing the MAX_PATH limitation") describes the same setting and says to reboot.
+   If an earlier install was partial, reinstall afterwards:
+   `pip install --force-reinstall --no-deps eclipse-sumo==1.27.1 sumo-data==1.27.1`.
+2. **Clone to a short path**, for example `C:\bl`, so that the venv (`C:\bl\rl\venv\…`) and the
+   files inside it stay under the 260-character limit. Estimate only: in the macOS SUMO 1.27.1
+   install the longest file under `tools/` is 157 characters long, which gives about 194
+   characters under `C:\bl\rl\venv\Lib\site-packages\sumo\`. Whether the Windows wheel has the same
+   layout was not checked.
 
 Windows PowerShell (**not tested on Windows**):
 
@@ -155,6 +210,23 @@ Checked values (`GOLDEN` in `rl/evaluation.py`): `arrived` = 821 (exact), `tram_
 `Step #…` progress, `Retrying in 1 seconds` and one
 `Error: Answered with error to command 0xa4: Vehicle 'veh555' is not known.` line. These are
 normal.
+
+**Windows: non-UTF-8 locale.** On a Windows 11 machine with a Turkish locale (code page cp1254),
+the golden run failed before this fix: SUMO stopped with `Error: invalid byte … of a 1-byte
+sequence`, then `FatalTraCIError: Connection closed by SUMO` (PR #16 review). The cause is text
+files read and written in the locale encoding instead of UTF-8. The code now opens these files
+with `encoding="utf-8"`. This was checked on macOS by running under a non-UTF-8 locale
+(`LC_ALL=tr_TR.ISO8859-9`): golden and pytest failed before the change and pass after it. It is
+**not yet re-tested on Windows**. If you still see an encoding error (`UnicodeDecodeError`,
+`UnicodeEncodeError`, `'charmap' codec`, or SUMO's `invalid byte`), switch Python to UTF-8 mode
+for the terminal session and run again:
+
+```powershell
+$env:PYTHONUTF8 = "1"
+```
+
+With this setting, the PR #16 review reported GOLDEN: PASS (821 / 20.65 / 8.73) on that machine
+before the code change.
 
 Optional checks:
 
