@@ -28,7 +28,7 @@ REPO_ROOT  = Path(__file__).parent.parent
 NET_FILE   = str(REPO_ROOT / "sumo" / "osm.net.xml.gz")
 PASS_1X    = str(REPO_ROOT / "sumo" / "osm.passenger.rou.xml")
 PASS_2X    = str(REPO_ROOT / "sumo" / "osm.passenger.rush2p5x.rou.xml")
-MODEL_PATH = str(Path(__file__).parent / "models" / "dqn_domain_random_s1.zip")
+MODEL_PATH = str(Path(__file__).parent / "models" / "final" / "dqn_domain_random_s1.zip")
 CSV_PATH   = Path(__file__).parent / "results" / "e_results.csv"
 TARGET_TLS = "cluster_1066429535_1066429547_3431898807_3431898808_#4more"
 
@@ -147,7 +147,7 @@ def test_a4_regression():
     baseline_in_net = None
     baseline_e3 = None
     if CSV_PATH.exists():
-        with open(CSV_PATH) as f:
+        with open(CSV_PATH, encoding="utf-8") as f:
             for row in csv.DictReader(f):
                 if row["ctrl"] == "dqn_y3" and row["density"] == "1x" and row["seed"] == "42":
                     baseline_in_net = int(float(row["n_in_net_end"]))
