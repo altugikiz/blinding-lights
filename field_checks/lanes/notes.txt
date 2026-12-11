@@ -1,0 +1,64 @@
+Lane-count check — remote imagery notes
+=======================================
+Junction: Antalya, Meltem Bulvari x Ismail Baha Surelsan Caddesi
+Junction point used: 36.89260 N, 30.66757 E (computed from the SUMO network's
+traffic-light junction position in sumo/v2s/osm.net.xml.gz, UTM zone 36N).
+
+Who observed: Claude (AI assistant) through a web browser, on 2026-12-08, at the
+user's request. These are remote-imagery observations, NOT a field visit.
+Nothing here has been checked on site.
+
+Sources checked (all accessed 2026-12-08)
+-----------------------------------------
+1. Google Maps Street View: no Street View panorama at this junction. The coverage layer
+   shows no blue line on Meltem Bulvari or Baha Surelsan Cd. near the junction.
+2. Google Maps satellite (2D): at maximum zoom the lane lines and pavement arrows
+   cannot be read. No capture date is shown, only "Imagery (c)2026 Airbus, Maxar".
+   No screenshot kept (the browser panel showed personal search history).
+3. Mapillary: no coverage on Meltem Bulvari or Baha Surelsan Cd.; the nearest coverage
+   is on Dumlupinar Blv.
+4. Yandex Maps panorama: coverage exists, but the only selectable year is 2015.
+   The 2015 panorama looking east along Meltem through the junction shows NO tram
+   tracks, only a narrow median -> this imagery predates the tram and does not show
+   the current layout. Image: img/01_yandex_pano_2015_meltem_eastward_pre_tram.jpg
+5. Apple Maps satellite: sharper than Google 2D. A tram vehicle and tracks are visible
+   in the middle of Meltem. Lane lines and arrows cannot be read. No capture date shown.
+   No Look Around at this junction. Image: img/02_apple_maps_satellite_tram_median.jpg
+   (low resolution, 452 px)
+6. Google Earth web, 3D tilted view: imagery date shown in the status bar as
+   "5/5/2026" (read as 2026-05-05). At this resolution the lane lines and pavement
+   arrows are still not readable. Tree canopy covers the stop line of the north arm
+   and of the east (westbound) approach.
+   Images:
+     img/03_gearth3d_2026-05-05_north_arm_looking_south.jpg
+     img/04_gearth3d_2026-05-05_east_arm_looking_west.jpg
+     img/05_gearth3d_2026-05-05_west_arm_looking_east.jpg
+   A view of the south arm looking north could not be captured (the page did not load);
+   the south arm is visible only in the distance in img/03.
+
+Per approach
+------------
+North (southbound, Baha Surelsan):
+  lanes at stop line: not verified (stop line under tree canopy in img/03)
+  arrows: not verified
+  turn pocket: not verified
+East (westbound, Meltem):
+  lanes at stop line: not verified (westbound side near stop line under tree canopy in img/04)
+  arrows: not verified
+  turn pocket: not verified
+  tram: two tram tracks run in the middle of Meltem, between the two directions of
+        car traffic (img/04, img/02). Whether there is a kerb/barrier between tracks
+        and car lanes: not verified.
+South (northbound, Baha Surelsan):
+  lanes at stop line: not verified (no usable close view)
+  arrows: not verified
+  turn pocket: not verified
+West (eastbound, Meltem):
+  lanes at stop line: not verified (lane lines not readable in img/05)
+  arrows: not verified
+  turn pocket: not verified
+  tram: two tram tracks in the middle of Meltem, between the two directions
+        (img/05, img/02). Kerb/barrier: not verified.
+
+Conclusion: none of the four lane counts can be read from the online imagery available
+on 2026-12-08. A site visit (photos at each stop line) is needed to close the issue.
