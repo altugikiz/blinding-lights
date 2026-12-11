@@ -1,7 +1,7 @@
 # U-turn check: Meltem Blv × Baha Sürelsan St, Antalya
 
 **Status: UNCLEAR for all four approaches.** No ground-level imagery of the current
-layout exists online, so U-turn signs cannot be checked. A site visit is still needed.
+layout exists online, so U-turn signs cannot be checked. No site visit is planned; this is reported as a limitation.
 
 **How this was produced:** Claude (AI assistant) checked online imagery remotely on
 2026-12-08, at the user's request. **This was not a field visit.** Sources and
@@ -39,6 +39,5 @@ prohibited.
 
 ## Next step
 
-To decide allowed or prohibited, take on-site photos at each stop line showing any
-U-turn or no-U-turn sign, pavement marking, or physical barrier, with the date and time
-of each photo.
+No site visit is planned for this project. The U-turn status stays unverified and is
+reported in the thesis as a limitation (see the study's sensitivity scenario).
