@@ -1,7 +1,7 @@
 # Lane count check — Meltem Bulvarı × Baha Sürelsan Caddesi
 
 **Status: NOT VERIFIED.** Lane counts could not be read from any online imagery
-available on 2026-12-08. A site visit is still needed.
+available on 2026-12-08. No site visit is planned; the modelled counts are kept as a limitation.
 
 **How this was produced:** Claude (AI assistant) checked online imagery remotely
 on 2026-12-08, at the user's request. **This was not a field visit.** Observations
@@ -39,6 +39,6 @@ was verified.
 
 ## Next step
 
-To close this issue, a site visit is needed: photos at each of the four stop lines
-showing lane count, pavement arrows, any turn pocket, and (on Meltem) the tram
-alignment relative to the car lanes.
+No site visit is planned for this project. The modelled lane counts (North 1, East 3,
+South 1, West 2) are kept and reported in the thesis as a limitation: they could not
+be verified from the online imagery listed above.
