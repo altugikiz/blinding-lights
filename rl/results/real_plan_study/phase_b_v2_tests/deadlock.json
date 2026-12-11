@@ -1,0 +1,19 @@
+{
+ "level": 1.5,
+ "demand_seed": 1232812,
+ "terminated_deadlock": 0,
+ "deadlock_t": null,
+ "deadlock_n_rem": null,
+ "steps": 615,
+ "reward_scaled_before_penalty": null,
+ "terminal_reward": -27.73400115966797,
+ "timelimit_truncated_flag": true,
+ "n_arrived": 256,
+ "n_scheduled": 731,
+ "backlog_end": 212,
+ "gridlock": 1,
+ "rb_done": 1.0,
+ "rb_timeout": 1.0,
+ "rb_reward": -27.73400115966797,
+ "pass": false
+}

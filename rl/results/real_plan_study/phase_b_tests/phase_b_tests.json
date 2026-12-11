@@ -1,0 +1,381 @@
+{
+ "started": "2026-12-06 16:06:59",
+ "shape": {
+  "predict_calls": 12,
+  "shapes": [
+   [
+    1,
+    31
+   ]
+  ]
+ },
+ "eps_run_A_s": 171.0,
+ "eps_par4_s": 238.2,
+ "faithful": {
+  "hashes": {
+   "ck_2500_steps.zip": {
+    "ref": "028a1bd2a62e4aa1d477566b33f4512d32105625988e377c0000c3b581d64ad8",
+    "new": "028a1bd2a62e4aa1d477566b33f4512d32105625988e377c0000c3b581d64ad8",
+    "equal": true
+   },
+   "ck_5000_steps.zip": {
+    "ref": "1a6c1d5a2386cbf9e843b342eaff1f191a13d31de6cb8840485731f0dbdd554f",
+    "new": "1a6c1d5a2386cbf9e843b342eaff1f191a13d31de6cb8840485731f0dbdd554f",
+    "equal": true
+   },
+   "ck_7500_steps.zip": {
+    "ref": "f688b3dc172ebefb5da0d276500bbc22a30d725a17e1e26ccd528fd5c62e73d4",
+    "new": "f688b3dc172ebefb5da0d276500bbc22a30d725a17e1e26ccd528fd5c62e73d4",
+    "equal": true
+   },
+   "ck_10000_steps.zip": {
+    "ref": "ee60e459c856d37b26221c62d648816b11cdfcc032e68078102c998c990fa08b",
+    "new": "ee60e459c856d37b26221c62d648816b11cdfcc032e68078102c998c990fa08b",
+    "equal": true
+   },
+   "final.zip": {
+    "ref": "fae49c109a4061311779b0d06e797fa785644b69539348ff99097d79d972e821",
+    "new": "fae49c109a4061311779b0d06e797fa785644b69539348ff99097d79d972e821",
+    "equal": true
+   }
+  },
+  "train_log_rows": [
+   27,
+   27
+  ],
+  "train_log_identical_excl_wall": true,
+  "pass": true
+ },
+ "epsilon": {
+  "steps_logged": 19857,
+  "warmup_steps": 1000,
+  "eps_max_abs_dev_from_schedule": 5.551115123125783e-16,
+  "explored_total": 1222,
+  "explored_invalid": 0,
+  "greedy_invalid_after_warmup": 0,
+  "windows": [
+   {
+    "window": "1001-2000",
+    "n": 1000,
+    "explored": 286,
+    "expected": 287.74,
+    "sd": 13.64,
+    "z": -0.13,
+    "pass": true
+   },
+   {
+    "window": "2001-3000",
+    "n": 1000,
+    "explored": 59,
+    "expected": 50.0,
+    "sd": 6.89,
+    "z": 1.31,
+    "pass": true
+   },
+   {
+    "window": "3001-4000",
+    "n": 1000,
+    "explored": 39,
+    "expected": 50.0,
+    "sd": 6.89,
+    "z": -1.6,
+    "pass": true
+   },
+   {
+    "window": "4001-5000",
+    "n": 1000,
+    "explored": 66,
+    "expected": 50.0,
+    "sd": 6.89,
+    "z": 2.32,
+    "pass": true
+   },
+   {
+    "window": "5001-6000",
+    "n": 1000,
+    "explored": 53,
+    "expected": 50.0,
+    "sd": 6.89,
+    "z": 0.44,
+    "pass": true
+   },
+   {
+    "window": "6001-7000",
+    "n": 1000,
+    "explored": 50,
+    "expected": 50.0,
+    "sd": 6.89,
+    "z": 0.0,
+    "pass": true
+   },
+   {
+    "window": "7001-8000",
+    "n": 1000,
+    "explored": 45,
+    "expected": 50.0,
+    "sd": 6.89,
+    "z": -0.73,
+    "pass": true
+   },
+   {
+    "window": "8001-9000",
+    "n": 1000,
+    "explored": 48,
+    "expected": 50.0,
+    "sd": 6.89,
+    "z": -0.29,
+    "pass": true
+   },
+   {
+    "window": "9001-10000",
+    "n": 1000,
+    "explored": 47,
+    "expected": 50.0,
+    "sd": 6.89,
+    "z": -0.44,
+    "pass": true
+   },
+   {
+    "window": "10001-11000",
+    "n": 1000,
+    "explored": 55,
+    "expected": 50.0,
+    "sd": 6.89,
+    "z": 0.73,
+    "pass": true
+   },
+   {
+    "window": "11001-12000",
+    "n": 1000,
+    "explored": 56,
+    "expected": 50.0,
+    "sd": 6.89,
+    "z": 0.87,
+    "pass": true
+   },
+   {
+    "window": "12001-13000",
+    "n": 1000,
+    "explored": 66,
+    "expected": 50.0,
+    "sd": 6.89,
+    "z": 2.32,
+    "pass": true
+   },
+   {
+    "window": "13001-14000",
+    "n": 1000,
+    "explored": 54,
+    "expected": 50.0,
+    "sd": 6.89,
+    "z": 0.58,
+    "pass": true
+   },
+   {
+    "window": "14001-15000",
+    "n": 1000,
+    "explored": 56,
+    "expected": 50.0,
+    "sd": 6.89,
+    "z": 0.87,
+    "pass": true
+   },
+   {
+    "window": "15001-16000",
+    "n": 1000,
+    "explored": 56,
+    "expected": 50.0,
+    "sd": 6.89,
+    "z": 0.87,
+    "pass": true
+   },
+   {
+    "window": "16001-17000",
+    "n": 1000,
+    "explored": 48,
+    "expected": 50.0,
+    "sd": 6.89,
+    "z": -0.29,
+    "pass": true
+   },
+   {
+    "window": "17001-18000",
+    "n": 1000,
+    "explored": 57,
+    "expected": 50.0,
+    "sd": 6.89,
+    "z": 1.02,
+    "pass": true
+   },
+   {
+    "window": "18001-19000",
+    "n": 1000,
+    "explored": 39,
+    "expected": 50.0,
+    "sd": 6.89,
+    "z": -1.6,
+    "pass": true
+   },
+   {
+    "window": "19001-20000",
+    "n": 857,
+    "explored": 42,
+    "expected": 42.85,
+    "sd": 6.38,
+    "z": -0.13,
+    "pass": true
+   }
+  ],
+  "all_windows_pass": true,
+  "pass": true,
+  "train_log_invalid_actions_by_episode": [
+   [
+    328,
+    55
+   ],
+   [
+    663,
+    59
+   ],
+   [
+    993,
+    66
+   ],
+   [
+    1357,
+    3
+   ]
+  ]
+ },
+ "determinism": {
+  "runs": {
+   "copy1": {
+    "hashes_equal": true,
+    "train_log.csv": true,
+    "train_log.csv_rows": [
+     25,
+     25
+    ],
+    "action_log.csv": true,
+    "action_log.csv_rows": [
+     25,
+     25
+    ],
+    "step_log.csv": true,
+    "step_log.csv_rows": [
+     9785,
+     9785
+    ],
+    "identical": true
+   },
+   "copy2": {
+    "hashes_equal": true,
+    "train_log.csv": true,
+    "train_log.csv_rows": [
+     25,
+     25
+    ],
+    "action_log.csv": true,
+    "action_log.csv_rows": [
+     25,
+     25
+    ],
+    "step_log.csv": true,
+    "step_log.csv_rows": [
+     9785,
+     9785
+    ],
+    "identical": true
+   },
+   "copy3": {
+    "hashes_equal": true,
+    "train_log.csv": true,
+    "train_log.csv_rows": [
+     25,
+     25
+    ],
+    "action_log.csv": true,
+    "action_log.csv_rows": [
+     25,
+     25
+    ],
+    "step_log.csv": true,
+    "step_log.csv_rows": [
+     9785,
+     9785
+    ],
+    "identical": true
+   },
+   "copy4": {
+    "hashes_equal": true,
+    "train_log.csv": true,
+    "train_log.csv_rows": [
+     25,
+     25
+    ],
+    "action_log.csv": true,
+    "action_log.csv_rows": [
+     25,
+     25
+    ],
+    "step_log.csv": true,
+    "step_log.csv_rows": [
+     9785,
+     9785
+    ],
+    "identical": true
+   },
+   "copy1_vs_copy2": {
+    "hashes_equal": true,
+    "train_log.csv": true,
+    "train_log.csv_rows": [
+     25,
+     25
+    ],
+    "action_log.csv": true,
+    "action_log.csv_rows": [
+     25,
+     25
+    ],
+    "step_log.csv": true,
+    "step_log.csv_rows": [
+     9785,
+     9785
+    ],
+    "identical": true
+   }
+  },
+  "pass": true
+ },
+ "resume": {
+  "killed_at": {
+   "episodes_logged": 12,
+   "checkpoints": [
+    "ck_2500_steps.zip"
+   ],
+   "rc_before_kill": null
+  },
+  "resume_line": "resume from resume at num_timesteps=4664 (episodes 12), remaining 5336, arm=eps",
+  "hashes_equal": false,
+  "train_log.csv": false,
+  "train_log.csv_rows": [
+   25,
+   25
+  ],
+  "action_log.csv": false,
+  "action_log.csv_rows": [
+   25,
+   25
+  ],
+  "step_log.csv": false,
+  "step_log.csv_rows": [
+   9785,
+   9813
+  ],
+  "identical": false,
+  "pass": false
+ },
+ "eps_vs_faithful_differ": true,
+ "all_pass": false,
+ "finished": "2026-12-06 16:20:40"
+}

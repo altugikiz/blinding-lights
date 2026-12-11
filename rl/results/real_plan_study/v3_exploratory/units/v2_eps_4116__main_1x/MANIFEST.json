@@ -1,0 +1,65 @@
+{
+ "unit": "v2_eps_4116__main_1x",
+ "complete": true,
+ "exploratory": true,
+ "dry_run": false,
+ "note": "v3 exploratory unit (Amendment 5)",
+ "n_episodes": 40,
+ "block": "eval",
+ "seeds": [
+  20001,
+  20002,
+  20003,
+  20004,
+  20005,
+  20006,
+  20007,
+  20008,
+  20009,
+  20010,
+  20011,
+  20012,
+  20013,
+  20014,
+  20015,
+  20016,
+  20017,
+  20018,
+  20019,
+  20020
+ ],
+ "windows": [
+  "0809",
+  "1700"
+ ],
+ "label": "v2_eps_4116",
+ "kind": "rl",
+ "mode": "v2",
+ "scenario": "main",
+ "density": "1x",
+ "ctrl": null,
+ "model": {
+  "source": "kaggle-runs",
+  "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4116/final.zip",
+  "model_sha256": "3ebaff4274ca2247701de55bb649bcc6769fb486c56d87023d02d1de3c842859"
+ },
+ "model_sha256": "3ebaff4274ca2247701de55bb649bcc6769fb486c56d87023d02d1de3c842859",
+ "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+ "cpu_check": {
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": true,
+  "bypassed": false,
+  "pass": true
+ },
+ "lane": 0,
+ "lanes": 3,
+ "session_stamp": "20261210-131749",
+ "wall_s": 200.1,
+ "code_head": "34f9d40dfc891c5bcab8ac8b7cad299b128c6b44",
+ "jobs_sha256": "33fd7c03b119998abd6e21e0303b9f5766eed276694f6a10e2b54265bf5baee7",
+ "files": {
+  "episodes.csv": "7b5408dd4a3b4090db66623e3c8bc8c18de6c54abcdeee9b5f7b290d47735fc9",
+  "greens.csv.gz": "a7fa54775637086e5e5914cb76c10e23b3e0d1fbf5851411ece70691a1bb0093"
+ }
+}

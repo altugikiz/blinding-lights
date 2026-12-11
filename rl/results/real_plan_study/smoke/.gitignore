@@ -1,0 +1,11 @@
+# local-only smoke outputs (see SMOKE_SUMMARY.md); not for analysis
+run_A/*
+!run_A/train_log.csv
+run_B/*
+!run_B/train_log.csv
+par4_copy*/
+par4_copy*.log
+par4_pids.txt
+run_B_part*.log
+run_B_pid.txt
+quarantine/

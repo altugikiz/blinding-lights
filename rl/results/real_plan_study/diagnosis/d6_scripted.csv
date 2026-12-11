@@ -1,0 +1,8 @@
+policy,density,seed,car_e3,tram_delay,gridlock,n_arrived_cars,n_scheduled_cars,force_firings,decisions,n_greens,delay_backlog,coll_normal,teleports,error
+s:hold_max_cycle,1x,101,63.64,0.79,0,469,483,0,604,87,0,0,0,
+s:switch_every,1x,101,23.93,5.08,0,474,483,0,257,258,0,0,0,
+s:never_pt,1x,101,57.22,72.35,0,470,483,10,601,89,0,0,0,
+s:random_switch,1x,101,36.16,5.08,0,473,483,0,257,258,0,0,0,
+s:skip_P3,1x,101,479.08,1.67,1,214,483,0,604,87,35706.2,0,0,
+s:skip_P4,1x,101,152.99,1.67,1,364,483,0,604,87,22265.5,0,0,
+s:skip_P3P4,1x,101,502.35,4.24,1,201,483,0,616,77,48283.6,0,0,

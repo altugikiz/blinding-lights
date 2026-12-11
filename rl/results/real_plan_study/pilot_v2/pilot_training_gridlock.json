@@ -1,0 +1,66 @@
+{
+ "v2_pilot": [
+  {
+   "steps": "1-10000",
+   "episodes": 27,
+   "gridlocked": 15,
+   "rate": 0.556
+  },
+  {
+   "steps": "10001-20000",
+   "episodes": 27,
+   "gridlocked": 19,
+   "rate": 0.704
+  },
+  {
+   "steps": "20001-30000",
+   "episodes": 26,
+   "gridlocked": 16,
+   "rate": 0.615
+  },
+  {
+   "steps": "30001-40000",
+   "episodes": 25,
+   "gridlocked": 19,
+   "rate": 0.76
+  },
+  {
+   "steps": "40001-50000",
+   "episodes": 25,
+   "gridlocked": 22,
+   "rate": 0.88
+  }
+ ],
+ "v1_eps_4101": [
+  {
+   "steps": "1-10000",
+   "episodes": 32,
+   "gridlocked": 4,
+   "rate": 0.125
+  },
+  {
+   "steps": "10001-20000",
+   "episodes": 30,
+   "gridlocked": 15,
+   "rate": 0.5
+  },
+  {
+   "steps": "20001-30000",
+   "episodes": 28,
+   "gridlocked": 27,
+   "rate": 0.964
+  },
+  {
+   "steps": "30001-40000",
+   "episodes": 30,
+   "gridlocked": 28,
+   "rate": 0.933
+  },
+  {
+   "steps": "40001-50000",
+   "episodes": 30,
+   "gridlocked": 22,
+   "rate": 0.733
+  }
+ ]
+}

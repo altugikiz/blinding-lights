@@ -1,0 +1,7 @@
+model,design,density,car_e3,tram_delay,gridlock,n_arrived_cars,n_scheduled_cars,force_firings,maxred_firings,maxred_firings_P1,maxred_firings_P2,maxred_firings_P3,maxred_firings_P4,pt_valid_unforced,pt_chosen_unforced,backlog_end,coll_normal,coll_internal,teleports,exec_P1,exec_P2,exec_P3,exec_P4,exec_PT
+v2_pilot,v2,1x,65.03,5.71,0,469,483,0,21,0,1,3,17,10,10,0,0,0,0,102,57,94,17,10
+v2_pilot,v2,2x,125.14,8.09,1,762,966,0,34,1,0,16,17,10,10,68,0,0,0,61,272,28,17,10
+v2_pilot,v2,3x,236.29,5.14,1,901,1449,0,36,2,0,17,17,10,10,339,0,0,0,46,352,26,17,10
+v1_eps_4101_ck50000,v1,1x,37.8,4.56,0,473,483,0,,,,,,10,10,,0,0,0,279,37,23,28,10
+v1_eps_4101_ck50000,v1,2x,106.63,6.09,0,901,966,0,,,,,,10,10,,0,0,0,141,46,38,35,10
+v1_eps_4101_ck50000,v1,3x,290.95,4.64,1,666,1449,0,,,,,,10,10,,0,0,0,134,106,6,10,10

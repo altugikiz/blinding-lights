@@ -1,0 +1,16 @@
+[
+ {
+  "base": "mp:headlink",
+  "t0": 600.0,
+  "n_actions": 5,
+  "spearman_G_v1_vs_neg_wait": 0.8999999999999998,
+  "spearman_G_v2_vs_neg_wait": 0.8999999999999998
+ },
+ {
+  "base": "mp:headlink",
+  "t0": 1502.0,
+  "n_actions": 4,
+  "spearman_G_v1_vs_neg_wait": -0.2721655269759087,
+  "spearman_G_v2_vs_neg_wait": -0.2721655269759087
+ }
+]

@@ -1,0 +1,72 @@
+{
+ "frozen": true,
+ "exploratory": true,
+ "models": {
+  "eps_5101": {
+   "model_path": "rl/results/real_plan_study/v3_exploratory/train/eps_5101/final.zip",
+   "model_sha256": "9d5a8121b7d35955e85eb5b6b5684417591fa6fa8d5d4ceea617ac45a22749b1"
+  },
+  "eps_5102": {
+   "model_path": "rl/results/real_plan_study/v3_exploratory/train/eps_5102/final.zip",
+   "model_sha256": "fb9cebcd61d9ea24ea9312db39728fc6fa1d1baa32ab03abefc6e8f1dd4b204c"
+  },
+  "eps_5103": {
+   "model_path": "rl/results/real_plan_study/v3_exploratory/train/eps_5103/final.zip",
+   "model_sha256": "53195f89881f756461eb98cf70b5faa8551609fcfb4d6fea46b86e20d7b842c0"
+  },
+  "eps_5104": {
+   "model_path": "rl/results/real_plan_study/v3_exploratory/train/eps_5104/final.zip",
+   "model_sha256": "d902b9b5abca245d4e23fc36d4951f5b35288654345150a6fae2c079ae9af370"
+  },
+  "eps_5105": {
+   "model_path": "rl/results/real_plan_study/v3_exploratory/train/eps_5105/final.zip",
+   "model_sha256": "be7c3b2789972fc5845285371ca506d94d900c0555d3eb7bc8063ea8ff9e7503"
+  },
+  "eps_5106": {
+   "model_path": "rl/results/real_plan_study/v3_exploratory/train/eps_5106/final.zip",
+   "model_sha256": "b1bcf6aeab127735b2e23c6148281f6ebacf682bd7b9aa5aba4f7791bd92f038"
+  },
+  "eps_5107": {
+   "model_path": "rl/results/real_plan_study/v3_exploratory/train/eps_5107/final.zip",
+   "model_sha256": "edd253f2f4403dbe3accb1534b4515b1ce97775eeb2546086a804c4c154ff972"
+  },
+  "eps_5108": {
+   "model_path": "rl/results/real_plan_study/v3_exploratory/train/eps_5108/final.zip",
+   "model_sha256": "50df9d9db1bc08c9acba0027bb0e759105cce26689aa8d467baf861076ae7811"
+  },
+  "eps_5109": {
+   "model_path": "rl/results/real_plan_study/v3_exploratory/train/eps_5109/final.zip",
+   "model_sha256": "98ffd38e5926d0b670b01478ec8d246d60a781fe112686e115f4cd77b6207600"
+  },
+  "eps_5110": {
+   "model_path": "rl/results/real_plan_study/v3_exploratory/train/eps_5110/final.zip",
+   "model_sha256": "591bfa7f5ac37333175141dc2ea12e2f199370043624ccbd5c89ffa07d3193cd"
+  },
+  "eps_5111": {
+   "model_path": "rl/results/real_plan_study/v3_exploratory/train/eps_5111/final.zip",
+   "model_sha256": "3992d1d47bfbb5826d76aa86d8522cff48d91be3bc291022f2cc05b9cedea104"
+  },
+  "eps_5112": {
+   "model_path": "rl/results/real_plan_study/v3_exploratory/train/eps_5112/final.zip",
+   "model_sha256": "c828d591767ad17a3f6f54cb78ba417579aa6ad66b807ab33fbb7a2a9dd243cb"
+  },
+  "eps_5113": {
+   "model_path": "rl/results/real_plan_study/v3_exploratory/train/eps_5113/final.zip",
+   "model_sha256": "dc887a5c08248e5346fc3178d423e612effa64c654ecc6784a8b452ac88ac369"
+  },
+  "eps_5114": {
+   "model_path": "rl/results/real_plan_study/v3_exploratory/train/eps_5114/final.zip",
+   "model_sha256": "39cc2ca76826856f0fc7fe0c68da000b93624a263dd3726d158db8ed6ccdaa34"
+  },
+  "eps_5115": {
+   "model_path": "rl/results/real_plan_study/v3_exploratory/train/eps_5115/final.zip",
+   "model_sha256": "6e97b6d6492ce0e51b453ba32e54f859de80a1ef94d28ad56e23118ff634754b"
+  },
+  "eps_5116": {
+   "model_path": "rl/results/real_plan_study/v3_exploratory/train/eps_5116/final.zip",
+   "model_sha256": "c32bb208f38a3493da8b4d271b3595a04257e75b7bc591311a7a094c86cab136"
+  }
+ },
+ "session_stamp": "20261210-131749",
+ "dry_run": false
+}

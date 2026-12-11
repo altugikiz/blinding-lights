@@ -128,3 +128,84 @@ No study result (E3, tram delay, gridlock, hypothesis verdicts) depends on them.
 
 The counts and link indices in these files are correct; only the movement names are wrong. To
 translate an old name, use the table above.
+
+## E7 — Masked DQN never explored after warm-up (2026-12-06, branch `real-plan-study`)
+**Finding (code-verified, read-only).** SB3 explores in `DQN.predict` (ε-greedy:
+`if not deterministic and np.random.rand() < self.exploration_rate`), which
+`OffPolicyAlgorithm._sample_action` calls with `deterministic=False` once
+`num_timesteps ≥ learning_starts`. `MaskedDQN.predict` (`rl/masked_dqn.py`, unchanged in every
+commit that touched it: f48413b, a47bf01, d5d4148, e365ee1) overrides it with a masked argmax and
+never reads `exploration_rate`. Therefore **every RL training that used `MaskedDQN` explored only
+during the 1 000-step random warm-up** (`learning_starts=1000`, unmasked uniform actions); after
+that the policy was always greedy, and the configured ε schedule (1.0 → 0.05 over the first 10 %
+of training, `exploration_fraction=0.1`; 0.3 in the V1 pilot) had **no effect**.
+
+**Affected trainings** (all use `MaskedDQN(`): the V1 pilot (`train_v1_pilot.py`, N-tasks),
+`train_n3_sanity.py`, stage 1 and stage 2 (`train_stage1.py` via `launch_stage1.sh` /
+`launch_stage2.sh`), stage 3 (`train_stage3.py`), stage 3b (`train_stage3b.py`), stage 4
+(`train_stage4.py`), all-red B (`train_allred_b.py`), Study C (`train_allred_c.py`) and Study D
+(`train_study_d.py`). **Not affected:** the earlier plain-SB3 `DQN` trainings (`train_dqn.py`,
+`dqn_shared.py` users `train_seeds.py` / `train_long.py`, `train_l2_reg.py`, `train_dropout.py`,
+`train_lr_search.py`, `train_checkpoint_only.py`, `train_ambulance*.py`, `finetune_*.py`,
+`train_domain_random.py`, `train_fairness.py`), which use SB3's own ε-greedy `predict`.
+
+**Affected results** (every RL result produced with the models above):
+- `rl/results/RESULTS.md` sections "N-Task: Why the pilot did not learn", "Stage 1 results",
+  "Stage 1 analysis (S1-S6)", "Stage 2 results (V0-V4)", "Ambulance priority rule (provisional
+  network)" (RL rows), "Junction-only network, zero-shot" and the following v2net sections (RL
+  rows), "Stage 3", "Stage 3b", "Stage 4", "Single-junction controllers, all stages",
+  "Confirmatory test on fresh seeds", "TSP comparison", "Proactive TSP comparison", "All-red
+  sensitivity" (zero-shot V3bmg60_s0), "All-red retraining study (B)", "Study C", "Study D",
+  "Ambulance rule — final configuration" (RL rows), and the "Final audit" summary.
+- Final audit: `rl/results/final_audit/FINAL_AUDIT.md`, `MANIFEST.md`, `item1_chain.json`,
+  `item2_selection.json` (ITEM 2 "DQN training consistency" did not check exploration).
+- Per-study result directories and training logs: `rl/results/stage3*/`, `stage4/`, `confirm/`,
+  `tsp/`, `ptsp/`, `allred/`, `allred_b/`, `allred_c/`, `study_d/`, `ambulance_final/`,
+  `stage1_*_train.csv`, `stage2_*_train.csv`, `stage3*_train.csv`, `stage4_*_train.csv`,
+  `allred_b_*_train.csv`, `allred_c_*_train.csv`, `n3_*_train.csv`; the models in
+  `rl/models/final/` (V1/V2/V2mg40/V3/V4a/V4b, V3mg*, V3bmg*, V4mg*, V3bAR*, V3bARC*, V3bD*); the RL
+  replays in `replay/demo/`; the CLAUDE.md "Current state" RL claims that cite these sections.
+
+**Not re-run.** No model, result file or protocol was changed. The real-plan study's
+**secondary arm** (`faithful`, PREREGISTRATION Amendment 2 b) reproduces this behaviour on the real
+plan, and its paired comparison with the primary masked-ε-greedy arm (`eps`) quantifies the
+effect there (descriptively).
+
+**Interpretation.** The earlier negative RL findings (collapse, gridlocking retrained models,
+no RL candidate dominating the tuned classical controllers) **may be partly due to this flaw**:
+those agents never explored beyond their first 1 000 steps. This is a possibility, not an
+established cause; it was not tested in the earlier environments.
+
+## E8 — Exact-resume skipped one gradient update at rollout-end resume points (2026-12-07, branch `real-plan-study`)
+
+**Defect (found and fixed during Phase B pre-flight tests, commit 1c96024; PHASE_B_TESTS.md
+finding 2).** In `rl/real_plan_study/rp_train.py` + `rp_masked_dqn.py` before 1c96024: when a run
+resumed from `resume/` at a timestep that is a gradient-update step (num_timesteps divisible by
+`train_freq` = 4 and past `learning_starts`), the uninterrupted run performs that rollout's gradient
+update right after the saved step, but the resumed run skipped it. Fix: `RPMaskedDQN.
+_resume_train_first` runs the pending update first. **Expected effect per affected resume: exactly
+one skipped gradient update** (and from then on a run that is no longer bit-identical to the
+uninterrupted one). Fresh (uninterrupted) runs were never affected.
+
+**Scope of the audit.** The exact-resume mechanism exists only in the real-plan trainer
+(`rp_train.py`, `resume/`). Every earlier RL trainer (`train_*.py`, stages 1–4, B, C, D, V1 pilot)
+has no resume path (`grep resume` / `load_replay_buffer` over `rl/*.py`: none; `train_v1_pilot.py`
+passes `reset_num_timesteps=False` to a freshly created model, not a resume), so no earlier study
+training can have hit it. Sources audited: resume markers ("resume from …") in every training
+stdout log (`kaggle-runs` `phase_b/*/train_stdout.log.gz`, `kaggle-dryrun` stdout logs), the smoke
+logs (`real_plan_study/smoke/*.log`, `smoke/quarantine/*/run_B_part2.log`), and the test reports
+(`phase_b_tests/phase_b_tests.json`, `phase_b_tests/resume_retest.json`).
+
+| run | resume step | step mod 4 | code | hit the bug? |
+|---|---|---|---|---|
+| Phase A smoke `run_B` (seed 4101, faithful; SMOKE_SUMMARY.md) | 4 195 | 3 | pre-fix | no (not a rollout end) |
+| Phase A smoke first attempt, `quarantine/pre_resume_fix_20261206_092316/run_B` | 4 195 | 3 | pre-fix (different, earlier bug: save inside the step) | no (this bug); quarantined |
+| Phase B test `resume` (eps, seed 4101; phase_b_tests.json) | 4 664 | 0 | pre-fix | **yes** — FAIL (diverged at step 4 681); this is how the bug was found; scratch, NOT FOR ANALYSIS |
+| Phase B retest `eps_k12` (resume_retest.json) | 4 664 | 0 | fixed | no (fixed) — PASS |
+| Phase B retest `faithful_k11` | 3 864 | 0 | fixed | no (fixed) — PASS |
+| Phase B retest `faithful_k12` | 4 195 | 3 | fixed | no — PASS |
+| Phase B Kaggle runs, 32 (eps/faithful × 4101–4116) | none | — | fixed (7add2c8) | no — 0 resume markers in all 32 stdout logs; no cross-session resume (Amendment 3) |
+| Phase B Kaggle dry run (`kaggle-dryrun`, 6 runs) | none | — | fixed | no — 0 resume markers |
+
+**Result: no study model was affected.** The only affected run is the scratch test run that
+exposed the bug. No re-runs; no model, result or protocol changed.

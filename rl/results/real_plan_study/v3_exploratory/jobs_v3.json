@@ -1,0 +1,2992 @@
+{
+ "frozen": true,
+ "exploratory": true,
+ "plan": "rl/results/real_plan_study/v3_exploratory/V3_PLAN.md",
+ "amendment": "PREREGISTRATION Amendment 5",
+ "train": {
+  "arm": "eps",
+  "design": "v2",
+  "forced_green": "actuated",
+  "seeds": [
+   5101,
+   5102,
+   5103,
+   5104,
+   5105,
+   5106,
+   5107,
+   5108,
+   5109,
+   5110,
+   5111,
+   5112,
+   5113,
+   5114,
+   5115,
+   5116
+  ],
+  "steps": 200000,
+  "ckpt_interval": 10000,
+  "sigma_v2": 12.9444,
+  "sigma_v2_json_sha256": "7a9ac6e106cc8de74ab8ae58d2b3b62d2aaeba5f0b541c1df12782aa4df5ad93",
+  "out_rel": "rl/results/real_plan_study/v3_exploratory/train",
+  "runs": [
+   {
+    "run": "eps_5101",
+    "seed": 5101,
+    "order": 0
+   },
+   {
+    "run": "eps_5102",
+    "seed": 5102,
+    "order": 1
+   },
+   {
+    "run": "eps_5103",
+    "seed": 5103,
+    "order": 2
+   },
+   {
+    "run": "eps_5104",
+    "seed": 5104,
+    "order": 3
+   },
+   {
+    "run": "eps_5105",
+    "seed": 5105,
+    "order": 4
+   },
+   {
+    "run": "eps_5106",
+    "seed": 5106,
+    "order": 5
+   },
+   {
+    "run": "eps_5107",
+    "seed": 5107,
+    "order": 6
+   },
+   {
+    "run": "eps_5108",
+    "seed": 5108,
+    "order": 7
+   },
+   {
+    "run": "eps_5109",
+    "seed": 5109,
+    "order": 8
+   },
+   {
+    "run": "eps_5110",
+    "seed": 5110,
+    "order": 9
+   },
+   {
+    "run": "eps_5111",
+    "seed": 5111,
+    "order": 10
+   },
+   {
+    "run": "eps_5112",
+    "seed": 5112,
+    "order": 11
+   },
+   {
+    "run": "eps_5113",
+    "seed": 5113,
+    "order": 12
+   },
+   {
+    "run": "eps_5114",
+    "seed": 5114,
+    "order": 13
+   },
+   {
+    "run": "eps_5115",
+    "seed": 5115,
+    "order": 14
+   },
+   {
+    "run": "eps_5116",
+    "seed": 5116,
+    "order": 15
+   }
+  ],
+  "smoke_args": [
+   "--seed",
+   "5101",
+   "--steps",
+   "10000",
+   "--ckpt-interval",
+   "2500",
+   "--design",
+   "v2",
+   "--arm",
+   "eps",
+   "--forced-green",
+   "actuated"
+  ],
+  "collapse_probe": {
+   "seed": 1100005,
+   "density": "2x",
+   "window": "0809",
+   "scenario": "main"
+  },
+  "mac_smoke_reference": "rl/cloud/reference/v3/mac_smoke_v3.json",
+  "mac_smoke_reference_sha256": "6198a8d91aa6f3fd1509fb48ff680500845090062da60b94916887ee08f32065",
+  "kaggle_smoke_reference": "rl/cloud/reference/kaggle_smoke_reference_v3.json (created on kaggle-runs by the first passing Intel gate)"
+ },
+ "eval": {
+  "eval_seeds": [
+   20001,
+   20002,
+   20003,
+   20004,
+   20005,
+   20006,
+   20007,
+   20008,
+   20009,
+   20010,
+   20011,
+   20012,
+   20013,
+   20014,
+   20015,
+   20016,
+   20017,
+   20018,
+   20019,
+   20020
+  ],
+  "windows": [
+   "0809",
+   "1700"
+  ],
+  "scenarios": [
+   "main",
+   "sens"
+  ],
+  "densities": [
+   "1x",
+   "2x",
+   "3x"
+  ],
+  "episodes_per_unit": 40,
+  "validation": {
+   "seeds": [
+    101,
+    102
+   ],
+   "windows": [
+    "0809",
+    "1700"
+   ],
+   "densities": [
+    "1.5x",
+    "2x"
+   ],
+   "scenario": "main"
+  },
+  "validation_episodes_per_unit": 8,
+  "n_units": 180,
+  "n_episodes": 6624,
+  "out_rel": "rl/results/real_plan_study/v3_exploratory/units",
+  "units": [
+   {
+    "unit": "val__v3_eps_5101",
+    "kind": "rl",
+    "label": "v3_eps_5101",
+    "mode": "v3",
+    "train_seed": 5101,
+    "scenario": "main",
+    "density": "val",
+    "block": "validation",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5101"
+    },
+    "order": 0
+   },
+   {
+    "unit": "val__v3_eps_5102",
+    "kind": "rl",
+    "label": "v3_eps_5102",
+    "mode": "v3",
+    "train_seed": 5102,
+    "scenario": "main",
+    "density": "val",
+    "block": "validation",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5102"
+    },
+    "order": 1
+   },
+   {
+    "unit": "val__v3_eps_5103",
+    "kind": "rl",
+    "label": "v3_eps_5103",
+    "mode": "v3",
+    "train_seed": 5103,
+    "scenario": "main",
+    "density": "val",
+    "block": "validation",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5103"
+    },
+    "order": 2
+   },
+   {
+    "unit": "val__v3_eps_5104",
+    "kind": "rl",
+    "label": "v3_eps_5104",
+    "mode": "v3",
+    "train_seed": 5104,
+    "scenario": "main",
+    "density": "val",
+    "block": "validation",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5104"
+    },
+    "order": 3
+   },
+   {
+    "unit": "val__v3_eps_5105",
+    "kind": "rl",
+    "label": "v3_eps_5105",
+    "mode": "v3",
+    "train_seed": 5105,
+    "scenario": "main",
+    "density": "val",
+    "block": "validation",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5105"
+    },
+    "order": 4
+   },
+   {
+    "unit": "val__v3_eps_5106",
+    "kind": "rl",
+    "label": "v3_eps_5106",
+    "mode": "v3",
+    "train_seed": 5106,
+    "scenario": "main",
+    "density": "val",
+    "block": "validation",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5106"
+    },
+    "order": 5
+   },
+   {
+    "unit": "val__v3_eps_5107",
+    "kind": "rl",
+    "label": "v3_eps_5107",
+    "mode": "v3",
+    "train_seed": 5107,
+    "scenario": "main",
+    "density": "val",
+    "block": "validation",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5107"
+    },
+    "order": 6
+   },
+   {
+    "unit": "val__v3_eps_5108",
+    "kind": "rl",
+    "label": "v3_eps_5108",
+    "mode": "v3",
+    "train_seed": 5108,
+    "scenario": "main",
+    "density": "val",
+    "block": "validation",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5108"
+    },
+    "order": 7
+   },
+   {
+    "unit": "val__v3_eps_5109",
+    "kind": "rl",
+    "label": "v3_eps_5109",
+    "mode": "v3",
+    "train_seed": 5109,
+    "scenario": "main",
+    "density": "val",
+    "block": "validation",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5109"
+    },
+    "order": 8
+   },
+   {
+    "unit": "val__v3_eps_5110",
+    "kind": "rl",
+    "label": "v3_eps_5110",
+    "mode": "v3",
+    "train_seed": 5110,
+    "scenario": "main",
+    "density": "val",
+    "block": "validation",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5110"
+    },
+    "order": 9
+   },
+   {
+    "unit": "val__v3_eps_5111",
+    "kind": "rl",
+    "label": "v3_eps_5111",
+    "mode": "v3",
+    "train_seed": 5111,
+    "scenario": "main",
+    "density": "val",
+    "block": "validation",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5111"
+    },
+    "order": 10
+   },
+   {
+    "unit": "val__v3_eps_5112",
+    "kind": "rl",
+    "label": "v3_eps_5112",
+    "mode": "v3",
+    "train_seed": 5112,
+    "scenario": "main",
+    "density": "val",
+    "block": "validation",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5112"
+    },
+    "order": 11
+   },
+   {
+    "unit": "val__v3_eps_5113",
+    "kind": "rl",
+    "label": "v3_eps_5113",
+    "mode": "v3",
+    "train_seed": 5113,
+    "scenario": "main",
+    "density": "val",
+    "block": "validation",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5113"
+    },
+    "order": 12
+   },
+   {
+    "unit": "val__v3_eps_5114",
+    "kind": "rl",
+    "label": "v3_eps_5114",
+    "mode": "v3",
+    "train_seed": 5114,
+    "scenario": "main",
+    "density": "val",
+    "block": "validation",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5114"
+    },
+    "order": 13
+   },
+   {
+    "unit": "val__v3_eps_5115",
+    "kind": "rl",
+    "label": "v3_eps_5115",
+    "mode": "v3",
+    "train_seed": 5115,
+    "scenario": "main",
+    "density": "val",
+    "block": "validation",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5115"
+    },
+    "order": 14
+   },
+   {
+    "unit": "val__v3_eps_5116",
+    "kind": "rl",
+    "label": "v3_eps_5116",
+    "mode": "v3",
+    "train_seed": 5116,
+    "scenario": "main",
+    "density": "val",
+    "block": "validation",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5116"
+    },
+    "order": 15
+   },
+   {
+    "unit": "val__replica-3-20",
+    "kind": "baseline",
+    "label": "replica-3-20",
+    "mode": "v2",
+    "ctrl": "replica:3:20",
+    "scenario": "main",
+    "density": "val",
+    "block": "validation",
+    "order": 16
+   },
+   {
+    "unit": "val__mp-headlink",
+    "kind": "baseline",
+    "label": "mp-headlink",
+    "mode": "v2",
+    "ctrl": "mp:headlink",
+    "scenario": "main",
+    "density": "val",
+    "block": "validation",
+    "order": 17
+   },
+   {
+    "unit": "fixed__main_1x",
+    "kind": "baseline",
+    "label": "fixed",
+    "mode": "v2",
+    "ctrl": "fixed",
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "order": 18
+   },
+   {
+    "unit": "mp-headlink__main_1x",
+    "kind": "baseline",
+    "label": "mp-headlink",
+    "mode": "v2",
+    "ctrl": "mp:headlink",
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "order": 19
+   },
+   {
+    "unit": "replica-3-20__main_1x",
+    "kind": "baseline",
+    "label": "replica-3-20",
+    "mode": "v2",
+    "ctrl": "replica:3:20",
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "order": 20
+   },
+   {
+    "unit": "v3_eps_5101__main_1x",
+    "kind": "rl",
+    "label": "v3_eps_5101",
+    "mode": "v3",
+    "train_seed": 5101,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5101"
+    },
+    "order": 21
+   },
+   {
+    "unit": "v3_eps_5102__main_1x",
+    "kind": "rl",
+    "label": "v3_eps_5102",
+    "mode": "v3",
+    "train_seed": 5102,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5102"
+    },
+    "order": 22
+   },
+   {
+    "unit": "v3_eps_5103__main_1x",
+    "kind": "rl",
+    "label": "v3_eps_5103",
+    "mode": "v3",
+    "train_seed": 5103,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5103"
+    },
+    "order": 23
+   },
+   {
+    "unit": "v3_eps_5104__main_1x",
+    "kind": "rl",
+    "label": "v3_eps_5104",
+    "mode": "v3",
+    "train_seed": 5104,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5104"
+    },
+    "order": 24
+   },
+   {
+    "unit": "v3_eps_5105__main_1x",
+    "kind": "rl",
+    "label": "v3_eps_5105",
+    "mode": "v3",
+    "train_seed": 5105,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5105"
+    },
+    "order": 25
+   },
+   {
+    "unit": "v3_eps_5106__main_1x",
+    "kind": "rl",
+    "label": "v3_eps_5106",
+    "mode": "v3",
+    "train_seed": 5106,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5106"
+    },
+    "order": 26
+   },
+   {
+    "unit": "v3_eps_5107__main_1x",
+    "kind": "rl",
+    "label": "v3_eps_5107",
+    "mode": "v3",
+    "train_seed": 5107,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5107"
+    },
+    "order": 27
+   },
+   {
+    "unit": "v3_eps_5108__main_1x",
+    "kind": "rl",
+    "label": "v3_eps_5108",
+    "mode": "v3",
+    "train_seed": 5108,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5108"
+    },
+    "order": 28
+   },
+   {
+    "unit": "v3_eps_5109__main_1x",
+    "kind": "rl",
+    "label": "v3_eps_5109",
+    "mode": "v3",
+    "train_seed": 5109,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5109"
+    },
+    "order": 29
+   },
+   {
+    "unit": "v3_eps_5110__main_1x",
+    "kind": "rl",
+    "label": "v3_eps_5110",
+    "mode": "v3",
+    "train_seed": 5110,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5110"
+    },
+    "order": 30
+   },
+   {
+    "unit": "v3_eps_5111__main_1x",
+    "kind": "rl",
+    "label": "v3_eps_5111",
+    "mode": "v3",
+    "train_seed": 5111,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5111"
+    },
+    "order": 31
+   },
+   {
+    "unit": "v3_eps_5112__main_1x",
+    "kind": "rl",
+    "label": "v3_eps_5112",
+    "mode": "v3",
+    "train_seed": 5112,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5112"
+    },
+    "order": 32
+   },
+   {
+    "unit": "v3_eps_5113__main_1x",
+    "kind": "rl",
+    "label": "v3_eps_5113",
+    "mode": "v3",
+    "train_seed": 5113,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5113"
+    },
+    "order": 33
+   },
+   {
+    "unit": "v3_eps_5114__main_1x",
+    "kind": "rl",
+    "label": "v3_eps_5114",
+    "mode": "v3",
+    "train_seed": 5114,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5114"
+    },
+    "order": 34
+   },
+   {
+    "unit": "v3_eps_5115__main_1x",
+    "kind": "rl",
+    "label": "v3_eps_5115",
+    "mode": "v3",
+    "train_seed": 5115,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5115"
+    },
+    "order": 35
+   },
+   {
+    "unit": "v3_eps_5116__main_1x",
+    "kind": "rl",
+    "label": "v3_eps_5116",
+    "mode": "v3",
+    "train_seed": 5116,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5116"
+    },
+    "order": 36
+   },
+   {
+    "unit": "fixed__main_2x",
+    "kind": "baseline",
+    "label": "fixed",
+    "mode": "v2",
+    "ctrl": "fixed",
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "order": 37
+   },
+   {
+    "unit": "mp-headlink__main_2x",
+    "kind": "baseline",
+    "label": "mp-headlink",
+    "mode": "v2",
+    "ctrl": "mp:headlink",
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "order": 38
+   },
+   {
+    "unit": "replica-3-20__main_2x",
+    "kind": "baseline",
+    "label": "replica-3-20",
+    "mode": "v2",
+    "ctrl": "replica:3:20",
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "order": 39
+   },
+   {
+    "unit": "v3_eps_5101__main_2x",
+    "kind": "rl",
+    "label": "v3_eps_5101",
+    "mode": "v3",
+    "train_seed": 5101,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5101"
+    },
+    "order": 40
+   },
+   {
+    "unit": "v3_eps_5102__main_2x",
+    "kind": "rl",
+    "label": "v3_eps_5102",
+    "mode": "v3",
+    "train_seed": 5102,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5102"
+    },
+    "order": 41
+   },
+   {
+    "unit": "v3_eps_5103__main_2x",
+    "kind": "rl",
+    "label": "v3_eps_5103",
+    "mode": "v3",
+    "train_seed": 5103,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5103"
+    },
+    "order": 42
+   },
+   {
+    "unit": "v3_eps_5104__main_2x",
+    "kind": "rl",
+    "label": "v3_eps_5104",
+    "mode": "v3",
+    "train_seed": 5104,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5104"
+    },
+    "order": 43
+   },
+   {
+    "unit": "v3_eps_5105__main_2x",
+    "kind": "rl",
+    "label": "v3_eps_5105",
+    "mode": "v3",
+    "train_seed": 5105,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5105"
+    },
+    "order": 44
+   },
+   {
+    "unit": "v3_eps_5106__main_2x",
+    "kind": "rl",
+    "label": "v3_eps_5106",
+    "mode": "v3",
+    "train_seed": 5106,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5106"
+    },
+    "order": 45
+   },
+   {
+    "unit": "v3_eps_5107__main_2x",
+    "kind": "rl",
+    "label": "v3_eps_5107",
+    "mode": "v3",
+    "train_seed": 5107,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5107"
+    },
+    "order": 46
+   },
+   {
+    "unit": "v3_eps_5108__main_2x",
+    "kind": "rl",
+    "label": "v3_eps_5108",
+    "mode": "v3",
+    "train_seed": 5108,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5108"
+    },
+    "order": 47
+   },
+   {
+    "unit": "v3_eps_5109__main_2x",
+    "kind": "rl",
+    "label": "v3_eps_5109",
+    "mode": "v3",
+    "train_seed": 5109,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5109"
+    },
+    "order": 48
+   },
+   {
+    "unit": "v3_eps_5110__main_2x",
+    "kind": "rl",
+    "label": "v3_eps_5110",
+    "mode": "v3",
+    "train_seed": 5110,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5110"
+    },
+    "order": 49
+   },
+   {
+    "unit": "v3_eps_5111__main_2x",
+    "kind": "rl",
+    "label": "v3_eps_5111",
+    "mode": "v3",
+    "train_seed": 5111,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5111"
+    },
+    "order": 50
+   },
+   {
+    "unit": "v3_eps_5112__main_2x",
+    "kind": "rl",
+    "label": "v3_eps_5112",
+    "mode": "v3",
+    "train_seed": 5112,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5112"
+    },
+    "order": 51
+   },
+   {
+    "unit": "v3_eps_5113__main_2x",
+    "kind": "rl",
+    "label": "v3_eps_5113",
+    "mode": "v3",
+    "train_seed": 5113,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5113"
+    },
+    "order": 52
+   },
+   {
+    "unit": "v3_eps_5114__main_2x",
+    "kind": "rl",
+    "label": "v3_eps_5114",
+    "mode": "v3",
+    "train_seed": 5114,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5114"
+    },
+    "order": 53
+   },
+   {
+    "unit": "v3_eps_5115__main_2x",
+    "kind": "rl",
+    "label": "v3_eps_5115",
+    "mode": "v3",
+    "train_seed": 5115,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5115"
+    },
+    "order": 54
+   },
+   {
+    "unit": "v3_eps_5116__main_2x",
+    "kind": "rl",
+    "label": "v3_eps_5116",
+    "mode": "v3",
+    "train_seed": 5116,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5116"
+    },
+    "order": 55
+   },
+   {
+    "unit": "fixed__main_3x",
+    "kind": "baseline",
+    "label": "fixed",
+    "mode": "v2",
+    "ctrl": "fixed",
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "order": 56
+   },
+   {
+    "unit": "mp-headlink__main_3x",
+    "kind": "baseline",
+    "label": "mp-headlink",
+    "mode": "v2",
+    "ctrl": "mp:headlink",
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "order": 57
+   },
+   {
+    "unit": "replica-3-20__main_3x",
+    "kind": "baseline",
+    "label": "replica-3-20",
+    "mode": "v2",
+    "ctrl": "replica:3:20",
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "order": 58
+   },
+   {
+    "unit": "v3_eps_5101__main_3x",
+    "kind": "rl",
+    "label": "v3_eps_5101",
+    "mode": "v3",
+    "train_seed": 5101,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5101"
+    },
+    "order": 59
+   },
+   {
+    "unit": "v3_eps_5102__main_3x",
+    "kind": "rl",
+    "label": "v3_eps_5102",
+    "mode": "v3",
+    "train_seed": 5102,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5102"
+    },
+    "order": 60
+   },
+   {
+    "unit": "v3_eps_5103__main_3x",
+    "kind": "rl",
+    "label": "v3_eps_5103",
+    "mode": "v3",
+    "train_seed": 5103,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5103"
+    },
+    "order": 61
+   },
+   {
+    "unit": "v3_eps_5104__main_3x",
+    "kind": "rl",
+    "label": "v3_eps_5104",
+    "mode": "v3",
+    "train_seed": 5104,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5104"
+    },
+    "order": 62
+   },
+   {
+    "unit": "v3_eps_5105__main_3x",
+    "kind": "rl",
+    "label": "v3_eps_5105",
+    "mode": "v3",
+    "train_seed": 5105,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5105"
+    },
+    "order": 63
+   },
+   {
+    "unit": "v3_eps_5106__main_3x",
+    "kind": "rl",
+    "label": "v3_eps_5106",
+    "mode": "v3",
+    "train_seed": 5106,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5106"
+    },
+    "order": 64
+   },
+   {
+    "unit": "v3_eps_5107__main_3x",
+    "kind": "rl",
+    "label": "v3_eps_5107",
+    "mode": "v3",
+    "train_seed": 5107,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5107"
+    },
+    "order": 65
+   },
+   {
+    "unit": "v3_eps_5108__main_3x",
+    "kind": "rl",
+    "label": "v3_eps_5108",
+    "mode": "v3",
+    "train_seed": 5108,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5108"
+    },
+    "order": 66
+   },
+   {
+    "unit": "v3_eps_5109__main_3x",
+    "kind": "rl",
+    "label": "v3_eps_5109",
+    "mode": "v3",
+    "train_seed": 5109,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5109"
+    },
+    "order": 67
+   },
+   {
+    "unit": "v3_eps_5110__main_3x",
+    "kind": "rl",
+    "label": "v3_eps_5110",
+    "mode": "v3",
+    "train_seed": 5110,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5110"
+    },
+    "order": 68
+   },
+   {
+    "unit": "v3_eps_5111__main_3x",
+    "kind": "rl",
+    "label": "v3_eps_5111",
+    "mode": "v3",
+    "train_seed": 5111,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5111"
+    },
+    "order": 69
+   },
+   {
+    "unit": "v3_eps_5112__main_3x",
+    "kind": "rl",
+    "label": "v3_eps_5112",
+    "mode": "v3",
+    "train_seed": 5112,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5112"
+    },
+    "order": 70
+   },
+   {
+    "unit": "v3_eps_5113__main_3x",
+    "kind": "rl",
+    "label": "v3_eps_5113",
+    "mode": "v3",
+    "train_seed": 5113,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5113"
+    },
+    "order": 71
+   },
+   {
+    "unit": "v3_eps_5114__main_3x",
+    "kind": "rl",
+    "label": "v3_eps_5114",
+    "mode": "v3",
+    "train_seed": 5114,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5114"
+    },
+    "order": 72
+   },
+   {
+    "unit": "v3_eps_5115__main_3x",
+    "kind": "rl",
+    "label": "v3_eps_5115",
+    "mode": "v3",
+    "train_seed": 5115,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5115"
+    },
+    "order": 73
+   },
+   {
+    "unit": "v3_eps_5116__main_3x",
+    "kind": "rl",
+    "label": "v3_eps_5116",
+    "mode": "v3",
+    "train_seed": 5116,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5116"
+    },
+    "order": 74
+   },
+   {
+    "unit": "fixed__sens_1x",
+    "kind": "baseline",
+    "label": "fixed",
+    "mode": "v2",
+    "ctrl": "fixed",
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "order": 75
+   },
+   {
+    "unit": "mp-headlink__sens_1x",
+    "kind": "baseline",
+    "label": "mp-headlink",
+    "mode": "v2",
+    "ctrl": "mp:headlink",
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "order": 76
+   },
+   {
+    "unit": "replica-3-20__sens_1x",
+    "kind": "baseline",
+    "label": "replica-3-20",
+    "mode": "v2",
+    "ctrl": "replica:3:20",
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "order": 77
+   },
+   {
+    "unit": "v3_eps_5101__sens_1x",
+    "kind": "rl",
+    "label": "v3_eps_5101",
+    "mode": "v3",
+    "train_seed": 5101,
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5101"
+    },
+    "order": 78
+   },
+   {
+    "unit": "v3_eps_5102__sens_1x",
+    "kind": "rl",
+    "label": "v3_eps_5102",
+    "mode": "v3",
+    "train_seed": 5102,
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5102"
+    },
+    "order": 79
+   },
+   {
+    "unit": "v3_eps_5103__sens_1x",
+    "kind": "rl",
+    "label": "v3_eps_5103",
+    "mode": "v3",
+    "train_seed": 5103,
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5103"
+    },
+    "order": 80
+   },
+   {
+    "unit": "v3_eps_5104__sens_1x",
+    "kind": "rl",
+    "label": "v3_eps_5104",
+    "mode": "v3",
+    "train_seed": 5104,
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5104"
+    },
+    "order": 81
+   },
+   {
+    "unit": "v3_eps_5105__sens_1x",
+    "kind": "rl",
+    "label": "v3_eps_5105",
+    "mode": "v3",
+    "train_seed": 5105,
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5105"
+    },
+    "order": 82
+   },
+   {
+    "unit": "v3_eps_5106__sens_1x",
+    "kind": "rl",
+    "label": "v3_eps_5106",
+    "mode": "v3",
+    "train_seed": 5106,
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5106"
+    },
+    "order": 83
+   },
+   {
+    "unit": "v3_eps_5107__sens_1x",
+    "kind": "rl",
+    "label": "v3_eps_5107",
+    "mode": "v3",
+    "train_seed": 5107,
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5107"
+    },
+    "order": 84
+   },
+   {
+    "unit": "v3_eps_5108__sens_1x",
+    "kind": "rl",
+    "label": "v3_eps_5108",
+    "mode": "v3",
+    "train_seed": 5108,
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5108"
+    },
+    "order": 85
+   },
+   {
+    "unit": "v3_eps_5109__sens_1x",
+    "kind": "rl",
+    "label": "v3_eps_5109",
+    "mode": "v3",
+    "train_seed": 5109,
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5109"
+    },
+    "order": 86
+   },
+   {
+    "unit": "v3_eps_5110__sens_1x",
+    "kind": "rl",
+    "label": "v3_eps_5110",
+    "mode": "v3",
+    "train_seed": 5110,
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5110"
+    },
+    "order": 87
+   },
+   {
+    "unit": "v3_eps_5111__sens_1x",
+    "kind": "rl",
+    "label": "v3_eps_5111",
+    "mode": "v3",
+    "train_seed": 5111,
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5111"
+    },
+    "order": 88
+   },
+   {
+    "unit": "v3_eps_5112__sens_1x",
+    "kind": "rl",
+    "label": "v3_eps_5112",
+    "mode": "v3",
+    "train_seed": 5112,
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5112"
+    },
+    "order": 89
+   },
+   {
+    "unit": "v3_eps_5113__sens_1x",
+    "kind": "rl",
+    "label": "v3_eps_5113",
+    "mode": "v3",
+    "train_seed": 5113,
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5113"
+    },
+    "order": 90
+   },
+   {
+    "unit": "v3_eps_5114__sens_1x",
+    "kind": "rl",
+    "label": "v3_eps_5114",
+    "mode": "v3",
+    "train_seed": 5114,
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5114"
+    },
+    "order": 91
+   },
+   {
+    "unit": "v3_eps_5115__sens_1x",
+    "kind": "rl",
+    "label": "v3_eps_5115",
+    "mode": "v3",
+    "train_seed": 5115,
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5115"
+    },
+    "order": 92
+   },
+   {
+    "unit": "v3_eps_5116__sens_1x",
+    "kind": "rl",
+    "label": "v3_eps_5116",
+    "mode": "v3",
+    "train_seed": 5116,
+    "scenario": "sens",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5116"
+    },
+    "order": 93
+   },
+   {
+    "unit": "fixed__sens_2x",
+    "kind": "baseline",
+    "label": "fixed",
+    "mode": "v2",
+    "ctrl": "fixed",
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "order": 94
+   },
+   {
+    "unit": "mp-headlink__sens_2x",
+    "kind": "baseline",
+    "label": "mp-headlink",
+    "mode": "v2",
+    "ctrl": "mp:headlink",
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "order": 95
+   },
+   {
+    "unit": "replica-3-20__sens_2x",
+    "kind": "baseline",
+    "label": "replica-3-20",
+    "mode": "v2",
+    "ctrl": "replica:3:20",
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "order": 96
+   },
+   {
+    "unit": "v3_eps_5101__sens_2x",
+    "kind": "rl",
+    "label": "v3_eps_5101",
+    "mode": "v3",
+    "train_seed": 5101,
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5101"
+    },
+    "order": 97
+   },
+   {
+    "unit": "v3_eps_5102__sens_2x",
+    "kind": "rl",
+    "label": "v3_eps_5102",
+    "mode": "v3",
+    "train_seed": 5102,
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5102"
+    },
+    "order": 98
+   },
+   {
+    "unit": "v3_eps_5103__sens_2x",
+    "kind": "rl",
+    "label": "v3_eps_5103",
+    "mode": "v3",
+    "train_seed": 5103,
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5103"
+    },
+    "order": 99
+   },
+   {
+    "unit": "v3_eps_5104__sens_2x",
+    "kind": "rl",
+    "label": "v3_eps_5104",
+    "mode": "v3",
+    "train_seed": 5104,
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5104"
+    },
+    "order": 100
+   },
+   {
+    "unit": "v3_eps_5105__sens_2x",
+    "kind": "rl",
+    "label": "v3_eps_5105",
+    "mode": "v3",
+    "train_seed": 5105,
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5105"
+    },
+    "order": 101
+   },
+   {
+    "unit": "v3_eps_5106__sens_2x",
+    "kind": "rl",
+    "label": "v3_eps_5106",
+    "mode": "v3",
+    "train_seed": 5106,
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5106"
+    },
+    "order": 102
+   },
+   {
+    "unit": "v3_eps_5107__sens_2x",
+    "kind": "rl",
+    "label": "v3_eps_5107",
+    "mode": "v3",
+    "train_seed": 5107,
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5107"
+    },
+    "order": 103
+   },
+   {
+    "unit": "v3_eps_5108__sens_2x",
+    "kind": "rl",
+    "label": "v3_eps_5108",
+    "mode": "v3",
+    "train_seed": 5108,
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5108"
+    },
+    "order": 104
+   },
+   {
+    "unit": "v3_eps_5109__sens_2x",
+    "kind": "rl",
+    "label": "v3_eps_5109",
+    "mode": "v3",
+    "train_seed": 5109,
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5109"
+    },
+    "order": 105
+   },
+   {
+    "unit": "v3_eps_5110__sens_2x",
+    "kind": "rl",
+    "label": "v3_eps_5110",
+    "mode": "v3",
+    "train_seed": 5110,
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5110"
+    },
+    "order": 106
+   },
+   {
+    "unit": "v3_eps_5111__sens_2x",
+    "kind": "rl",
+    "label": "v3_eps_5111",
+    "mode": "v3",
+    "train_seed": 5111,
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5111"
+    },
+    "order": 107
+   },
+   {
+    "unit": "v3_eps_5112__sens_2x",
+    "kind": "rl",
+    "label": "v3_eps_5112",
+    "mode": "v3",
+    "train_seed": 5112,
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5112"
+    },
+    "order": 108
+   },
+   {
+    "unit": "v3_eps_5113__sens_2x",
+    "kind": "rl",
+    "label": "v3_eps_5113",
+    "mode": "v3",
+    "train_seed": 5113,
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5113"
+    },
+    "order": 109
+   },
+   {
+    "unit": "v3_eps_5114__sens_2x",
+    "kind": "rl",
+    "label": "v3_eps_5114",
+    "mode": "v3",
+    "train_seed": 5114,
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5114"
+    },
+    "order": 110
+   },
+   {
+    "unit": "v3_eps_5115__sens_2x",
+    "kind": "rl",
+    "label": "v3_eps_5115",
+    "mode": "v3",
+    "train_seed": 5115,
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5115"
+    },
+    "order": 111
+   },
+   {
+    "unit": "v3_eps_5116__sens_2x",
+    "kind": "rl",
+    "label": "v3_eps_5116",
+    "mode": "v3",
+    "train_seed": 5116,
+    "scenario": "sens",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5116"
+    },
+    "order": 112
+   },
+   {
+    "unit": "fixed__sens_3x",
+    "kind": "baseline",
+    "label": "fixed",
+    "mode": "v2",
+    "ctrl": "fixed",
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "order": 113
+   },
+   {
+    "unit": "mp-headlink__sens_3x",
+    "kind": "baseline",
+    "label": "mp-headlink",
+    "mode": "v2",
+    "ctrl": "mp:headlink",
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "order": 114
+   },
+   {
+    "unit": "replica-3-20__sens_3x",
+    "kind": "baseline",
+    "label": "replica-3-20",
+    "mode": "v2",
+    "ctrl": "replica:3:20",
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "order": 115
+   },
+   {
+    "unit": "v3_eps_5101__sens_3x",
+    "kind": "rl",
+    "label": "v3_eps_5101",
+    "mode": "v3",
+    "train_seed": 5101,
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5101"
+    },
+    "order": 116
+   },
+   {
+    "unit": "v3_eps_5102__sens_3x",
+    "kind": "rl",
+    "label": "v3_eps_5102",
+    "mode": "v3",
+    "train_seed": 5102,
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5102"
+    },
+    "order": 117
+   },
+   {
+    "unit": "v3_eps_5103__sens_3x",
+    "kind": "rl",
+    "label": "v3_eps_5103",
+    "mode": "v3",
+    "train_seed": 5103,
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5103"
+    },
+    "order": 118
+   },
+   {
+    "unit": "v3_eps_5104__sens_3x",
+    "kind": "rl",
+    "label": "v3_eps_5104",
+    "mode": "v3",
+    "train_seed": 5104,
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5104"
+    },
+    "order": 119
+   },
+   {
+    "unit": "v3_eps_5105__sens_3x",
+    "kind": "rl",
+    "label": "v3_eps_5105",
+    "mode": "v3",
+    "train_seed": 5105,
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5105"
+    },
+    "order": 120
+   },
+   {
+    "unit": "v3_eps_5106__sens_3x",
+    "kind": "rl",
+    "label": "v3_eps_5106",
+    "mode": "v3",
+    "train_seed": 5106,
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5106"
+    },
+    "order": 121
+   },
+   {
+    "unit": "v3_eps_5107__sens_3x",
+    "kind": "rl",
+    "label": "v3_eps_5107",
+    "mode": "v3",
+    "train_seed": 5107,
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5107"
+    },
+    "order": 122
+   },
+   {
+    "unit": "v3_eps_5108__sens_3x",
+    "kind": "rl",
+    "label": "v3_eps_5108",
+    "mode": "v3",
+    "train_seed": 5108,
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5108"
+    },
+    "order": 123
+   },
+   {
+    "unit": "v3_eps_5109__sens_3x",
+    "kind": "rl",
+    "label": "v3_eps_5109",
+    "mode": "v3",
+    "train_seed": 5109,
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5109"
+    },
+    "order": 124
+   },
+   {
+    "unit": "v3_eps_5110__sens_3x",
+    "kind": "rl",
+    "label": "v3_eps_5110",
+    "mode": "v3",
+    "train_seed": 5110,
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5110"
+    },
+    "order": 125
+   },
+   {
+    "unit": "v3_eps_5111__sens_3x",
+    "kind": "rl",
+    "label": "v3_eps_5111",
+    "mode": "v3",
+    "train_seed": 5111,
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5111"
+    },
+    "order": 126
+   },
+   {
+    "unit": "v3_eps_5112__sens_3x",
+    "kind": "rl",
+    "label": "v3_eps_5112",
+    "mode": "v3",
+    "train_seed": 5112,
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5112"
+    },
+    "order": 127
+   },
+   {
+    "unit": "v3_eps_5113__sens_3x",
+    "kind": "rl",
+    "label": "v3_eps_5113",
+    "mode": "v3",
+    "train_seed": 5113,
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5113"
+    },
+    "order": 128
+   },
+   {
+    "unit": "v3_eps_5114__sens_3x",
+    "kind": "rl",
+    "label": "v3_eps_5114",
+    "mode": "v3",
+    "train_seed": 5114,
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5114"
+    },
+    "order": 129
+   },
+   {
+    "unit": "v3_eps_5115__sens_3x",
+    "kind": "rl",
+    "label": "v3_eps_5115",
+    "mode": "v3",
+    "train_seed": 5115,
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5115"
+    },
+    "order": 130
+   },
+   {
+    "unit": "v3_eps_5116__sens_3x",
+    "kind": "rl",
+    "label": "v3_eps_5116",
+    "mode": "v3",
+    "train_seed": 5116,
+    "scenario": "sens",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "v3_train",
+     "run": "eps_5116"
+    },
+    "order": 131
+   },
+   {
+    "unit": "v2_eps_4101__main_1x",
+    "kind": "rl",
+    "label": "v2_eps_4101",
+    "mode": "v2",
+    "train_seed": 4101,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4101/final.zip",
+     "model_sha256": "319e15d6f776bc08cf3781b847b199eb194dd1fd636cf7c2d5f811c7952184d8"
+    },
+    "order": 132
+   },
+   {
+    "unit": "v2_eps_4102__main_1x",
+    "kind": "rl",
+    "label": "v2_eps_4102",
+    "mode": "v2",
+    "train_seed": 4102,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4102/final.zip",
+     "model_sha256": "1700147c614471e6973025e4b7934287e63dce631f29f85df19d18c54d030c5b"
+    },
+    "order": 133
+   },
+   {
+    "unit": "v2_eps_4103__main_1x",
+    "kind": "rl",
+    "label": "v2_eps_4103",
+    "mode": "v2",
+    "train_seed": 4103,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4103/final.zip",
+     "model_sha256": "936513889cc7d5feaade5cccafaa6a7ab56ff7275b1169a94df979257260b95b"
+    },
+    "order": 134
+   },
+   {
+    "unit": "v2_eps_4104__main_1x",
+    "kind": "rl",
+    "label": "v2_eps_4104",
+    "mode": "v2",
+    "train_seed": 4104,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4104/final.zip",
+     "model_sha256": "6d8f05ded79cdc6081b6b68dfe42e99d88ec41ce542e784b3695939e24e991d3"
+    },
+    "order": 135
+   },
+   {
+    "unit": "v2_eps_4105__main_1x",
+    "kind": "rl",
+    "label": "v2_eps_4105",
+    "mode": "v2",
+    "train_seed": 4105,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4105/final.zip",
+     "model_sha256": "69f6f79290e604da38e3996d3406f8d7c5c3b0023319d466839cd64024770e4d"
+    },
+    "order": 136
+   },
+   {
+    "unit": "v2_eps_4106__main_1x",
+    "kind": "rl",
+    "label": "v2_eps_4106",
+    "mode": "v2",
+    "train_seed": 4106,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4106/final.zip",
+     "model_sha256": "6bc681f866fa2d7a0a38a1c15cd7824594a664cb082cafe2e782abbdbf7d146c"
+    },
+    "order": 137
+   },
+   {
+    "unit": "v2_eps_4107__main_1x",
+    "kind": "rl",
+    "label": "v2_eps_4107",
+    "mode": "v2",
+    "train_seed": 4107,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4107/final.zip",
+     "model_sha256": "89a57013f9b0fe4ed6845d3458229fee8e297a96f53a80f760dbe7264ff1ff2a"
+    },
+    "order": 138
+   },
+   {
+    "unit": "v2_eps_4108__main_1x",
+    "kind": "rl",
+    "label": "v2_eps_4108",
+    "mode": "v2",
+    "train_seed": 4108,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4108/final.zip",
+     "model_sha256": "7c1c67eeef1b1d70ede4a53b08045a1343841e912eec31afb12d3a001409cf07"
+    },
+    "order": 139
+   },
+   {
+    "unit": "v2_eps_4109__main_1x",
+    "kind": "rl",
+    "label": "v2_eps_4109",
+    "mode": "v2",
+    "train_seed": 4109,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4109/final.zip",
+     "model_sha256": "0cc52f3fb00fa5713785e8cd765bb5eb68e72bfe48e1969eee53243038cd4818"
+    },
+    "order": 140
+   },
+   {
+    "unit": "v2_eps_4110__main_1x",
+    "kind": "rl",
+    "label": "v2_eps_4110",
+    "mode": "v2",
+    "train_seed": 4110,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4110/final.zip",
+     "model_sha256": "3d390fa71f505b11a8ac64212e7828980dc2cc91359866b8308277fdf4035c48"
+    },
+    "order": 141
+   },
+   {
+    "unit": "v2_eps_4111__main_1x",
+    "kind": "rl",
+    "label": "v2_eps_4111",
+    "mode": "v2",
+    "train_seed": 4111,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4111/final.zip",
+     "model_sha256": "1431b269bcc52358d73bffa5299b483dbebeab109a60e1852135206cd7d4c311"
+    },
+    "order": 142
+   },
+   {
+    "unit": "v2_eps_4112__main_1x",
+    "kind": "rl",
+    "label": "v2_eps_4112",
+    "mode": "v2",
+    "train_seed": 4112,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4112/final.zip",
+     "model_sha256": "9a6212c0c6cfba251290a5b42d25aaf6a61917db9dd7a2cdf596f885b9516b8e"
+    },
+    "order": 143
+   },
+   {
+    "unit": "v2_eps_4113__main_1x",
+    "kind": "rl",
+    "label": "v2_eps_4113",
+    "mode": "v2",
+    "train_seed": 4113,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4113/final.zip",
+     "model_sha256": "16294e4707ff3dcbe5559799a4cd55a8668ece9483ce796b37f429af0448da9a"
+    },
+    "order": 144
+   },
+   {
+    "unit": "v2_eps_4114__main_1x",
+    "kind": "rl",
+    "label": "v2_eps_4114",
+    "mode": "v2",
+    "train_seed": 4114,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4114/final.zip",
+     "model_sha256": "2cac05e86d78b3a5d1d8cc0dd5399f9b646665f56257aa897a3ce42776499788"
+    },
+    "order": 145
+   },
+   {
+    "unit": "v2_eps_4115__main_1x",
+    "kind": "rl",
+    "label": "v2_eps_4115",
+    "mode": "v2",
+    "train_seed": 4115,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4115/final.zip",
+     "model_sha256": "9a66f17010a6ae37ac679e8254b30b4c5a9ede74c66cf76021a8bec785f3ff3d"
+    },
+    "order": 146
+   },
+   {
+    "unit": "v2_eps_4116__main_1x",
+    "kind": "rl",
+    "label": "v2_eps_4116",
+    "mode": "v2",
+    "train_seed": 4116,
+    "scenario": "main",
+    "density": "1x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4116/final.zip",
+     "model_sha256": "3ebaff4274ca2247701de55bb649bcc6769fb486c56d87023d02d1de3c842859"
+    },
+    "order": 147
+   },
+   {
+    "unit": "v2_eps_4101__main_2x",
+    "kind": "rl",
+    "label": "v2_eps_4101",
+    "mode": "v2",
+    "train_seed": 4101,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4101/final.zip",
+     "model_sha256": "319e15d6f776bc08cf3781b847b199eb194dd1fd636cf7c2d5f811c7952184d8"
+    },
+    "order": 148
+   },
+   {
+    "unit": "v2_eps_4102__main_2x",
+    "kind": "rl",
+    "label": "v2_eps_4102",
+    "mode": "v2",
+    "train_seed": 4102,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4102/final.zip",
+     "model_sha256": "1700147c614471e6973025e4b7934287e63dce631f29f85df19d18c54d030c5b"
+    },
+    "order": 149
+   },
+   {
+    "unit": "v2_eps_4103__main_2x",
+    "kind": "rl",
+    "label": "v2_eps_4103",
+    "mode": "v2",
+    "train_seed": 4103,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4103/final.zip",
+     "model_sha256": "936513889cc7d5feaade5cccafaa6a7ab56ff7275b1169a94df979257260b95b"
+    },
+    "order": 150
+   },
+   {
+    "unit": "v2_eps_4104__main_2x",
+    "kind": "rl",
+    "label": "v2_eps_4104",
+    "mode": "v2",
+    "train_seed": 4104,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4104/final.zip",
+     "model_sha256": "6d8f05ded79cdc6081b6b68dfe42e99d88ec41ce542e784b3695939e24e991d3"
+    },
+    "order": 151
+   },
+   {
+    "unit": "v2_eps_4105__main_2x",
+    "kind": "rl",
+    "label": "v2_eps_4105",
+    "mode": "v2",
+    "train_seed": 4105,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4105/final.zip",
+     "model_sha256": "69f6f79290e604da38e3996d3406f8d7c5c3b0023319d466839cd64024770e4d"
+    },
+    "order": 152
+   },
+   {
+    "unit": "v2_eps_4106__main_2x",
+    "kind": "rl",
+    "label": "v2_eps_4106",
+    "mode": "v2",
+    "train_seed": 4106,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4106/final.zip",
+     "model_sha256": "6bc681f866fa2d7a0a38a1c15cd7824594a664cb082cafe2e782abbdbf7d146c"
+    },
+    "order": 153
+   },
+   {
+    "unit": "v2_eps_4107__main_2x",
+    "kind": "rl",
+    "label": "v2_eps_4107",
+    "mode": "v2",
+    "train_seed": 4107,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4107/final.zip",
+     "model_sha256": "89a57013f9b0fe4ed6845d3458229fee8e297a96f53a80f760dbe7264ff1ff2a"
+    },
+    "order": 154
+   },
+   {
+    "unit": "v2_eps_4108__main_2x",
+    "kind": "rl",
+    "label": "v2_eps_4108",
+    "mode": "v2",
+    "train_seed": 4108,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4108/final.zip",
+     "model_sha256": "7c1c67eeef1b1d70ede4a53b08045a1343841e912eec31afb12d3a001409cf07"
+    },
+    "order": 155
+   },
+   {
+    "unit": "v2_eps_4109__main_2x",
+    "kind": "rl",
+    "label": "v2_eps_4109",
+    "mode": "v2",
+    "train_seed": 4109,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4109/final.zip",
+     "model_sha256": "0cc52f3fb00fa5713785e8cd765bb5eb68e72bfe48e1969eee53243038cd4818"
+    },
+    "order": 156
+   },
+   {
+    "unit": "v2_eps_4110__main_2x",
+    "kind": "rl",
+    "label": "v2_eps_4110",
+    "mode": "v2",
+    "train_seed": 4110,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4110/final.zip",
+     "model_sha256": "3d390fa71f505b11a8ac64212e7828980dc2cc91359866b8308277fdf4035c48"
+    },
+    "order": 157
+   },
+   {
+    "unit": "v2_eps_4111__main_2x",
+    "kind": "rl",
+    "label": "v2_eps_4111",
+    "mode": "v2",
+    "train_seed": 4111,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4111/final.zip",
+     "model_sha256": "1431b269bcc52358d73bffa5299b483dbebeab109a60e1852135206cd7d4c311"
+    },
+    "order": 158
+   },
+   {
+    "unit": "v2_eps_4112__main_2x",
+    "kind": "rl",
+    "label": "v2_eps_4112",
+    "mode": "v2",
+    "train_seed": 4112,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4112/final.zip",
+     "model_sha256": "9a6212c0c6cfba251290a5b42d25aaf6a61917db9dd7a2cdf596f885b9516b8e"
+    },
+    "order": 159
+   },
+   {
+    "unit": "v2_eps_4113__main_2x",
+    "kind": "rl",
+    "label": "v2_eps_4113",
+    "mode": "v2",
+    "train_seed": 4113,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4113/final.zip",
+     "model_sha256": "16294e4707ff3dcbe5559799a4cd55a8668ece9483ce796b37f429af0448da9a"
+    },
+    "order": 160
+   },
+   {
+    "unit": "v2_eps_4114__main_2x",
+    "kind": "rl",
+    "label": "v2_eps_4114",
+    "mode": "v2",
+    "train_seed": 4114,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4114/final.zip",
+     "model_sha256": "2cac05e86d78b3a5d1d8cc0dd5399f9b646665f56257aa897a3ce42776499788"
+    },
+    "order": 161
+   },
+   {
+    "unit": "v2_eps_4115__main_2x",
+    "kind": "rl",
+    "label": "v2_eps_4115",
+    "mode": "v2",
+    "train_seed": 4115,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4115/final.zip",
+     "model_sha256": "9a66f17010a6ae37ac679e8254b30b4c5a9ede74c66cf76021a8bec785f3ff3d"
+    },
+    "order": 162
+   },
+   {
+    "unit": "v2_eps_4116__main_2x",
+    "kind": "rl",
+    "label": "v2_eps_4116",
+    "mode": "v2",
+    "train_seed": 4116,
+    "scenario": "main",
+    "density": "2x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4116/final.zip",
+     "model_sha256": "3ebaff4274ca2247701de55bb649bcc6769fb486c56d87023d02d1de3c842859"
+    },
+    "order": 163
+   },
+   {
+    "unit": "v2_eps_4101__main_3x",
+    "kind": "rl",
+    "label": "v2_eps_4101",
+    "mode": "v2",
+    "train_seed": 4101,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4101/final.zip",
+     "model_sha256": "319e15d6f776bc08cf3781b847b199eb194dd1fd636cf7c2d5f811c7952184d8"
+    },
+    "order": 164
+   },
+   {
+    "unit": "v2_eps_4102__main_3x",
+    "kind": "rl",
+    "label": "v2_eps_4102",
+    "mode": "v2",
+    "train_seed": 4102,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4102/final.zip",
+     "model_sha256": "1700147c614471e6973025e4b7934287e63dce631f29f85df19d18c54d030c5b"
+    },
+    "order": 165
+   },
+   {
+    "unit": "v2_eps_4103__main_3x",
+    "kind": "rl",
+    "label": "v2_eps_4103",
+    "mode": "v2",
+    "train_seed": 4103,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4103/final.zip",
+     "model_sha256": "936513889cc7d5feaade5cccafaa6a7ab56ff7275b1169a94df979257260b95b"
+    },
+    "order": 166
+   },
+   {
+    "unit": "v2_eps_4104__main_3x",
+    "kind": "rl",
+    "label": "v2_eps_4104",
+    "mode": "v2",
+    "train_seed": 4104,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4104/final.zip",
+     "model_sha256": "6d8f05ded79cdc6081b6b68dfe42e99d88ec41ce542e784b3695939e24e991d3"
+    },
+    "order": 167
+   },
+   {
+    "unit": "v2_eps_4105__main_3x",
+    "kind": "rl",
+    "label": "v2_eps_4105",
+    "mode": "v2",
+    "train_seed": 4105,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4105/final.zip",
+     "model_sha256": "69f6f79290e604da38e3996d3406f8d7c5c3b0023319d466839cd64024770e4d"
+    },
+    "order": 168
+   },
+   {
+    "unit": "v2_eps_4106__main_3x",
+    "kind": "rl",
+    "label": "v2_eps_4106",
+    "mode": "v2",
+    "train_seed": 4106,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4106/final.zip",
+     "model_sha256": "6bc681f866fa2d7a0a38a1c15cd7824594a664cb082cafe2e782abbdbf7d146c"
+    },
+    "order": 169
+   },
+   {
+    "unit": "v2_eps_4107__main_3x",
+    "kind": "rl",
+    "label": "v2_eps_4107",
+    "mode": "v2",
+    "train_seed": 4107,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4107/final.zip",
+     "model_sha256": "89a57013f9b0fe4ed6845d3458229fee8e297a96f53a80f760dbe7264ff1ff2a"
+    },
+    "order": 170
+   },
+   {
+    "unit": "v2_eps_4108__main_3x",
+    "kind": "rl",
+    "label": "v2_eps_4108",
+    "mode": "v2",
+    "train_seed": 4108,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4108/final.zip",
+     "model_sha256": "7c1c67eeef1b1d70ede4a53b08045a1343841e912eec31afb12d3a001409cf07"
+    },
+    "order": 171
+   },
+   {
+    "unit": "v2_eps_4109__main_3x",
+    "kind": "rl",
+    "label": "v2_eps_4109",
+    "mode": "v2",
+    "train_seed": 4109,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4109/final.zip",
+     "model_sha256": "0cc52f3fb00fa5713785e8cd765bb5eb68e72bfe48e1969eee53243038cd4818"
+    },
+    "order": 172
+   },
+   {
+    "unit": "v2_eps_4110__main_3x",
+    "kind": "rl",
+    "label": "v2_eps_4110",
+    "mode": "v2",
+    "train_seed": 4110,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4110/final.zip",
+     "model_sha256": "3d390fa71f505b11a8ac64212e7828980dc2cc91359866b8308277fdf4035c48"
+    },
+    "order": 173
+   },
+   {
+    "unit": "v2_eps_4111__main_3x",
+    "kind": "rl",
+    "label": "v2_eps_4111",
+    "mode": "v2",
+    "train_seed": 4111,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4111/final.zip",
+     "model_sha256": "1431b269bcc52358d73bffa5299b483dbebeab109a60e1852135206cd7d4c311"
+    },
+    "order": 174
+   },
+   {
+    "unit": "v2_eps_4112__main_3x",
+    "kind": "rl",
+    "label": "v2_eps_4112",
+    "mode": "v2",
+    "train_seed": 4112,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4112/final.zip",
+     "model_sha256": "9a6212c0c6cfba251290a5b42d25aaf6a61917db9dd7a2cdf596f885b9516b8e"
+    },
+    "order": 175
+   },
+   {
+    "unit": "v2_eps_4113__main_3x",
+    "kind": "rl",
+    "label": "v2_eps_4113",
+    "mode": "v2",
+    "train_seed": 4113,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4113/final.zip",
+     "model_sha256": "16294e4707ff3dcbe5559799a4cd55a8668ece9483ce796b37f429af0448da9a"
+    },
+    "order": 176
+   },
+   {
+    "unit": "v2_eps_4114__main_3x",
+    "kind": "rl",
+    "label": "v2_eps_4114",
+    "mode": "v2",
+    "train_seed": 4114,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4114/final.zip",
+     "model_sha256": "2cac05e86d78b3a5d1d8cc0dd5399f9b646665f56257aa897a3ce42776499788"
+    },
+    "order": 177
+   },
+   {
+    "unit": "v2_eps_4115__main_3x",
+    "kind": "rl",
+    "label": "v2_eps_4115",
+    "mode": "v2",
+    "train_seed": 4115,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4115/final.zip",
+     "model_sha256": "9a66f17010a6ae37ac679e8254b30b4c5a9ede74c66cf76021a8bec785f3ff3d"
+    },
+    "order": 178
+   },
+   {
+    "unit": "v2_eps_4116__main_3x",
+    "kind": "rl",
+    "label": "v2_eps_4116",
+    "mode": "v2",
+    "train_seed": 4116,
+    "scenario": "main",
+    "density": "3x",
+    "block": "eval",
+    "model": {
+     "source": "kaggle-runs",
+     "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4116/final.zip",
+     "model_sha256": "3ebaff4274ca2247701de55bb649bcc6769fb486c56d87023d02d1de3c842859"
+    },
+    "order": 179
+   }
+  ]
+ },
+ "v2_models": [
+  {
+   "name": "eps_4101",
+   "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4101/final.zip",
+   "model_sha256": "319e15d6f776bc08cf3781b847b199eb194dd1fd636cf7c2d5f811c7952184d8"
+  },
+  {
+   "name": "eps_4102",
+   "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4102/final.zip",
+   "model_sha256": "1700147c614471e6973025e4b7934287e63dce631f29f85df19d18c54d030c5b"
+  },
+  {
+   "name": "eps_4103",
+   "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4103/final.zip",
+   "model_sha256": "936513889cc7d5feaade5cccafaa6a7ab56ff7275b1169a94df979257260b95b"
+  },
+  {
+   "name": "eps_4104",
+   "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4104/final.zip",
+   "model_sha256": "6d8f05ded79cdc6081b6b68dfe42e99d88ec41ce542e784b3695939e24e991d3"
+  },
+  {
+   "name": "eps_4105",
+   "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4105/final.zip",
+   "model_sha256": "69f6f79290e604da38e3996d3406f8d7c5c3b0023319d466839cd64024770e4d"
+  },
+  {
+   "name": "eps_4106",
+   "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4106/final.zip",
+   "model_sha256": "6bc681f866fa2d7a0a38a1c15cd7824594a664cb082cafe2e782abbdbf7d146c"
+  },
+  {
+   "name": "eps_4107",
+   "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4107/final.zip",
+   "model_sha256": "89a57013f9b0fe4ed6845d3458229fee8e297a96f53a80f760dbe7264ff1ff2a"
+  },
+  {
+   "name": "eps_4108",
+   "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4108/final.zip",
+   "model_sha256": "7c1c67eeef1b1d70ede4a53b08045a1343841e912eec31afb12d3a001409cf07"
+  },
+  {
+   "name": "eps_4109",
+   "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4109/final.zip",
+   "model_sha256": "0cc52f3fb00fa5713785e8cd765bb5eb68e72bfe48e1969eee53243038cd4818"
+  },
+  {
+   "name": "eps_4110",
+   "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4110/final.zip",
+   "model_sha256": "3d390fa71f505b11a8ac64212e7828980dc2cc91359866b8308277fdf4035c48"
+  },
+  {
+   "name": "eps_4111",
+   "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4111/final.zip",
+   "model_sha256": "1431b269bcc52358d73bffa5299b483dbebeab109a60e1852135206cd7d4c311"
+  },
+  {
+   "name": "eps_4112",
+   "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4112/final.zip",
+   "model_sha256": "9a6212c0c6cfba251290a5b42d25aaf6a61917db9dd7a2cdf596f885b9516b8e"
+  },
+  {
+   "name": "eps_4113",
+   "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4113/final.zip",
+   "model_sha256": "16294e4707ff3dcbe5559799a4cd55a8668ece9483ce796b37f429af0448da9a"
+  },
+  {
+   "name": "eps_4114",
+   "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4114/final.zip",
+   "model_sha256": "2cac05e86d78b3a5d1d8cc0dd5399f9b646665f56257aa897a3ce42776499788"
+  },
+  {
+   "name": "eps_4115",
+   "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4115/final.zip",
+   "model_sha256": "9a66f17010a6ae37ac679e8254b30b4c5a9ede74c66cf76021a8bec785f3ff3d"
+  },
+  {
+   "name": "eps_4116",
+   "model_path": "rl/results/real_plan_study/phase_b_v2/eps_4116/final.zip",
+   "model_sha256": "3ebaff4274ca2247701de55bb649bcc6769fb486c56d87023d02d1de3c842859"
+  }
+ ],
+ "gate": {
+  "health_csv": "rl/results/real_plan_study/phase_b_v2/health/health_episodes.csv",
+  "health_commit": "831acc1",
+  "health_csv_sha256": "3ad66c761a9027b71e38c70932efb7df294d8d52b1b05cc93f6f21d050b4475c",
+  "episodes": [
+   {
+    "tag": "gate_v2_eps_4101_main_1x_101_0809",
+    "kind": "rl",
+    "model": "eps_4101",
+    "mode": "v2",
+    "density": "1x",
+    "health_tag": "eps_4101_1x_101"
+   },
+   {
+    "tag": "gate_replica-3-20_main_1x_101_0809",
+    "kind": "baseline",
+    "ctrl": "replica:3:20",
+    "mode": "v2",
+    "density": "1x",
+    "health_tag": "replica-3-20_1x_101"
+   },
+   {
+    "tag": "gate_v3mode_eps_4102_main_2x_101_0809",
+    "kind": "rl",
+    "model": "eps_4102",
+    "mode": "v3",
+    "density": "2x",
+    "health_tag": null
+   },
+   {
+    "tag": "gate_v3mode_eps_4101_main_3x_101_0809",
+    "kind": "rl",
+    "model": "eps_4101",
+    "mode": "v3",
+    "density": "3x",
+    "health_tag": null
+   }
+  ],
+  "seed": 101,
+  "window": "0809",
+  "scenario": "main",
+  "mac_reference": "rl/cloud/reference/v3/gate_episodes_mac.csv",
+  "mac_reference_sha256": "988325bed62f861c945006d260b2ef79bb1409aad25cf2bb97e566089fe16cfc"
+ }
+}

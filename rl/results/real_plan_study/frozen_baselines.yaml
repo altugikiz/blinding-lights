@@ -1,0 +1,19 @@
+# Frozen baseline parameters, real-plan study (PREREGISTRATION §6, Amendment 1 g).
+# Selected on validation seeds 101/102 x windows 0809/1700 x densities 1.5x/2x (main scenario).
+# Selection script rl/real_plan_study/rp_tune_select.py, code at commit 234e254. Do not edit.
+municipal_replica:
+  g_p_s: 3
+  d_det_m: 20
+  spec: "replica:3:20"
+  rule: "0-gridlock rule"
+  validation_mean_car_delay_s: 24.392
+  validation_mean_tram_delay_s: 5.180
+  validation_gridlocks: 0
+mp_ptsp_adapted:
+  mode: headlink
+  tram_detection_m: 100
+  spec: "mp:headlink"
+  rule: "0-gridlock rule"
+  validation_mean_car_delay_s: 22.386
+  validation_mean_tram_delay_s: 5.511
+  validation_gridlocks: 0

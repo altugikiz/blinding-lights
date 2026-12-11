@@ -1,0 +1,144 @@
+{
+ "test": "(d) baselines byte-identical",
+ "batch_rc": 0,
+ "batch_seconds": 284.4,
+ "selection112_vs_stored": {
+  "episodes": 112,
+  "rows_v1_fields_equal": 112,
+  "greens_byte_equal": 112,
+  "enforced_firings_total": 0,
+  "shadow_points_total": 67,
+  "shadow_differs_total": 30,
+  "per_controller": {
+   "mp:full": {
+    "episodes": 8,
+    "shadow_points": 24,
+    "shadow_differs": 11,
+    "episodes_with_shadow": 8,
+    "episodes_action_would_differ": 5
+   },
+   "mp:headlink": {
+    "episodes": 8,
+    "shadow_points": 37,
+    "shadow_differs": 18,
+    "episodes_with_shadow": 8,
+    "episodes_action_would_differ": 7
+   },
+   "replica:2:20": {
+    "episodes": 8,
+    "shadow_points": 0,
+    "shadow_differs": 0,
+    "episodes_with_shadow": 0,
+    "episodes_action_would_differ": 0
+   },
+   "replica:2:40": {
+    "episodes": 8,
+    "shadow_points": 0,
+    "shadow_differs": 0,
+    "episodes_with_shadow": 0,
+    "episodes_action_would_differ": 0
+   },
+   "replica:2:60": {
+    "episodes": 8,
+    "shadow_points": 0,
+    "shadow_differs": 0,
+    "episodes_with_shadow": 0,
+    "episodes_action_would_differ": 0
+   },
+   "replica:3:20": {
+    "episodes": 8,
+    "shadow_points": 0,
+    "shadow_differs": 0,
+    "episodes_with_shadow": 0,
+    "episodes_action_would_differ": 0
+   },
+   "replica:3:40": {
+    "episodes": 8,
+    "shadow_points": 0,
+    "shadow_differs": 0,
+    "episodes_with_shadow": 0,
+    "episodes_action_would_differ": 0
+   },
+   "replica:3:60": {
+    "episodes": 8,
+    "shadow_points": 2,
+    "shadow_differs": 1,
+    "episodes_with_shadow": 1,
+    "episodes_action_would_differ": 1
+   },
+   "replica:4:20": {
+    "episodes": 8,
+    "shadow_points": 1,
+    "shadow_differs": 0,
+    "episodes_with_shadow": 1,
+    "episodes_action_would_differ": 0
+   },
+   "replica:4:40": {
+    "episodes": 8,
+    "shadow_points": 0,
+    "shadow_differs": 0,
+    "episodes_with_shadow": 0,
+    "episodes_action_would_differ": 0
+   },
+   "replica:4:60": {
+    "episodes": 8,
+    "shadow_points": 0,
+    "shadow_differs": 0,
+    "episodes_with_shadow": 0,
+    "episodes_action_would_differ": 0
+   },
+   "replica:5:20": {
+    "episodes": 8,
+    "shadow_points": 1,
+    "shadow_differs": 0,
+    "episodes_with_shadow": 1,
+    "episodes_action_would_differ": 0
+   },
+   "replica:5:40": {
+    "episodes": 8,
+    "shadow_points": 1,
+    "shadow_differs": 0,
+    "episodes_with_shadow": 1,
+    "episodes_action_would_differ": 0
+   },
+   "replica:5:60": {
+    "episodes": 8,
+    "shadow_points": 1,
+    "shadow_differs": 0,
+    "episodes_with_shadow": 1,
+    "episodes_action_would_differ": 0
+   }
+  },
+  "pass": true
+ },
+ "selection112_mismatches_first5": [],
+ "inert_flag_baselines": [
+  {
+   "ctrl": "replica:3:20",
+   "density": "2x",
+   "fields_compared": 52,
+   "diffs": {},
+   "greens_equal": true,
+   "fx_starts_with_flag": 0
+  },
+  {
+   "ctrl": "mp:headlink",
+   "density": "3x",
+   "fields_compared": 52,
+   "diffs": {},
+   "greens_equal": true,
+   "fx_starts_with_flag": 0
+  },
+  {
+   "ctrl": "fixed",
+   "density": "3x",
+   "fields_compared": 52,
+   "diffs": {},
+   "greens_equal": true,
+   "fx_starts_with_flag": 0
+  }
+ ],
+ "pass": true,
+ "wall_s": 284.5,
+ "date": "2026-12-09 22:49"
+}

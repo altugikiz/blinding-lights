@@ -1,0 +1,33 @@
+{
+ "episodes": 18,
+ "rows_v1_fields_equal": 18,
+ "greens_byte_equal": 18,
+ "enforced_firings_total": 0,
+ "shadow_points_total": 926,
+ "shadow_differs_total": 727,
+ "mismatches": [],
+ "per_controller": {
+  "fixed": {
+   "episodes": 6,
+   "shadow_points": 861,
+   "shadow_differs": 683,
+   "episodes_with_shadow": 6,
+   "episodes_action_would_differ": 6
+  },
+  "mp:headlink": {
+   "episodes": 6,
+   "shadow_points": 50,
+   "shadow_differs": 38,
+   "episodes_with_shadow": 4,
+   "episodes_action_would_differ": 3
+  },
+  "replica:3:20": {
+   "episodes": 6,
+   "shadow_points": 15,
+   "shadow_differs": 6,
+   "episodes_with_shadow": 2,
+   "episodes_action_would_differ": 2
+  }
+ },
+ "pass": true
+}

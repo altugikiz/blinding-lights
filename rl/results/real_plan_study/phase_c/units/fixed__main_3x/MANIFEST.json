@@ -1,0 +1,59 @@
+{
+ "unit": "fixed__main_3x",
+ "complete": true,
+ "dry_run": false,
+ "note": "Phase C evaluation unit",
+ "n_episodes": 40,
+ "seeds": [
+  10001,
+  10002,
+  10003,
+  10004,
+  10005,
+  10006,
+  10007,
+  10008,
+  10009,
+  10010,
+  10011,
+  10012,
+  10013,
+  10014,
+  10015,
+  10016,
+  10017,
+  10018,
+  10019,
+  10020
+ ],
+ "windows": [
+  "0809",
+  "1700"
+ ],
+ "label": "fixed",
+ "kind": "baseline",
+ "design": "v2",
+ "scenario": "main",
+ "density": "3x",
+ "model_path": null,
+ "model_sha256": null,
+ "ctrl": "fixed",
+ "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+ "cpu_check": {
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": true,
+  "bypassed": false,
+  "pass": true
+ },
+ "lane": 0,
+ "lanes": 3,
+ "session_stamp": "20261209-081314",
+ "wall_s": 189.1,
+ "code_head": "0593fec186454cf74c08d95b8127c35748b26934",
+ "jobs_sha256": "d162eb679ec8f4826476e5982d60c20f2b82afea89dae80735d0b3cd7bd63c56",
+ "files": {
+  "episodes.csv": "f371f19f5b9c9d2d3c945dc3bda3040a1e190b24bc6345a612824e4114d87d36",
+  "greens.csv.gz": "742453cbb2ee8d50b50bf9b9e9a94cff7ed2fc39bccaa7ca081eb10f1b2db457"
+ }
+}

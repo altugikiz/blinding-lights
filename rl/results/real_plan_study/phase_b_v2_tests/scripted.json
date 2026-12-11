@@ -1,0 +1,153 @@
+[
+ {
+  "policy": "skip_P3P4",
+  "design": "v2",
+  "maxred_enforced": 1,
+  "car_e3": 152.98,
+  "tram_delay": 3.46,
+  "gridlock": 0,
+  "n_arrived_cars": 449,
+  "n_scheduled_cars": 483,
+  "force_firings": 0,
+  "delay_backlog": 0,
+  "coll_normal": 0,
+  "coll_internal": 0,
+  "teleports": 0,
+  "greens_per_phase": {
+   "P1": 42,
+   "P2": 21,
+   "P3": 18,
+   "P4": 19,
+   "PT": 10
+  },
+  "maxred_firings": 37,
+  "maxred_firings_P1": 0,
+  "maxred_firings_P2": 3,
+  "maxred_firings_P3": 17,
+  "maxred_firings_P4": 17,
+  "backlog_end": 0,
+  "firing_events_first5": [
+   [
+    186.0,
+    "P3",
+    186.0
+   ],
+   [
+    200.0,
+    "P4",
+    200.0
+   ],
+   [
+    385.0,
+    "P3",
+    185.0
+   ],
+   [
+    399.0,
+    "P4",
+    185.0
+   ],
+   [
+    495.0,
+    "P2",
+    169.0
+   ]
+  ]
+ },
+ {
+  "policy": "skip_P3",
+  "design": "v2",
+  "maxred_enforced": 1,
+  "car_e3": 129.98,
+  "tram_delay": 2.69,
+  "gridlock": 0,
+  "n_arrived_cars": 455,
+  "n_scheduled_cars": 483,
+  "force_firings": 0,
+  "delay_backlog": 0,
+  "coll_normal": 0,
+  "coll_internal": 0,
+  "teleports": 0,
+  "greens_per_phase": {
+   "P1": 23,
+   "P2": 19,
+   "P4": 38,
+   "P3": 18,
+   "PT": 10
+  },
+  "maxred_firings": 27,
+  "maxred_firings_P1": 3,
+  "maxred_firings_P2": 7,
+  "maxred_firings_P3": 17,
+  "maxred_firings_P4": 0,
+  "backlog_end": 0,
+  "firing_events_first5": [
+   [
+    186.0,
+    "P3",
+    186.0
+   ],
+   [
+    275.0,
+    "P2",
+    169.0
+   ],
+   [
+    386.0,
+    "P3",
+    186.0
+   ],
+   [
+    498.0,
+    "P2",
+    172.0
+   ],
+   [
+    585.0,
+    "P3",
+    185.0
+   ]
+  ]
+ },
+ {
+  "policy": "skip_P3P4",
+  "design": "v1",
+  "maxred_enforced": 0,
+  "car_e3": 502.35,
+  "tram_delay": 4.24,
+  "gridlock": 1,
+  "n_arrived_cars": 201,
+  "n_scheduled_cars": 483,
+  "force_firings": 0,
+  "delay_backlog": 48283.6,
+  "coll_normal": 0,
+  "coll_internal": 0,
+  "teleports": 0,
+  "greens_per_phase": {
+   "P1": 38,
+   "P2": 29,
+   "PT": 10
+  }
+ },
+ {
+  "policy": "skip_P3",
+  "design": "v1",
+  "maxred_enforced": 0,
+  "car_e3": 479.08,
+  "tram_delay": 1.67,
+  "gridlock": 1,
+  "n_arrived_cars": 214,
+  "n_scheduled_cars": 483,
+  "force_firings": 0,
+  "delay_backlog": 35706.2,
+  "coll_normal": 0,
+  "coll_internal": 0,
+  "teleports": 0,
+  "greens_per_phase": {
+   "P1": 23,
+   "P2": 22,
+   "P4": 32,
+   "PT": 10
+  }
+ }
+]

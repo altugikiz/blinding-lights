@@ -1,0 +1,29 @@
+{
+ "command": "cd rl/real_plan_study && python rp_train.py --seed 4101 --steps 10000 --ckpt-interval 2500 --out-dir ../results/real_plan_study/smoke/run_A",
+ "source_dir": "rl/results/real_plan_study/smoke/run_A",
+ "hash_definition": "make_reference.params_sha256 (policy.pth state dict: name, dtype, shape, bytes)",
+ "policy_params_sha256": {
+  "ck_2500_steps.zip": "028a1bd2a62e4aa1d477566b33f4512d32105625988e377c0000c3b581d64ad8",
+  "ck_5000_steps.zip": "1a6c1d5a2386cbf9e843b342eaff1f191a13d31de6cb8840485731f0dbdd554f",
+  "ck_7500_steps.zip": "f688b3dc172ebefb5da0d276500bbc22a30d725a17e1e26ccd528fd5c62e73d4",
+  "ck_10000_steps.zip": "ee60e459c856d37b26221c62d648816b11cdfcc032e68078102c998c990fa08b",
+  "final.zip": "fae49c109a4061311779b0d06e797fa785644b69539348ff99097d79d972e821"
+ },
+ "local_copies_cross_check": {
+  "par4_copy1": {
+   "all_equal_to_run_A": true
+  },
+  "par4_copy2": {
+   "all_equal_to_run_A": true
+  },
+  "par4_copy3": {
+   "all_equal_to_run_A": true
+  },
+  "par4_copy4": {
+   "all_equal_to_run_A": true
+  },
+  "run_B": {
+   "all_equal_to_run_A": true
+  }
+ }
+}

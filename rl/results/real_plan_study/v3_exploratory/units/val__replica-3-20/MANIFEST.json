@@ -1,0 +1,43 @@
+{
+ "unit": "val__replica-3-20",
+ "complete": true,
+ "exploratory": true,
+ "dry_run": false,
+ "note": "v3 exploratory unit (Amendment 5)",
+ "n_episodes": 8,
+ "block": "validation",
+ "seeds": [
+  101,
+  102
+ ],
+ "windows": [
+  "0809",
+  "1700"
+ ],
+ "label": "replica-3-20",
+ "kind": "baseline",
+ "mode": "v2",
+ "scenario": "main",
+ "density": "val",
+ "ctrl": "replica:3:20",
+ "model": {},
+ "model_sha256": null,
+ "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+ "cpu_check": {
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "required": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "match": true,
+  "bypassed": false,
+  "pass": true
+ },
+ "lane": 1,
+ "lanes": 3,
+ "session_stamp": "20261210-134939",
+ "wall_s": 62.1,
+ "code_head": "34f9d40dfc891c5bcab8ac8b7cad299b128c6b44",
+ "jobs_sha256": "33fd7c03b119998abd6e21e0303b9f5766eed276694f6a10e2b54265bf5baee7",
+ "files": {
+  "episodes.csv": "ca7ef9f2f7a0f50b1227d5a50cc2e6d44f4b8471f892a529505831aff7295e35",
+  "greens.csv.gz": "f6c12087824feba4121c9c1a4e63a9a119784fa15dd23da5643ae068f8ba9970"
+ }
+}
