@@ -37,6 +37,7 @@ Default "fixed" = v2, unchanged.
 from __future__ import annotations
 
 import gzip
+import os
 import shutil
 import subprocess
 import sys
@@ -106,7 +107,8 @@ class RPEnv(gym.Env):
         cmd = [sys.executable, str(C.RL / "make_tram_routes.py"), "--sim-start", start.strftime(fmt),
                "--sim-end", (start + timedelta(hours=1)).strftime(fmt), "--out-file", str(out),
                "--provisional"]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=60,
+                           env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         if r.returncode != 0:
             raise RuntimeError(r.stderr)
         tree = ET.parse(out)

@@ -177,7 +177,7 @@ class Recorder:
 
 
 def lane_speed_map():
-    net = json.load(open(NETDIR/"network.json"))
+    net = json.load(open(NETDIR/"network.json", encoding="utf-8"))
     return {l["id"]: l["speed_limit_ms"] for l in net["lanes"]}, {l["id"] for l in net["lanes"]}
 
 
@@ -433,14 +433,14 @@ def main():
                   for k, v in stored_comparison.items() if v["status"] == "mismatch"]
     if mismatches:
         problems += [f"stored_comparison mismatch {m}" for m in mismatches]
-    (out/"metrics.json").write_text(json.dumps(metrics, indent=1))
+    (out/"metrics.json").write_text(json.dumps(metrics, indent=1), encoding="utf-8", newline="\n")
 
     t0 = min((r[0] for r in sig_rows), default=0)
     t1 = max((r[0] for r in sig_rows), default=0)
     manifest = _manifest(a, amb_depart, t0, t1, out)
     if a4 is not None:
         manifest["a4_ambulance_percentiles"] = a4
-    (out/"manifest.json").write_text(json.dumps(manifest, indent=1))
+    (out/"manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8", newline="\n")
 
     # ── schema validation of written files ──
     schema_problems = SC.validate_folder(out, NETDIR)
@@ -585,7 +585,7 @@ def _num(v):
 
 
 def _write_vehicles(path, veh):
-    with gzip.open(path, "wt", newline="") as f:
+    with gzip.open(path, "wt", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["t", "id", "type", "length_m", "width_m", "x", "y", "angle_deg", "speed_ms",
                     "lane_id", "lane_pos_m", "edge_id", "signals"])
@@ -593,14 +593,14 @@ def _write_vehicles(path, veh):
 
 
 def _write_signals(path, sig_rows):
-    with gzip.open(path, "wt", newline="") as f:
+    with gzip.open(path, "wt", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["t", "state", "phase", "seconds_in_state"])
         w.writerows(sig_rows)
 
 
 def _write_events(path, events):
-    with open(path, "w", newline="") as f:
+    with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["t", "type", "ids", "details"])
         w.writerows(events)
@@ -638,7 +638,7 @@ def _percentile_in_cell(a, metrics):
 
 
 def _manifest(a, amb_depart, t0, t1, out):
-    net = json.load(open(NETDIR/"network.json"))
+    net = json.load(open(NETDIR/"network.json", encoding="utf-8"))
     cs = net["coordinate_system"]
     model_file = "rl/models/final/V3bD_w30_mg60_s0.zip" if a.controller == "RL" else None
     model_sha = sha256_file(RLMODEL) if a.controller == "RL" else None

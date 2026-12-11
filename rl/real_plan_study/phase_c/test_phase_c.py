@@ -58,10 +58,10 @@ def test_non_dry_allows_only_frozen_eval_seeds():
 
 
 def test_tampered_jobs_json_is_refused(tmp_path):
-    j = json.load(open(PE.JOBS_JSON))
+    j = json.load(open(PE.JOBS_JSON, encoding="utf-8"))
     j["eval_seeds"] = list(range(10001, 10022))
     p = tmp_path / "jobs.json"
-    p.write_text(json.dumps(j))
+    p.write_text(json.dumps(j), encoding="utf-8", newline="\n")
     with pytest.raises(PE.SeedError):
         PE.frozen_eval_seeds(p)
     with pytest.raises(PE.SeedError):
@@ -127,7 +127,7 @@ def test_make_jobs_reproduces_frozen_file(tmp_path):
 
 
 def test_jobs_structure():
-    j = json.load(open(PE.JOBS_JSON))
+    j = json.load(open(PE.JOBS_JSON, encoding="utf-8"))
     assert j["n_units"] == len(j["units"]) == 402 and j["n_episodes"] == 16080
     assert j["episodes_per_unit"] == 40 and j["windows"] == ["0809", "1700"]
     assert len({u["unit"] for u in j["units"]}) == 402
@@ -214,7 +214,7 @@ def _write_unit(root: Path, label, design, arm, scen, dens, car, tram, grid):
     pd.DataFrame(rows).to_csv(d / "episodes.csv", index=False)
     h = hashlib.sha256((d / "episodes.csv").read_bytes()).hexdigest()
     json.dump({"unit": unit, "complete": True, "note": "TEST", "dry_run": True, "n_episodes": 40,
-               "cpu": AN.REQUIRED_CPU, "files": {"episodes.csv": h}}, open(d / "MANIFEST.json", "w"))
+               "cpu": AN.REQUIRED_CPU, "files": {"episodes.csv": h}}, open(d / "MANIFEST.json", "w", encoding="utf-8", newline="\n"))
     return {"unit": unit, "label": label, "kind": "baseline" if arm is None else "rl", "design": design, "arm": arm}
 
 
@@ -240,9 +240,9 @@ def _dataset(tmp_path, cand_car, cand_tram, cand_grid, cands=("eps_4101",), extr
     k = len(cands)
     sel = {"dry_run": True, "note": "TEST", "arms": {
         "eps": {"candidates": list(cands), "k": k}, "faithful": {"candidates": [], "k": 0}}}
-    json.dump(sel, open(root / "select" / "SELECTION.json", "w"))
+    json.dump(sel, open(root / "select" / "SELECTION.json", "w", encoding="utf-8", newline="\n"))
     jp = tmp_path / "jobs_TEST.json"
-    json.dump(jobs, open(jp, "w"))
+    json.dump(jobs, open(jp, "w", encoding="utf-8", newline="\n"))
     return root, jp
 
 
@@ -302,16 +302,16 @@ def test_conditions_and_bonferroni(tmp_path):
     assert bool(r("main", "3x", "H2").caveat_info_parity)
     # Bonferroni: the same data with k = 3 candidates (two extra eligible names) fails C1
     shutil.rmtree(out)
-    sel = json.load(open(root / "select" / "SELECTION.json"))
+    sel = json.load(open(root / "select" / "SELECTION.json", encoding="utf-8"))
     sel["arms"]["eps"]["candidates"] = ["eps_4101", "eps_4102", "eps_4103"]
     sel["arms"]["eps"]["k"] = 3
-    json.dump(sel, open(root / "select" / "SELECTION.json", "w"))
+    json.dump(sel, open(root / "select" / "SELECTION.json", "w", encoding="utf-8", newline="\n"))
     AN.main(["--data", str(root), "--jobs", str(jp), "--out", str(out)])
     d = pd.read_csv(out / "decisions.csv")
     h1 = d[(d.candidate == "v2_eps_4101") & (d.scenario == "main") & (d.density == "1x") & (d.comparison == "H1")].iloc[0]
     assert abs(h1.level - (1 - 0.05 / 3)) < 1e-12
     assert 0.5 < h1.car_hi < 0.55 and not h1.C1 and not h1.dominates
-    assert "DRY/TEST DATA" in (out / "RESULTS_PHASE_C.md").read_text()
+    assert "DRY/TEST DATA" in (out / "RESULTS_PHASE_C.md").read_text(encoding="utf-8")
 
 
 def test_failure_criteria_reverse_and_none(tmp_path):
@@ -322,12 +322,12 @@ def test_failure_criteria_reverse_and_none(tmp_path):
     fc = AN.main(["--data", str(root), "--jobs", str(jp), "--out", str(tmp_path / "o1")])
     assert fc["ii_no_H1_or_H2"] is True and fc["iii_reverse_everywhere"] is True and fc["rl_failure"]
     # k = 0 -> criterion (i), no tests
-    sel = json.load(open(root / "select" / "SELECTION.json"))
+    sel = json.load(open(root / "select" / "SELECTION.json", encoding="utf-8"))
     sel["arms"]["eps"] = {"candidates": [], "k": 0}
-    json.dump(sel, open(root / "select" / "SELECTION.json", "w"))
+    json.dump(sel, open(root / "select" / "SELECTION.json", "w", encoding="utf-8", newline="\n"))
     fc = AN.main(["--data", str(root), "--jobs", str(jp), "--out", str(tmp_path / "o2")])
     assert fc["i_no_candidate"] is True and fc["rl_failure"] is True
-    assert "No eligible RL candidate" in (tmp_path / "o2" / "RESULTS_PHASE_C.md").read_text()
+    assert "No eligible RL candidate" in (tmp_path / "o2" / "RESULTS_PHASE_C.md").read_text(encoding="utf-8")
 
 
 def test_seed_robustness_and_missing_units(tmp_path):
@@ -337,9 +337,9 @@ def test_seed_robustness_and_missing_units(tmp_path):
     # per seed-window vs replica: d_car = 0.12 +- 1 -> < 0.5 at the 20 "-1" episodes only (1.12 fails);
     # d_tram = -1 +- 1 -> -2 or 0 -> < 0 at 20 episodes (same ones); C3 all -> all_frac 0.5
     shutil.rmtree(root / "units" / "fixed__main_1x", ignore_errors=True)
-    j = json.load(open(jp))
+    j = json.load(open(jp, encoding="utf-8"))
     j["units"].append({"unit": "fixed__main_1x", "label": "fixed", "kind": "baseline", "design": "v2", "arm": None})
-    json.dump(j, open(jp, "w"))
+    json.dump(j, open(jp, "w", encoding="utf-8", newline="\n"))
     out = tmp_path / "o"
     AN.main(["--data", str(root), "--jobs", str(jp), "--out", str(out)])
     sr = pd.read_csv(out / "seed_robustness.csv")
@@ -349,7 +349,7 @@ def test_seed_robustness_and_missing_units(tmp_path):
     assert st[st.unit == "fixed__main_1x"].reason.iloc[0] == "missing"
     # tampering with a unit file breaks its manifest -> unit reported, not used
     p = root / "units" / "mp-headlink__main_2x" / "episodes.csv"
-    p.write_text(p.read_text().replace("18.0", "17.0", 1))
+    p.write_text(p.read_text(encoding="utf-8").replace("18.0", "17.0", 1), encoding="utf-8", newline="\n")
     AN.main(["--data", str(root), "--jobs", str(jp), "--out", str(out)])
     st = pd.read_csv(out / "cpu.csv")
     assert "sha256" in st[st.unit == "mp-headlink__main_2x"].reason.iloc[0]

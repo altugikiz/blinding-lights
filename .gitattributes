@@ -1,0 +1,19 @@
+# Files below are checked byte-for-byte (sha256 values recorded in manifests, jobs files, plans
+# and tests, or compared with read_bytes()). Never convert their line endings on checkout or
+# commit (e.g. core.autocrlf=true on Windows), or every hash check fails.
+
+# Replay folders: manifest.json files[].sha256.
+replay/** -text
+
+# Real-plan study: jobs.json / jobs_v3.json (frozen sha256 in pc_episode.py / v3_episode.py),
+# PHASE_C_PLAN.md / V3_PLAN.md, frozen_baselines.yaml, unit episodes and MANIFEST.json files.
+rl/results/real_plan_study/** -text
+
+# Cloud references: rl/cloud/reference/MANIFEST.json and jobs_v3.json record their sha256.
+rl/cloud/reference/** -text
+
+# Inputs whose sha256 is recorded as provenance (replay manifests, rl/results/final_audit/).
+sumo/v2/v2.tram.0809.rou.xml -text
+sumo/v2/v2.tram.1700.rou.xml -text
+rl/make_v2_demand.py -text
+rl/make_ambulance_v2.py -text

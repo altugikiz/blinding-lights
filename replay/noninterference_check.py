@@ -141,7 +141,7 @@ def main():
                        "ON==OFF": on_off, "==stored": vs_stored, "coll_ok": coll_ok, "tele_ok": tele_ok,
                        "PASS": ok})
     print(json.dumps(report, indent=1, default=str))
-    (TMP/"noninterference.json").write_text(json.dumps(report, indent=1, default=str))
+    (TMP/"noninterference.json").write_text(json.dumps(report, indent=1, default=str), encoding="utf-8", newline="\n")
     print("\nSTEP 3 NON-INTERFERENCE:", "PASS" if all_ok else "FAIL")
     sys.exit(0 if all_ok else 1)
 

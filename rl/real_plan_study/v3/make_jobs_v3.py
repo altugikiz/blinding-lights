@@ -72,14 +72,14 @@ def sha256(p: Path) -> str:
 
 def v2_models() -> list[dict]:
     """The 16 Phase B v2 eps final models, path + sha256 exactly as in the frozen phase_c/jobs.json."""
-    pc = json.load(open(RES / "phase_c" / "jobs.json"))
+    pc = json.load(open(RES / "phase_c" / "jobs.json", encoding="utf-8"))
     by = {m["name"]: m for m in pc["select_stage"]["models"]}
     return [{"name": f"eps_{s}", "model_path": by[f"eps_{s}"]["model_path"],
              "model_sha256": by[f"eps_{s}"]["model_sha256"]} for s in range(4101, 4117)]
 
 
 def build() -> dict:
-    sig = json.load(open(RES / "sigma_v2.json"))
+    sig = json.load(open(RES / "sigma_v2.json", encoding="utf-8"))
     runs = [{"run": f"eps_{s}", "seed": s, "order": i} for i, s in enumerate(TRAIN_SEEDS)]
     v2 = v2_models()
     units = []
@@ -144,7 +144,7 @@ def main():
     a = ap.parse_args()
     j = build()
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    with open(a.out, "w") as f:
+    with open(a.out, "w", encoding="utf-8", newline="\n") as f:
         json.dump(j, f, indent=1)
         f.write("\n")
     e = j["eval"]

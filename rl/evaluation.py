@@ -108,7 +108,9 @@ def generate_tram_routes(sim_start="08:00", sim_end="09:00", tram_length_m=33,
            "--sim-start", sim_start, "--sim-end", sim_end,
            "--out-file", out_file, "--provisional",
            "--tram-length", str(tram_length_m)]
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    # The child prints non-ASCII text; force UTF-8 on its stdio so a non-UTF-8 locale cannot break it.
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=60,
+                       env={**os.environ, "PYTHONIOENCODING": "utf-8"})
     if r.returncode != 0:
         raise RuntimeError(f"make_tram_routes.py failed:\n{r.stderr}")
     return out_file

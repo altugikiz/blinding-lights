@@ -118,7 +118,7 @@ def main():
     assert sha256(kr / HEALTH_CSV) == HEALTH_CSV_SHA256
     j = build(kr)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    with open(a.out, "w") as f:
+    with open(a.out, "w", encoding="utf-8", newline="\n") as f:
         json.dump(j, f, indent=1)
         f.write("\n")
     print(f"{a.out}: {j['n_units']} units, {j['n_episodes']} episodes; select "

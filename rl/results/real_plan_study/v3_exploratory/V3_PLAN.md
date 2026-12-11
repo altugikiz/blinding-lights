@@ -271,3 +271,40 @@ not change the amendment text, the job list or any threshold.
 - **Not computable from the v3 logs:** tram delay accrued while a forced green was active (affected
   trams, seconds). The v3 unit outputs have no per-tram timing, so the script reports it as
   "not recorded" and does not estimate it. The forced greens ended by the 60 s tram force are reported.
+
+### Addendum 3 (2026-12-11) — I/O only, after results
+
+Written after `RESULTS_V3.md` was produced. It does not change the amendment text, the job list, any
+threshold, any statistic or any result file.
+
+- **What changed:** for Windows compatibility (non-UTF-8 locales and CRLF line endings, PR #16), the
+  analysis code on branch `docs/setup-fixes` was edited in commit
+  **`2299cf9f12d860045dee14787616885001c974de`**. The only change in these files is extra keyword
+  arguments on file reads and writes: `encoding="utf-8"`, `newline="\n"`, or pandas
+  `lineterminator="\n"`.
+  - v3: `rl/real_plan_study/v3/analyze_v3.py`, `rl/real_plan_study/v3/v3_episode.py`,
+    `rl/real_plan_study/v3/make_jobs_v3.py`, `rl/real_plan_study/rp_config.py`
+  - reused Phase C code: `rl/real_plan_study/phase_c/analyze_phase_c.py`,
+    `rl/real_plan_study/phase_c/supplement_phase_c.py`, `rl/real_plan_study/phase_c/pc_episode.py`,
+    `rl/real_plan_study/phase_c/make_jobs.py`, `rl/cloud/phase_c_kaggle.py`
+  - tests: `rl/real_plan_study/v3/test_analyze_v3.py`, `rl/real_plan_study/v3/test_v3_jobs.py`,
+    `rl/real_plan_study/phase_c/test_phase_c.py`
+- **Analysis logic unchanged:** for each file above, the Python syntax tree at `2299cf9` equals the
+  one at `3b2b28c` once the `encoding`, `newline` and `lineterminator` keywords are removed.
+  (Simulation-side only, not analysis code: commit `ed715e8cab182e5338f7dbdb37ebc520b854191e` also
+  makes `rl/real_plan_study/rp_env.py` and `rl/evaluation.py` run `rl/make_tram_routes.py` with UTF-8
+  stdio, and makes that script read and write its timetable and route file as UTF-8. The golden tram route file
+  is byte-identical before and after.)
+- **Evidence (macOS, 2026-12-11):**
+  - `test_a_phase_c_outputs_reproduced_byte_for_byte` passes: Phase C outputs are reproduced byte for
+    byte from the committed Phase C data.
+  - Re-running `analyze_v3.py --data rl/results/real_plan_study/v3_exploratory` with the edited code
+    (before it was committed) gave **14/14 outputs byte-identical** to the committed ones.
+  - `make_jobs_v3.py` reproduces the frozen `jobs_v3.json` (`test_v3_jobs.py::test_make_jobs_reproduces_frozen_file`),
+    and `phase_c/make_jobs.py` reproduces the frozen Phase C `jobs.json`
+    (`test_phase_c.py::test_make_jobs_reproduces_frozen_file`, run with `KAGGLE_RUNS` set to a checkout of
+    `origin/kaggle-runs` at `129c676`).
+- **Provenance of RESULTS_V3.md:** the analyzer commit recorded in Addendum 2,
+  `0ecb7f252e5fb281c987df7498e38f1058ea8598`, remains the version that produced `RESULTS_V3.md`. A
+  re-run with the current code changes only the line in `RESULTS_V3.md` that records the analyzer
+  commit (it would show `2299cf9…`). Every CSV and every other line is identical.

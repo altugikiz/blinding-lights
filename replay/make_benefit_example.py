@@ -21,7 +21,7 @@ LABEL = ("Example selected among episodes where the priority rule helped (improv
 
 
 def main():
-    sel = json.load(open(DEMO/"benefit_example_selection.json"))
+    sel = json.load(open(DEMO/"benefit_example_selection.json", encoding="utf-8"))
     results = []
     for ctrl, info in sel["controllers"].items():
         short = SHORT[ctrl]
@@ -42,7 +42,7 @@ def main():
                 print(f"!! record FAILED {out.name}: rc={r.returncode}\n{r.stdout[-1500:]}")
             man_path = out/"manifest.json"
             if man_path.exists():
-                man = json.load(open(man_path))
+                man = json.load(open(man_path, encoding="utf-8"))
                 man["benefit_example_selection"] = {
                     "label": LABEL,
                     "selection_rule": sel["selection_rule"],
@@ -53,9 +53,9 @@ def main():
                     "selected_pair": {"seed": seed, "window": window, "approach": approach},
                     "tie_break_used": info["tie_break_used"],
                 }
-                man_path.write_text(json.dumps(man, indent=1))
+                man_path.write_text(json.dumps(man, indent=1), encoding="utf-8", newline="\n")
             v = subprocess.run([PY, str(HERE/"validate_replay.py"), str(out)], env=ENV, capture_output=True, text=True)
-            m = json.load(open(out/"metrics.json")) if (out/"metrics.json").exists() else {}
+            m = json.load(open(out/"metrics.json", encoding="utf-8")) if (out/"metrics.json").exists() else {}
             sc = m.get("stored_comparison") or {}
             scc = {k: sum(1 for x in sc.values() if x["status"] == k) for k in ("match", "not_available", "mismatch")}
             a4 = m.get("ambulance_paired_improvement_percentile") or {}
@@ -66,7 +66,7 @@ def main():
                             "a4_improve_pct_pool": a4.get("improvement_percentile_pooled_over_approaches")})
             print(f"[{out.name}] rec_ok={rec_ok} valid={v.returncode==0} sc={scc} "
                   f"tl={results[-1]['amb_timeloss_s']} a4_impr={results[-1]['a4_improve_s']}")
-    (DEMO/"benefit_example_index.json").write_text(json.dumps(results, indent=1))
+    (DEMO/"benefit_example_index.json").write_text(json.dumps(results, indent=1), encoding="utf-8", newline="\n")
     nmis = sum(x["sc"]["mismatch"] for x in results)
     nfail = sum(1 for x in results if not (x["rec_ok"] and x["valid"]))
     print(f"\n{len(results)} folders; validation fails={nfail}; stored mismatches={nmis}")

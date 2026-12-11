@@ -1,6 +1,6 @@
 # SUMO → Unity replay data contract
 
-**Contract version: `1.0`**
+**Contract version: `1.1`** (backward compatible with `1.0`; see [Changelog](#changelog))
 Produced from `main @ 1603349` on branch `replay-export` (recording/visualisation layer only — no
 model, reward, observation, network, demand, controller, ambulance rule, protocol or result was
 changed). JSON Schemas in `replay/schema/` are the normative definition; this file is the prose
@@ -63,6 +63,9 @@ Unity convention is counter-clockwise, negate it. Documented per-file in the sch
 - `junctions[]`: `id`, `type`, `x`, `y` (centre), `shape` (`[[x,y]…]` polygon).
 - `tram_tracks[]`: lane ids carrying `tram` (the T3 tracks).
 - `stop_lines[]`: `{lane_id, x, y}` — the downstream end of each TLS-controlled incoming lane.
+- **Lane connections are not exported:** `network.json` has no lane-to-lane `connections[]` list
+  (only the 21 TLS-controlled movements are listed, in `tls_links.json`). Clients may infer other
+  connections geometrically (e.g. from lane shape end/start points).
 
 ### `tls_links.json` — see `schema/tls_links.schema.json`
 Maps each character position of the TLS state string to one physical signal head.
@@ -95,13 +98,24 @@ not match `files[]` is **invalid**.
 ### `vehicles.csv.gz` — see `schema/vehicles.schema.json`
 One row per vehicle per 1 s step. Columns (header in file):
 `t` (sim seconds, int), `id`, `type` (`passenger`|`tram`|`emergency`), `length_m`, `width_m`,
-`x`, `y` (SUMO network m), `angle_deg` (SUMO: 0=N, CW), `speed_ms`, `lane_id`, `lane_pos_m`
+`x`, `y` (SUMO network m; the vehicle's **front bumper** position, as returned by TraCI
+`vehicle.getPosition` — `replay/record_episode.py` writes it rounded to 0.01 m; the rear is
+`length_m` back along the lane shape), `angle_deg` (SUMO: 0=N, CW), `speed_ms`, `lane_id`, `lane_pos_m`
 (distance from lane start along the lane shape), `edge_id`, `signals` (SUMO signals bitmask int,
 `-1` if unavailable).
 
 ### `signals.csv.gz` — see `schema/signals.schema.json`
-One row per 1 s. Columns: `t`, `state` (21-char TLS string), `phase`
-(`0`|`1`|`2`|`yellow`|`allred`), `seconds_in_state` (seconds since this exact `state` began).
+One row per 1 s. Columns: `t`, `state` (21-char TLS string), `phase`, `seconds_in_state` (seconds
+since this exact `state` began). `phase` values depend on the recorder:
+
+| replays | written by | `phase` values |
+|---|---|---|
+| final reference configuration (all replays in contract 1.0) | `replay/record_episode.py` | `0`, `1`, `2` (green phases of `phases.json`), `yellow`, `allred` |
+| real-plan study (`realplan_*` folders) | `replay/record_realplan.py` | `P1`, `P2`, `P3`, `P4`, `PT` (the real signal plan's green phase names), `yellow` (a `Y:a->b` interval), `allred` (an `AR:a->b` clearance interval) |
+
+For real-plan replays `phases.json` (the 0/1/2 plan) does **not** apply, and during `allred` links
+that continue into the next green keep `G`; use the `state` column for the signal heads. Their
+`manifest.json` carries a `phase_labels` block describing this.
 
 ### `events.csv` — see `schema/events.schema.json`
 Columns: `t`, `type`, `ids` (space-separated vehicle/link ids, may be empty), `details` (free text).
@@ -154,3 +168,17 @@ teleport/internal/notclear/phase_switch columns). **Any `mismatch` fails the exp
 3. Any conflicting green (`signal_safety.check_states` b/c > 0; `a`/`d` are all-red artifacts).
 4. Any file not matching its JSON Schema.
 5. Any `manifest.json` sha256 mismatch.
+
+## Changelog
+- **1.1** (documentation revision, backward compatible — every 1.0 replay is a valid 1.1 replay;
+  file formats are unchanged and recorders still write `contract_version: "1.0"` in
+  `manifest.json`):
+  - `vehicles.csv.gz` `x`,`y` stated to be the front bumper position (TraCI `vehicle.getPosition`).
+  - `signals.csv.gz` `phase`: documented the real-plan values `P1`..`P4`, `PT` (written by
+    `replay/record_realplan.py`) alongside `0`|`1`|`2`|`yellow`|`allred`; the enum in
+    `schema/signals.schema.json` was extended accordingly (superset of 1.0).
+  - Stated that lane connections are not exported (no `connections[]` in `network.json`; deferred
+    to future work).
+  - Line endings: files under `replay/` are stored byte-exact (root `.gitattributes`:
+    `replay/** -text`), so the `manifest.json` sha256 values also hold on Windows checkouts.
+- **1.0** — initial contract.

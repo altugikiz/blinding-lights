@@ -76,7 +76,7 @@ def s_to_hhmmss(s: float) -> str:
 
 
 def load_timetable():
-    with open(TIMETABLE_FILE) as f:
+    with open(TIMETABLE_FILE, encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
@@ -314,7 +314,7 @@ def write_route_xml(departures: list[dict], params: dict, out_path: Path,
 
     lines.append("</routes>")
 
-    out_path.write_text("\n".join(lines) + "\n")
+    out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"\nWrote {n} tram vehicles → {out_path}")
     if is_provisional:
         print("  *** FILE IS PROVISIONAL — do not use for performance evaluation ***")

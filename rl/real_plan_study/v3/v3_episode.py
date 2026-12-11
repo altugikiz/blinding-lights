@@ -54,7 +54,7 @@ def frozen_jobs(jobs_path=JOBS_V3) -> dict:
     h = PE.file_sha256(jobs_path)
     if FROZEN_JOBS_V3_SHA256 is None or h != FROZEN_JOBS_V3_SHA256:
         raise SeedError(f"jobs_v3.json sha256 {h} != frozen {FROZEN_JOBS_V3_SHA256}")
-    j = json.load(open(jobs_path))
+    j = json.load(open(jobs_path, encoding="utf-8"))
     if j["eval"]["eval_seeds"] != V3_EVAL_SEEDS:
         raise SeedError("jobs_v3.json eval_seeds differ from Amendment 5.4")
     return j

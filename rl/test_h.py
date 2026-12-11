@@ -23,16 +23,25 @@ from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 REPO_ROOT  = Path(__file__).parent.parent
 NET_FILE   = str(REPO_ROOT / "sumo" / "osm.net.xml.gz")
 PASS_1X    = str(REPO_ROOT / "sumo" / "osm.passenger.rou.xml")
 PASS_2X    = str(REPO_ROOT / "sumo" / "osm.passenger.rush2p5x.rou.xml")
-MODEL_PATH = str(Path(__file__).parent / "models" / "dqn_domain_random_s1.zip")
+MODEL_PATH = str(Path(__file__).parent / "models" / "final" / "dqn_domain_random_s1.zip")
 CSV_PATH   = Path(__file__).parent / "results" / "e_results.csv"
 TARGET_TLS = "cluster_1066429535_1066429547_3431898807_3431898808_#4more"
 
 sys.path.insert(0, os.path.join(os.environ["SUMO_HOME"], "tools"))
+
+# The five SUMO-running tests below fail on Windows: sumo.exe 1.27.1 crashes (access violation
+# 0xc0000005) under TraCI in these tests on the legacy network sumo/osm.*. Reported in PR #16.
+WIN_SUMO_CRASH = pytest.mark.xfail(
+    condition=sys.platform == "win32",
+    reason="SUMO 1.27.1 Windows build crashes under TraCI on the legacy osm network (see PR #16)",
+    strict=False,
+)
 
 from env_config import EnvConfig
 from tls_env import TLSEnv, make_tls_env, OBS_V2_LABELS, OBS_V2_SIZE
@@ -48,6 +57,7 @@ def _fail(label, detail=""):
 
 # ── A2 ─────────────────────────────────────────────────────────────────────────
 
+@WIN_SUMO_CRASH
 def test_a2_zone_pressure_unit():
     """zone_pressure(zone_m=0) must equal sumo-rl pressure at every step (600 s)."""
     import traci
@@ -109,6 +119,7 @@ def test_a2_zone_pressure_unit():
 
 # ── A4 regression ──────────────────────────────────────────────────────────────
 
+@WIN_SUMO_CRASH
 def test_a4_regression():
     """DQN(y3) 1x seed 42 defaults: n_in_net_end, per-step reward, E3."""
     print("\n═══ A4  Regression test: DQN(y3) 1x seed 42 defaults ═══")
@@ -147,7 +158,7 @@ def test_a4_regression():
     baseline_in_net = None
     baseline_e3 = None
     if CSV_PATH.exists():
-        with open(CSV_PATH) as f:
+        with open(CSV_PATH, encoding="utf-8") as f:
             for row in csv.DictReader(f):
                 if row["ctrl"] == "dqn_y3" and row["density"] == "1x" and row["seed"] == "42":
                     baseline_in_net = int(float(row["n_in_net_end"]))
@@ -183,6 +194,7 @@ def test_b3_obs_layout():
 
 # ── C4 ─────────────────────────────────────────────────────────────────────────
 
+@WIN_SUMO_CRASH
 def test_c4_masking():
     """
     Masking correctness with enforce_max_green=True:
@@ -287,6 +299,7 @@ def test_c4_masking():
 
 # ── D1 ─────────────────────────────────────────────────────────────────────────
 
+@WIN_SUMO_CRASH
 def test_d1_transitions():
     """
     900 s at 1-second resolution. Random valid actions.
@@ -479,6 +492,7 @@ def test_d1_transitions():
 
 # ── D2 ─────────────────────────────────────────────────────────────────────────
 
+@WIN_SUMO_CRASH
 def test_d2_queue_visibility():
     """
     Hold Meltem-through (action=0) for 180 s at 2x. Every 10 s print:
