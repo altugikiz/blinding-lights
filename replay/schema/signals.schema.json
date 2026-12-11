@@ -10,7 +10,7 @@
   "properties": {
     "t": {"type": "integer"},
     "state": {"type": "string", "description": "21-char TLS state (maps to tls_links.json by position)"},
-    "phase": {"type": "string", "enum": ["0", "1", "2", "yellow", "allred"]},
+    "phase": {"type": "string", "enum": ["0", "1", "2", "P1", "P2", "P3", "P4", "PT", "yellow", "allred"]},
     "seconds_in_state": {"type": "integer", "minimum": 1}
   }
 }
