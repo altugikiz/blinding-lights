@@ -31,7 +31,7 @@ def sha256(p):
 
 
 def net_location():
-    with gzip.open(NET, "rt") as f:
+    with gzip.open(NET, "rt", encoding="utf-8") as f:
         head = f.read(6000)
     out = {}
     for k in ("netOffset", "convBoundary", "origBoundary", "projParameter"):
@@ -115,7 +115,7 @@ def main():
         "lanes": lanes, "junctions": junctions,
         "tram_tracks": sorted(set(tram_tracks)), "stop_lines": stop_lines,
     }
-    (OUTD/"network.json").write_text(json.dumps(network, indent=1))
+    (OUTD/"network.json").write_text(json.dumps(network, indent=1), encoding="utf-8", newline="\n")
 
     tls_links = {
         "contract_version": CONTRACT_VERSION, "tls_id": TARGET_TLS,
@@ -124,7 +124,7 @@ def main():
                              "L": "partially-left", "R": "partially-right", "invalid": "no direction"},
         "links": links,
     }
-    (OUTD/"tls_links.json").write_text(json.dumps(tls_links, indent=1))
+    (OUTD/"tls_links.json").write_text(json.dumps(tls_links, indent=1), encoding="utf-8", newline="\n")
 
     phases = {
         "contract_version": CONTRACT_VERSION,
@@ -134,7 +134,7 @@ def main():
         "yellow_after": {str(k): v for k, v in YELLOW_AFTER.items()},
         "all_red": "r" * state_len,
     }
-    (OUTD/"phases.json").write_text(json.dumps(phases, indent=1))
+    (OUTD/"phases.json").write_text(json.dumps(phases, indent=1), encoding="utf-8", newline="\n")
 
     print(f"network.json: {len(lanes)} lanes ({sum(1 for l in lanes if l['is_internal'])} internal), "
           f"{len(junctions)} junctions, {len(tram_tracks)} tram lanes, {len(stop_lines)} stop lines")

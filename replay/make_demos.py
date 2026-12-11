@@ -96,8 +96,8 @@ def main():
             print(f"record {out.name} ...", flush=True)
             run_one(ep)
         # collect
-        m = json.load(open(out/"metrics.json")) if (out/"metrics.json").exists() else {}
-        man = json.load(open(out/"manifest.json")) if (out/"manifest.json").exists() else {}
+        m = json.load(open(out/"metrics.json", encoding="utf-8")) if (out/"metrics.json").exists() else {}
+        man = json.load(open(out/"manifest.json", encoding="utf-8")) if (out/"manifest.json").exists() else {}
         v = subprocess.run([PY, str(HERE/"validate_replay.py"), str(out)], env=ENV, capture_output=True, text=True)
         pct = m.get("percentile_in_cell") or {}
         amb = m.get("ambulance") or {}
@@ -122,7 +122,7 @@ def main():
             "sc_match": sc_counts["match"], "sc_na": sc_counts["not_available"], "sc_mismatch": sc_counts["mismatch"],
             "size_kb": round(dir_size(out)/1024, 1),
         })
-    (DEMO/"demos_index.json").write_text(json.dumps(rows, indent=1))
+    (DEMO/"demos_index.json").write_text(json.dumps(rows, indent=1), encoding="utf-8", newline="\n")
     speed = speed_ratio_summary()
     write_readme(rows, speed)
     total = dir_size(DEMO) + dir_size(HERE/"network")
@@ -140,11 +140,11 @@ def main():
 def speed_ratio_summary():
     """Max (speed / lane speed-limit) per vehicle class across all demo vehicles.csv.gz."""
     import gzip, csv as _csv
-    net = json.load(open(HERE/"network"/"network.json"))
+    net = json.load(open(HERE/"network"/"network.json", encoding="utf-8"))
     lim = {l["id"]: l["speed_limit_ms"] for l in net["lanes"]}
     mx = {}
     for f in DEMO.glob("*/vehicles.csv.gz"):
-        with gzip.open(f, "rt", newline="") as fh:
+        with gzip.open(f, "rt", newline="", encoding="utf-8") as fh:
             for row in _csv.DictReader(fh):
                 L = lim.get(row["lane_id"])
                 if not L or float(L) <= 0:
@@ -233,7 +233,7 @@ def write_readme(rows, speed):
               "limit by design; the recorder's speed check uses lane limit × the vehicle's own",
               "`speedFactor` + 1 m/s (see `../CONTRACT.md`). Ambulance departs follow PROTOCOL_AMBULANCE_FINAL",
               "and are identical for the OFF/ON pair. See `../README.md` and `../CONTRACT.md`."]
-    (DEMO/"README.md").write_text("\n".join(lines) + "\n")
+    (DEMO/"README.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

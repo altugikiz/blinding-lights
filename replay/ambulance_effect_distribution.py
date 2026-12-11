@@ -154,7 +154,7 @@ def main():
     report["integrity_all_ok"] = integrity_ok
     report["mean_all_match_summary"] = all(v["mean_matches_summary"] for v in report["cells"].values())
     pd.DataFrame(rows_csv).to_csv(OUTD/"EFFECT_DISTRIBUTION.csv", index=False)
-    (REPO/"replay"/"ambulance_effect_distribution_report.json").write_text(json.dumps(report, indent=1, default=str))
+    (REPO/"replay"/"ambulance_effect_distribution_report.json").write_text(json.dumps(report, indent=1, default=str), encoding="utf-8", newline="\n")
     _write_md(report)
     print(json.dumps({"integrity_all_ok": integrity_ok,
                       "mean_all_match_summary": report["mean_all_match_summary"],
@@ -215,7 +215,7 @@ def _write_md(report):
           "", "**Pre-registered verdicts unchanged:** this is a descriptive re-analysis of the same stored",
           "episodes; the A1 paired-CI acceptance (RESULTS.md \"Ambulance rule — final configuration\") is",
           "not re-evaluated or altered."]
-    (OUTD/"EFFECT_DISTRIBUTION.md").write_text("\n".join(L) + "\n")
+    (OUTD/"EFFECT_DISTRIBUTION.md").write_text("\n".join(L) + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

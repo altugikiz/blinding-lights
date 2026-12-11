@@ -78,13 +78,13 @@ def _sha256(p):
 
 def _csv_header(path):
     op = gzip.open if str(path).endswith(".gz") else open
-    with op(path, "rt", newline="") as f:
+    with op(path, "rt", newline="", encoding="utf-8") as f:
         return next(csv.reader(f))
 
 
 def _iter_csv(path):
     op = gzip.open if str(path).endswith(".gz") else open
-    with op(path, "rt", newline="") as f:
+    with op(path, "rt", newline="", encoding="utf-8") as f:
         r = csv.DictReader(f)
         for row in r:
             yield row
@@ -98,17 +98,17 @@ def validate_folder(replay_dir, netdir, full=True):
     problems = []
 
     def load_schema(name):
-        return json.load(open(schemadir/name))
+        return json.load(open(schemadir/name, encoding="utf-8"))
 
     # manifest + metrics JSON
     man_path = replay_dir/"manifest.json"
     if not man_path.exists():
         return [f"missing manifest.json in {replay_dir}"]
-    manifest = json.load(open(man_path))
+    manifest = json.load(open(man_path, encoding="utf-8"))
     problems += [f"manifest.json {e}" for e in validate_json(manifest, load_schema("manifest.schema.json"))]
     met_path = replay_dir/"metrics.json"
     if met_path.exists():
-        metrics = json.load(open(met_path))
+        metrics = json.load(open(met_path, encoding="utf-8"))
         problems += [f"metrics.json {e}" for e in validate_json(metrics, load_schema("metrics.schema.json"))]
 
     # CSV headers vs schema x-columns
@@ -133,10 +133,10 @@ def validate_folder(replay_dir, netdir, full=True):
             problems.append(f"sha256 mismatch {fe['name']}: manifest {fe['sha256'][:12]} != {got[:12]}")
 
     # network + tls links
-    net = json.load(open(netdir/"network.json"))
+    net = json.load(open(netdir/"network.json", encoding="utf-8"))
     problems += [f"network.json {e}" for e in validate_json(net, load_schema("network.schema.json"))]
     lane_ids = {l["id"] for l in net["lanes"]}
-    tls = json.load(open(netdir/"tls_links.json"))
+    tls = json.load(open(netdir/"tls_links.json", encoding="utf-8"))
     problems += [f"tls_links.json {e}" for e in validate_json(tls, load_schema("tls_links.schema.json"))]
     n_links = tls["n_links"]
     if tls["state_string_length"] != n_links:

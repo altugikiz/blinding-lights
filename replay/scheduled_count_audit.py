@@ -169,7 +169,7 @@ def main():
                "any gridlock-dependent claim) changes.**" if all_changed == 0 else
                f"WARNING: {all_changed} episodes change classification — investigate per-study tables above.")
     md = md[:1] + ["", "## Verdict", verdict, ""] + md[1:]
-    (REPO/"replay"/"SCHEDULED_COUNT_AUDIT.md").write_text("\n".join(md) + "\n")
+    (REPO/"replay"/"SCHEDULED_COUNT_AUDIT.md").write_text("\n".join(md) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps({"total_changed": all_changed, "studies": report}, indent=1))
     print("\nwrote replay/SCHEDULED_COUNT_AUDIT.md")
 

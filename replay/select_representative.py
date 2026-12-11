@@ -87,7 +87,7 @@ def main():
     for c in CONTROLLERS:
         sel["controllers"][c] = select_for(c)
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(sel, indent=1))
+    OUT.write_text(json.dumps(sel, indent=1), encoding="utf-8", newline="\n")
     print(json.dumps(sel, indent=1))
 
 
