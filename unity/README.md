@@ -153,7 +153,9 @@ Run All**, or headless (Unity must be closed):
 ```
 
 Each test writes its measurements to the test output and to the log (lines starting with
-`[ReplayTest]`). Result on 2026-12-11, 26 demo replays: **132 / 132 passed**.
+`[ReplayTest]`). Result on 2026-12-12, 28 demo replays (Windows 11, Unity 6000.3.9f1 batchmode):
+**142 / 142 passed**. Earlier run on 2026-12-11 with 26 demo replays: 132 / 132 passed; the
+measurements in the table below are from that run.
 
 | Test | What it checks | Measured over the 26 demos |
 |---|---|---|
