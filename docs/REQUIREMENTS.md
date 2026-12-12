@@ -63,7 +63,7 @@ refers to an ID defined here; and the matrix and the markers list the same (test
 | NFR-05 | Main study | Files whose sha256 is recorded shall be stored byte-exact (no line-ending conversion on checkout, e.g. `core.autocrlf=true` on Windows). | `.gitattributes`; `SETUP.md` §1; `replay/CONTRACT.md` changelog 1.1 | Test, Inspection |
 | NFR-06 | Main study | Text I/O used by the golden run, the replay exporters and the tests shall be UTF-8 regardless of the OS locale (e.g. cp1254 on a Turkish Windows). | `SETUP.md` §4 "Windows: non-UTF-8 locale" | Demonstration |
 | NFR-07 | Main study | Installation on Windows shall be possible despite the 260-character path limit (long paths enabled, or a short clone path such as `C:\bl`). | `SETUP.md` §3 "Windows: long paths" | Inspection |
-| NFR-08 | Main study | Simulation, training and evaluation shall need only free tooling: SUMO (open source), Python packages from `rl/requirements-lock.txt`, CPU only (no GPU), and Kaggle's free CPU notebooks for the cloud runs. **Open item — Unity editor: [TO CONFIRM — Abdullah: Unity version and licence tier]** (the project files record version 6000.3.9f1, `unity/ProjectSettings/ProjectVersion.txt`; the licence tier is not recorded anywhere in the repository and is not assumed here). | `docs/GLOSSARY.md` (SUMO, Kaggle); `COMPUTE_ESTIMATE.md` §1 (GPU not used); `rl/requirements-lock.txt` | Inspection |
+| NFR-08 | Main study | Simulation, training and evaluation shall need only free tooling: SUMO (open source), Python packages from `rl/requirements-lock.txt`, CPU only (no GPU), and Kaggle's free CPU notebooks for the cloud runs. Unity editor 6000.3.9f1 under a Unity Student licence (free educational licence; confirmed by Abdullah on Windows 11, valid until 2027-01-28); the version is also recorded in `unity/ProjectSettings/ProjectVersion.txt`. | `docs/GLOSSARY.md` (SUMO, Kaggle); `COMPUTE_ESTIMATE.md` §1 (GPU not used); `rl/requirements-lock.txt` | Inspection |
 | NFR-09 | Main study | The study shall fit its compute budget: measured evaluation episode 9.1 s single process (12.2–23.0 s with 8 in parallel), peak memory 326 MB, RL training median 66.0 min per 200 000-step run (Mac); a Kaggle runner starts a run only if it fits the 12 h session with a margin. | `COMPUTE_ESTIMATE.md` §1; `rl/cloud/README.md` (12 h budget rule) | Analysis |
 | NFR-10 | Main study | Every real-world value shall carry its source, retrieval date and verification status, missing values stay null, and results that depend on synthetic or nominal inputs are labelled PROVISIONAL (3x is the "3x demand stress test"). | `CLAUDE.md` "Data provenance rule", "Demand provenance" | Inspection |
 
@@ -88,6 +88,7 @@ final output.
 | `tests/test_e2e_golden.py` | 1 | golden regression through `python rl/evaluation.py` (legacy network); skipped if SUMO is not installed | end-to-end |
 | `tests/test_realplan_static.py` | 1 | both real-plan programs, all 45 states each: no two foes moving at once, no transition issue, via the existing `rp_verify.static_check()`; needs `SUMO_HOME` (imports), starts no SUMO | unit (static) |
 | `tests/test_legacy_env_script.py` | 1 | `python rl/test_h.py` exits 0 (every printed legacy check PASS); xfail on Windows like `rl/test_h.py` | integration |
+| `tests/test_portability.py` | 3 | Windows portability guards (PR #20 review): every input whose sha256 `replay/record_realplan.py` records has a `-text` attribute (`git check-attr`) and an LF/binary blob (`git ls-files --eol`); `rl/make_v2_demand.py` writes no CRLF; a manifest written by the recorder has no backslash in any string and the recorder's `manifest.json`, `metrics.json` and generated demand file have no CRLF (records the replica episode once, about 20 s; skipped without SUMO) | unit; integration (git, recorder run) |
 | `tests/test_replay_validation.py` | 115 (4 functions × 28 replay folders + 1 function × the 2 real-plan folders + 1) | `replay/validate_replay.py` on every demo replay, no `stored_comparison` mismatch, gridlock = Definition A, yellow 3 s + all-red 3 s at every transition, real-plan greens within plan limits; recorded data only, no SUMO | integration |
 | `tests/test_traceability.py` | 5 | this document against the collected markers and the Unity test file | unit |
 
@@ -113,8 +114,8 @@ final output.
 Framework 1.6.0). 2 plain tests + 5 tests run once per replay folder under `replay/demo/`. The
 recorded run (2026-12-11, 26 demo folders) was **132 / 132 passed** (2 + 5 × 26; `unity/README.md`
 "Tests"). `replay/demo/` now holds 28 folders (the two real-plan replays were added after that
-run), so the EditMode runner should now produce 2 + 5 × 28 = **142 cases**. They must be re-run in the
-Unity editor (owner: Abdullah); until then their status is **manual — pending re-run**. Run: Window →
+run), so the EditMode runner produces 2 + 5 × 28 = **142 cases**. Status: **pass — 142/142 on 28 demo folders, Unity 6000.3.9f1 batchmode, Windows 11 (Abdullah, PR #20 review)**
+(0 failed, 0 skipped, 46 s; run on this PR's `unity/`). Run: Window →
 General → Test Runner → EditMode, or `Unity -batchmode -projectPath unity -runTests -testPlatform
 EditMode`. All are integration tests (they load the real network and replay files and the scene).
 
@@ -134,14 +135,14 @@ One row per (requirement, test). Status: *pass* = passed in the run of 2026-12-1
 *pass (smoke)* = runs without an exception under pytest, no assertion (see §3.1);
 *xfail-on-win32* = expected to fail on Windows only; *skip* = skipped unless its precondition holds;
 *manual* = not part of the pytest run (a standalone harness, or reading a file);
-*manual — pending re-run* = Unity EditMode test, to be re-run in the Unity editor (142 cases expected, owner: Abdullah).
+*pass (Unity, Windows 11)* = Unity EditMode test, pass — 142/142 on 28 demo folders, Unity 6000.3.9f1 batchmode, Windows 11 (Abdullah, PR #20 review); not part of the pytest run.
 
 | Requirement | Test / verification | Type | Status |
 |---|---|---|---|
 | FR-01 | `tests/test_e2e_realplan.py::test_realplan_episode_reproduces_committed_demo` | end-to-end | pass (macOS); skip without SUMO |
 | FR-01 | `tests/test_replay_validation.py::test_replay_folder_is_valid` | integration | pass |
-| FR-01 | Unity: `ReplayPlaybackTests.SceneNetworkMatchesNetworkJsonAndHeadsShowTheirOwnLink` | integration | manual — pending re-run |
-| FR-01 | Unity: `ReplayPlaybackTests.ReplayIsIntactAndEveryVehicleLaneExists` | integration | manual — pending re-run |
+| FR-01 | Unity: `ReplayPlaybackTests.SceneNetworkMatchesNetworkJsonAndHeadsShowTheirOwnLink` | integration | pass (Unity, Windows 11) |
+| FR-01 | Unity: `ReplayPlaybackTests.ReplayIsIntactAndEveryVehicleLaneExists` | integration | pass (Unity, Windows 11) |
 | FR-02 | `tests/test_e2e_realplan.py::test_realplan_episode_reproduces_committed_demo` | end-to-end | pass (macOS); skip without SUMO |
 | FR-02 | `tests/test_realplan_static.py::test_realplan_programs_have_no_conflicting_moving_links` | unit (static) | pass; skip without `SUMO_HOME` |
 | FR-03 | `tests/test_e2e_realplan.py::test_realplan_episode_reproduces_committed_demo` | end-to-end | pass (macOS); skip without SUMO |
@@ -244,16 +245,16 @@ One row per (requirement, test). Status: *pass* = passed in the run of 2026-12-1
 | FR-19 | `tests/test_e2e_realplan.py::test_realplan_episode_reproduces_committed_demo` | end-to-end | pass (macOS); skip without SUMO |
 | FR-19 | `tests/test_replay_validation.py::test_demo_folders_exist` | integration | pass |
 | FR-19 | `tests/test_replay_validation.py::test_replay_folder_is_valid` | integration | pass |
-| FR-19 | Unity: `ReplayPlaybackTests.DemoFolderIsNotEmpty` | integration | manual — pending re-run |
-| FR-19 | Unity: `ReplayPlaybackTests.ReplayIsIntactAndEveryVehicleLaneExists` | integration | manual — pending re-run |
+| FR-19 | Unity: `ReplayPlaybackTests.DemoFolderIsNotEmpty` | integration | pass (Unity, Windows 11) |
+| FR-19 | Unity: `ReplayPlaybackTests.ReplayIsIntactAndEveryVehicleLaneExists` | integration | pass (Unity, Windows 11) |
 | FR-20 | `tests/test_e2e_realplan.py::test_realplan_episode_reproduces_committed_demo` | end-to-end | pass (macOS); skip without SUMO |
 | FR-20 | `tests/test_replay_validation.py::test_stored_comparison_has_no_mismatch` | integration | pass |
-| FR-21 | Unity: `ReplayPlaybackTests.SceneNetworkMatchesNetworkJsonAndHeadsShowTheirOwnLink` | integration | manual — pending re-run |
-| FR-21 | Unity: `ReplayPlaybackTests.InterpolatedPathIsContinuousAndStaysOnTheLane` | integration | manual — pending re-run |
-| FR-21 | Unity: `ReplayPlaybackTests.BoxHeadingFollowsTheDirectionOfMotion` | integration | manual — pending re-run |
-| FR-21 | Unity: `ReplayPlaybackTests.PassengerBoxesStayOnTheRoad` | integration | manual — pending re-run |
-| FR-21 | Unity: `ReplayPlaybackTests.ReplayIsIntactAndEveryVehicleLaneExists` | integration | manual — pending re-run |
-| FR-22 | Unity: `ReplayPlaybackTests.VehiclesEnterTheJunctionOnlyOnTheirLinksGreenOrYellow` | integration | manual — pending re-run |
+| FR-21 | Unity: `ReplayPlaybackTests.SceneNetworkMatchesNetworkJsonAndHeadsShowTheirOwnLink` | integration | pass (Unity, Windows 11) |
+| FR-21 | Unity: `ReplayPlaybackTests.InterpolatedPathIsContinuousAndStaysOnTheLane` | integration | pass (Unity, Windows 11) |
+| FR-21 | Unity: `ReplayPlaybackTests.BoxHeadingFollowsTheDirectionOfMotion` | integration | pass (Unity, Windows 11) |
+| FR-21 | Unity: `ReplayPlaybackTests.PassengerBoxesStayOnTheRoad` | integration | pass (Unity, Windows 11) |
+| FR-21 | Unity: `ReplayPlaybackTests.ReplayIsIntactAndEveryVehicleLaneExists` | integration | pass (Unity, Windows 11) |
+| FR-22 | Unity: `ReplayPlaybackTests.VehiclesEnterTheJunctionOnlyOnTheirLinksGreenOrYellow` | integration | pass (Unity, Windows 11) |
 | FR-23 | Verified by: Demonstration — open `unity/`, press Play, use the controls in `unity/README.md` "Controls" | manual | manual |
 | FR-24 | Verified by: Demonstration — `python rl/analysis/test_ambulance_final.py` (all PASS, `V3_TESTS.md`); FINAL_AUDIT ITEM 5, 3/3 coincidence scenarios PASS | integration | manual |
 | FR-25 | `tests/test_legacy_env_script.py::test_test_h_script_exits_zero` | integration | pass; xfail-on-win32 |
@@ -266,7 +267,8 @@ One row per (requirement, test). Status: *pass* = passed in the run of 2026-12-1
 | NFR-01 | `tests/test_e2e_realplan.py::test_realplan_episode_reproduces_committed_demo` | end-to-end | pass (macOS); skip without SUMO |
 | NFR-01 | `tests/test_e2e_golden.py::test_golden_regression_end_to_end` | end-to-end | pass (macOS); skip without SUMO |
 | NFR-02 | `tests/test_e2e_golden.py::test_golden_regression_end_to_end` | end-to-end | pass (macOS); skip without SUMO |
-| NFR-02 | Verified by: Demonstration — Kaggle platform check: golden, 20 verification and 112 tuning episodes byte-identical to the Mac (`PREREGISTRATION.md` Amendment 3); Windows 11 golden PASS reported in the PR #16 review (`SETUP.md` §4) | end-to-end | manual |
+| NFR-02 | `tests/test_portability.py::test_recorder_manifest_paths_are_posix` | integration | pass (macOS); skip without SUMO |
+| NFR-02 | Verified by: Demonstration — Kaggle platform check: golden, 20 verification and 112 tuning episodes byte-identical to the Mac (`PREREGISTRATION.md` Amendment 3); Windows 11 golden PASS reported in the PR #16 review (`SETUP.md` §4). Windows 11 (PR #20 review, Abdullah): Python 3.12.10 venv from `rl/requirements-lock.txt`, `eclipse-sumo==1.27.1` from pip with `SUMO_HOME=<venv>/Lib/site-packages/sumo`, `core.autocrlf=true`: `python -m pytest -q` 186 passed, 2 failed, 1 skipped, 6 xfailed; `test_e2e_golden.py` and `test_replay_validation.py` pass; both `test_e2e_realplan.py` cases failed (SUMO started from `PATH`, CRLF in a hashed add-file and in the generated demand file, backslashes in two manifest paths), with `$SUMO_HOME/bin` on `PATH` the episode itself reproduced the demo exactly (`events.csv`, `metrics.json`, decompressed `.gz` files); e2e result **pending re-run after the portability fixes** | end-to-end | manual |
 | NFR-03 | Verified by: Demonstration — determinism and kill-and-resume rows of `PHASE_B_TESTS.md` / `PHASE_B_V2_TESTS.md`; `rl/cloud/KAGGLE_DETERMINISM.md` | integration | manual |
 | NFR-04 | `tests/test_e2e_realplan.py::test_realplan_episode_reproduces_committed_demo` | end-to-end | pass (macOS); skip without SUMO |
 | NFR-04 | `rl/real_plan_study/phase_c/test_phase_c.py::test_frozen_jobs_hash_matches_file` | unit | pass |
@@ -278,12 +280,15 @@ One row per (requirement, test). Status: *pass* = passed in the run of 2026-12-1
 | NFR-04 | `rl/real_plan_study/v3/test_v3_jobs.py::test_references_hashed` | unit | pass |
 | NFR-05 | `rl/real_plan_study/phase_c/test_phase_c.py::test_frozen_jobs_hash_matches_file` | unit | pass |
 | NFR-05 | `rl/real_plan_study/v3/test_v3_jobs.py::test_frozen_hash_matches_file` | unit | pass |
+| NFR-05 | `tests/test_portability.py::test_recorder_hashed_inputs_are_not_eol_converted` | unit | pass |
+| NFR-05 | `tests/test_portability.py::test_demand_generator_writes_lf_only` | unit | pass |
+| NFR-05 | `tests/test_portability.py::test_recorder_manifest_paths_are_posix` | integration | pass (macOS); skip without SUMO |
 | NFR-05 | `tests/test_replay_validation.py::test_replay_folder_is_valid` | integration | pass |
-| NFR-05 | Unity: `ReplayPlaybackTests.ReplayIsIntactAndEveryVehicleLaneExists` | integration | manual — pending re-run |
+| NFR-05 | Unity: `ReplayPlaybackTests.ReplayIsIntactAndEveryVehicleLaneExists` | integration | pass (Unity, Windows 11) |
 | NFR-05 | Verified by: Inspection — `.gitattributes` (`-text` on every path with a recorded sha256) | — | manual |
-| NFR-06 | Verified by: Demonstration — golden + pytest under `LC_ALL=tr_TR.ISO8859-9` on macOS; golden on Windows cp1254 (`SETUP.md` §4, PR #16) | end-to-end | manual |
-| NFR-07 | Verified by: Inspection — `SETUP.md` §3 "Windows: long paths" (marked not tested by us) | — | manual |
-| NFR-08 | Verified by: Inspection — `rl/requirements-lock.txt`, `docs/GLOSSARY.md`, `COMPUTE_ESTIMATE.md` §1 (GPU not used); open item: Unity editor version and licence tier [TO CONFIRM — Abdullah] | — | manual |
+| NFR-06 | Verified by: Demonstration — golden + pytest under `LC_ALL=tr_TR.ISO8859-9` on macOS; golden on Windows cp1254 (`SETUP.md` §4, PR #16); Windows 11 (PR #20 review, Abdullah): Python 3.12.10 venv from `rl/requirements-lock.txt`, `eclipse-sumo==1.27.1` from pip with `SUMO_HOME=<venv>/Lib/site-packages/sumo`, `core.autocrlf=true`: full pytest suite 186 passed, 2 failed (real-plan e2e, not encoding-related; pending re-run after the portability fixes), 1 skipped, 6 xfailed — the locale of that run is not stated in the review | end-to-end | manual |
+| NFR-07 | Verified by: Inspection — `SETUP.md` §3 "Windows: long paths" (marked not tested by us). Evidence: Windows 11 (PR #20 review, Abdullah): Python 3.12.10 venv from `rl/requirements-lock.txt`, `eclipse-sumo==1.27.1` from pip with `SUMO_HOME=<venv>/Lib/site-packages/sumo`, `core.autocrlf=true` — installation per `SETUP.md` Option A succeeded (`pip check` OK) and the suite ran (186 passed, 2 failed, 1 skipped, 6 xfailed; real-plan e2e pending re-run after the portability fixes); which long-path workaround that machine used is not stated in the review | — | manual |
+| NFR-08 | Verified by: Inspection — `rl/requirements-lock.txt`, `docs/GLOSSARY.md`, `COMPUTE_ESTIMATE.md` §1 (GPU not used); `unity/ProjectSettings/ProjectVersion.txt` (6000.3.9f1); Unity Student licence confirmed by Abdullah (`unity license list` on Windows 11, PR #20 review, valid until 2027-01-28) | — | manual |
 | NFR-09 | Verified by: Analysis — `COMPUTE_ESTIMATE.md` §1 measurements; `rl/cloud/README.md` 12 h budget rule | — | manual |
 | NFR-10 | Verified by: Inspection — `CLAUDE.md` rules; PROVISIONAL headers in route files and results | — | manual |
 
@@ -329,12 +334,12 @@ One row per (requirement, test). Status: *pass* = passed in the run of 2026-12-1
 | FR-07 | replica sequence, skipping and PT insertion are exercised only through the one end-to-end episode (no unit test) | Demonstration: `VERIFICATION.md` §B, baseline invariance in `PHASE_B_V2_TESTS.md` |
 | FR-08 | fixed-time and MP+pTSP baselines (no automated test) | Demonstration: `VERIFICATION.md` §B; `V3_TESTS.md` (d) baselines byte-identical |
 | FR-10 | v2 observation and reward are exercised only through the v3 end-to-end episode | Demonstration: `rp_v2_tests.py` (`PHASE_B_V2_TESTS.md`) |
-| FR-21, FR-22 | Unity tests run only in the Unity editor, not in pytest | Unity Test Runner: manual — pending re-run (142 cases expected, owner: Abdullah); last recorded 132/132 with 26 folders |
+| FR-21, FR-22 | Unity tests run only in the Unity editor, not in pytest | Unity Test Runner: pass — 142/142 on 28 demo folders, Unity 6000.3.9f1 batchmode, Windows 11 (Abdullah, PR #20 review); earlier run 132/132 with 26 folders |
 | FR-23 | Unity controls | Demonstration: open the project and use the controls (`unity/README.md`) |
 | FR-24 (Legacy) | ambulance rule | Demonstration: `rl/analysis/test_ambulance_final.py`; FINAL_AUDIT ITEM 5 (3/3 coincidence scenarios PASS) |
-| NFR-02 | runs on platforms other than macOS | Demonstration: Kaggle platform check (golden, verification and tuning episodes byte-identical, Amendment 3); Windows golden PASS reported in the PR #16 review; the pytest end-to-end tests have been run on macOS only |
+| NFR-02 | runs on platforms other than macOS | Demonstration: Kaggle platform check (golden, verification and tuning episodes byte-identical, Amendment 3); Windows golden PASS reported in the PR #16 review; full pytest suite on Windows 11 in the PR #20 review (186 passed, 2 failed, 1 skipped, 6 xfailed; the 2 failures are the real-plan end-to-end test, pending re-run after the portability fixes) |
 | NFR-03 | training determinism | Demonstration: `PHASE_B_TESTS.md`, `PHASE_B_V2_TESTS.md`, `KAGGLE_DETERMINISM.md` |
-| NFR-06 | non-UTF-8 locale | Demonstration: golden and pytest under `LC_ALL=tr_TR.ISO8859-9` on macOS (`SETUP.md` §4); golden on a cp1254 Windows (PR #16) |
+| NFR-06 | non-UTF-8 locale | Demonstration: golden and pytest under `LC_ALL=tr_TR.ISO8859-9` on macOS (`SETUP.md` §4); golden on a cp1254 Windows (PR #16); full pytest suite on Windows 11 in the PR #20 review (locale not stated; real-plan e2e pending re-run after the portability fixes) |
 | NFR-07, NFR-10 | documentation properties | Inspection |
-| NFR-08 | tooling cost | Inspection; **open item: Unity editor version and licence tier, to be confirmed by Abdullah** |
+| NFR-08 | tooling cost | Inspection; Unity editor 6000.3.9f1 under a Unity Student licence (confirmed by Abdullah, PR #20 review) |
 | NFR-09 | compute budget | Analysis: `COMPUTE_ESTIMATE.md` |
