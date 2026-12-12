@@ -7,7 +7,7 @@ testpaths from pytest.ini) with the plugin tests/_req_collect.py, which records 
 unity/Assets/Tests/EditMode/ReplayPlaybackTests.cs (they cannot run here).
 
 Checks:
-* every FR/NFR ID in the requirement tables is unique and well formed;
+* every FR/NFR ID in the requirement tables is unique and well formed, with scope Main study or Legacy;
 * every requirement whose verification method includes "Test" maps, in the traceability matrix,
   to at least one collected pytest test that carries its `req` marker, or to a Unity test that
   exists in the Unity test file;
@@ -63,8 +63,9 @@ def doc():
     reqs = []                                            # (id, verification method)
     for prefix in ("Functional requirements", "Non-functional requirements"):
         for cells in _rows(_section(secs, prefix)):
-            assert len(cells) == 4, f"requirement row needs 4 cells (ID, statement, source, method): {cells}"
-            reqs.append((cells[0], cells[3]))
+            assert len(cells) == 5, f"requirement row needs 5 cells (ID, scope, statement, source, method): {cells}"
+            assert cells[1] in ("Main study", "Legacy"), f"scope must be 'Main study' or 'Legacy': {cells[:2]}"
+            reqs.append((cells[0], cells[4]))
     matrix = []                                          # (id, pytest refs, unity refs)
     for cells in _rows(_section(secs, "Traceability matrix")):
         assert len(cells) == 4, f"matrix row needs 4 cells (ID, test, type, status): {cells}"
