@@ -1,172 +1,186 @@
-# Terimler sözlüğü
+# Glossary
 
-Projede geçen terimler ve kısaltmalar, alfabetik sırayla. Her tanımın kaynağı parantez içinde.
-Kurulum ve çalıştırma için: [`GETTING_STARTED.md`](GETTING_STARTED.md).
+Terms and abbreviations used in the project, in alphabetical order. The source of each
+definition is given in parentheses. For setup and running, see
+[`GETTING_STARTED.md`](GETTING_STARTED.md).
 
-Kaynak kısaltmaları: **CL** = `CLAUDE.md`, **RS** = `rl/results/RESULTS.md`,
+Source abbreviations: **CL** = `CLAUDE.md`, **RS** = `rl/results/RESULTS.md`,
 **PR** = `rl/results/real_plan_study/PREREGISTRATION.md`, **KG** = `rl/cloud/README.md`,
 **RP** = `replay/README.md`, **RM** = `README.md`.
 
 ---
 
-**1x / 1.5x / 2x / 2.5x / 3x (yoğunluk)** — Trafik talebinin temel talebe göre çarpanı; 1x temel
-talep, 3x üç katı. Talep sentetiktir, ölçülmüş sayım değildir; bu yüzden 3x senaryosu "3x demand
-stress test" diye adlandırılır, "rush hour" denmez. (CL "Demand provenance")
+**1x / 1.5x / 2x / 2.5x / 3x (density)** — The multiplier of traffic demand relative to the base
+demand; 1x is the base demand, 3x is three times it. The demand is synthetic, not measured
+counts; this is why the 3x scenario is called the "3x demand stress test", never "rush hour".
+(CL "Demand provenance")
 
-**Actuated (algılayıcıya duyarlı sinyal)** — Yeşil süresini algılanan araç talebine göre uzatan ya
-da kısaltan sinyal programı. Projede SUMO programları `y3` (3 s sarı) ve `y3s` / "y3+skip"
-(talep yoksa "Tram + right turns" fazını atlayan) karşılaştırma kontrolcüsü olarak kullanılır.
-(RS; `sumo/tls_actuated_y3_skip.add.xml` başlık yorumu)
+**Actuated** — A signal program that extends or shortens green time based on detected vehicle
+demand. The project uses the SUMO programs `y3` (3 s yellow) and `y3s` / "y3+skip" (skips the
+"Tram + right turns" phase when there is no demand) as baseline controllers.
+(RS; header comment of `sumo/tls_actuated_y3_skip.add.xml`)
 
-**All-red (tüm kırmızı)** — Sarıdan sonra, sıradaki yeşilden önce bütün yönlerin kırmızı olduğu
-güvenlik aralığı. Projenin son referans yapılandırmasında her sarıdan sonra 3 s all-red vardır.
-(CL "Final reference configuration")
+**All-red** — The safety interval after yellow and before the next green, in which all
+directions are red. In the project's final reference configuration, every yellow is followed
+by 3 s of all-red. (CL "Final reference configuration")
 
-**Amendment (değişiklik eki)** — Önceden kaydedilmiş bir çalışma planına, ilgili koşulardan önce
-eklenen ve tarihlenen resmi değişiklik. Gerçek plan çalışmasında Amendment 1–5 vardır; her biri neyi
-değiştirdiğini ve neyi değiştirmediğini açıkça yazar. (PR "Amendment 1" … "Amendment 5")
+**Amendment** — A formal, dated change to a pre-registered study plan, added before the runs it
+affects. The real plan study has Amendments 1–5; each states clearly what it changes and what
+it does not change. (PR "Amendment 1" … "Amendment 5")
 
-**Arm: eps / faithful (kol)** — Phase B'deki iki eğitim kolu. `eps`: maskeli ε-greedy keşif
-uygulanan birincil kol; `faithful`: son yapılandırmanın davranışını aynen koruyan ikincil kol.
-(PR Amendment 2)
+**Arm: eps / faithful** — The two training arms in Phase B. `eps`: the primary arm, with masked
+ε-greedy exploration; `faithful`: the secondary arm, which keeps the behaviour of the final
+configuration unchanged. (PR Amendment 2)
 
-**Checkpoint (ara kayıt)** — Eğitim sırasında belirli adım aralıklarıyla kaydedilen model
-dosyası. Gerçek plan çalışmasında her 10 000 adımda bir alınır. (PR §4a)
+**Checkpoint** — A model file saved at fixed step intervals during training. In the real plan
+study one is saved every 10 000 steps. (PR §4a)
 
-**CİMER** — Cumhurbaşkanlığı İletişim Merkezi; vatandaşın kamu kurumlarına başvuru kanalı.
-Kavşağın gerçek sinyal planı bu kanaldan istenmiş ve Antalya Büyükşehir Belediyesi'nden 28.10.2026'da
-cevap gelmiştir; trafik sayımları cevapta yoktur. (CL "Data provenance rule")
+**CİMER (Cumhurbaşkanlığı İletişim Merkezi, Presidential Communication Centre)** — The channel
+citizens use to send requests to Turkish public institutions. The junction's real signal plan
+was requested through this channel, and Antalya Büyükşehir Belediyesi answered on 28.10.2026;
+traffic counts are not in the answer. (CL "Data provenance rule")
 
-**Collapse / D10 collapse probe (çökme denetimi)** — Bir modelin hemen her durumda aynı eylemi
-seçmesi. Denetim: sabit bir senaryoda maskesiz argmax kararlarının ≥ %95'i tek bir eylemse model
-"collapsed" sayılır. (PR D10; CL "Stage 3b")
+**Collapse / D10 collapse probe** — A model choosing the same action in almost every state.
+Probe: on a fixed scenario, if ≥ 95% of the unmasked argmax decisions are one action, the model
+counts as "collapsed". (PR D10; CL "Stage 3b")
 
-**Determinism gate (belirlilik kapısı)** — Kaggle'da eğitime başlamadan önce smoke komutunun iki kez
-koşulup sonuçlarının birbirine ve referansa eşit olduğunun kontrolü. Tutmazsa oturum eğitim yapmadan
-durur. (KG "Phase B on Kaggle")
+**Determinism gate** — The check on Kaggle, before training starts, that the smoke command run
+twice gives results equal to each other and to the reference. If it fails, the session stops
+without training. (KG "Phase B on Kaggle")
 
-**DQN (Deep Q-Network, derin Q-ağı)** — Her eylemin beklenen uzun vadeli ödülünü (Q değerini) bir
-sinir ağıyla tahmin eden RL algoritması. Projede SB3'ün DQN'i, maske destekli `MaskedDQN`
-(`rl/masked_dqn.py`) olarak kullanılır. (PR §4a)
+**DQN (Deep Q-Network)** — An RL algorithm that estimates the expected long-term reward (Q
+value) of each action with a neural network. The project uses SB3's DQN as the mask-aware
+`MaskedDQN` (`rl/masked_dqn.py`). (PR §4a)
 
-**E3 (kavşak bölgesi araç gecikmesi)** — Arabaların kavşak çevresindeki 200 m'lik bölgede yaşadığı
-gecikme. Kontrolcüleri karşılaştırmada birincil metrik E3 ve tramvay gecikmesidir; ağ geneli toplam
-gecikme ikincildir. (CL "Metric policy"; RS "E3 — Robust 200 m zone delay")
+**E3 (junction-zone car delay)** — The delay cars experience in the 200 m zone around the
+junction. The primary metrics for comparing controllers are E3 and tram delay; network-wide
+total delay is secondary. (CL "Metric policy"; RS "E3 — Robust 200 m zone delay")
 
-**ε-greedy (epsilon-açgözlü)** — Keşif yöntemi: ε olasılıkla rastgele eylem, aksi halde en iyi bilinen
-eylem seçilir. Projede ε, eğitimin ilk %10'unda 1.0'dan 0.05'e iner. (PR §4a, Amendment 2)
+**ε-greedy (epsilon-greedy)** — An exploration method: with probability ε a random action is
+chosen, otherwise the best known action. In the project, ε decays from 1.0 to 0.05 over the
+first 10% of training. (PR §4a, Amendment 2)
 
-**Exploratory / confirmatory (keşif / doğrulayıcı)** — Doğrulayıcı analiz önceden kaydedilmiş
-hipotezi test eder. Keşif analizi sonuçlar görüldükten sonra tasarlanır ve sadece yeni hipotez
-üretir; v3 bu yüzden "exploratory" olarak işaretlidir. (PR Amendment 5)
+**Exploratory / confirmatory** — Confirmatory analysis tests a pre-registered hypothesis.
+Exploratory analysis is designed after the results are seen and only generates new hypotheses;
+this is why v3 is marked "exploratory". (PR Amendment 5)
 
-**Fixed-time (sabit süreli)** — Fazları sabit sırada ve sabit sürelerle çalıştıran sinyal
-kontrolcüsü. Gerçek plan çalışmasında sadece alt sınır referansı olarak kullanılır. (PR §4d)
+**Fixed-time** — A signal controller that runs the phases in a fixed order with fixed
+durations. In the real plan study it is used only as a lower-bound reference. (PR §4d)
 
-**Golden regression** — Kayıtlı tek bir senaryonun (actuated y3+skip, 1x, seed 42, 08:00–09:00,
-tramvaylı) yeniden koşulup sonucun kayıtlı değerlerle karşılaştırılması. Kodda bir değişiklik eski
-sonuçları bozmuş mu, bunu yakalar; kayıtlarda "821 / 20.65 / 8.73" diye geçer. (RS "L3"; PR §10)
+**Golden regression** — One recorded scenario (actuated y3+skip, 1x, seed 42, 08:00–09:00, with
+trams) is run again and the result is compared with the recorded values. It catches code
+changes that break earlier results; the records refer to it as "821 / 20.65 / 8.73".
+(RS "L3"; PR §10)
 
-**Green_only (karar zamanlaması)** — Kararların hiçbir zaman sarı veya all-red geçişinin içine
-düşmediği karar modu; faz değişiminde geçişin tamamı koşulur ve ilk yeşil saniyede dönülür. Son
-referans yapılandırmanın parçasıdır. (CL "All-red Study C", "Final reference configuration")
+**Green_only (decision timing)** — A decision mode in which no decision ever falls inside a
+yellow or all-red transition; on a phase change the whole transition runs and control returns
+at the first green second. It is part of the final reference configuration.
+(CL "All-red Study C", "Final reference configuration")
 
-**Gridlock (kilitlenme)** — Trafiğin kavşakta tıkanıp boşalamaması. Projede bir bölüm, varan araç
-sayısı o yoğunlukta planlanan araçların %90'ının altındaysa "gridlock episode" sayılır; 3x E3 her
-zaman gridlock payıyla birlikte raporlanır. (CL "Metric policy")
+**Gridlock** — Traffic jams at the junction and does not clear. In the project, an episode
+counts as a "gridlock episode" if the number of arrived vehicles is below 90% of the vehicles
+scheduled at that density; 3x E3 is always reported together with the gridlock share.
+(CL "Metric policy")
 
-**Headlink** — Max-Pressure'da kuyruğu faza atama yöntemi: her şeridin kuyruğu, o şeridin en öndeki
-aracının bağlantısına hizmet eden faza bir kez yazılır. Eski "shared" sayım, ortak şeritlerin
-kuyruğunu yanlış faza veriyordu. (RS, `rl/pressure.py` `compute_phase_pressure(mode="headlink")`)
+**Headlink** — A way of assigning queues to phases in Max-Pressure: each lane's queue is
+counted once, for the phase that serves the link of that lane's front vehicle. The old
+"shared" count gave the queues of shared lanes to the wrong phase.
+(RS, `rl/pressure.py` `compute_phase_pressure(mode="headlink")`)
 
-**Kaggle** — Ücretsiz CPU/GPU defterleri sunan bulut platformu. Gerçek plan çalışmasının eğitim ve
-değerlendirmesi Kaggle CPU defterlerinde, sonuçları `kaggle-runs` dalına iterek koşulur. (KG)
+**Kaggle** — A cloud platform that offers free CPU/GPU notebooks. Training and evaluation for
+the real plan study run on Kaggle CPU notebooks, which push their results to the `kaggle-runs`
+branch. (KG)
 
-**Lane (Kaggle şeridi)** — Kaggle'da iş listesinin bölündüğü paralel parçalardan biri; her şerit
-ayrı bir defter oturumunda çalışır. SUMO'daki yol şeridiyle karıştırılmamalı. (KG)
+**Lane (Kaggle lane)** — One of the parallel parts the Kaggle job list is split into; each lane
+runs in a separate notebook session. Not to be confused with a road lane in SUMO. (KG)
 
-**Mask / action mask (eylem maskesi)** — RL ajanının o anda seçemeyeceği eylemleri kapatan kural
-seti; örneğin minimum yeşil dolmadan faz değiştirmeyi ya da tramvay yokken PT'yi engeller. (PR D1)
+**Mask / action mask** — The set of rules that blocks actions the RL agent cannot choose at
+that moment; for example, changing phase before the minimum green has passed, or choosing PT
+when there is no tram. (PR D1)
 
-**Max green / min green (en uzun / en kısa yeşil)** — Bir fazın yeşil kalabileceği en uzun ve en
-kısa süre. Gerçek planda min green P1–P4 için 8 s; max green P1 55 / P2 45 / P3 30 / P4 30 s.
-(PR §2 tablosu)
+**Max green / min green** — The longest and shortest time a phase can stay green. In the real
+plan, min green is 8 s for P1–P4; max green is P1 55 / P2 45 / P3 30 / P4 30 s.
+(PR §2 table)
 
-**Max-Pressure (MP)** — Her karar anında "baskısı" en yüksek fazı (giren kuyruk eksi çıkan kuyruk)
-seçen klasik uyarlanabilir kontrol yöntemi. Projede `headlink` ve `full` (PressLight Tanım 5.3)
-türleri vardır. (CL "Single-junction RL experiments CLOSED"; RS)
+**Max-Pressure (MP)** — A classical adaptive control method that, at each decision, chooses the
+phase with the highest "pressure" (incoming queue minus outgoing queue). The project has the
+`headlink` and `full` (PressLight Definition 5.3) variants.
+(CL "Single-junction RL experiments CLOSED"; RS)
 
-**Max-red (en uzun kırmızı garantisi)** — Gerçek plan çalışmasının v2 tasarımında RL'ye eklenen
-hizmet garantisi: bir fazın kırmızıda kaldığı süre (r_p) sınırı (R_p) aşarsa ajan o fazı seçmek
-zorunda kalır. Sadece RL'nin eylem kümesini kısıtlar, sinyale doğrudan yazmaz. (PR Amendment 4 B)
+**Max-red (maximum-red guarantee)** — A service guarantee added to the RL in the v2 design of
+the real plan study: if the time a phase has been red (r_p) exceeds the limit (R_p), the agent
+must choose that phase. It only restricts the RL's action set; it does not write to the signal
+directly. (PR Amendment 4 B)
 
-**MP-full** — Max-Pressure'ın PressLight Tanım 5.3'e göre tam biçimi. Düşük tramvay gecikmesi
-vermiş, ama car E3'ü headlink MP'den yüksek çıkmıştır. (CL "Single-junction RL experiments CLOSED")
+**MP-full** — The full form of Max-Pressure according to PressLight Definition 5.3. It gave low
+tram delay, but its car E3 was higher than headlink MP's.
+(CL "Single-junction RL experiments CLOSED")
 
-**Municipal replica (belediye kopyası)** — Belediyenin gerçek sinyal planını taklit eden tam
-actuated kontrolcü: P1→P2→P3→P4 sabit sıra, boş faz atlama, gap-out ile uzatma ve proaktif
-tramvay önceliği. (PR §4b)
+**Municipal replica** — A fully actuated controller that imitates the municipality's real signal
+plan: fixed P1→P2→P3→P4 order, skipping empty phases, extension with gap-out, and proactive tram
+priority. (PR §4b)
 
-**P1–P4 ve PT (fazlar)** — Gerçek sinyal planındaki araç fazları P1, P2, P3, P4 (her yaklaşım
-kolunun kendi fazı) ve tramvay fazı PT. PT sadece tramvay algılandığında seçilebilir. (PR §2
-tablosu, D1)
+**P1–P4 and PT (phases)** — The vehicle phases P1, P2, P3, P4 in the real signal plan (one phase
+per approach arm) and the tram phase PT. PT can be chosen only when a tram is detected.
+(PR §2 table, D1)
 
-**Phase A / B / C (çalışma aşamaları)** — Gerçek plan çalışmasının aşamaları: A doğrulama, ayar ve
-smoke eğitimi; B Kaggle'da eğitimler; C değerlendirme seed'leriyle değerlendirme. (PR; KG)
+**Phase A / B / C (study phases)** — The phases of the real plan study: A is validation, tuning
+and smoke training; B is training on Kaggle; C is evaluation on the evaluation seeds. (PR; KG)
 
-**Pre-registration (ön kayıt)** — Hipotezlerin, metriklerin ve karar kurallarının herhangi bir koşudan
-önce yazılıp tek başına commit edilmesi. Amaç sonuçları gördükten sonra kuralları değiştirmeyi
-engellemektir. (PR başlık)
+**Pre-registration** — Writing the hypotheses, metrics and decision rules before any run and
+committing them on their own. The aim is to prevent changing the rules after seeing the
+results. (PR title)
 
-**PROVISIONAL (geçici)** — Doğrulanmamış veya nominal bir değere dayanan sonuçlara basılan
-etiket; bu sonuçlar performans değerlendirmesinde kullanılamaz. Projedeki talep ve ağ geometrisi
-şu an PROVISIONAL'dır. (CL "Data provenance rule", "Demand provenance", "Network provenance")
+**PROVISIONAL** — The label put on results that depend on an unverified or nominal value; these
+results cannot be used for performance evaluation. The project's demand and network geometry
+are currently PROVISIONAL.
+(CL "Data provenance rule", "Demand provenance", "Network provenance")
 
-**pTSP (proactive TSP, proaktif TSP)** — Tramvay daha yaklaşırken (belirli bir D mesafesinde) öncelik
-isteyen TSP türü. MP+pTSP, Max-Pressure'a RL'nin gördüğü tramvay mesafesi bilgisini ve proaktif
-önceliği verir. (CL "Proactive-TSP experiment")
+**pTSP (proactive TSP)** — A TSP variant that requests priority while the tram is still
+approaching (at a given distance D). MP+pTSP gives Max-Pressure the same tram distance
+information the RL sees, plus proactive priority. (CL "Proactive-TSP experiment")
 
-**Replay (Unity kaydı)** — Tek bir deterministik simülasyon bölümünün Unity'de oynatılmak için
-dosyaya yazılmış hali. İstatistiksel sonuç değildir, sadece görselleştirme içindir. (RP)
+**Replay (Unity recording)** — One deterministic simulation episode written to a file so that it
+can be played in Unity. It is not a statistical result; it is for visualisation only. (RP)
 
-**Replay buffer (deneyim belleği)** — DQN'in geçmiş deneyimleri (durum, eylem, ödül, sonraki durum)
-sakladığı ve eğitimde rastgele örneklediği bellek. Projede boyutu 50 000'dir. Unity "replay"i ile
-ilgisi yoktur. (PR §4a, Amendment 4)
+**Replay buffer** — The memory in which DQN stores past experiences (state, action, reward, next
+state) and samples them at random during training. In the project its size is 50 000. It has
+nothing to do with the Unity "replay". (PR §4a, Amendment 4)
 
-**Reward scale σ (ödül ölçeği)** — Eğitim ödülünün bölündüğü sabit: bir referans politika altında
-adım başına ham ödülün standart sapması. Ödülü ölçeklemek eğitimi kararlı yapmak içindir.
-(PR D5; CL "Stage 3b")
+**Reward scale σ** — The constant the training reward is divided by: the standard deviation of
+the raw per-step reward under a reference policy. Scaling the reward is meant to make training
+stable. (PR D5; CL "Stage 3b")
 
-**RL (Reinforcement Learning, pekiştirmeli öğrenme)** — Ajanın ortamla etkileşip aldığı ödüle göre
-karar vermeyi öğrendiği makine öğrenmesi yöntemi. Projede ajan, kavşağın sıradaki fazını seçer.
-(RM; PR D1)
+**RL (Reinforcement Learning)** — A machine learning method in which an agent learns to make
+decisions from the reward it gets by interacting with an environment. In the project, the agent
+chooses the junction's next phase. (RM; PR D1)
 
-**SB3 (Stable-Baselines3)** — PyTorch tabanlı hazır RL algoritmaları kütüphanesi; projede DQN
-uygulaması buradan gelir (`stable_baselines3==2.9.0`). (RM "Key Dependencies";
-`rl/requirements-lock.txt`)
+**SB3 (Stable-Baselines3)** — A library of ready-made RL algorithms based on PyTorch; the
+project's DQN implementation comes from it (`stable_baselines3==2.9.0`).
+(RM "Key Dependencies"; `rl/requirements-lock.txt`)
 
-**Seed (tohum)** — Rastgele sayı üretecinin başlangıç değeri; aynı seed aynı sonucu verir. Projede
-eğitim, doğrulama (101/102) ve değerlendirme seed'leri ayrı tutulur; değerlendirme seed'leri
-seçimden önce kullanılmaz. (PR D8, "Validation set"; KG)
+**Seed** — The starting value of the random number generator; the same seed gives the same
+result. The project keeps training, validation (101/102) and evaluation seeds separate;
+evaluation seeds are not used before selection. (PR D8, "Validation set"; KG)
 
-**SUMO (Simulation of Urban MObility)** — Açık kaynak mikroskobik trafik simülatörü. Projede sürüm
-1.27.1 kullanılır. (RM)
+**SUMO (Simulation of Urban MObility)** — An open-source microscopic traffic simulator. The
+project uses version 1.27.1. (RM)
 
-**Teleport** — SUMO'nun bir aracı ağdan kaldırıp yolda ileri taşıması; projede örneği bir çarpışmayı çözmek
-için yapılan teleporttur. Sonuçlarda çarpışma ve teleport sayıları ayrıca raporlanır. (CL "Collision/teleport
-diagnosis")
+**Teleport** — SUMO removing a vehicle from the network and moving it further along its route;
+in the project, the one example is a teleport done to resolve a collision. Collision and
+teleport counts are reported separately in the results. (CL "Collision/teleport diagnosis")
 
-**TLS (Traffic Light System, trafik ışığı sistemi)** — SUMO'da bir kavşağın sinyal denetleyicisi.
-Hedef kavşağın TLS'i 21 bağlantıyı (link) kontrol eder. (RM "Target Intersection")
+**TLS (Traffic Light System)** — The signal controller of a junction in SUMO. The target
+junction's TLS controls 21 links. (RM "Target Intersection")
 
-**TraCI (Traffic Control Interface)** — Python gibi dış programların çalışan bir SUMO simülasyonunu
-adım adım okuyup yönetmesini sağlayan arayüz. Sürümü SUMO sürümüyle aynı olmalıdır (1.27.1).
-(RM; `rl/requirements-lock.txt`)
+**TraCI (Traffic Control Interface)** — The interface that lets external programs such as Python
+read and control a running SUMO simulation step by step. Its version must match the SUMO version
+(1.27.1). (RM; `rl/requirements-lock.txt`)
 
-**Tram weight w (tramvay ağırlığı)** — RL ödülünde tramvaya verilen ağırlık; etkin ağırlık w − 1'dir.
-w = 1'de tramvaylar ödüle hiç katkı vermiyordu; son yapılandırma w = 30 kullanır.
+**Tram weight w** — The weight given to trams in the RL reward; the effective weight is w − 1.
+At w = 1 trams contributed nothing to the reward; the final configuration uses w = 30.
 (CL "Study D", "Errata"; PR §4a)
 
-**TSP (Transit Signal Priority, toplu taşıma sinyal önceliği)** — Tramvay gibi toplu taşıma
-araçlarına sinyalde öncelik veren kural. Projede reaktif TSP, tramvay durma çizgisinde 60 s
-bekleyince tramvay fazını zorlar. (CL "TSP control experiment")
+**TSP (Transit Signal Priority)** — A rule that gives public transport vehicles such as trams
+priority at the signal. In the project, reactive TSP forces the tram phase after a tram has
+waited 60 s at the stop line. (CL "TSP control experiment")
