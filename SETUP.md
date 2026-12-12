@@ -25,8 +25,11 @@ cd blinding-lights
 (replay manifests, `jobs.json` / `jobs_v3.json`, the real-plan-study plans and episode files,
 `rl/cloud/reference/`). The root `.gitattributes` marks them `-text`, so Git never converts their
 line endings: `replay/**`, `rl/results/real_plan_study/**`, `rl/cloud/reference/**`,
-`sumo/v2/v2.tram.0809.rou.xml`, `sumo/v2/v2.tram.1700.rou.xml`, `rl/make_v2_demand.py` and
-`rl/make_ambulance_v2.py`. With `core.autocrlf=true` (the Git for Windows default) and without
+`sumo/v2/v2.tram.0809.rou.xml`, `sumo/v2/v2.tram.1700.rou.xml`, `rl/make_v2_demand.py`,
+`rl/make_ambulance_v2.py`, and (since the PR #20 review) `sumo/v2s/*.add.xml` and
+`sumo/v2s/osm.net.xml.gz`, whose sha256 the real-plan replay recorder writes into its manifest.
+Files the code generates at run time (demand files, replay `manifest.json` / `metrics.json`) are
+written with LF line endings on every OS. With `core.autocrlf=true` (the Git for Windows default) and without
 these entries, all 26 demo folders fail validation and 20 tests in `rl/real_plan_study` fail
 (tested on macOS with `core.autocrlf=true`).
 
@@ -54,6 +57,18 @@ $p = "replay", "rl/results/real_plan_study", "rl/cloud/reference",
 Remove-Item -Recurse -Force $p
 git restore $p
 ```
+
+Alternatively, with no uncommitted changes, re-check out every file under the current
+`.gitattributes` (this discards local edits):
+
+```bash
+git pull
+git rm --cached -r -q . && git reset --hard
+```
+
+Tested on macOS with `core.autocrlf=true` (2026-12-12): in a clone made at `bb1f37d`,
+`sumo/v2s/tls_real_plan_uturn_sens.add.xml` stayed `w/crlf` after checking out the PR #20 fixes, and
+was `w/lf` with the committed sha256 after these two lines.
 
 Tested on macOS with `core.autocrlf=true`, starting from a clone of the previous commit: after
 `git pull` alone, 30 hashed files still had CRLF; after the `rm`/`git restore` lines, none did and
@@ -103,6 +118,12 @@ The code needs **`SUMO_HOME`** to be set in the environment, whichever SUMO you 
 - The simulator binary is found by `sumolib.checkBinary("sumo")`, which uses
   `$SUMO_HOME/bin/sumo` first. **`SUMO_HOME` therefore decides which SUMO runs**, whatever is on
   `PATH`.
+- The project's own SUMO launches (the real-plan study's `rp_config.sumo_cmd`, the replay
+  recorders' `sumo --version`, `rl/real_plan_prep/` and `rl/analysis/test_event_log.py`) use
+  `rl/sumo_bin.py`: `$SUMO_HOME/bin/sumo` (`sumo.exe` on Windows), and `PATH` only if `SUMO_HOME`
+  is unset. **`$SUMO_HOME/bin` does not need to be on `PATH`.** (Before the PR #20 fixes the
+  real-plan study started `sumo` from `PATH`, so on Windows with only `SUMO_HOME` set
+  `tests/test_e2e_realplan.py` failed with `FileNotFoundError: [WinError 2]`.)
 - The pip package sets `SUMO_HOME` only inside a Python process that runs `import sumo`, and only
   if it is not already set. That happens too late for the scripts above, so export it yourself.
 

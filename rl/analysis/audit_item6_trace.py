@@ -135,7 +135,10 @@ def manifest():
     m = {}
     m["final_commit"] = git("rev-parse", "HEAD")
     m["branch"] = git("rev-parse", "--abbrev-ref", "HEAD")
-    m["sumo_version"] = subprocess.run(["sumo", "--version"], capture_output=True, text=True).stdout.splitlines()[0]
+    sys.path.insert(0, str(RL))
+    from sumo_bin import sumo_binary      # $SUMO_HOME/bin/sumo, PATH only if SUMO_HOME is unset
+    m["sumo_version"] = subprocess.run([sumo_binary("sumo"), "--version"], capture_output=True,
+                                       text=True).stdout.splitlines()[0]
     m["python"] = sys.version.split()[0]
     # final controllers' models
     models = {

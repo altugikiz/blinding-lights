@@ -83,7 +83,7 @@ def main():
         f"  mode: {pick_m.split(':')[1]}\n  tram_detection_m: 100\n  spec: \"{pick_m}\"\n  rule: \"{why_m}\"\n"
         f"  validation_mean_car_delay_s: {sel[pick_m]['car']:.3f}\n"
         f"  validation_mean_tram_delay_s: {sel[pick_m]['tram']:.3f}\n"
-        f"  validation_gridlocks: {sel[pick_m]['grid']}\n")
+        f"  validation_gridlocks: {sel[pick_m]['grid']}\n", newline="\n")   # LF: sha256 recorded in manifests
     with open(T / "summary.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["controller", "set", "density", "n", "car_e3_mean", "tram_delay_mean", "gridlocks",

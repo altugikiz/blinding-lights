@@ -58,6 +58,7 @@ def _fail(label, detail=""):
 # ── A2 ─────────────────────────────────────────────────────────────────────────
 
 @WIN_SUMO_CRASH
+@pytest.mark.req("FR-25")
 def test_a2_zone_pressure_unit():
     """zone_pressure(zone_m=0) must equal sumo-rl pressure at every step (600 s)."""
     import traci
@@ -120,6 +121,7 @@ def test_a2_zone_pressure_unit():
 # ── A4 regression ──────────────────────────────────────────────────────────────
 
 @WIN_SUMO_CRASH
+@pytest.mark.req("FR-25")
 def test_a4_regression():
     """DQN(y3) 1x seed 42 defaults: n_in_net_end, per-step reward, E3."""
     print("\n═══ A4  Regression test: DQN(y3) 1x seed 42 defaults ═══")
@@ -180,6 +182,7 @@ def test_a4_regression():
 
 # ── B3 ─────────────────────────────────────────────────────────────────────────
 
+@pytest.mark.req("FR-25")
 def test_b3_obs_layout():
     """Print the full obs v2 index → meaning table."""
     print("\n═══ B3  Observation v2 layout ═══")
@@ -195,6 +198,7 @@ def test_b3_obs_layout():
 # ── C4 ─────────────────────────────────────────────────────────────────────────
 
 @WIN_SUMO_CRASH
+@pytest.mark.req("FR-25")
 def test_c4_masking():
     """
     Masking correctness with enforce_max_green=True:
@@ -300,6 +304,7 @@ def test_c4_masking():
 # ── D1 ─────────────────────────────────────────────────────────────────────────
 
 @WIN_SUMO_CRASH
+@pytest.mark.req("FR-25")
 def test_d1_transitions():
     """
     900 s at 1-second resolution. Random valid actions.
@@ -493,6 +498,7 @@ def test_d1_transitions():
 # ── D2 ─────────────────────────────────────────────────────────────────────────
 
 @WIN_SUMO_CRASH
+@pytest.mark.req("FR-25")
 def test_d2_queue_visibility():
     """
     Hold Meltem-through (action=0) for 180 s at 2x. Every 10 s print:

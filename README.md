@@ -37,6 +37,8 @@ controllers, and it cannot change the pre-registered verdict; see
 
 Full experiment history and methodology: [`rl/results/RESULTS.md`](rl/results/RESULTS.md)
 
+Numbered requirements (FR/NFR) and the test traceability matrix: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md)
+
 ## Project Structure
 
 Generated from the tracked files (depth 2). Not expanded: `rl/results/` (866 MB, 227 files + 16

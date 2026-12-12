@@ -104,7 +104,8 @@ def foes_request(node, conns):
 def foes_traci():
     """Cross-check: two links are foes if any internal lane of one lists an internal lane of
     the other in traci.lane.getInternalFoes."""
-    traci.start(["sumo", "-n", str(NET), "--no-step-log", "--no-warnings", "--end", "1"])
+    from sumo_bin import sumo_binary      # $SUMO_HOME/bin/sumo, PATH only if SUMO_HOME is unset
+    traci.start([sumo_binary("sumo"), "-n", str(NET), "--no-step-log", "--no-warnings", "--end", "1"])
     try:
         cl = traci.trafficlight.getControlledLinks(TLS)
         internal = {}

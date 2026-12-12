@@ -27,11 +27,13 @@ def jobs():
     return json.load(open(V.JOBS_V3, encoding="utf-8"))
 
 
+@pytest.mark.req("FR-13", "NFR-04", "NFR-05")
 def test_frozen_hash_matches_file():
     assert V.PE.file_sha256(V.JOBS_V3) == V.FROZEN_JOBS_V3_SHA256
     V.frozen_jobs()                                  # does not raise
 
 
+@pytest.mark.req("FR-13", "NFR-04")
 def test_make_jobs_reproduces_frozen_file(tmp_path):
     out = tmp_path / "jobs_v3.json"
     subprocess.run([sys.executable, str(HERE / "make_jobs_v3.py"), "--out", str(out)], check=True,
@@ -39,6 +41,7 @@ def test_make_jobs_reproduces_frozen_file(tmp_path):
     assert out.read_bytes() == V.JOBS_V3.read_bytes()
 
 
+@pytest.mark.req("FR-11")
 def test_training_block():
     t = jobs()["train"]
     assert t["seeds"] == list(range(5101, 5117)) and [r["run"] for r in t["runs"]] == [f"eps_{s}" for s in t["seeds"]]
@@ -48,6 +51,7 @@ def test_training_block():
     assert t["collapse_probe"] == {"seed": 1_100_005, "density": "2x", "window": "0809", "scenario": "main"}
 
 
+@pytest.mark.req("FR-12", "FR-13")
 def test_eval_block():
     e = jobs()["eval"]
     assert e["eval_seeds"] == list(range(20001, 20021)) and e["windows"] == ["0809", "1700"]
@@ -69,6 +73,7 @@ def test_eval_block():
     assert not any(f'"{s}"' in txt or f" {s}," in txt or f" {s}\n" in txt for s in range(10001, 10021))
 
 
+@pytest.mark.req("FR-10", "FR-13")
 def test_v2_models_are_the_phase_c_ones():
     pc = {m["name"]: m for m in json.load(open(REPO / "rl/results/real_plan_study/phase_c/jobs.json", encoding="utf-8"))
           ["select_stage"]["models"]}
@@ -76,12 +81,14 @@ def test_v2_models_are_the_phase_c_ones():
         assert m["model_sha256"] == pc[m["name"]]["model_sha256"] and m["model_path"] == pc[m["name"]]["model_path"]
 
 
+@pytest.mark.req("FR-13", "NFR-04")
 def test_references_hashed():
     j = jobs()
     assert V.PE.file_sha256(REPO / j["gate"]["mac_reference"]) == j["gate"]["mac_reference_sha256"]
     assert V.PE.file_sha256(REPO / j["train"]["mac_smoke_reference"]) == j["train"]["mac_smoke_reference_sha256"]
 
 
+@pytest.mark.req("FR-12")
 def test_non_dry_seed_guard_uses_frozen_list():
     V.check_seed(20001, dry_run=False)
     V.check_seed(101, dry_run=False)
@@ -90,6 +97,7 @@ def test_non_dry_seed_guard_uses_frozen_list():
             V.check_seed(s, dry_run=False)
 
 
+@pytest.mark.req("FR-13")
 def test_tampered_jobs_refused(tmp_path):
     p = tmp_path / "jobs_v3.json"
     shutil.copy(V.JOBS_V3, p)
@@ -105,6 +113,7 @@ def test_tampered_jobs_refused(tmp_path):
     (["--stage", "v3eval", "--dry-run"], "other than kaggle-runs"),
     (["--stage", "v3eval", "--dry-run", "--push-branch", "d", "--lane", "3", "--lanes", "3"], "--lanes"),
 ])
+@pytest.mark.req("FR-13")
 def test_runner_cli_refusals(args, msg):
     r = subprocess.run([sys.executable, str(RUNNER), *args], capture_output=True, text=True)
     assert r.returncode != 0 and msg in (r.stderr + r.stdout)

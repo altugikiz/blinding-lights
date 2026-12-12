@@ -11,7 +11,9 @@ from __future__ import annotations
 import os, sys, csv, tempfile, subprocess
 from pathlib import Path
 sys.path.insert(0, os.path.join(os.environ["SUMO_HOME"], "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import traci
+from sumo_bin import sumo_binary      # $SUMO_HOME/bin/<tool>, PATH only if SUMO_HOME is unset
 
 TMP = Path(tempfile.mkdtemp(prefix="evt_test_"))
 NOD = TMP/"n.nod.xml"; EDG = TMP/"n.edg.xml"; NET = TMP/"n.net.xml"; ROU = TMP/"n.rou.xml"
@@ -19,7 +21,7 @@ NOD.write_text('<nodes><node id="A" x="0" y="0"/><node id="B" x="300" y="0"/>'
                '<node id="D" x="600" y="0"/></nodes>')
 EDG.write_text('<edges><edge id="AB" from="A" to="B" numLanes="1" speed="30"/>'
                '<edge id="BD" from="B" to="D" numLanes="1" speed="30"/></edges>')
-subprocess.run(["netconvert","-n",str(NOD),"-e",str(EDG),"-o",str(NET)],
+subprocess.run([sumo_binary("netconvert"),"-n",str(NOD),"-e",str(EDG),"-o",str(NET)],
                check=True, capture_output=True)
 # Deterministic rear-end collision: a stopped leader at 100 m, and a follower inserted ON TOP
 # of it (same departPos, insertionChecks="none") -> immediate overlap -> one collision event.
@@ -32,7 +34,7 @@ ROU.write_text(
  '</routes>')
 
 COLL_OUT = TMP/"coll.xml"; ERRLOG = TMP/"sumo.log"; EVENTS = TMP/"events.csv"
-cmd = ["sumo","-n",str(NET),"-r",str(ROU),"--no-step-log","true",
+cmd = [sumo_binary("sumo"),"-n",str(NET),"-r",str(ROU),"--no-step-log","true",
        "--time-to-teleport","-1",                 # same as sumo-rl (jam teleport off)
        "--collision-output",str(COLL_OUT),"--error-log",str(ERRLOG)]
 # NOTE: collision.action left at its default (teleport), matching the project runs.

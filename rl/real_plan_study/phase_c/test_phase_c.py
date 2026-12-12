@@ -39,6 +39,7 @@ import analyze_phase_c as AN     # noqa: E402
 
 
 # ── seed guards ─────────────────────────────────────────────────────────────────────────────────
+@pytest.mark.req("FR-12")
 def test_dry_run_refuses_every_seed_at_or_above_10000():
     for s in (10000, 10001, 10020, 10021, 1_100_005):
         with pytest.raises(PE.SeedError):
@@ -47,6 +48,7 @@ def test_dry_run_refuses_every_seed_at_or_above_10000():
         PE.check_seed(s, dry_run=True)
 
 
+@pytest.mark.req("FR-12")
 def test_non_dry_allows_only_frozen_eval_seeds():
     for s in range(10001, 10021):
         PE.check_seed(s, dry_run=False)
@@ -57,6 +59,7 @@ def test_non_dry_allows_only_frozen_eval_seeds():
     assert PE.frozen_eval_seeds() == list(range(10001, 10021))
 
 
+@pytest.mark.req("FR-13")
 def test_tampered_jobs_json_is_refused(tmp_path):
     j = json.load(open(PE.JOBS_JSON, encoding="utf-8"))
     j["eval_seeds"] = list(range(10001, 10022))
@@ -68,6 +71,7 @@ def test_tampered_jobs_json_is_refused(tmp_path):
         PE.check_seed(10021, dry_run=False, jobs_path=p)
 
 
+@pytest.mark.req("FR-13", "NFR-04", "NFR-05")
 def test_frozen_jobs_hash_matches_file():
     assert PE.file_sha256(PE.JOBS_JSON) == PE.FROZEN_JOBS_SHA256
 
@@ -85,6 +89,7 @@ def _runner_args(extra):
     return R, ns
 
 
+@pytest.mark.req("FR-12")
 def test_runner_session_seeds(tmp_path, monkeypatch):
     monkeypatch.setenv("GITHUB_TOKEN", "dummy-not-used")
     R, a = _runner_args({"work": str(tmp_path)})
@@ -100,6 +105,7 @@ def test_runner_session_seeds(tmp_path, monkeypatch):
         R.Session(a, tmp_path / "log", 0.0)
 
 
+@pytest.mark.req("FR-13")
 def test_runner_cli_refusals():
     py = sys.executable
     script = str(REPO / "rl" / "cloud" / "phase_c_kaggle.py")
@@ -111,6 +117,7 @@ def test_runner_cli_refusals():
         assert r.returncode != 0 and msg in (r.stderr + r.stdout), (args, r.stderr[-300:])
 
 
+@pytest.mark.req("FR-12")
 def test_child_episode_refuses_eval_seed_in_dry_run():
     spec = {"kind": "baseline", "ctrl": "fixed", "design": "v2", "scenario": "main", "density": "1x",
             "seed": 10001, "window": "0809"}
@@ -119,6 +126,7 @@ def test_child_episode_refuses_eval_seed_in_dry_run():
 
 
 @pytest.mark.skipif(not os.environ.get("KAGGLE_RUNS"), reason="needs $KAGGLE_RUNS checkout of kaggle-runs")
+@pytest.mark.req("FR-13", "NFR-04")
 def test_make_jobs_reproduces_frozen_file(tmp_path):
     out = tmp_path / "jobs.json"
     subprocess.run([sys.executable, str(HERE / "make_jobs.py"), "--kaggle-runs", os.environ["KAGGLE_RUNS"],
@@ -126,6 +134,7 @@ def test_make_jobs_reproduces_frozen_file(tmp_path):
     assert out.read_bytes() == PE.JOBS_JSON.read_bytes()
 
 
+@pytest.mark.req("FR-13")
 def test_jobs_structure():
     j = json.load(open(PE.JOBS_JSON, encoding="utf-8"))
     assert j["n_units"] == len(j["units"]) == 402 and j["n_episodes"] == 16080
@@ -148,6 +157,7 @@ def _m(name, car, tram, g=0, c=0, t=0, col=0):
             "collapsed": col}
 
 
+@pytest.mark.req("FR-16")
 def test_select_eligibility_and_pareto():
     base = [{"name": "replica:3:20", "car": 24.392, "tram": 5.180},
             {"name": "mp:headlink", "car": 22.386, "tram": 5.511}]
@@ -167,6 +177,7 @@ def test_select_eligibility_and_pareto():
     assert r["candidates"] == ["a", "h", "c"] and r["k"] == 3
 
 
+@pytest.mark.req("FR-16")
 def test_select_baseline_dominates_and_ties_and_cut():
     base = [{"name": "mp:headlink", "car": 20.0, "tram": 5.0}]
     # x is dominated by the baseline; y ties the baseline exactly -> not dominated
@@ -181,6 +192,7 @@ def test_select_baseline_dominates_and_ties_and_cut():
     assert SEL.select_arm([_m("z", 1, 1, g=2)], base)["k"] == 0
 
 
+@pytest.mark.req("FR-16")
 def test_validation_summary_and_alternation():
     rows = [{"car_e3": 10, "tram_delay": 2, "gridlock": 0, "coll_normal": 0, "teleports": 0, "coll_internal": 1},
             {"car_e3": 20, "tram_delay": 4, "gridlock": 1, "coll_normal": 2, "teleports": 0, "coll_internal": 0}]
@@ -246,6 +258,7 @@ def _dataset(tmp_path, cand_car, cand_tram, cand_grid, cands=("eps_4101",), extr
     return root, jp
 
 
+@pytest.mark.req("FR-17")
 def test_paired_ci_hand_computed():
     df = pd.DataFrame([{"label": L, "scenario": "main", "density": "1x", "seed": s, "window": w,
                         "car_e3": v, "tram_delay": 0.0, "gridlock": 0}
@@ -258,6 +271,7 @@ def test_paired_ci_hand_computed():
     assert abs(hw - 0.323890) < 1e-5
 
 
+@pytest.mark.req("FR-17")
 def test_clopper_pearson_hand_values():
     # k = 0, n = 40: upper = 1 - 0.025^(1/40) = 0.08811
     assert AN.cp(0, 40) == (0.0, round(1 - 0.025 ** (1 / 40), 4)) == (0.0, 0.0881)
@@ -270,6 +284,7 @@ def test_clopper_pearson_hand_values():
     assert AN.cp(1, 1) == (0.025, 1.0)
 
 
+@pytest.mark.req("FR-17")
 def test_conditions_and_bonferroni(tmp_path):
     # Candidate vs replica (paired diffs): car mean +0.12 +- ALT, tram mean -1 +- ALT.
     # Hand: half-width at k=1 (t_{39,.975}=2.0227): 0.32389 -> car hi 0.44389 < 0.5 -> C1 PASS;
@@ -314,6 +329,7 @@ def test_conditions_and_bonferroni(tmp_path):
     assert "DRY/TEST DATA" in (out / "RESULTS_PHASE_C.md").read_text(encoding="utf-8")
 
 
+@pytest.mark.req("FR-17")
 def test_failure_criteria_reverse_and_none(tmp_path):
     # candidate clearly worse than the replica on car and tram at 1x and 2x -> H1rev everywhere
     car = {"1x": 5.0, "2x": 5.0, "3x": 5.0}
@@ -330,6 +346,7 @@ def test_failure_criteria_reverse_and_none(tmp_path):
     assert "No eligible RL candidate" in (tmp_path / "o2" / "RESULTS_PHASE_C.md").read_text(encoding="utf-8")
 
 
+@pytest.mark.req("FR-17")
 def test_seed_robustness_and_missing_units(tmp_path):
     car = {"1x": 0.12, "2x": 0.12, "3x": 0.12}
     tram = {"1x": -1.0, "2x": -1.0, "3x": -1.0}
@@ -355,6 +372,7 @@ def test_seed_robustness_and_missing_units(tmp_path):
     assert "sha256" in st[st.unit == "mp-headlink__main_2x"].reason.iloc[0]
 
 
+@pytest.mark.req("FR-16")
 def test_probe_compare_logic():
     stored = {"checkpoint": "final.zip", "decisions": "10", "applied_a0": "5", "applied_a1": "5",
               "applied_a2": "0", "applied_a3": "0", "applied_a4": "0", "raw_top_share": "1.0",

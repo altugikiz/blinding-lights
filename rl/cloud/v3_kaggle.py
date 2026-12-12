@@ -374,11 +374,11 @@ def package_v3(rd: Path, dst: Path, meta: dict) -> dict:
                 n_fx_forced_steps=sum(int(r["n_fx_forced"]) for r in al),
                 collapse_final_alternation_like=fin.get("alternation_like"),
                 collapse_final_alternation_share=fin.get("alternation_share"))
-    json.dump(summ, open(dst / "summary.json", "w"), indent=1)
+    json.dump(summ, open(dst / "summary.json", "w", newline="\n"), indent=1)
     man = {"run": meta["run"], "complete": True, "exploratory": True,
            "note": "NOT a replay buffer or resume state; pushed files only",
            "files": {p.name: PB.sha256(p) for p in sorted(dst.iterdir()) if p.name != "MANIFEST.json"}}
-    json.dump(man, open(dst / "MANIFEST.json", "w"), indent=1)
+    json.dump(man, open(dst / "MANIFEST.json", "w", newline="\n"), indent=1)
     return summ
 
 

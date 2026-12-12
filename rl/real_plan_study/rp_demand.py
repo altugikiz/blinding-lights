@@ -22,7 +22,7 @@ LEDGER = DEMAND_DIR / "uturn_removed.csv"
 
 def _atomic_write(path: Path, text: str):
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), suffix=".tmp")
-    with os.fdopen(fd, "w") as f:
+    with os.fdopen(fd, "w", newline="\n") as f:      # LF on every OS (demand sha256 in manifests)
         f.write(text)
     os.replace(tmp, path)
 

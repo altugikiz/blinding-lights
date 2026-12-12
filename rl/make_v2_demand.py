@@ -87,7 +87,7 @@ def generate(level: float, seed: int, out_file: str, commit: str = "") -> str:
         lines.append(f'    <route edges="{r}"/>')
         lines.append("  </vehicle>")
     lines.append("</routes>")
-    Path(out_file).write_text("\n".join(lines) + "\n")
+    Path(out_file).write_text("\n".join(lines) + "\n", newline="\n")   # LF on every OS (sha256 in manifests)
     return out_file
 
 
