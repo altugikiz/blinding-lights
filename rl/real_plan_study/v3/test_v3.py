@@ -86,6 +86,7 @@ def force_p3(s, det):
     return t
 
 
+@pytest.mark.req("FR-07", "FR-11")
 def test_replica_parameters_are_the_frozen_ones():
     assert C.replica_extension_params() == (3.0, 20.0)
     s, _ = make_sched()
@@ -93,6 +94,7 @@ def test_replica_parameters_are_the_frozen_ones():
     assert s.fx_rule.name == "replica_g3_d20"
 
 
+@pytest.mark.req("FR-03", "FR-07", "FR-09", "FR-11")
 def test_extension_past_min_green_then_gap_out():
     s, det = make_sched()
     t = force_p3(s, det)
@@ -113,6 +115,7 @@ def test_extension_past_min_green_then_gap_out():
     assert ("P3", 20.0) in det.gap_reads
 
 
+@pytest.mark.req("FR-03", "FR-11")
 def test_extension_stops_exactly_at_max_green():
     s, det = make_sched()
     t = force_p3(s, det)
@@ -131,6 +134,7 @@ def test_extension_stops_exactly_at_max_green():
     assert m[2] == 0 and m.tolist() == [1, 1, 0, 1, 0]   # at max, hold invalid (as v2)
 
 
+@pytest.mark.req("FR-07", "FR-11")
 def test_no_extension_when_no_detector_demand():
     s, det = make_sched()
     force_p3(s, det)
@@ -139,6 +143,7 @@ def test_no_extension_when_no_detector_demand():
     assert m.tolist() == [1, 1, 1, 1, 0]
 
 
+@pytest.mark.req("FR-10")
 def test_flag_off_is_the_v2_mask():
     s, det = make_sched(forced_green="fixed")
     det.demand.update(P1=5, P2=5, P3=5, P4=5)
@@ -153,11 +158,13 @@ def test_flag_off_is_the_v2_mask():
     assert m.tolist() == [1, 1, 1, 1, 0] and det.gap_reads == []
 
 
+@pytest.mark.req("FR-09")
 def test_inert_without_enforcement():
     s, det = make_sched(enforce=False)       # baseline shadow mode
     assert not s.fx_on and s.fx_rule is None
 
 
+@pytest.mark.req("FR-06", "FR-11")
 def test_tram_force_has_precedence_and_ends_forced_green():
     s, det = make_sched()
     t = force_p3(s, det)
@@ -169,6 +176,7 @@ def test_tram_force_has_precedence_and_ends_forced_green():
     assert s.fx is None and s.fx_end["tram_force"] == 1
 
 
+@pytest.mark.req("FR-09", "FR-11")
 def test_other_overdue_phase_is_deferred_during_extension():
     s, det = make_sched()
     t = force_p3(s, det)
@@ -185,6 +193,7 @@ def test_other_overdue_phase_is_deferred_during_extension():
     assert m.tolist() == [0, 0, 0, 1, 0] and s.maxred_now == 3 and s.fx is None
 
 
+@pytest.mark.req("FR-11")
 def test_free_green_is_not_actuated():
     s, det = make_sched()
     det.demand.update(P1=5, P2=5, P3=5, P4=5)
@@ -196,6 +205,7 @@ def test_free_green_is_not_actuated():
     assert s.fx is None and not s.fx_hold_now and m.tolist() == [1, 1, 1, 1, 0]
 
 
+@pytest.mark.req("FR-11")
 def test_episode_end_closes_forced_green():
     s, det = make_sched()
     t = force_p3(s, det)
@@ -203,6 +213,7 @@ def test_episode_end_closes_forced_green():
     assert s.fx_end["episode_end"] == 1 and s.fx_summary()["fx_starts"] == 1
 
 
+@pytest.mark.req("FR-11")
 def test_flag_validation():
     import rp_scheduler
     with pytest.raises(AssertionError):
@@ -211,6 +222,7 @@ def test_flag_validation():
         rp_scheduler.Scheduler({}, FakeDet(), design="v2", forced_green="bogus")
 
 
+@pytest.mark.req("FR-10", "FR-11")
 def test_masked_dqn_exploration_draws_only_the_forced_hold():
     """(c) for training: eps-arm exploration draws among VALID actions of the exact mask."""
     import numpy as np
@@ -237,6 +249,7 @@ def test_masked_dqn_exploration_draws_only_the_forced_hold():
     assert acts == {2}
 
 
+@pytest.mark.req("FR-12")
 def test_seed_guard_refuses_phase_c_eval_seeds_always():
     for s in (10001, 10020):
         with pytest.raises(V.SeedError):
@@ -245,6 +258,7 @@ def test_seed_guard_refuses_phase_c_eval_seeds_always():
             V.check_seed(s, dry_run=False)
 
 
+@pytest.mark.req("FR-12")
 def test_seed_guard_dry_run_refuses_high_seeds():
     for s in (20001, 1_100_005, 10000):
         with pytest.raises(V.SeedError):

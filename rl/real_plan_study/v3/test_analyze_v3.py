@@ -178,6 +178,7 @@ PC_FILES = ["cpu.csv", "decisions.csv", "eps_vs_faithful.csv", "failure_criteria
             "RESULTS_PHASE_C.md"]
 
 
+@pytest.mark.req("FR-17", "NFR-04")
 def test_a_phase_c_outputs_reproduced_byte_for_byte(tmp_path):
     AN.main(["--data", str(PC_DIR), "--out", str(tmp_path)])
     SUP.main(["--out", str(tmp_path)])           # RESULTS_PHASE_C.md was supplemented after the analyzer
@@ -185,6 +186,7 @@ def test_a_phase_c_outputs_reproduced_byte_for_byte(tmp_path):
         assert (tmp_path / f).read_bytes() == (PC_DIR / f).read_bytes(), f
 
 
+@pytest.mark.req("FR-16", "NFR-04")
 def test_a_phase_c_selection_reproduced_by_reused_rule():
     """pc_select (reused by analyze_v3.selection) + the select-stage baseline tolerance reproduce
     the committed SELECTION.json from the committed select-stage episodes."""
@@ -208,6 +210,7 @@ def test_a_phase_c_selection_reproduced_by_reused_rule():
     assert sel["k_primary"] == 0
 
 
+@pytest.mark.req("FR-17")
 def test_a_reused_objects_are_phase_c_objects():
     assert AV.AN.cond is AN.cond and AV.AN.cp is AN.cp and AV.AN.paired is AN.paired
     assert AV.SEL.select_arm is SEL.select_arm and AN.C1_MARGIN == 0.5
@@ -223,23 +226,27 @@ def _set_seed(d: Path, unit: str, new_seed: int):
     refresh_manifest(u)
 
 
+@pytest.mark.req("FR-18")
 def test_b_complete_fixture_passes(data):
     jobs = AV.verify_inputs(data)
     assert jobs["eval"]["n_units"] == 180 and jobs["eval"]["n_episodes"] == 6624
 
 
+@pytest.mark.req("FR-12", "FR-18")
 def test_b_phase_c_seed_refused(data):
     _set_seed(data, "fixed__main_1x", 10007)
     with pytest.raises(AV.InputError, match="Phase C evaluation seeds"):
         AV.verify_inputs(data)
 
 
+@pytest.mark.req("FR-12", "FR-18")
 def test_b_unlisted_eval_seed_refused(data):
     _set_seed(data, "fixed__main_1x", 20021)
     with pytest.raises(AV.InputError, match="not listed in the frozen jobs_v3.json"):
         AV.verify_inputs(data)
 
 
+@pytest.mark.req("FR-18")
 def test_b_wrong_jobs_sha256(data, tmp_path):
     bad = tmp_path / "jobs_v3.json"
     bad.write_bytes(AV.JOBS.read_bytes() + b" ")
@@ -247,6 +254,7 @@ def test_b_wrong_jobs_sha256(data, tmp_path):
         AV.verify_inputs(data, bad, AV.PLAN)
 
 
+@pytest.mark.req("FR-18")
 def test_b_wrong_sha256_recorded_in_plan(data, tmp_path):
     plan = tmp_path / "V3_PLAN.md"
     plan.write_text(AV.PLAN.read_text(encoding="utf-8").replace(AV.V.FROZEN_JOBS_V3_SHA256, "0" * 64), encoding="utf-8", newline="\n")
@@ -254,18 +262,21 @@ def test_b_wrong_sha256_recorded_in_plan(data, tmp_path):
         AV.verify_inputs(data, AV.JOBS, plan)
 
 
+@pytest.mark.req("FR-18")
 def test_b_missing_unit(data):
     shutil.rmtree(data / "units" / "v3_eps_5107__sens_2x")
     with pytest.raises(AV.InputError, match=r"missing units \(1\).*v3_eps_5107__sens_2x"):
         AV.verify_inputs(data)
 
 
+@pytest.mark.req("FR-18")
 def test_b_duplicate_unit(data):
     shutil.copytree(data / "units" / "mp-headlink__main_3x", data / "units" / "mp-headlink__main_3x_rerun")
     with pytest.raises(AV.InputError, match="duplicate unit mp-headlink__main_3x"):
         AV.verify_inputs(data)
 
 
+@pytest.mark.req("FR-18")
 def test_b_duplicate_episode_within_unit(data):
     u = data / "units" / "v2_eps_4101__main_2x"
     e = pd.read_csv(u / "episodes.csv", dtype={"window": str})
@@ -276,6 +287,7 @@ def test_b_duplicate_episode_within_unit(data):
         AV.verify_inputs(data)
 
 
+@pytest.mark.req("FR-18")
 def test_b_extra_unit(data):
     src = data / "units" / "fixed__main_1x"
     dst = data / "units" / "fixed__main_4x"
@@ -285,6 +297,7 @@ def test_b_extra_unit(data):
         AV.verify_inputs(data)
 
 
+@pytest.mark.req("FR-18")
 def test_b_wrong_episode_count(data):
     u = data / "units" / "replica-3-20__sens_1x"
     e = pd.read_csv(u / "episodes.csv", dtype={"window": str})
@@ -294,6 +307,7 @@ def test_b_wrong_episode_count(data):
         AV.verify_inputs(data)
 
 
+@pytest.mark.req("FR-18")
 def test_b_tampered_file_and_dry_run(data):
     u = data / "units" / "v3_eps_5110__main_1x"
     with open(u / "episodes.csv", "a", encoding="utf-8", newline="\n") as f:
@@ -305,6 +319,7 @@ def test_b_tampered_file_and_dry_run(data):
         AV.verify_inputs(data)
 
 
+@pytest.mark.req("FR-18")
 def test_b_baseline_mismatch_stops(data):
     u = data / "units" / "val__replica-3-20"
     e = pd.read_csv(u / "episodes.csv", dtype={"window": str})
@@ -316,6 +331,7 @@ def test_b_baseline_mismatch_stops(data):
         AV.selection(data, jobs)
 
 
+@pytest.mark.req("FR-18")
 def test_b_main_aborts_and_writes_nothing(data, tmp_path):
     shutil.rmtree(data / "units" / "fixed__sens_3x")
     out = tmp_path / "out"
@@ -325,6 +341,7 @@ def test_b_main_aborts_and_writes_nothing(data, tmp_path):
 
 
 # ── (c) forced-green diagnostics, hand-built fixture with known answers ─────────────────────────
+@pytest.mark.req("FR-11")
 def test_c_forced_green_diagnostics_known_answers():
     L = "v3_eps_5101"
     ep = pd.DataFrame([
@@ -397,6 +414,7 @@ def _read(out: Path, f: str) -> pd.DataFrame:
     return pd.read_csv(out / f, comment="#")
 
 
+@pytest.mark.req("FR-17")
 def test_end_to_end_no_candidate(data, tmp_path):
     out = tmp_path / "out"
     sel = AV.main(["--data", str(data), "--out", str(out)])
@@ -419,6 +437,7 @@ def test_end_to_end_no_candidate(data, tmp_path):
     assert set(vb.controller) == {"v3_eps", "fixed", "mp-headlink", "replica-3-20"} and len(vb) == 24
 
 
+@pytest.mark.req("FR-16", "FR-17")
 def test_end_to_end_with_candidates(tmp_path):
     root = tmp_path / "data"
     build_fixture(root, good={"eps_5103": (20.0, 6.0), "eps_5109": (21.0, 4.0), "eps_5112": (23.0, 7.0)}, seed=1)
