@@ -381,10 +381,10 @@ def package_run(rd: Path, dst: Path, meta: dict) -> dict:
             training_maxred_firings_total=sum(int(r["maxred_firings"] or 0) for r in tl),
             training_terminated_deadlock=sum(int(r["terminated_deadlock"] or 0) for r in tl),
             executed_counts={f"x{i}": sum(int(r[f"x{i}"]) for r in al) for i in range(5)})
-    json.dump(summary, open(dst / "summary.json", "w"), indent=1)
+    json.dump(summary, open(dst / "summary.json", "w", newline="\n"), indent=1)
     man = {"run": meta["run"], "complete": True, "note": "NOT a replay buffer or resume state; "
            "pushed files only", "files": {p.name: sha256(p) for p in sorted(dst.iterdir())}}
-    json.dump(man, open(dst / "MANIFEST.json", "w"), indent=1)
+    json.dump(man, open(dst / "MANIFEST.json", "w", newline="\n"), indent=1)
     return summary
 
 
@@ -569,7 +569,7 @@ def train_stage(a, logf: Path, status: Path, t0: float):
             cr = dict(rep["created_reference"])
             if v2:
                 cr["cpu"] = cc["cpu"]
-            json.dump(cr, open(ref_wt, "w"), indent=1)
+            json.dump(cr, open(ref_wt, "w", newline="\n"), indent=1)
             paths.append(REF_REL_V2 if v2 else REF_REL)
         repo.commit_push(paths, f"phase B{' v2' if v2 else ''} gate lane {a.lane}/{a.lanes}: "
                                 f"{'PASS' if rep['pass'] else 'FAIL'}")

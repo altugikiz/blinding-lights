@@ -17,8 +17,8 @@ counts: exact). The committed values are also pinned below (EXPECTED).
 
 Byte comparison with the committed folder:
   * events.csv: byte-identical.
-  * metrics.json: byte-identical after CRLF -> LF (record_realplan.py writes it in text mode, so a
-    Windows run writes CRLF); also equal as parsed JSON.
+  * metrics.json: byte-identical after CRLF -> LF (record_realplan.py now writes it with LF on
+    every OS; the CRLF -> LF step is kept from before that fix); also equal as parsed JSON.
   * vehicles.csv.gz, signals.csv.gz: the DECOMPRESSED content is byte-identical. The .gz bytes are
     not compared: gzip stores the write time in its header, so the .gz bytes (and their sha256 in
     manifest.json) differ on every run.
@@ -29,6 +29,7 @@ Skipped when SUMO is not installed. Runtime about 20 s per episode on the refere
 from __future__ import annotations
 
 import copy
+import importlib.util
 import csv
 import gzip
 import io
@@ -54,9 +55,17 @@ EXPECTED = {
 }
 
 
+def _sumo_bin():
+    """rl/sumo_bin.py, the resolver the launch code uses (loaded by path: rl/ is not put on sys.path)."""
+    spec = importlib.util.spec_from_file_location("sumo_bin", REPO / "rl" / "sumo_bin.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
 def _sumo_installed():
-    home = os.environ.get("SUMO_HOME")
-    return bool(home) and any((Path(home) / "bin" / n).is_file() for n in ("sumo", "sumo.exe"))
+    """Skip only when the binary rp_config.sumo_cmd starts (same resolver) does not exist.
+    SUMO_HOME is also required: the study modules import traci from SUMO's tools."""
+    return bool(os.environ.get("SUMO_HOME")) and _sumo_bin().sumo_available("sumo")
 
 
 CASES = [

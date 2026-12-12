@@ -424,7 +424,7 @@ def test_e() -> dict:
                    "smoke_args": V3_SMOKE_ARGS, "cpu": PC.cpu_name(), "learning_starts": 1000,
                    "policy_params_sha256": g1["hashes"], "train_log_rows": g1["train_log_rows"],
                    "action_log_rows": g1["action_log_rows"]},
-                  open(REF_V3 / "mac_smoke_v3.json", "w"), indent=1)
+                  open(REF_V3 / "mac_smoke_v3.json", "w", newline="\n"), indent=1)
     return {"test": "(e) v3 training smoke deterministic across two concurrent runs (Mac)", "args": V3_SMOKE_ARGS,
             "rc": r["rc"], "seconds": r["seconds"], "g1_vs_g2": cmp, "hashes": g1["hashes"],
             "episodes": len(g1["train_log_rows"]), "fx_per_episode": fx,

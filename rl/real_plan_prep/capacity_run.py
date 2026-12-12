@@ -274,7 +274,8 @@ def run_real(mode, density, seed, window, tag, program="primary"):
     n_sched = sum(1 for _ in ET.parse(route).getroot().findall("vehicle"))
     trip = tempfile.mktemp(suffix="_trip.xml")
     coll = str(RES / "events" / f"{tag}_coll.xml"); (RES / "events").mkdir(parents=True, exist_ok=True)
-    cmd = ["sumo", "-n", str(REPO / "sumo" / "v2s" / "osm.net.xml.gz"), "-r", f"{route},{tram_file(window)}",
+    from sumo_bin import sumo_binary      # $SUMO_HOME/bin/sumo, PATH only if SUMO_HOME is unset
+    cmd = [sumo_binary("sumo"), "-n", str(REPO / "sumo" / "v2s" / "osm.net.xml.gz"), "-r", f"{route},{tram_file(window)}",
            "--max-depart-delay", "-1", "--waiting-time-memory", "1000", "--time-to-teleport", "-1",
            "--seed", str(seed), "--no-warnings", "--tripinfo-output", trip,
            "--additional-files", str(ADD if program == "primary" else ADD_US),

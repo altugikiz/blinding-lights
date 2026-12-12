@@ -16,7 +16,6 @@ from __future__ import annotations
 import importlib.util
 import os
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -30,15 +29,19 @@ EVALUATION = REPO / "rl" / "evaluation.py"
 DOCUMENTED = {"arrived": (821, 0), "tram_delay_mean": (20.65, 0.05), "e3_mean": (8.73, 0.05)}
 
 
+def _sumo_bin():
+    """rl/sumo_bin.py, the resolver the launch code uses (loaded by path: rl/ is not put on sys.path)."""
+    spec = importlib.util.spec_from_file_location("sumo_bin", REPO / "rl" / "sumo_bin.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
 def _sumo_binary():
-    home = os.environ.get("SUMO_HOME")
-    if not home:
+    """The binary the episode starts (SUMO_HOME is required: evaluation.py imports SUMO's tools)."""
+    if not os.environ.get("SUMO_HOME"):
         return None
-    for name in ("sumo", "sumo.exe"):
-        p = Path(home) / "bin" / name
-        if p.is_file():
-            return p
-    return shutil.which("sumo")
+    sb = _sumo_bin()
+    return Path(sb.sumo_binary("sumo")) if sb.sumo_available("sumo") else None
 
 
 SUMO = _sumo_binary()

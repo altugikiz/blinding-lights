@@ -270,7 +270,7 @@ def main():
     RE._write_vehicles(out / "vehicles.csv.gz", rec.veh)
     RE._write_signals(out / "signals.csv.gz", sig_rows)
     RE._write_events(out / "events.csv", events)
-    (out / "metrics.json").write_text(json.dumps(metrics, indent=1))
+    (out / "metrics.json").write_text(json.dumps(metrics, indent=1), encoding="utf-8", newline="\n")
 
     net = json.load(open(RE.NETDIR / "network.json"))
     cs = net["coordinate_system"]
@@ -320,8 +320,8 @@ def main():
             "jobs_v3_sha256": RE.sha256_file(V.JOBS_V3),
             "frozen_baselines_sha256": RE.sha256_file(C.FROZEN_BASELINES_YAML),
             "net_file": "sumo/v2s/osm.net.xml.gz", "net_sha256": RE.sha256_file(C.NET),
-            "tls_add_file": str(Path(plan["add"]).relative_to(REPO)), "tls_add_sha256": RE.sha256_file(plan["add"]),
-            "tram_file": str(C.TRAM_FILES[a.window].relative_to(REPO)),
+            "tls_add_file": Path(plan["add"]).relative_to(REPO).as_posix(), "tls_add_sha256": RE.sha256_file(plan["add"]),
+            "tram_file": C.TRAM_FILES[a.window].relative_to(REPO).as_posix(),
             "tram_sha256": RE.sha256_file(C.TRAM_FILES[a.window]),
             "demand_file_name": Path(demand_file).name, "demand_sha256": RE.sha256_file(demand_file),
             "demand_generator": "rl/real_plan_study/rp_demand.py",
@@ -330,7 +330,7 @@ def main():
         },
         "files": files,
     }
-    (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8", newline="\n")
     problems += RE.SC.validate_folder(out, RE.NETDIR)
 
     print(json.dumps({"out": str(out), "label": a.label, "seed": a.seed, "window": a.window,

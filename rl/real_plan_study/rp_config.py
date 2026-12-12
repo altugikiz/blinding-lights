@@ -127,7 +127,8 @@ def sumo_cmd(route_files: list[str], seed: int, scenario: str, tripinfo: str | N
     """Same options as sumo-rl's launch (max-depart-delay -1, waiting-time-memory 1000,
     time-to-teleport -1, --seed, --no-warnings) + program add-file + safety overlay.
     --no-step-log only silences console output."""
-    cmd = ["sumo", "-n", str(NET), "-r", ",".join(route_files),
+    from sumo_bin import sumo_binary      # $SUMO_HOME/bin/sumo, PATH only if SUMO_HOME is unset
+    cmd = [sumo_binary("sumo"), "-n", str(NET), "-r", ",".join(route_files),
            "--max-depart-delay", "-1", "--waiting-time-memory", "1000",
            "--time-to-teleport", "-1", "--seed", str(seed), "--no-warnings",
            "--no-step-log", "--additional-files", str(SCENARIOS[scenario]["add"])] + OVERLAY

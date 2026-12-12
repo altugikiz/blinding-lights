@@ -113,7 +113,7 @@ def main():
     import numpy as np
     REF.mkdir(exist_ok=True)
     g = golden_full()
-    json.dump(g, open(REF / "golden_full.json", "w"), indent=1, sort_keys=True)
+    json.dump(g, open(REF / "golden_full.json", "w", newline="\n"), indent=1, sort_keys=True)
 
     smoke = STUDY / "smoke"
     run_a = smoke / "run_A"
@@ -136,7 +136,7 @@ def main():
                "hash_definition": "make_reference.params_sha256 (policy.pth state dict: name, dtype, shape, bytes)",
                "policy_params_sha256": ref,
                "local_copies_cross_check": cross},
-              open(REF / "smoke_reference.json", "w"), indent=1)
+              open(REF / "smoke_reference.json", "w", newline="\n"), indent=1)
     arrays = {}
     for f in SMOKE_FILES:
         for k, v in params_arrays(run_a / f).items():
@@ -149,7 +149,7 @@ def main():
     man = {"comparison_material": comparison_material(),
            "reference_files": {p.name: sha256_file(p) for p in sorted(REF.iterdir())
                                if p.name != "MANIFEST.json"}}
-    json.dump(man, open(REF / "MANIFEST.json", "w"), indent=1)
+    json.dump(man, open(REF / "MANIFEST.json", "w", newline="\n"), indent=1)
     print(json.dumps({"golden": [g.get("n_arrived"), g.get("tram_delay_mean"), g.get("e3_mean")],
                       "smoke": ref, "cross": cross}, indent=1))
 

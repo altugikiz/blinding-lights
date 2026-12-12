@@ -60,7 +60,8 @@ def git_commit():
 
 
 def sumo_version():
-    return subprocess.run(["sumo", "--version"], capture_output=True, text=True).stdout.splitlines()[0]
+    from sumo_bin import sumo_binary      # the same binary the episode runs ($SUMO_HOME/bin first)
+    return subprocess.run([sumo_binary("sumo"), "--version"], capture_output=True, text=True).stdout.splitlines()[0]
 
 
 # ───────────────────────── recorder (read-only hook) ─────────────────────────

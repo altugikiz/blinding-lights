@@ -418,7 +418,7 @@ def select_stage(S: Session) -> int:
     write_csv(out / "select_episodes.csv", [r for r in rows.values() if r["block"] == "validation"])
     write_csv(out / "probe.csv", probe_rows)
     jdump(sel, out / "SELECTION.json")
-    (out / "SELECTION.md").write_text(selection_md(sel))
+    (out / "SELECTION.md").write_text(selection_md(sel), newline="\n")
     man = {"stage": "select", "complete": True, "cpu": S.cpu.get("cpu"), "files": {p.name: PB.sha256(p)
            for p in sorted(out.iterdir()) if p.name != "MANIFEST.json"}}
     jdump(man, out / "MANIFEST.json")

@@ -8,6 +8,7 @@ Needs SUMO (legacy network sumo/osm.*). On Windows the same SUMO crash as in rl/
 """
 from __future__ import annotations
 
+import importlib.util
 import os
 import subprocess
 import sys
@@ -18,7 +19,19 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 
 
-@pytest.mark.skipif(not os.environ.get("SUMO_HOME"), reason="SUMO_HOME not set (SUMO is not installed)")
+def _sumo_bin():
+    """rl/sumo_bin.py, the resolver the launch code uses (loaded by path: rl/ is not put on sys.path)."""
+    spec = importlib.util.spec_from_file_location("sumo_bin", REPO / "rl" / "sumo_bin.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+def _sumo_installed():
+    """SUMO_HOME set (rl/test_h.py imports SUMO's tools) and $SUMO_HOME/bin/sumo present."""
+    return bool(os.environ.get("SUMO_HOME")) and _sumo_bin().sumo_available("sumo")
+
+
+@pytest.mark.skipif(not _sumo_installed(), reason="SUMO is not installed (SUMO_HOME unset or no sumo binary)")
 @pytest.mark.xfail(
     condition=sys.platform == "win32",
     reason="SUMO 1.27.1 Windows build crashes under TraCI on the legacy osm network (see PR #16)",

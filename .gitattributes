@@ -17,3 +17,9 @@ sumo/v2/v2.tram.0809.rou.xml -text
 sumo/v2/v2.tram.1700.rou.xml -text
 rl/make_v2_demand.py -text
 rl/make_ambulance_v2.py -text
+
+# Real-plan study inputs hashed by replay/record_realplan.py (manifest provenance tls_add_sha256,
+# net_sha256) and replay/record_episode.py (net_sha256). The program add-files are text, so
+# core.autocrlf=true would otherwise check them out as CRLF and change their sha256.
+sumo/v2s/*.add.xml -text
+sumo/v2s/osm.net.xml.gz -text
