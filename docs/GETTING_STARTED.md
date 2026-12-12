@@ -1,80 +1,82 @@
-# Başlangıç rehberi
+# Getting started
 
-Bu rehber projeye yeni gelen biri (jüri, ekip arkadaşı) içindir. Terimler için:
+This guide is for someone new to the project (jury member, teammate). For terms, see
 [`GLOSSARY.md`](GLOSSARY.md).
 
-**Kural:** buradaki her komut repodaki bir dosyada birebir geçer; kaynağı her komut bloğunun
-altında yazılı. Kurulumun tam ve test edilmiş hali [`SETUP.md`](../SETUP.md) içindedir; bu rehber
-onun Türkçe özetidir. İkisi çelişirse SETUP.md geçerlidir. Bu rehber sonuç veya sayı üretmez;
-sonuçlar `rl/results/RESULTS.md` içindedir.
+**Rule:** every command here appears verbatim in a file in the repo; the source is given below
+each command block. The complete, tested setup is in [`SETUP.md`](../SETUP.md); this guide is a
+summary of it. If the two disagree, SETUP.md wins. This guide produces no results or numbers;
+results are in `rl/results/RESULTS.md`.
 
-## 1. Proje ne
+## 1. What the project is
 
-Antalya'daki gerçek bir kavşak (Baha Sürelsan Caddesi × Meltem Bulvarı) için pekiştirmeli
-öğrenme (RL) tabanlı uyarlanabilir trafik sinyali kontrolü. Akdeniz Üniversitesi Bilgisayar
-Mühendisliği bitirme projesi. Simülasyon SUMO 1.27.1 ile yapılır.
-(Kaynak: `README.md`)
+Reinforcement learning (RL) based adaptive traffic signal control for a real intersection in
+Antalya (Baha Sürelsan Caddesi × Meltem Bulvarı). Graduation project, Akdeniz University,
+Computer Engineering. The simulation runs on SUMO 1.27.1.
+(Source: `README.md`)
 
-Önce okunacaklar:
-- `SETUP.md` → temiz bir makinede kurulum: klonlama, Python, SUMO, golden regression.
-- `CLAUDE.md` → veri kaynağı kuralları, metrik politikası ve projenin güncel durumu.
-- `rl/results/RESULTS.md` → tüm deney geçmişi ve sonuçlar.
-- `rl/results/real_plan_study/PREREGISTRATION.md` → gerçek sinyal planıyla yapılan çalışmanın
-  önceden kayıtlı (pre-registered) tasarımı.
+Read first:
+- `SETUP.md` → setup on a clean machine: cloning, Python, SUMO, golden regression.
+- `CLAUDE.md` → data provenance rules, metric policy and the current state of the project.
+- `rl/results/RESULTS.md` → the full experiment history and results.
+- `rl/results/real_plan_study/PREREGISTRATION.md` → the pre-registered design of the study with
+  the real signal plan.
 
-## 2. Repoyu klonlama
+## 2. Cloning the repo
 
-Repo **private**. Erişim verilmiş bir GitHub hesabı ve HTTPS kimlik doğrulaması gerekir: Git
-Credential Manager (Git for Windows ile gelir) ya da `gh auth login` sonrası GitHub CLI.
+The repo is **private**. You need a GitHub account with access and HTTPS authentication: Git
+Credential Manager (ships with Git for Windows) or the GitHub CLI after `gh auth login`.
 
 ```bash
 git clone https://github.com/altugikiz/blinding-lights.git
 cd blinding-lights
 ```
-(Kaynak: `SETUP.md`, §1)
+(Source: `SETUP.md`, §1)
 
-- Klon `main` dalını açar. İndirme yaklaşık 180 MB. (Kaynak: `SETUP.md`, §1)
-- **Windows:** SUMO kurulumu Windows'un 260 karakterlik yol sınırına takılabilir (bkz. §4).
-  Bunu önlemenin bir yolu repoyu kısa bir yola, örneğin `C:\bl`, klonlamaktır. (Kaynak:
-  `SETUP.md`, §3 "Windows: long paths")
-- **Windows satır sonları:** birçok dosya kayıtlı sha256 değerleriyle bayt bayt karşılaştırılır.
-  Kökteki `.gitattributes` bu dosyaların satır sonlarını korur. Bu kayıtlar eklenmeden önce
-  klonlanmış bir repoda `git pull` yetmez; SETUP.md §1'deki "re-create" komutları bir kez
-  çalıştırılmalı ya da yeni klon yapılmalı. Bu komutlar o yollardaki takip edilmeyen dosyaları
-  siler. (Kaynak: `SETUP.md`, §1 "Windows: line endings")
+- The clone checks out the `main` branch. The download is about 180 MB. (Source: `SETUP.md`, §1)
+- **Windows:** the SUMO install can hit the Windows 260-character path limit (see §4). One way
+  to avoid this is to clone the repo to a short path, for example `C:\bl`. (Source: `SETUP.md`,
+  §3 "Windows: long paths")
+- **Windows line endings:** many files are compared byte for byte against recorded sha256
+  values. The root `.gitattributes` keeps the line endings of these files. In a repo cloned
+  before these entries were added, `git pull` is not enough; run the "re-create" commands in
+  SETUP.md §1 once, or clone again. These commands delete untracked files at those paths.
+  (Source: `SETUP.md`, §1 "Windows: line endings")
 
-## 3. Python ortamı
+## 3. Python environment
 
-Kurulum **`rl/requirements-lock.txt`** ile yapılır. Bu dosya referans Mac'teki ortamın tam
-`pip freeze` çıktısıdır (37 paket, Python 3.12.12, macOS arm64). (Kaynak: `SETUP.md`, §2)
+Install with **`rl/requirements-lock.txt`**. This file is the full `pip freeze` output of the
+environment on the reference Mac (37 packages, Python 3.12.12, macOS arm64). (Source: `SETUP.md`,
+§2)
 
 ```bash
 python3 -m venv rl/venv              # tested with Python 3.12.12
 source rl/venv/bin/activate          # Windows: rl\venv\Scripts\activate
 pip install -r rl/requirements-lock.txt
 ```
-(Kaynak: `SETUP.md`, §2)
+(Source: `SETUP.md`, §2)
 
-- **`rl/requirements.txt` yeterli değil.** Sadece birkaç ana paketi listeler; bu dosyayla kurulan
-  ortamda golden regression `ModuleNotFoundError: No module named 'yaml'` ile durur. Kullanmayın.
-  (Kaynak: `SETUP.md`, §2; `README.md`, "Getting started")
-- Kaggle'da aynı kilit dosyası `bash rl/cloud/kaggle_bootstrap.sh` ile kurulur (bkz. §7).
+- **`rl/requirements.txt` is not enough.** It lists only a few main packages; in an environment
+  installed from it, the golden regression stops with
+  `ModuleNotFoundError: No module named 'yaml'`. Do not use it. (Source: `SETUP.md`, §2;
+  `README.md`, "Getting started")
+- On Kaggle, the same lock file is installed by `bash rl/cloud/kaggle_bootstrap.sh` (see §7).
 
 ## 4. SUMO 1.27.1
 
-Kod **`SUMO_HOME`** ortam değişkenine ihtiyaç duyar. Tanımsızsa `rl/evaluation.py` ve diğer
-betikler `KeyError: 'SUMO_HOME'` ile durur. Hangi SUMO'nun çalışacağını da `SUMO_HOME` belirler.
-(Kaynak: `SETUP.md`, §3)
+The code needs the **`SUMO_HOME`** environment variable. If it is not set, `rl/evaluation.py`
+and the other scripts stop with `KeyError: 'SUMO_HOME'`. `SUMO_HOME` also decides which SUMO
+runs. (Source: `SETUP.md`, §3)
 
-**Seçenek A: pip** (venv aktifken). İki paketin de sürümü sabitlenmeli; `sumo-data`
-sabitlenmezse daha yeni bir sürüm gelir ve `sumo` macOS'ta çalışmaz. (Kaynak: `SETUP.md`, §3)
+**Option A: pip** (with the venv active). Pin the versions of both packages; if `sumo-data` is
+not pinned, a newer version comes in and `sumo` does not run on macOS. (Source: `SETUP.md`, §3)
 
 ```bash
 pip install eclipse-sumo==1.27.1 sumo-data==1.27.1
 export SUMO_HOME="$(python -c 'import sumo; print(sumo.SUMO_HOME)')"   # inside the activated venv
 sumo --version                                                         # Eclipse SUMO sumo 1.27.1
 ```
-(Kaynak: `SETUP.md`, §3 "Option A")
+(Source: `SETUP.md`, §3 "Option A")
 
 Windows PowerShell:
 
@@ -82,41 +84,42 @@ Windows PowerShell:
 pip install eclipse-sumo==1.27.1 sumo-data==1.27.1
 $env:SUMO_HOME = python -c "import sumo; print(sumo.SUMO_HOME)"
 ```
-(Kaynak: `SETUP.md`, §3 "Option A")
+(Source: `SETUP.md`, §3 "Option A")
 
-- `export` / `$env:` satırları sadece o terminal için geçerlidir; her yeni terminalde tekrar
-  çalıştırılmalı ya da kabuk profiline eklenmeli. (Kaynak: `SETUP.md`, §3)
-- **Windows uzun yol sınırı:** varsayılan ayarlarla `pip install eclipse-sumo` 260 karakter
-  sınırına takılıp yarım kalabilir. Çözüm: ya Windows'ta uzun yol desteği açılır (yönetici izni
-  gerekir; komut SETUP.md'de), ya da repo kısa bir yola (`C:\bl`) klonlanır. (Kaynak: `SETUP.md`,
-  §3 "Windows: long paths")
-- **Seçenek B: macOS framework kurulumu.** Referans Mac'in kurulumu budur; ayrıntı SETUP.md §3
-  "Option B"de. pip ve framework SUMO, golden bölümünde aynı sonucu verir. (Kaynak: `SETUP.md`, §3)
+- The `export` / `$env:` lines apply only to that terminal; run them again in each new terminal
+  or add them to your shell profile. (Source: `SETUP.md`, §3)
+- **Windows long path limit:** with default settings, `pip install eclipse-sumo` can hit the
+  260-character limit and stop half-way. Fix: either turn on long path support in Windows (needs
+  administrator rights; the command is in SETUP.md), or clone the repo to a short path (`C:\bl`).
+  (Source: `SETUP.md`, §3 "Windows: long paths")
+- **Option B: macOS framework install.** This is the reference Mac's setup; details are in
+  SETUP.md §3 "Option B". pip SUMO and framework SUMO give the same result on the golden run.
+  (Source: `SETUP.md`, §3)
 
-**Windows'ta denenen (2026-12-11, PR #16 incelemesi):** Windows 11, Türkçe yerel ayar, Python
-3.12.10, repo `C:\bl` kısa yolunda. pip ile SUMO kurulumu tamamlandı ve `sumo --version`
-`Eclipse SUMO sumo 1.27.1` verdi. (Kaynak: PR #16 yorumları)
+**Tried on Windows (2026-12-11, PR #16 review):** Windows 11, Turkish locale, Python 3.12.10,
+repo at the short path `C:\bl`. The pip SUMO install completed and `sumo --version` gave
+`Eclipse SUMO sumo 1.27.1`. (Source: PR #16 comments)
 
-## 5. Golden regression testi
+## 5. Golden regression test
 
-**Ne:** kayıtlı tek bir senaryonun yeniden koşulup sonuçlarının kayıtlı değerlerle
-karşılaştırılması. Senaryo: actuated(y3+skip) kontrolcü, 1x yoğunluk, seed 42, 08:00–09:00,
-tramvaylı. Kontrol edilen değerler: varan araç sayısı, ortalama tramvay gecikmesi, ortalama E3
-(kavşak bölgesi araç gecikmesi). (Kaynak: `SETUP.md`, §4; `rl/results/RESULTS.md`, "L3 —
-Consolidated module")
+**What:** one recorded scenario is run again and its results are compared with the recorded
+values. Scenario: actuated(y3+skip) controller, 1x density, seed 42, 08:00–09:00, with trams.
+Checked values: number of arrived vehicles, mean tram delay, mean E3 (junction-zone car delay).
+(Source: `SETUP.md`, §4; `rl/results/RESULTS.md`, "L3 — Consolidated module")
 
-**Ne zaman çalışır:** `golden_check()` her değerlendirme giriş noktasının başında kendiliğinden
-çalışır. (Kaynak: `rl/results/RESULTS.md`, "L3")
+**When it runs:** `golden_check()` runs automatically at the start of every evaluation entry
+point. (Source: `rl/results/RESULTS.md`, "L3")
 
-**Elle çalıştırma** (venv aktif, `SUMO_HOME` ayarlı). Repo kökünden ya da `rl/` içinden çalışır:
+**Running it by hand** (venv active, `SUMO_HOME` set). It works from the repo root or from
+inside `rl/`:
 
 ```bash
 python rl/evaluation.py          # from the repo root
 # or: cd rl && python evaluation.py
 ```
-(Kaynak: `SETUP.md`, §4)
+(Source: `SETUP.md`, §4)
 
-**Beklenen çıktının sonu:**
+**Expected end of the output:**
 
 ```
 ── GOLDEN regression: actuated(y3+skip), 1x, seed 42, 08:00-09:00, w/ trams ──
@@ -126,106 +129,106 @@ python rl/evaluation.py          # from the repo root
   e3_mean                 8.73      8.73   0.05   PASS
   GOLDEN: PASS
 ```
-(Kaynak: `SETUP.md`, §4)
+(Source: `SETUP.md`, §4)
 
-- Kontrol edilen değerler (`rl/evaluation.py`, `GOLDEN`): `arrived` = 821 (tam), `tram_delay_mean`
-  = 20.65 s ± 0.05, `e3_mean` = 8.73 s ± 0.05. Uyuşmazlıkta `AssertionError: GOLDEN regression
-  FAILED` verir. (Kaynak: `SETUP.md`, §4)
-- Geçen bir koşuda SUMO'nun `Step #…` satırları, `Retrying in 1 seconds` ve bir tane
-  `Error: Answered with error to command 0xa4: Vehicle 'veh555' is not known.` satırı da
-  görünür. Bunlar normaldir. (Kaynak: `SETUP.md`, §4)
-- Projedeki kayıtlarda golden sonucu kısaca "821 / 20.65 / 8.73" diye geçer. Başka bir platformda
-  koşu yapmadan önce golden regression'ın orada da tutması gerekir. (Kaynak:
+- Checked values (`rl/evaluation.py`, `GOLDEN`): `arrived` = 821 (exact), `tram_delay_mean`
+  = 20.65 s ± 0.05, `e3_mean` = 8.73 s ± 0.05. A mismatch raises `AssertionError: GOLDEN
+  regression FAILED`. (Source: `SETUP.md`, §4)
+- A passing run also shows SUMO's `Step #…` lines, `Retrying in 1 seconds` and one
+  `Error: Answered with error to command 0xa4: Vehicle 'veh555' is not known.` line. These are
+  normal. (Source: `SETUP.md`, §4)
+- The project's records refer to the golden result as "821 / 20.65 / 8.73". Before running on
+  another platform, the golden regression must pass there too. (Source:
   `rl/results/real_plan_study/PREREGISTRATION.md`, §10)
-- **Windows, Türkçe yerel ayar:** kod artık dosyaları UTF-8 ile okuyup yazıyor. Yine de bir
-  kodlama hatası çıkarsa (`UnicodeDecodeError`, `'charmap' codec`, SUMO'nun `invalid byte`
-  hatası) terminalde şunu çalıştırıp tekrar deneyin (Kaynak: `SETUP.md`, §4):
+- **Windows, Turkish locale:** the code now reads and writes files as UTF-8. If an encoding error
+  still appears (`UnicodeDecodeError`, `'charmap' codec`, SUMO's `invalid byte` error), run this
+  in the terminal and try again (Source: `SETUP.md`, §4):
 
   ```powershell
   $env:PYTHONUTF8 = "1"
   ```
 
-  Windows 11'de (Türkçe yerel ayar, `C:\bl` klonu) bu ayar **olmadan** golden PASS verdi
-  (821 / 20.65 / 8.73). (Kaynak: PR #16 yorumları)
+  On Windows 11 (Turkish locale, `C:\bl` clone) the golden run gave PASS **without** this setting
+  (821 / 20.65 / 8.73). (Source: PR #16 comments)
 
-**İsteğe bağlı kontroller:**
+**Optional checks:**
 
 ```bash
 python rl/verify_env.py                                   # ends with "All checks passed."
 python -m pytest -q rl/real_plan_study rl/test_h.py       # 69 passed, 1 skipped
 ```
-(Kaynak: `SETUP.md`, §4)
+(Source: `SETUP.md`, §4)
 
-- Düz `pytest rl` çalıştırmayın: bazı `rl/analysis/test_*.py` dosyaları bağımsız betiktir ve
-  pytest'i durdurur. (Kaynak: `SETUP.md`, §4)
-- **Windows'ta beklenen pytest sonucu farklı:** `64 passed, 1 skipped, 5 xfailed`. `rl/test_h.py`
-  içindeki 5 eski test Windows'ta `sumo.exe` çöktüğü için `xfail` olarak işaretli. (Kaynak:
-  `SETUP.md`, §4 "Known issue (Windows)")
+- Do not run plain `pytest rl`: some `rl/analysis/test_*.py` files are standalone scripts and
+  stop pytest. (Source: `SETUP.md`, §4)
+- **The expected pytest result is different on Windows:** `64 passed, 1 skipped, 5 xfailed`.
+  Five legacy tests in `rl/test_h.py` are marked `xfail` on Windows because `sumo.exe` crashes.
+  (Source: `SETUP.md`, §4 "Known issue (Windows)")
 
-## 6. Klasör yapısı
+## 6. Folder structure
 
-| Klasör / dosya | Bir satırda |
+| Folder / file | In one line |
 |---|---|
-| `sumo/` | SUMO ağı, rota (trafik talebi) dosyaları ve sinyal programları; `v2/`, `v2s/` kavşak odaklı ağlar, `data/` gerçek sinyal planı ve kaynak verileri |
-| `rl/` | RL ortamı, eğitim ve değerlendirme betikleri, kontrolcüler, modeller (`models/`), sonuçlar (`results/`), Kaggle koşucuları (`cloud/`) |
-| `replay/` | Simülasyonun Unity'de oynatılması için kayıt katmanı: veri sözleşmesi, ağ dışa aktarımı, demo replay'ler |
-| `unity/` | Replay'leri oynatan Unity projesi (iskelet) |
-| `field_checks/` | Kavşağın şerit sayısı ve U dönüşü için çevrim içi görüntü incelemeleri (ikisi de doğrulanamadı) |
-| `thesis/` | Tez bölüm taslakları ve literatür tablosu |
-| `docs/` | Bu rehber ve terimler sözlüğü |
-| `README.md` | Projenin kısa tanıtımı, güncel durum, klasör yapısı |
-| `SETUP.md` | Temiz makinede kurulum adımları ve beklenen çıktılar |
-| `CLAUDE.md` | Veri kaynağı kuralları, metrik politikası, projenin güncel durumu |
+| `sumo/` | SUMO network, route (traffic demand) files and signal programs; `v2/`, `v2s/` are junction-focused networks, `data/` holds the real signal plan and source data |
+| `rl/` | RL environment, training and evaluation scripts, controllers, models (`models/`), results (`results/`), Kaggle runners (`cloud/`) |
+| `replay/` | Recording layer for playing the simulation in Unity: data contract, network export, demo replays |
+| `unity/` | Unity project that plays the replays (skeleton) |
+| `field_checks/` | Online imagery checks of the junction's lane counts and U-turns (neither could be verified) |
+| `thesis/` | Thesis chapter drafts and the literature table |
+| `docs/` | This guide and the glossary |
+| `README.md` | Short project introduction, current state, folder structure |
+| `SETUP.md` | Setup steps on a clean machine and expected outputs |
+| `CLAUDE.md` | Data provenance rules, metric policy, current state of the project |
 
-(Kaynaklar: `README.md` "Project Structure", `replay/README.md`, `field_checks/*/REPORT.md`,
-klasörlerin içeriği)
+(Sources: `README.md` "Project Structure", `replay/README.md`, `field_checks/*/REPORT.md`,
+folder contents)
 
-## 7. Kaggle'da koşular nasıl yürüyor (özet)
+## 7. How runs work on Kaggle (summary)
 
-Kaynak: `rl/cloud/README.md`. Ayrıntılar ve hücrelerin tam metni orada.
+Source: `rl/cloud/README.md`. Details and the full cell text are there.
 
-**Neden Kaggle:** gerçek plan çalışmasının eğitim ve değerlendirmesi referans Mac yerine Kaggle
-CPU defterlerinde koşuluyor. Önce bir platform kontrolü Kaggle'ın Mac sonuçlarını tekrar edip
-etmediğine bakıyor.
+**Why Kaggle:** training and evaluation for the real plan study run on Kaggle CPU notebooks
+instead of the reference Mac. A platform check first tests whether Kaggle reproduces the Mac
+results.
 
-**Bir defter oturumu ne yapar:**
-1. `GITHUB_TOKEN` gizli anahtarı Kaggle "Secrets" bölümünden okunur. Token sadece çalışma
-   anında bir git kimlik yardımcısıyla kullanılır; URL'ye, dosyaya veya loga yazılmaz.
-2. Repo (`real-plan-study` dalı) `/kaggle/temp` altına klonlanır.
-3. `bash rl/cloud/kaggle_bootstrap.sh` ortamı kurar: `uv` ile tam olarak CPython 3.12.12,
-   `rl/requirements-lock.txt` sürümleri (`torch==2.14.0` PyTorch CPU indeksinden) ve
-   `eclipse-sumo==1.27.1`. Kurulan bir sürüm kilit dosyasından farklıysa betik hata verir.
-4. İlgili koşucu çalışır.
+**What one notebook session does:**
+1. It reads the `GITHUB_TOKEN` secret from Kaggle "Secrets". The token is used only at run time
+   through a git credential helper; it is not written to a URL, file or log.
+2. It clones the repo (`real-plan-study` branch) under `/kaggle/temp`.
+3. `bash rl/cloud/kaggle_bootstrap.sh` sets up the environment: exactly CPython 3.12.12 via
+   `uv`, the `rl/requirements-lock.txt` versions (`torch==2.14.0` from the PyTorch CPU index) and
+   `eclipse-sumo==1.27.1`. If an installed version differs from the lock file, the script fails.
+4. The relevant runner runs.
 
-**Koşucular ve aşamalar:**
+**Runners and phases:**
 
-| Betik | Ne |
+| Script | What |
 |---|---|
-| `platform_check.py` | Kaggle'ın Mac referansını tekrar edip etmediği: golden, doğrulama bölümleri, seçim, smoke eğitimi, zamanlama. Sonuç: IDENTICAL / NUMERIC_DRIFT / DIFFERENT |
-| `phase_b_kaggle.py` | Phase B eğitimleri: 2 kol (eps, faithful) × 16 seed, her biri 200 000 adım; `--design v2` ile v2 tasarımı |
-| `phase_c_kaggle.py` | Phase C değerlendirmesi: önce `select` aşaması, sonra 3 `eval` şeridi |
-| `v3_kaggle.py` | v3 keşif (exploratory) çalışması: `v3train`, `v3eval`, `verify-only` |
+| `platform_check.py` | Whether Kaggle reproduces the Mac reference: golden, validation episodes, selection, smoke training, timing. Result: IDENTICAL / NUMERIC_DRIFT / DIFFERENT |
+| `phase_b_kaggle.py` | Phase B training: 2 arms (eps, faithful) × 16 seeds, 200 000 steps each; `--design v2` for the v2 design |
+| `phase_c_kaggle.py` | Phase C evaluation: first the `select` stage, then 3 `eval` lanes |
+| `v3_kaggle.py` | v3 exploratory study: `v3train`, `v3eval`, `verify-only` |
 
-**Ortak kurallar:**
-- İşler "şeritlere" (lane) bölünür; README örnekleri 3 şerit, yani 3 ayrı defter kullanır.
-- Her oturum 12 saat sınırına göre planlar. Bitmeyen işler sonraki oturumda kaldığı yerden
-  devam eder; tamamlanan işler sha256 ile doğrulanıp atlanır.
-- v2 ve sonrasında oturum önce CPU modelini kontrol eder (`Intel(R) Xeon(R) CPU @ 2.20GHz`);
-  farklıysa eğitim yapmadan çıkar.
-- Eğitimden önce bir **belirlilik kapısı** (determinism gate) çalışır: smoke komutu iki kez
-  koşulur, sonuçlar birbirine ve referansa eşit olmalı.
-- Sonuçlar `kaggle-runs` dalına itilir, `real-plan-study` dalına değil.
+**Shared rules:**
+- Work is split into "lanes"; the README examples use 3 lanes, i.e. 3 separate notebooks.
+- Each session plans around the 12-hour limit. Unfinished work resumes in the next session;
+  finished work is verified by sha256 and skipped.
+- From v2 on, a session first checks the CPU model (`Intel(R) Xeon(R) CPU @ 2.20GHz`); if it is
+  different, the session exits without training.
+- Before training, a **determinism gate** runs: the smoke command runs twice, and the results
+  must equal each other and the reference.
+- Results are pushed to the `kaggle-runs` branch, not to `real-plan-study`.
 
-İlerlemeyi yerelden görmek için (Phase B):
+To see progress from your machine (Phase B):
 
 ```bash
 git fetch origin kaggle-runs && git ls-tree --name-only origin/kaggle-runs rl/results/real_plan_study/phase_b/
 ```
-(Kaynak: `rl/cloud/README.md`, "Progress")
+(Source: `rl/cloud/README.md`, "Progress")
 
-## 8. Bu rehberde belgelenmemiş kalanlar
+## 8. Not documented in this guide
 
-- **Linux kurulumu** test edilmedi. Linux'ta varsayılan PyPI'dan gelen `torch==2.14.0` bir CUDA
-  sürümü olabilir. Repodaki tek Linux yolu Kaggle betiğidir. (Kaynak: `SETUP.md`, §2)
-- **Windows'ta uzun yol desteğini açma** yöntemi denenmedi; denenen yol kısa klon yoludur
-  (`C:\bl`). (Kaynak: `SETUP.md`, §3; PR #16 yorumları)
+- **Linux setup** is not tested. On Linux, `torch==2.14.0` from the default PyPI may be a CUDA
+  build. The only Linux path in the repo is the Kaggle script. (Source: `SETUP.md`, §2)
+- **Turning on long path support in Windows** was not tried; the tried path is the short clone
+  path (`C:\bl`). (Source: `SETUP.md`, §3; PR #16 comments)
