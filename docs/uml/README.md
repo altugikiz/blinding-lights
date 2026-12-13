@@ -9,7 +9,7 @@ repository, and each arrow is backed by the evidence listed below.
 |---|---|---|---|
 | Component | [`component.puml`](component.puml) | [`component.svg`](component.svg) | The simulation environment (SUMO 1.27.1, `sumo/v2s/` network, real-plan programs, demand via `rp_demand.py` → `make_v2_demand.py`); the control and learning engine (`rl/real_plan_study/rp_*`, `rp_run`, `evaluation.py`, Phase C and v3 code, `rl/cloud/` runners); the data layer (replay export and validator, replay folders, results, real-plan models, `rl/models/final/`, Git); the client (Unity viewer). Two interfaces connect them: TraCI and the replay contract v1.1 |
 | Component overview (slides) | [`component_overview.puml`](component_overview.puml) | [`component_overview.svg`](component_overview.svg) | The same four components and two interfaces without file lists, for a 16:9 slide; only dependencies present in the full component diagram |
-| Sequence | [`sequence.puml`](sequence.puml) | [`sequence.svg`](sequence.svg) | One RL evaluation episode recorded as a replay: `replay/record_realplan.py` → `v3_episode.run_spec` → `RPMaskedDQN.load` → `RPEpisode` 1 s step loop over TraCI → `Scheduler` mask → `RPMaskedDQN.predict` → `Scheduler.apply` → `finish` metrics → replay files → schema check → `validate_replay.py` → Unity `ReplayLoader` |
+| Sequence | [`sequence.puml`](sequence.puml) | [`sequence.svg`](sequence.svg) | One RL evaluation episode recorded as a replay: `replay/record_realplan.py` → `v3_episode.run_spec` → `RPMaskedDQN.load` → `RPEpisode` 1 s step loop over TraCI → `Scheduler` mask → `RPMaskedDQN.predict` → `Scheduler.apply` → `finish` metrics → replay files → schema check → `validate_replay.py` → Unity `ReplayHud` demo list → `ReplayLoader` |
 | Deployment | [`deployment.puml`](deployment.puml) | [`deployment.svg`](deployment.svg) | The developer machines (macOS arm64 reference and Windows 11), the Unity editor on Windows, Kaggle CPU sessions and GitHub (`main`, `real-plan-study`, `kaggle-runs`) |
 | Activity | [`activity.puml`](activity.puml) | [`activity.svg`](activity.svg) | The pre-registered study pipeline: pre-registration, Phase A, platform check and Amendments 2+3, Phase B v1, Amendment 4, Phase B v2, Phase C, analysis and reporting, and the exploratory v3 block with the demo replays |
 
@@ -42,7 +42,8 @@ Paths are relative to the repository root; `rp_*` files are in `rl/real_plan_stu
 `replay/export_network.py:118,127,137`; `replay/validate_replay.py:31`;
 `phase_c/analyze_phase_c.py:9,395`; `v3/analyze_v3.py:21,621`; pushes
 `rl/cloud/phase_b_kaggle.py:215-223`; clone branch `rl/cloud/README.md:33,154`. Client:
-`unity/Assets/Scripts/Replay/ReplayLoader.cs:21,124,318-335`;
+`unity/Assets/Scripts/Replay/ReplayLoader.cs:21,124,318-335`; interface `ReplayHud.cs:14,317,353`
+(demo list via `ReplayPlayerControls.cs:80`, load via `ReplayPlayer.Load`);
 `unity/Assets/Tests/EditMode/ReplayPlaybackTests.cs:23,31`.
 
 **Sequence.** `replay/record_realplan.py:189-211` (spec, model, demand, hook, run_spec),
@@ -51,13 +52,15 @@ Paths are relative to the repository root; `rp_*` files are in `rl/real_plan_stu
 `rp_episode.py:136-143` (start), `:147-152` (1 s loop), `:158-173` (finish);
 `rp_scheduler.py:110-113` (start), `:117-133` (tick), `:221-277` (apply). Baselines:
 `v3/v3_episode.py:136-142`, `rp_run.py:56-63`. Validator: `replay/validate_replay.py:31-38`.
-Unity: `ReplayPlayer.cs:97-103,128-132`, `ReplayLoader.cs:124-154`, `ReplayPlayerGui.cs:57`.
+Unity: `ReplayPlayer.cs:100-106,131-134`, `ReplayLoader.cs:124-154`; demo list: `ReplayHud.cs:31,187`
+(L key, Demos (L) button), `ReplayHud.cs:317` → `ReplayPlayerControls.cs:80` →
+`ReplayLoader.FindReplayFolders` (`ReplayLoader.cs:158-166`); load: `ReplayHud.cs:348-353` → `ReplayPlayer.Load`.
 
 **Deployment.** macOS arm64 / Python 3.12.12 / golden / pytest: `SETUP.md` lines 3-4, 82-94;
 Phase A and Mac references: PREREGISTRATION §10 and Amendment 3, `rl/cloud/v3_kaggle.py:24-30`.
 Windows 11 golden and SUMO: `docs/GETTING_STARTED.md` lines 99-101, 151-152; pytest on Windows:
 `SETUP.md` lines 280-281; validate_replay on Windows: `SETUP.md` line 77; Unity 6000.3.9f1 on Windows 11:
-`unity/ProjectSettings/ProjectVersion.txt`, `docs/REQUIREMENTS.md` line 117. Kaggle CPU / 12 h:
+`unity/ProjectSettings/ProjectVersion.txt`, `docs/REQUIREMENTS.md` lines 116-119. Kaggle CPU / 12 h:
 `rl/results/real_plan_study/COMPUTE_ESTIMATE.md` lines 144-146; bootstrap: `rl/cloud/kaggle_bootstrap.sh:16`;
 token and clone: `rl/cloud/README.md:26-38,154`. Imports to `main`: commits `32447ac`, `bb69789`.
 Unity reads `../replay/...`: `ReplayPlayer.cs:17-21`.

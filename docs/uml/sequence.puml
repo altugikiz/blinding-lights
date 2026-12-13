@@ -15,7 +15,7 @@ participant "RPMaskedDQN" as CTRL
 participant "SUMO 1.27.1" as SUMO
 participant "RealPlanRecorder\n(record_episode.Recorder)" as REC
 participant "validate_replay.py" as VAL
-participant "Unity: ReplayLoader /\nReplayPlayer" as UNITY
+participant "Unity: ReplayHud /\nReplayPlayer / ReplayLoader" as UNITY
 
 Developer -> RR : --label --scenario --density --seed --window --out --work
 RR -> RR : frozen_spec() from jobs_v3.json;\nverified_model() checks sha256 (eval/MODELS.json);\nredirect_demand(work)
@@ -56,6 +56,6 @@ RR -> RR : write vehicles.csv.gz, signals.csv.gz,\nevents.csv, metrics.json, man
 RR -> RR : schema_check.validate_folder(out);\nprint PASS / FAIL
 Developer -> VAL : validate_replay.py <folder>
 VAL --> Developer : VALID / INVALID
-Developer -> UNITY : choose demo folder
+Developer -> UNITY : L key or Demos (L) button: choose a folder\n(FindReplayFolders: folders with manifest.json)
 UNITY -> UNITY : LoadNetwork(replay/network);\nLoadReplay(folder), check sha256
 @enduml
