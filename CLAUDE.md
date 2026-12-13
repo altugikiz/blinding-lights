@@ -80,9 +80,11 @@ counts were not part of the answer. Preparatory analysis (branch `real-plan-prep
 - **Naming rule:** until measured counts exist, call the 3x scenario **"3x demand stress
   test"**, never "rush hour", in docs, results, figures and replay labels. (The code
   scenario key `rush_3x` and existing filenames are kept for stability.)
-- **Pending real-data request:** traffic counts and the current signal plan have been
+- **Real-data request (CİMER):** traffic counts and the current signal plan were
   requested from Antalya Büyükşehir Belediyesi via CİMER (4982 information request).
-  Status: the signal plan was answered on 28.10.2026 (see "Real signal plan" above); traffic counts were not part of the answer and are still pending (separate request; `sumo/data/real_signal_plan/README.md`).
+  Status: the CİMER answer (28.10.2026) provided the signal plan (see "Real signal plan" above);
+  it contained no traffic counts or turning movements. The study therefore uses synthetic demand
+  (`rl/make_v2_demand.py`), which is why results are PROVISIONAL.
 - **One real corridor-level figure exists (does not replace the above).** Antalya
   Büyükşehir Belediyesi *Gürültü Eylem Planı*, EK-5 "Seçilen Gürültü Azaltım
   Senaryolarının Teknik Açıklaması", Tablo 3 (GYA-R03), p.8, gives a **real, municipal,
@@ -133,7 +135,9 @@ counts were not part of the answer. Preparatory analysis (branch `real-plan-prep
   density's scheduled vehicles), since 3x episodes are affected by the upstream network
   artifact (see "Network provenance" and the RESULTS.md 2026-10-02 addendum).
 
-## Current state (as of 2026-12-13)
+## Current state (as of 2026-10-01)
+
+Superseded for the real-plan study: see 'Real signal plan received; real-plan study DONE' below and README.md.
 
 Claims below cite RESULTS.md headings; no new conclusions are drawn here.
 
@@ -376,7 +380,7 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
 - **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
   (see "Demand provenance" above); the network is also PROVISIONAL (see "Network provenance").
 - **Real signal plan received; real-plan study DONE** (supersedes the earlier "planned next
-  step"). The CİMER answer (28.10.2026) gave the signal plan, not traffic counts (still pending).
+  step"). The CİMER answer (28.10.2026) gave the signal plan and no traffic counts.
   Preparation merged to main @ 9d7e2d8. Pre-registered study
   `rl/results/real_plan_study/PREREGISTRATION.md` (commit 4134609) on `sumo/v2s/` with the real
   plan and the same synthetic generated demand. **Phase C: no eligible RL candidate**

@@ -40,7 +40,7 @@ adaptif bir sistemdir."
 | tram phase (TRAMVAY FAZI) min/max green | not given ("on demand" only) |
 | tram detection points / check-in distance | not given |
 | loop-detector positions, extension logic | not given |
-| traffic counts / turning movements | not given (still pending; separate request) |
+| traffic counts / turning movements | not given (the CİMER answer contains no traffic counts) |
 | lane counts per approach | not given; the drawing is schematic |
 | U-turn movements | not shown (no group, no arrow) |
 | pedestrian timings | groups 5–12 shown; no durations |
