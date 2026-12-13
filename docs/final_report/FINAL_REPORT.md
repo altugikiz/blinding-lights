@@ -969,4 +969,75 @@ Table 14 condenses the matrix in `docs/REQUIREMENTS.md` §4 (one row per require
 
 Gaps (`docs/REQUIREMENTS.md` §6): FR-08, FR-23 and FR-24 have no automated test. FR-03–FR-05 are checked live in one 2x episode per controller only. Unity tests run outside pytest. NFR-02 on Windows waits for the e2e re-run.
 
-<!-- TODO 6.4 Validation results (Phase C, v3): next session -->
+## 6.4 Validation results
+
+This subsection reports the results of the pre-registered evaluation (Phase C) and of the exploratory v3 study. Demand and network are PROVISIONAL (Section 7.1). The 3x density is a **3x demand stress test**, near saturation; every 3x car delay is reported together with its gridlock share. Sources: `rl/results/real_plan_study/phase_c/RESULTS_PHASE_C.md` and `rl/results/real_plan_study/v3_exploratory/RESULTS_V3.md`.
+
+Two caveats apply to every RL-versus-baseline comparison in this subsection:
+
+- **Max-red asymmetry.** Only the RL mask has the max-red service rule (R_p = 159/169/184/184 s). The baselines keep their own structural guarantees. In v3 the asymmetry is stronger: forced greens use the replica's extension rule, so v3 is partly a hybrid of the agent and the replica's actuation.
+- **Information parity.** Near saturation, `mp:headlink` reads the next movement of the head vehicle. The RL observation does not contain this information (Amendment 2a).
+
+### 6.4.1 Phase C: primary-question verdict
+
+**The pre-registered RL failure criterion (i) is met: there is no eligible RL candidate.** The selection used the validation seeds only (101/102). It gave k_eps = 0 for the primary arm and k_faithful = 0 for the secondary arm. Each of the 32 v2 models gridlocked in at least 4 of its 8 validation episodes, so none met the eligibility condition "0 validation gridlocks". No model was collapsed, and no model had a collision or teleport.
+
+Because there is no candidate, the confirmatory tests H1/H1-rev and H2/H2-rev (conditions C1–C3 with Bonferroni level 1 − 0.05/k) were not computed. Failure criteria (ii) and (iii) are not evaluable. As the plan requires, the evaluation stage still ran for all controllers: 402 of 402 units, 16 080 episodes, seeds 10001–10020 × windows 0809/1700, every unit on the required Intel Xeon CPU. These results are descriptive and do not change the verdict.
+
+**Table 15.** Phase C, main scenario: car delay (E3) and tram delay, mean of 40 episodes for baselines; mean over the 16 per-model means for the RL arms (descriptive).
+
+| Density | Controller | Car E3 (s) | Tram delay (s) | Gridlock episodes | Models with 0 gridlocks |
+|---|---|---|---|---|---|
+| 1x | replica:3:20 | 16.99 | 4.88 | 0/40 | — |
+| 1x | mp:headlink | 14.98 | 4.97 | 0/40 | — |
+| 1x | fixed-time (reference) | 60.96 | 0.76 | 0/40 | — |
+| 1x | v2_eps (primary) | 124.6 | 10.44 | 8/640 | 11/16 |
+| 1x | v2_faithful | 136.9 | 18.21 | 10/640 | 9/16 |
+| 2x | replica:3:20 | 26.06 | 4.97 | 0/40 | — |
+| 2x | mp:headlink | 24.81 | 5.33 | 0/40 | — |
+| 2x | fixed-time (reference) | 65.06 | 0.76 | 0/40 | — |
+| 2x | v2_eps (primary) | 186.5 | 5.63 | 634/640 | 0/16 |
+| 2x | v2_faithful | 178.0 | 22.74 | 637/640 | 0/16 |
+| 3x | replica:3:20 | 37.12 | 3.54 | 0/40 | — |
+| 3x | mp:headlink | 71.66 | 4.88 | 0/40 | — |
+| 3x | fixed-time (reference) | 82.89 | 0.76 | 0/40 | — |
+| 3x | v2_eps (primary) | 300.9 | 5.73 | 640/640 | 0/16 |
+| 3x | v2_faithful | 364.6 | 23.74 | 640/640 | 0/16 |
+
+For 0/40 the Clopper–Pearson 95 % interval of the gridlock share is [0, 0.088]. The sensitivity scenario gives the same picture (for example, at 2x: replica 25.74 s, mp:headlink 24.00 s, v2_eps 180.2 s with 632/640 gridlocks).
+
+**Reading of Table 15.**
+
+- Both tuned baselines had 0 gridlocks in all 240 episodes each. `mp:headlink` has the lowest car delay at 1x and 2x. At 3x the replica is clearly better (37.12 s versus 71.66 s).
+- The v2 RL models have 5–8 times the car delay of the baselines at 1x and gridlock in almost every episode at 2x and 3x. Their tram delay at 2x and 3x is close to the baselines, but this does not compensate for the car delay and the gridlocks.
+- Fixed-time has the lowest tram delay (0.76 s) but the highest baseline car delay. It is a reference only.
+- **Seed robustness.** No single v2_eps model met C1∧C2∧C3 against either baseline in any of the 40 seed-windows at 1x, 2x or 3x (fraction 0.000 for H1 and H2). The reverse direction holds often: the baseline dominates the model in a median of 84–85 % of seed-windows at 1x and 55–59 % at 2x.
+
+**Safety.** Over all Phase C episodes (240 per baseline, 3 840 per RL arm): 0 normal-lane collisions, 0 teleports and 0 signal-check violations for every controller. Each v2 arm had 1 episode with a junction-internal collision warning. The 60 s tram rule fired in 145 v2_eps and 1 126 v2_faithful episodes and never in a baseline episode. The max-red rule fired about 21 300–22 700 times per arm and cell (16 models × 40 episodes).
+
+### 6.4.2 v3: exploratory results
+
+v3 was designed after the Phase C results were known (Amendment 5). **It is exploratory: no v3 result can overturn or qualify the Phase C verdict, and no v3 result is a confirmatory test.** A positive v3 finding is a hypothesis for a future, separately pre-registered study.
+
+- **Eligibility.** All 16 v3 models were eligible (0 validation gridlocks, no collapse, no collision or teleport). The same Pareto rule as Phase C selected one candidate: **k_v3 = 1, v3_eps_5107** (validation: car E3 46.93 s, tram 5.13 s). Every other model was dominated by another model or by a baseline.
+- **Against the baselines (seeds 20001–20020).** v3_eps_5107 dominates neither baseline at any density in either scenario. Its car delay is higher by about 20–25 s at 1x and 2x, and at 3x by 44–59 s (versus replica) and 23–25 s (versus mp:headlink). Its tram delay is not different at 1x and 2x (all confidence intervals include 0). At 3x **the replica dominates v3_eps_5107** in both scenarios (lower car delay, lower tram delay, equal gridlocks).
+- **Against v2.** v3 removed most of the v2 gridlocks (Table 16). Car delay fell by 84–197 s, but tram delay rose by 3.7–9.7 s. The v3 models do not reach the baseline car delay.
+
+**Table 16.** v3 (16 models pooled) against v2 and the baselines, main scenario, seeds 20001–20020 × 2 windows.
+
+| Density | v3_eps car E3 (s) | v3_eps tram (s) | v3_eps gridlocks | v2_eps gridlocks | replica car E3 / tram (s) | mp:headlink car E3 / tram (s) |
+|---|---|---|---|---|---|---|
+| 1x | 36.76 | 14.33 | 0/640 | 2/640 | 17.28 / 4.80 | 15.15 / 4.85 |
+| 2x | 48.90 | 15.28 | 0/640 | 631/640 | 26.03 / 4.75 | 24.86 / 5.27 |
+| 3x | 92.94 | 13.65 | 91/640 (CP 95 % [0.116, 0.172]) | 640/640 | 37.19 / 3.86 | 73.11 / 5.50 |
+
+The baseline values differ slightly from Table 15 because the seeds differ (20001–20020 versus 10001–10020). v3 safety: 0 collisions, 0 teleports, 0 signal-check violations and 0 internal collision warnings in all v3 evaluation episodes.
+
+**Mechanism (forced-green diagnostics).** At 1x, 99 % of forced greens ended by gap-out and the median forced green was 8 s. At 3x, 57 % ended at maximum green and the median was 30 s. The tram delay accrued during forced greens was not recorded, so it is not estimated.
+
+### 6.4.3 Summary of validation
+
+- The implementation checks passed: 0 safety and signal violations in all Phase C and v3 episodes, determinism gates on Kaggle, and the end-to-end tests of Section 6.2.
+- The primary research question has a pre-registered negative answer: no RL candidate was eligible, and the tuned classical baselines (replica:3:20 and mp:headlink) remain the best controllers in this study.
+- The exploratory v3 design removed most RL gridlocks at 1x and 2x but did not dominate either baseline.
+- These conclusions hold for synthetic, PROVISIONAL demand and an unverified network model. Section 8.1 assesses them against the proposal's success criteria.
