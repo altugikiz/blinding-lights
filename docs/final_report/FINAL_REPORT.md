@@ -268,3 +268,113 @@ reported in full.
 | Max-Pressure [6], [7] | Phase choice by queue pressure | Adapted to the plan's four vehicle phases plus proactive tram priority (MP+pTSP) |
 | RESCO benchmark [15] | Standard SUMO scenarios, many controllers | Real municipal plan, tram, pre-registered decision rule and failure criteria |
 | Tram priority studies [3]–[5] | Reactive and proactive priority logic | The same tram detection (100 m) and 60 s backstop for every controller |
+
+# 3. Requirements
+
+## 3.1 Method
+
+The requirements are kept in `docs/REQUIREMENTS.md`, and this section restates them with the same
+IDs. Every requirement restates something that the repository already specifies or implements, and
+names its source file. No requirement was added without code or a document behind it. The
+statements use "shall" and follow the style of ISO/IEC/IEEE 29148; the project does not claim
+conformance with that standard (Section 4.6).
+
+Each requirement has one or more verification methods:
+
+- **Test:** an automated test (pytest or the Unity EditMode Test Runner).
+- **Demonstration:** running a harness or the program and checking a recorded result.
+- **Analysis:** measurements or calculations recorded in the repository.
+- **Inspection:** reading the named file or setting.
+
+The test `tests/test_traceability.py` checks the requirements document automatically. It checks
+that every ID is unique, that every requirement verified by *Test* has at least one test, that
+every test marker (`@pytest.mark.req(...)`) names a defined ID, and that the matrix and the markers
+list the same (test, ID) pairs. Section 6.2 gives the traceability matrix.
+
+**Scope labels.** *Main study* is the real-plan study on the junction-only network `sumo/v2s/`
+and the replay and Unity layer that shows it. *Legacy* marks items that exist only in the
+environments before the real-plan study. They are kept for regression and are not part of the
+real-plan study.
+
+## 3.2 Functional requirements
+
+**Table 4.** Functional requirements (source: `docs/REQUIREMENTS.md` §1; the source files of each
+requirement are listed there).
+
+| ID | Scope | Requirement (condensed) | Verification |
+|---|---|---|---|
+| FR-01 | Main | Simulate the Meltem Bulvarı × Baha Sürelsan Caddesi junction with the T3 tram in SUMO 1.27.1 on the junction-only network `sumo/v2s/osm.net.xml.gz` (car speed limits corrected to 50 km/h). | Test |
+| FR-02 | Main | Provide the municipal plan as two SUMO programs, main `real_plan_uturn_sens` and sensitivity `real_plan`, with green phases P1 (links 15–18), P2 (4–8), P3 (11–13), P4 (0–2) (plus one U-turn link each in the main scenario) and PT (links 4–7, 10, 15–17, 20), and no conflicting pair of moving links in any phase or transition state. | Test |
+| FR-03 | Main | Every P1–P4 green lasts at least 8 s and at most its maximum (55 / 45 / 30 / 30 s). Decisions happen only in green: first at second 8, then every 5 s; the last step is shortened so that a green ends exactly at its maximum. | Test, Demonstration |
+| FR-04 | Main | Every change of green phase runs yellow 3 s, then all-red 3 s, with no decision during the transition; links green in both phases stay green. | Test, Demonstration |
+| FR-05 | Main | A tram counts as detected only within 100 m of the stop line. PT is available only while a tram is detected, lasts at least 8 s, ends when no tram is detected and never exceeds 30 s; after a 30 s cap with a tram still detected, PT stays unavailable until another phase has been served. | Test, Demonstration |
+| FR-06 | Main | A tram within 12 m of its stop line, stopped, with at least 60 s accumulated wait forces PT at the next decision, with precedence over every other rule, including the v3 forced-green extension. | Test |
+| FR-07 | Main | The municipal replica runs P1→P2→P3→P4 cyclically, skips a phase with no vehicle in its 200 m zone, extends a green only if a vehicle crossed a virtual detector at d_det within the last g_p seconds, inserts PT on tram detection after the 8 s minimum and returns to the interrupted phase. Frozen parameters: g_p = 3 s, d_det = 20 m. | Test, Demonstration |
+| FR-08 | Main | Provide the fixed-time baseline (P1 55 / P2 45 / P3 30 / P4 30 s, no skipping, PT inserted on detection) and the adapted MP+pTSP baseline (Max-Pressure in headlink mode over the four vehicle phases, proactive PT with D = 100 m). | Demonstration |
+| FR-09 | Main | The max-red rule (a phase overdue beyond R_p = 159 / 169 / 184 / 184 s with demand is forced next) is enforced for RL only; for the baselines it runs in shadow mode and never changes their actions. | Test, Demonstration |
+| FR-10 | Main | The v2 RL controller is a masked DQN with Discrete(5) actions {P1, P2, P3, P4, PT}, 31 observation features, the pre-registered action mask, reward r = (−in − backlog − 29·n_tram)/σ_v2 with σ_v2 = 12.9444, and 200 000 training steps; exploration draws only valid actions. | Test, Demonstration |
+| FR-11 | Main | The v3 controller (`forced_green="actuated"`) extends a green started by an enforced max-red restriction with the replica's extension test, masks every action except hold during the extension and returns to the v2 mask at gap-out or max green; with the flag off it equals v2. Training seeds 5101–5116, arm eps, 200 000 steps. | Test |
+| FR-12 | Main | Seed sets are disjoint and enforced in code: validation 101/102, Phase C evaluation 10001–10020, v3 evaluation 20001–20020; evaluation seeds are accepted only from the frozen job lists and never in a dry run. | Test |
+| FR-13 | Main | The Phase C and v3 job lists are frozen by sha256; a tampered list is refused; the generators reproduce them byte for byte; the Kaggle runners refuse invalid command lines. | Test |
+| FR-14 | Main | Car delay is junction-zone control delay E3 (200 m zone) and tram delay uses the same tracker; arrivals come only from the SUMO tripinfo file. | Test |
+| FR-15 | Main | An episode is gridlocked iff arrived cars < 0.9 × scheduled cars, where scheduled = the vehicle count of the episode's demand file (Definition A). | Test |
+| FR-16 | Main | RL candidate selection keeps only eligible models (not collapsed, 0 validation gridlocks, 0 collisions and teleports), keeps the non-dominated ones, cuts to at most 3 by validation car delay, and flags alternation-like and collapsed models. | Test |
+| FR-17 | Main | "X dominates Y" is tested as C1 ∧ C2 ∧ C3 (paired car-delay CI upper bound < +0.5 s, paired tram-delay CI upper bound < 0, gridlocks of X ≤ Y) with paired t intervals at level 1 − 0.05/k; Clopper–Pearson 95 % intervals, seed robustness and the failure criteria are reported. | Test |
+| FR-18 | Main | The v3 analysis stops and writes nothing if its input is incomplete or inconsistent (missing, duplicate or extra unit, wrong episode count, wrong seed, wrong job-list hash, tampered file, dry-run output, baseline rows different from Phase C). | Test |
+| FR-19 | Main | The replay export writes one folder per episode as specified by replay contract v1.1 (`manifest.json`, `vehicles.csv.gz`, `signals.csv.gz`, `events.csv`, `metrics.json`), valid against the JSON Schemas, with matching sha256 values, signals every 1 s, a 21-character state string and only lanes that exist in `network.json`. | Test |
+| FR-20 | Main | Every `metrics.json` field is collected live in the recorded episode; the `stored_comparison` block compares it with the stored study CSV, and any mismatch fails the export. | Test |
+| FR-21 | Main | The Unity viewer loads `replay/network/` and a replay folder, maps SUMO coordinates to Unity (`unity_x = x − origin_x`, `unity_z = y − origin_y`), draws lanes, vehicles and one signal head per link, moves vehicles continuously along their lane shapes with headings that follow the motion, and marks a replay whose sha256 check fails as FAILED. | Test |
+| FR-22 | Main | In played-back replays a vehicle enters a link's junction lane only while that link shows `G`, `g` or `y`. | Test |
+| FR-23 | Main | The viewer offers play/pause, speeds 1x/5x/20x/60x, a time slider, a demo chooser listing every replay folder under `replay/demo/`, and watch and free-fly camera modes. | Demonstration |
+| FR-24 | Legacy | The ambulance priority rule (action mode) overrides the controller's action with the ambulance's protected-green phase without writing the signal directly; a tram request is postponed while an ambulance is served. | Demonstration |
+| FR-25 | Legacy | The legacy single-junction environment (`rl/tls_env.py`) runs yellow 3 s at every transition, respects min green 10 s and max green through its masks, and computes zone pressure equal to sumo-rl's pressure at zone 0 m. | Test |
+
+## 3.3 Non-functional requirements
+
+**Table 5.** Non-functional requirements (source: `docs/REQUIREMENTS.md` §2). All are in the main
+study scope.
+
+| ID | Requirement (condensed) | Verification |
+|---|---|---|
+| NFR-01 | Simulation and evaluation are deterministic: the golden regression (actuated(y3+skip), 1x, seed 42, 08:00–09:00, with trams) gives 821 arrivals (± 0), tram delay 20.65 s (± 0.05) and E3 8.73 s (± 0.05); evaluation entry points stop if it fails. | Test |
+| NFR-02 | Before results from a platform are used, that platform reproduces the golden regression; simulation and baseline episodes are identical across the platforms used (macOS arm64 reference, Kaggle Linux x86_64; Windows checked for the golden run). | Test, Demonstration |
+| NFR-03 | RL training is deterministic on one platform (same seed → identical logs and policy hashes, also after kill-and-resume); all models of a study come from one platform. | Demonstration |
+| NFR-04 | Frozen artifacts are reproducible byte for byte: frozen job lists and reference files match their recorded sha256, and the analysis code reproduces the committed Phase C outputs and selection. | Test |
+| NFR-05 | Files whose sha256 is recorded are stored byte-exact (no line-ending conversion on checkout). | Test, Inspection |
+| NFR-06 | Text I/O of the golden run, the replay exporters and the tests is UTF-8 regardless of the OS locale (for example cp1254 on a Turkish Windows). | Demonstration |
+| NFR-07 | Installation on Windows is possible despite the 260-character path limit (long paths enabled, or a short clone path such as `C:\bl`). | Inspection |
+| NFR-08 | Only free tooling is needed: SUMO, the Python packages in `rl/requirements-lock.txt`, CPU only, Kaggle's free CPU notebooks, and Unity 6000.3.9f1 under a Unity Student licence. | Inspection |
+| NFR-09 | The study fits its compute budget: 9.1 s per evaluation episode in one process (12.2–23.0 s with 8 in parallel), peak memory 326 MB, median 66.0 min per 200 000-step training run (Mac); a Kaggle runner starts a run only if it fits the 12 h session with a margin. | Analysis |
+| NFR-10 | Every real-world value carries its source, retrieval date and verification status; missing values stay null; results that depend on synthetic or nominal inputs are labelled PROVISIONAL (3x is the "3x demand stress test"). | Inspection |
+
+## 3.4 Changes from the midterm requirements
+
+The midterm report listed FR-1–FR-7 and NFR-1–NFR-5 [26]. The final list replaces them, because
+the real-plan study changed the phases, the baselines and the agent (Table 2). Table 6 shows where
+each midterm requirement went. Two planned viewer targets were not carried over as requirements;
+the table says so.
+
+**Table 6.** Midterm requirements and their final counterparts.
+
+| Midterm | Midterm requirement (short) | Final counterpart |
+|---|---|---|
+| FR-1 | Compare actuated, Max-Pressure and DQN under matched demand and seeds | FR-07, FR-08, FR-10, FR-12, FR-17 |
+| FR-2 | Phase timing and bounded ambulance/tram priority through valid actions | FR-03–FR-06, FR-09; ambulance: FR-24 (Legacy) |
+| FR-3 | Record local delay, queues, arrivals and unfinished traffic with metadata | FR-14, FR-15, FR-19, FR-20 |
+| FR-4 | Run 1×–3× demand scenarios and scheduled ambulance arrivals | Densities are part of the study design (Section 5); ambulances: FR-24 (Legacy) |
+| FR-5 | Export and validate replay files | FR-19, FR-20 |
+| FR-6 | Viewer: load an episode, play/pause, restart and speed controls | FR-21, FR-23 (a time slider; no separate restart control is stated) |
+| FR-7 | Viewer: vehicle types, signals and the episode's recorded metrics | FR-21 (vehicles and one signal head per link). A metrics display is not stated in FR-21–FR-23 |
+| NFR-1 | Preserve configuration, seed, model and commit identifiers | FR-13, FR-19, NFR-04 |
+| NFR-2 | Preserve 3 s yellow and 3 s all-red | FR-04 |
+| NFR-3 | Car delay in the 200 m approach zone | FR-14 |
+| NFR-4 | Viewer preserves times and placement (planned: ≤ 0.1 m position error) | FR-21, FR-22 (path continuity, lane keeping, junction entry on green). The 0.1 m target is not a final requirement |
+| NFR-5 | Viewer rejects invalid files (planned: ≥ 30 frames/s at 1080p) | FR-21 (a replay with a failed sha256 check is marked FAILED). The frame-rate target is not a final requirement and was not measured |
+
+## 3.5 What the requirements do not cover
+
+The system has no end users. There are no accounts, no authentication, no API and no database,
+so no requirement covers them (`docs/REQUIREMENTS.md`, introduction). Persistent storage exists in
+another form: versioned replay folders, result files, frozen job lists and manifests with sha256
+values, all kept in git (Section 4.1, NFR-04, NFR-05). Pedestrians, real signal hardware and
+multi-junction coordination are out of scope (Section 1.3).
