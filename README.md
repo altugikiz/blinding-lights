@@ -201,17 +201,17 @@ button.
 | Shift | 4× faster |
 | Esc | Release the cursor (click the Game view to lock it again) |
 
-**EditMode tests:** Window → General → Test Runner → EditMode → Run All, or headless with Unity
-closed (Windows path from unity/README.md; on macOS the Unity executable path is
-[CONFIRM: Altuğ]):
+**EditMode tests:** Window → General → Test Runner → EditMode → Run All, or headless on Windows
+(Unity closed; command from unity/README.md):
 
 ```
 "C:\Program Files\Unity\Hub\Editor\6000.3.9f1\Editor\Unity.exe" -batchmode -projectPath unity -runTests -testPlatform EditMode -testResults results.xml -logFile tests.log
 ```
 
 Expected: **142 / 142 passed** on the 28 demo folders (2 + 5 × 28; Windows 11, Unity 6000.3.9f1
-batchmode, 2026-12-12; unity/README.md "Tests"). Whether the viewer has been run on macOS is not
-recorded: [CONFIRM: Altuğ].
+batchmode, 2026-12-12; unity/README.md "Tests"). The viewer and its EditMode tests have been run
+only on Windows 11; the Test Runner menu (Window → General → Test Runner) works the same in the
+editor on every OS.
 
 ### d. Optional: re-record a real-plan demo replay
 
