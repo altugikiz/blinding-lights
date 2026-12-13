@@ -871,3 +871,102 @@ Turkish OS locale does not break parsing. Appendix B describes how to use the vi
 | `replay/` | Contract, schemas, recorders, validator, network export, demo replays |
 | `unity/` | Unity project: replay scripts, editor tools, EditMode tests |
 | `tests/` | pytest suite, including the end-to-end tests (Section 6) |
+
+# 6. Testing and Validation
+
+This section lists the automated tests, the end-to-end scenarios and the requirement→test traceability. The full test inventory and the full matrix are in `docs/REQUIREMENTS.md` §3–§6; this section summarises them.
+
+## 6.1 Test inventory
+
+All pytest tests run with `python -m pytest -q` from the repository root, inside `rl/venv` with `SUMO_HOME` set. A *unit* test checks one function or class with stubs or synthetic data. An *integration* test uses several modules, a subprocess, SUMO, committed data or the Unity editor. An *end-to-end* test runs a whole chain from input to final output.
+
+**Table 13.** Automated test inventory (source: `docs/REQUIREMENTS.md` §3).
+
+| Test file | Tests | What it verifies | Type |
+|---|---|---|---|
+| `rl/real_plan_study/phase_c/test_phase_c.py` | 18 | seed guards, frozen `jobs.json`, runner refusals, candidate selection, paired CI, Clopper–Pearson, C1–C3 with Bonferroni, failure criteria | unit; integration |
+| `rl/real_plan_study/v3/test_analyze_v3.py` | 19 | v3 analysis reproduces Phase C outputs byte for byte; input guards; forced-green diagnostics | unit; integration; end-to-end (analysis only, synthetic data) |
+| `rl/real_plan_study/v3/test_v3.py` | 14 | v3 forced actuated green with a fake detector and stubbed TraCI | unit |
+| `rl/real_plan_study/v3/test_v3_jobs.py` | 13 | frozen `jobs_v3.json`, seed guard, runner refusals | unit; integration |
+| `rl/test_h.py` | 6 | legacy environment checks; smoke only under pytest (no `assert`) | integration (smoke) |
+| `tests/test_e2e_realplan.py` | 2 | main-study end-to-end (Section 6.2) | end-to-end |
+| `tests/test_e2e_golden.py` | 1 | legacy golden regression | end-to-end |
+| `tests/test_realplan_static.py` | 1 | both real-plan programs, 45 states each: no conflicting moving links | unit (static) |
+| `tests/test_legacy_env_script.py` | 1 | `python rl/test_h.py` exits 0 | integration |
+| `tests/test_portability.py` | 3 | Windows guards: no EOL conversion of hashed inputs, LF-only demand, POSIX manifest paths | unit; integration |
+| `tests/test_replay_validation.py` | 115 | every demo replay valid; no `stored_comparison` mismatch; Y3+AR3 transitions; greens within plan limits | integration |
+| `tests/test_traceability.py` | 5 | the requirements document against the test markers | unit |
+| Unity `ReplayPlaybackTests.cs` | 142 | scene network = `network.json`; replay integrity; junction entries only on green/yellow; interpolated path continuity; heading; boxes on the road | integration |
+
+Standalone harnesses (`rp_verify.py`, `rp_v2_tests.py`, `rp_phase_b_tests.py`, `v3/v3_tests.py`, `rl/test_tram_routes.py`, `rl/test_v2_mask.py`) print PASS/FAIL and are not part of the pytest run. Their recorded results are in `VERIFICATION.md`, `PHASE_B_V2_TESTS.md`, `PHASE_B_TESTS.md` and `V3_TESTS.md`.
+
+**Recorded runs.**
+
+- macOS (reference machine, Altuğ, 2026-12-12): the full pytest suite passed, including both end-to-end tests.
+- Windows 11 (PR #20 review, Abdullah): 186 passed, 2 failed, 1 skipped, 6 xfailed. The 2 failures are the two `test_e2e_realplan.py` cases. Causes: SUMO started from `PATH`, CRLF in a hashed file and in the generated demand file, and backslashes in two manifest paths. With `$SUMO_HOME/bin` on `PATH`, the episode itself reproduced the demo exactly. Portability fixes and `tests/test_portability.py` followed; the Windows re-run of the e2e test is **pending**.
+- Unity EditMode (Windows 11, Unity 6000.3.9f1 batchmode, PR #20 review): 142/142 passed on 28 demo folders, 0 failed, 0 skipped.
+- Five legacy `rl/test_h.py` tests are expected failures (xfail) on Windows only (`SETUP.md`, "Known issue (Windows)").
+
+## 6.2 End-to-end scenarios
+
+**Scenario 1 — main study (primary).** `tests/test_e2e_realplan.py` re-records the two committed real-plan demo episodes (replica:3:20 and v3_eps_5107; main scenario, 2x, seed 20011, window 0809). The chain is: frozen job and seed check → model sha256 check (RL) → demand generation → one SUMO episode on `sumo/v2s/` with the municipal plan, driven by the same episode code as the Kaggle runner → live metrics and per-second signal checks → replay export with built-in validation. The test asserts:
+
+- exit code 0 and `validate_replay.py` VALID;
+- no `stored_comparison` mismatch;
+- the metrics of the committed demo: replica 24.21 s car delay, 2.57 s tram delay, 944 of 966 arrivals; v3_eps_5107 50.22 s, 4.17 s, 937 of 966;
+- `events.csv`, `metrics.json` and the decompressed vehicle and signal files byte-identical to the committed files;
+- every green within its minimum and maximum (PT 8–30 s is an assumption, Table 9).
+
+Runtime on the reference Mac: 20.0 s and 27.3 s. Limit: the test covers one seed and window at 2x in the main scenario. The sensitivity scenario, 1x and 3x, and the fixed-time and MP+pTSP baselines have no end-to-end test.
+
+**Scenario 2 — legacy golden regression.** `tests/test_e2e_golden.py` runs `python rl/evaluation.py`: one SUMO episode on the legacy network with the actuated controller (1x, seed 42, 08:00–09:00). It asserts `GOLDEN: PASS` with 821 arrivals, 20.65 s and 8.73 s. This is also the platform gate of the pre-registration (§10).
+
+**Scenario 3 — analysis pipeline.** Two tests in `test_analyze_v3.py` run the v3 analysis from a synthetic runner output to its result files. No simulation runs.
+
+## 6.3 Requirement→test traceability
+
+Table 14 condenses the matrix in `docs/REQUIREMENTS.md` §4 (one row per requirement; the source has one row per requirement–test pair). "e2e" = `test_e2e_realplan.py`; "Demonstration", "Inspection" and "Analysis" follow the verification methods of `docs/STANDARDS.md`.
+
+**Table 14.** Requirement→test traceability (condensed).
+
+| Req. | Automated tests | Other verification |
+|---|---|---|
+| FR-01 | e2e; `test_replay_validation`; Unity scene/replay tests | — |
+| FR-02 | e2e; `test_realplan_static` | — |
+| FR-03 | e2e; `test_v3` (gap-out, max green); `test_replay_validation` (green limits) | Demonstration: `rp_verify.py`, 0 min/max-green violations |
+| FR-04 | e2e; `test_realplan_static`; `test_replay_validation` (Y3+AR3) | Demonstration: `rp_verify.py`, 0 G→r without yellow |
+| FR-05 | e2e; `test_replay_validation` | Demonstration: `rp_verify.py`, 0 PT starts without detection |
+| FR-06 | `test_v3` (tram-force precedence) | — |
+| FR-07 | e2e; `test_v3` (replica parameters, gap-out) | Demonstration: `rp_verify.py`; baseline invariance 112/112 |
+| FR-08 | — | Demonstration: `rp_verify.py`; baselines byte-identical in v3 |
+| FR-09 | e2e; `test_v3` (deferral, enforcement) | Demonstration: `rp_v2_tests.py` 22/22 (R = 159/169/184/184) |
+| FR-10 | e2e; `test_v3` (mask); `test_v3_jobs` | Demonstration: σ_v2 = 12.9444, 0 invalid greedy actions |
+| FR-11 | e2e; 11 tests in `test_v3`, `test_analyze_v3`, `test_v3_jobs` | — |
+| FR-12 | e2e; 10 seed-guard tests (Phase C, v3) | — |
+| FR-13 | 12 frozen-job tests (hash, tamper, regeneration) | — |
+| FR-14 | e2e; golden e2e | — |
+| FR-15 | e2e; `test_replay_validation` (gridlock Definition A) | — |
+| FR-16 | 6 selection tests (Phase C, v3) | — |
+| FR-17 | 9 statistics tests (paired CI, Clopper–Pearson, C1–C3, failure criteria) | — |
+| FR-18 | 13 input-guard tests in `test_analyze_v3` | — |
+| FR-19 | e2e; `test_replay_validation`; Unity | — |
+| FR-20 | e2e; `test_replay_validation` (stored comparison) | — |
+| FR-21 | Unity: path, heading, boxes, integrity | — |
+| FR-22 | Unity: junction entry only on green/yellow | — |
+| FR-23 | — | Demonstration: viewer controls (`unity/README.md`) |
+| FR-24 (Legacy) | — | Demonstration: `test_ambulance_final.py`; FINAL_AUDIT item 5 |
+| FR-25 (Legacy) | `test_legacy_env_script`; `rl/test_h.py` (smoke; xfail on Windows) | — |
+| NFR-01 | e2e; golden e2e | — |
+| NFR-02 | golden e2e; `test_portability` | Demonstration: Kaggle byte-identical check; Windows runs (e2e re-run pending) |
+| NFR-03 | — | Demonstration: determinism and kill-and-resume tests |
+| NFR-04 | e2e; 7 hash and byte-for-byte reproduction tests | — |
+| NFR-05 | 6 hash, EOL and replay tests; Unity integrity | Inspection: `.gitattributes` |
+| NFR-06 | — | Demonstration: Turkish locale (macOS), cp1254 Windows |
+| NFR-07 | — | Inspection: `SETUP.md` |
+| NFR-08 | — | Inspection: lock file, Unity version, Student licence |
+| NFR-09 | — | Analysis: `COMPUTE_ESTIMATE.md` |
+| NFR-10 | — | Inspection: provenance rules, PROVISIONAL headers |
+
+Gaps (`docs/REQUIREMENTS.md` §6): FR-08, FR-23 and FR-24 have no automated test. FR-03–FR-05 are checked live in one 2x episode per controller only. Unity tests run outside pytest. NFR-02 on Windows waits for the e2e re-run.
+
+<!-- TODO 6.4 Validation results (Phase C, v3): next session -->
