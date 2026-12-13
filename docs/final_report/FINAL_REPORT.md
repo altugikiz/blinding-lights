@@ -560,3 +560,314 @@ files were checked against them; they are not conformance claims.
 The repository shows no evidence of a coding style standard (for example PEP 8; there is no linter
 configuration), of semantic versioning, or of any security, accessibility or quality-management
 standard, so none is claimed. Section 7 discusses security and accessibility as constraints.
+
+# 5. Implementation
+
+This section describes how the system of Section 4 was built and how the final study was set up. The
+study is the pre-registered real-plan study (`rl/results/real_plan_study/PREREGISTRATION.md`, frozen
+in commit `4134609` before any implementation or run, with five dated amendments). Every design
+element below is cited to that file or to the code that implements it. Results are in Section 6.
+
+## 5.1 Simulation environment and the municipal plan
+
+**Network.** All study runs use the junction-only network `sumo/v2s/osm.net.xml.gz` in SUMO 1.27.1
+[12]. It was cut from an OpenStreetMap export with netconvert. Car-edge speed limits were corrected
+from the netconvert default of 100 km/h to a sourced 50 km/h (Meltem Bulvarı: municipal noise action
+plan, EK-5 Table 3; Baha Sürelsan and 8 Caddesi: Karayolları Trafik Yönetmeliği, Madde 100). Lane
+counts and geometry were not checked against the real junction, so the network is PROVISIONAL
+(Section 7.1). The network has no pedestrian crossings.
+
+**Signal plan.** The municipal plan (Table 1) was transcribed into two SUMO programs. Both were checked
+for conflicting greens in every phase and transition (0 conflicting pairs,
+`sumo/data/real_signal_plan/REAL_PLAN_ANALYSIS.md` §2):
+
+- **main scenario** (`tls_real_plan_uturn_sens.add.xml`): U-turn links are green with their
+  approach phase;
+- **sensitivity scenario** (`tls_real_plan.add.xml`): U-turn links stay red, and every trip that uses
+  a U-turn link is removed from the demand file (12 / 24 / 36 trips at 1x / 2x / 3x; ledger in
+  `rl/results/real_plan_study/demand/uturn_removed.csv`).
+
+The plan gives the phase structure, the 8 s minimum green and the maximum greens. It does not give
+the items in Table 9. The study fixed each of them before any run and labels each one as an
+assumption.
+
+**Table 9.** Signal plan values that the municipal plan does not give, and the values used
+(source: PREREGISTRATION §2).
+
+| Item | Value used | Status |
+|---|---|---|
+| Yellow | 3 s | Assumption (project value from ITE practice) |
+| All-red | 3 s | Assumption (derived earlier with the ITE clearance formula; Table 8, item 12) |
+| PT (tram phase) minimum green | 8 s | Assumption (plan: "on demand", no limits) |
+| PT end | When no tram is in the 100 m detection zone; cap 30 s | Assumption |
+| U-turn links | Green with their approach phase (main) or red (sensitivity) | Assumption, tested both ways |
+| Links green in two consecutive phases | Stay green through yellow and all-red | Assumption |
+| Phase order | Free for RL and Max-Pressure; fixed P1→P2→P3→P4 for the replica and fixed-time | Design choice (the plan numbers the phases but does not say whether the order is fixed) |
+| Pedestrian groups 5–12 | Not modelled | Limitation |
+
+**Decision schedule.** The same scheduler (`rl/real_plan_study/rp_scheduler.py`) serves every
+controller. A controller decides only during green. The first decision is at second 8 of a green,
+then every 5 s. If the next decision would pass the phase's maximum green, the step is shortened so
+that the green ends exactly at its maximum. A switch runs yellow 3 s and all-red 3 s with no
+decision. Amendment 1 (c) records a limitation of this choice: a real actuated controller extends in
+steps of about 3 s, so the 5 s granularity may slightly handicap the municipal replica. The 5 s step
+was kept so that decision timing is identical for all controllers.
+
+**Information parity.** Every controller reads the same raw sensing
+(`rl/real_plan_study/rp_detectors.py`, PREREGISTRATION §3):
+
+- **cars:** positions, speeds and halting state on the 7 car approach lanes and their 200 m upstream
+  zones;
+- **trams:** a tram is detected when it is 100 m or less from its stop line;
+- **shared tram backstop:** a tram that has waited 60 s within 12 m of its stop line forces PT at the
+  next decision that respects the current minimum green (Amendment 1 b). It is implemented once in
+  the scheduler, not in each controller.
+
+Amendment 2 (a) records one limit of this parity: the Max-Pressure baseline reads the next movement
+of each lane's head vehicle, and the upstream-zone counts of every controller use vehicle routes. A
+real loop detector can observe neither. The RL observation does not contain next-movement
+information. This limit is repeated next to every result where it can matter (Section 6).
+
+**Demand.** Car demand comes from `rl/make_v2_demand.py`. For a density level k, each turning
+movement gets round(k × base) vehicles. Each vehicle gets an independent departure time drawn
+uniformly over the hour from a generator seeded with the demand seed. The same (level, seed) always
+gives the same file. The per-movement base counts come from the synthetic osmWebWizard demand, not
+from measured counts, and the uniform arrival process is an assumption. The demand is therefore
+PROVISIONAL (Section 7.1). Tram trips come from fixed tram route files for two one-hour windows,
+08:00–09:00 (key `0809`) and 17:00–18:00 (key `1700`) (`rl/real_plan_study/rp_config.py`). The
+weekday T3 Varsak→Müze timetable was taken from the ANTALYAKART timetable page on 2026-09-28
+(`sumo/data/SOURCES.md`). The source of the opposite direction is listed there as pending.
+[UNVERIFIED: ask Altuğ — how the Müze→Varsak tram times in `sumo/v2/v2.tram.*.rou.xml` were set.]
+
+**Densities.** The study uses 1x, 2x and 3x. 3x is flagged as near saturation, because the Baha
+phases reach a volume-to-capacity ratio of about 1.0 there (`REAL_PLAN_ANALYSIS.md` §3). Following
+the project's naming rule, 3x is called the "3x demand stress test", never "rush hour", and every 3x
+value is reported with its gridlock share. The study has no ambulances.
+
+## 5.2 Baseline controllers and tuning
+
+Three classical controllers were implemented in `rl/real_plan_study/rp_controllers.py`
+(PREREGISTRATION §4b–§4d):
+
+- **Municipal replica** (fully actuated, proactive tram priority). It cycles P1→P2→P3→P4. A phase
+  with no vehicle in its approach zone is skipped. At each decision the phase is extended if a
+  vehicle crossed a virtual point detector at distance d_det upstream of the stop line within the last
+  g_p seconds; otherwise it ends. When a tram is detected, PT is inserted at the next decision after
+  the 8 s minimum, and the interrupted phase then gets a fresh green. Parameters: g_p and d_det.
+- **MP+pTSP adapted.** Max-Pressure [6], [9] chooses the phase with the highest pressure among the
+  valid vehicle phases at each decision. The proactive tram rule of the earlier MP+pTSP controller
+  selects PT at the first valid decision while a tram is detected. Parameter: pressure mode
+  (headlink or full).
+- **Fixed-time.** P1 55 s, P2 45 s, P3 30 s, P4 30 s in fixed order, with PT inserted on tram
+  detection. It is a lower-bound reference only and is not part of any hypothesis test.
+
+**Tuning.** The two tuned baselines were tuned on validation data only
+(`rl/results/real_plan_study/TUNING.md`, script `rp_tune_select.py`). The selection set was
+validation seeds 101/102 × windows 0809/1700 × densities 1.5x/2x = 8 episodes per configuration,
+main scenario. The grids were 12 replica configurations (g_p ∈ {2, 3, 4, 5} s × d_det ∈ {20, 40, 60}
+m) and 2 Max-Pressure configurations (headlink, full). The rule chose the lowest mean car delay among
+the configurations with 0 validation gridlocks. No evaluation seed was used. Table 10 shows the
+selected configurations next to the best alternative of each grid.
+
+**Table 10.** Baseline tuning on the validation set (8 episodes per configuration; source:
+`TUNING.md`, "Selection set").
+
+| Configuration | Car delay (s) | Tram delay (s) | Gridlocks | Selected |
+|---|---|---|---|---|
+| replica:3:20 (g_p 3 s, d_det 20 m) | 24.39 | 5.18 | 0/8 | yes |
+| replica:2:60 (next-best replica) | 24.45 | 5.32 | 0/8 | no |
+| mp:headlink | 22.39 | 5.51 | 0/8 | yes |
+| mp:full | 23.04 | 5.32 | 0/8 | no |
+
+All 14 configurations had 0 gridlocks, 0 collisions and 0 signal violations on this set. The frozen
+values are stored in `frozen_baselines.yaml` and were never changed afterwards. The selected replica
+is only 0.06 s better than the next configuration, so the choice among replica settings has little
+effect on the comparison. The tuning grids were also run at 1x, 2.5x and 3x on the same validation
+seeds; those runs are descriptive and never entered the selection (Amendment 1 g).
+
+PREREGISTRATION §6 states one asymmetry: the baselines used 112 tuning episodes, while each RL run
+used 200 000 training steps plus validation. This difference is reported, not equalised.
+
+## 5.3 The reinforcement-learning controller
+
+**Algorithm.** The agent is a masked DQN [13] built on Stable-Baselines3
+(`rl/real_plan_study/rp_masked_dqn.py`, trained by `rp_train.py` through the Gymnasium wrapper
+`rp_env.py`). The hyperparameters are those of the earlier final configuration: learning rate 1e-4,
+batch 32, replay buffer 50 000, 1 000 warm-up steps, train frequency 4, target update every 500
+steps, γ = 0.99, ε from 1.0 to 0.05 over the first 10 % of training. Each run trains for 200 000
+steps on 3 600 s episodes, with a checkpoint every 10 000 steps. The model used is the final model of
+each run; no intermediate checkpoint or best-seed model is used.
+
+**Actions and mask.** The action is the next phase: Discrete(5) over {P1, P2, P3, P4, PT}. Choosing
+the current phase holds it for one decision step. The action mask enforces the plan: before 8 s only
+the current phase is valid; at its maximum green the current phase is invalid; PT is valid only while
+a tram is detected; after the 60 s tram backstop only PT is valid.
+
+**Observation.** 31 features (PREREGISTRATION §4a D3, scaled by Amendment 4 C):
+
+- [0–4] current phase (one-hot), [5] minimum-green flag, [6] elapsed green / maximum green of the
+  current phase;
+- [7–20] density and queue on each of the 7 car approach lanes, each divided by the jam capacity of
+  the 200 m zone (26.667 vehicles) and clipped at 1;
+- [21–24] density and queue in the upstream zones of the two one-lane Baha approaches;
+- [25–29] tram features, computed only from trams inside the 100 m detection zone;
+- [30] tram stop-line wait / 60 s.
+
+**Reward (design v2).** r = (−in − B − 29 · n_tram) / σ, where `in` is the number of vehicles within
+200 m upstream of the stop lines, B is the insertion backlog (cars scheduled but not yet inserted),
+n_tram is the number of trams within 200 m, and 29 is the effective tram weight (w = 30, D-05 in
+Table 7). σ = 12.9444 is the standard deviation of the raw per-step reward under the fixed-time
+controller on five probe episodes (`sigma_v2.json`).
+
+**From design v1 to design v2.** The first design (v1) was trained in Phase B: 2 arms × 16 seeds = 32
+models. Its training-health check on validation seeds gridlocked 164 of 192 RL episodes, while the
+frozen baselines gridlocked 0 of 18 (Amendment 4 A). The diagnosis
+(`rl/results/real_plan_study/diagnosis/DIAGNOSIS.md`) found no code bug but a design flaw: nothing
+stopped the agent from starving a one-lane Baha approach, and that starvation locks the network
+through a shared exit. Amendment 4 therefore fixed design v2 before any evaluation seed was used:
+
+- **Max-red service guarantee (RL only).** For each vehicle phase p, a red-time threshold R_p is the
+  sum of every other phase's maximum green plus the 30 s PT cap, each with 6 s of clearance:
+  R_P1 = 159 s, R_P2 = 169 s, R_P3 = R_P4 = 184 s. If p has waited at least R_p and has demand, the
+  mask allows only p. The baselines keep their own structural guarantees (fixed cycle or pressure), so
+  the rule applies only to the RL. This asymmetry is reported with every comparison.
+- **Observation rescaling** to the 200 m zone capacity (above), with no new sensor.
+- **Reward v2:** the exit-lane term of v1 was removed, because it rose when vehicles were stuck on a
+  blocked exit, and the insertion backlog B was added.
+- **Replay target:** the replay buffer stores the executed action and the exact mask of the next
+  state, and the target maximises only over valid actions.
+
+A training-only deadlock termination was also proposed. A pre-training test showed that its trigger
+never fired in a scripted locked episode, so it was withdrawn before any v2 training (Amendment 4
+corrigendum). Amendment 4 G declared v2 the final design: after it, only demonstrable bugs could be
+fixed, and Phase C would run on the v2 models whatever their health results.
+
+**Two training arms.** Amendment 2 (b) found that in the earlier code the action mask replaced SB3's
+ε-greedy step, so after warm-up the agent never explored (D-08 in Table 7). Two arms were therefore
+trained with the same 16 seeds (4101–4116), paired by seed:
+
+- **eps (primary):** with probability ε a uniformly random valid action, otherwise the masked argmax;
+- **faithful (secondary):** the earlier behaviour without exploration after warm-up, reported
+  descriptively only.
+
+**Exploratory v3.** Phase C ended with no eligible candidate (Section 6). Amendment 5 then defined an
+exploratory follow-up, v3, which cannot change the Phase C verdict
+(`v3_exploratory/V3_PLAN.md`). It makes one change: a green that the max-red rule forced is
+actuated with the replica's own extension test and frozen parameters (g_p 3 s, d_det 20 m), so the
+forced phase is held while vehicles keep arriving, up to its maximum green. Everything else is v2.
+v3 trained 16 eps-arm models with fresh seeds 5101–5116 and was evaluated on fresh seeds
+20001–20020.
+
+## 5.4 Experimental protocol
+
+**Table 11.** Seeds and their roles (PREREGISTRATION §7, Amendments 1 and 5). A seed-novelty script
+confirmed before the study that none of the new seeds had been used in any earlier result.
+
+| Role | Seeds | Used for |
+|---|---|---|
+| Validation | 101, 102 | Baseline tuning, RL eligibility, health checks |
+| Evaluation (Phase C) | 10001–10020 × 2 windows (n = 40 per cell) | The confirmatory test only |
+| RL training (v1, v2) | 4101–4116 | SB3, torch and SUMO seeds |
+| Training demand draws | 1 100 005–1 599 999 | Training episodes (disjoint from earlier studies) |
+| σ probe / collapse probe | 1 100 000–1 100 004 / 1 100 005 | Reward scale; collapse check |
+| RL training (v3) | 5101–5116 | Exploratory v3 only |
+| Evaluation (v3) | 20001–20020 × 2 windows | Exploratory v3 only (Phase C seeds refused) |
+
+**Eligibility and candidates.** An RL model is eligible if it is not collapsed (one executed action in
+95 % or more of the probe decisions), has 0 validation gridlocks and 0 validation collisions or
+teleports. Candidates are the eligible models that no other model or tuned baseline dominates on
+validation car and tram delay; at most 3 are kept (PREREGISTRATION §4a).
+
+**Metrics.** The primary metrics are the junction-zone car control delay (E3) and the tram delay,
+measured by the existing `JunctionControlDelayTracker` (`rl/evaluation.py`). An episode is a
+gridlock if fewer than 90 % of its scheduled cars arrive. Safety is checked with SUMO's junction
+collision check in warn mode (which does not change the dynamics) and with per-link signal checks on
+the 1 s state log: no green-to-red without yellow, no two conflicting links green, minimum and
+maximum greens respected.
+
+**Hypotheses.** For each candidate c, at main 1x and 2x, H1 tests whether c dominates the replica and
+H2 whether c dominates MP+pTSP; H1-reverse and H2-reverse test the opposite. "X dominates Y" requires
+three conditions, each reported separately: C1, the paired car-delay difference has a CI upper bound
+below +0.5 s; C2, the paired tram-delay difference has a CI upper bound below 0; C3, X has no more
+gridlocks than Y. Pairs are (seed, window), n = 40, with a Bonferroni level of 1 − 0.05/k for k
+candidates. **Failure criterion (i)** is "no eligible RL candidate". 3x is descriptive.
+
+## 5.5 Execution on Kaggle
+
+Training and evaluation ran on Kaggle CPU notebooks (Amendment 3; D-13 in Table 7). The runners are
+in `rl/cloud/`:
+
+- `kaggle_bootstrap.sh` builds a Python 3.12.12 environment from `rl/requirements-lock.txt` with
+  eclipse-sumo 1.27.1 and torch 2.14.0 (CPU), and stops on any version mismatch;
+- `platform_check.py` showed, before Phase B, that Kaggle reproduces the golden regression, the 20
+  verification episodes and the 112 tuning episodes byte for byte, so the Mac-tuned baselines stay
+  valid;
+- `phase_b_kaggle.py`, `phase_c_kaggle.py` and `v3_kaggle.py` run training and evaluation in sharded,
+  resumable lanes; each completed unit pushes its CSVs and a manifest with sha256 values to the
+  `kaggle-runs` branch.
+
+RL training is not bit-identical across CPU types: the first float difference appeared after about
+1 900 steps. Therefore every session first runs a determinism gate: it checks the CPU model
+(`Intel(R) Xeon(R) CPU @ 2.20GHz`, the Phase B training CPU) and, for training, compares two
+concurrent smoke runs with the Kaggle reference by log rows and parameter hashes. A session that fails
+the gate runs nothing. This happened twice and is reported as a deviation: one Phase B session and the
+first Phase C session of lane 0 landed on `AMD EPYC 7B12`, failed the gate before any run, and were
+re-run on the Intel CPU. The GitHub token is stored in Kaggle Secrets and is never written to a file
+or a log (`rl/cloud/README.md`).
+
+Phase C evaluated 67 controllers (3 baselines, 16 + 16 v2 models and the 32 v1 models, the last
+descriptively) in 2 scenarios × 3 densities: 402 units, 16 080 episodes, all on the Intel CPU. The v3
+evaluation had 162 units (16 v3 models and the 3 baselines in all 6 cells, plus the 16 v2 eps models
+in the 3 main cells for a seed-matched comparison).
+
+## 5.6 Replay export and the Unity viewer
+
+**Recorder.** `replay/record_realplan.py` re-runs one study episode with the unchanged episode core
+and writes one replay folder in contract v1.1 (D-14, `replay/CONTRACT.md`):
+
+- `manifest.json`: scenario, controller and model sha256, seed, window, density, versions, coordinate
+  system, and the sha256 of every file;
+- `vehicles.csv.gz`: one row per vehicle per 1 s step (position of the front bumper, heading, speed,
+  lane);
+- `signals.csv.gz`: the 21-character signal state and the phase label (P1–P4, PT, yellow, allred)
+  per second;
+- `events.csv`: tram and safety events, including each firing of the 60 s tram rule;
+- `metrics.json`: metrics collected live in the recorded run, with a `stored_comparison` block. Any
+  mismatch with the stored study value fails the export.
+
+`replay/validate_replay.py` checks a folder against the JSON schemas, the sha256 values, the
+transition rule (yellow 3 s then all-red 3 s) and conflicting greens. Two real-plan demo replays are
+committed for the demo (`realplan_replica-3-20_main2x_20011_0809` and
+`realplan_v3eps5107_main2x_20011_0809`). A replay is one deterministic episode, not a statistical
+result.
+
+**Unity viewer.** The viewer (`unity/`, Unity 6000.3.9f1, built-in render pipeline, no extra
+packages) reads the network export once and one replay folder at a time:
+
+- `ReplayLoader.cs` reads the files and checks every sha256; a failed check shows FAILED in the panel;
+- `SumoCoordinates.cs` maps SUMO metres to Unity (x → x, y → z, origin from the manifest);
+- `ReplayKinematics.cs` moves each vehicle along its lane path between the 1 s samples; checked on
+  88 071 rows, the computed point is at most 0.011 m from the recorded position;
+- `ReplayPlayer.cs` and `ReplayPlayerGui.cs` give play/pause, speeds 1x–60x, a time slider, a demo
+  chooser and a panel with the scenario, controller, phase and recent events;
+- `ReplayCameraController.cs` gives a watch mode (orbit, zoom, preset views, follow a tram) and a
+  free-fly mode.
+
+Lanes are lines, vehicles are boxes (passenger cars blue, trams orange, emergency vehicles red) and
+signals are coloured spheres at the stop lines. Numbers are parsed with the invariant culture, so a
+Turkish OS locale does not break parsing. Appendix B describes how to use the viewer.
+
+## 5.7 Code organisation
+
+**Table 12.** Main code locations.
+
+| Path | Content |
+|---|---|
+| `rl/real_plan_study/` | Study code: configuration, demand, detectors, scheduler, controllers, episode core, Gymnasium wrapper, masked DQN, training, tuning, verification and v2/v3 tests |
+| `rl/cloud/` | Kaggle bootstrap, platform check, Phase B / Phase C / v3 runners, determinism references |
+| `rl/evaluation.py` | Shared metric trackers and the golden regression check |
+| `rl/results/real_plan_study/` | Pre-registration, tuning, frozen baselines, Phase C and v3 results, manifests |
+| `sumo/v2s/`, `sumo/data/` | Network, signal programs, real signal plan and data sources |
+| `replay/` | Contract, schemas, recorders, validator, network export, demo replays |
+| `unity/` | Unity project: replay scripts, editor tools, EditMode tests |
+| `tests/` | pytest suite, including the end-to-end tests (Section 6) |
