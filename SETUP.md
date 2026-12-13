@@ -285,6 +285,13 @@ python rl/verify_env.py                                   # ends with "All check
 python -m pytest -q rl/real_plan_study rl/test_h.py       # 69 passed, 1 skipped
 ```
 
+`rl/verify_env.py` recorded result: run on 2026-12-13, macOS 27.2.1 arm64 (Apple M4), fresh clone
+of `main` (f5887dc) + new venv (Python 3.12.12) from `rl/requirements-lock.txt` + pip
+`eclipse-sumo==1.27.1 sumo-data==1.27.1`, `SUMO_HOME` set from the pip package as in §3:
+"All checks passed." (exit code 0). Golden in the same environment: GOLDEN: PASS
+(821 / 20.65 / 8.73, exit code 0). This was a fresh clone and fresh environment on the reference
+Mac, **not a clean machine**.
+
 The skipped test needs `$KAGGLE_RUNS` (a checkout of the `kaggle-runs` branch). Do **not** run
 plain `pytest rl`: several `rl/analysis/test_*.py` files are standalone scripts that call
 `sys.exit`, so pytest collection stops with an INTERNALERROR.
