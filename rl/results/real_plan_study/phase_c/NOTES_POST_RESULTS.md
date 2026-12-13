@@ -72,3 +72,7 @@ changes made after the results and do not change any statistic, threshold, job o
   - A fresh clone with `git -c core.autocrlf=true clone` checks out every hashed input as
     `i/lf w/lf` (`i/-text w/-text` for the network and the 16 model files) with the same sha256.
 - **Windows re-run:** pending (Abdullah).
+
+## 2026-12-13 — title-only edit of `COMPUTE_ESTIMATE.md`
+
+- `rl/results/real_plan_study/COMPUTE_ESTIMATE.md`: the title line was shortened to "Compute estimate for the real-plan study" (a parenthetical naming an earlier compute-resource application was removed) (branch `docs/design-decisions`, PR #21); the rest of the file is byte-identical. The file is not hashed or listed in any manifest, `rl/results/final_audit/`, these notes or a test; no statistic, threshold, job or result file changed.

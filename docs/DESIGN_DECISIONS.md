@@ -19,7 +19,8 @@ related requirements from [`REQUIREMENTS.md`](REQUIREMENTS.md). The UML diagrams
 
 **Sources.** Every statement cites a repository file (path and section), Altuğ's confirmation, or
 an official documentation page / a paper in `thesis/literature/references.bib` (BibTeX key). Text
-that could not be sourced is marked **[CONFIRM: Altuğ]**. A table cell that says *not checked*
+that could not be sourced would be marked **[CONFIRM: Altuğ]**; after Altuğ's confirmations of
+2026-12-13 no such item remains. A table cell that says *not checked*
 means nobody checked that point for this report, and no value was filled in for it. All external
 pages were read on **2026-12-13**.
 
@@ -46,6 +47,9 @@ Repository files (paths relative to the repository root):
 | GS | `docs/GETTING_STARTED.md` |
 | REQ | `docs/REQUIREMENTS.md` |
 | LIT | `thesis/literature/LITERATURE_TABLE.md` |
+| RPC | `rl/results/real_plan_study/phase_c/RESULTS_PHASE_C.md` |
+| RV3 | `rl/results/real_plan_study/v3_exploratory/RESULTS_V3.md` |
+| RPA | `sumo/data/real_signal_plan/README.md` |
 | CONF | Confirmed by Altuğ, 2026-12-13 |
 
 External sources (official pages, read 2026-12-13):
@@ -68,11 +72,13 @@ External sources (official pages, read 2026-12-13):
 | X-UNITY | Unity Student plan, <https://unity.com/products/unity-student> |
 | X-UTF | Unity Test Framework package page, <https://docs.unity.com/en-us/engine/current/manual/packages-list/packages-all/pack-core/com-unity-test-framework> |
 | X-THREE | three.js home page, <https://threejs.org/> ("JavaScript 3D Library") |
+| X-KAGGLE | Kaggle docs, Notebooks, <https://www.kaggle.com/docs/notebooks>, accessed 2026-12-13: "12 hours execution time for CPU/GPU sessions". The page body is rendered by JavaScript, and an automated fetch returned only the page title, so the quoted text is the one Altuğ read on the page (CONF). |
 
-The official Kaggle notebook documentation (<https://www.kaggle.com/docs/notebooks>) could not be
-read: the page body is rendered by JavaScript and only the title came back. Kaggle values below
-therefore come from the project's own measurements (COMPUTE "Amendment 2/3 update"), not from
-Kaggle's documentation.
+Papers are cited by their BibTeX key in `thesis/literature/references.bib`. The keys added for
+D-02 (`mnih2015human`, `genders2016using`, `ault2021resco`, `haydari2022drlits`,
+`schneider_dqnreview`, `lee2024maclight`) were read on 2026-12-13 (abstract page, and the full text
+for the quoted result sentences of `ault2021resco`, `lee2024maclight`, `genders2016using` and
+`schneider_dqnreview`).
 
 ## Summary
 
@@ -116,20 +122,28 @@ T3 tram**, under the real municipal signal plan, with external controllers that 
 | Tram / public transport | Documented: buses, trams, trains; stops as `<busStop>`/`<trainStop>` (X-PT) | The roadnet and flow formats document roads, lanes, intersections, traffic lights and vehicles; none mentions buses, trams, rail or stops (X-CF) | "Simulate bus and tram operations and test signal priority" (X-VISSIM) |
 | External signal control | TraCI: TCP client/server, retrieve values and manipulate objects "on-line" (X-TRACI) | Traffic lights defined per intersection with `lightphases` (X-CF roadnet); described as a "multi-agent reinforcement learning environment" (X-CF) | not checked |
 | Use in the cited literature | IntelliLight was evaluated in a SUMO simulation (LIT, `wei2018intellilight`); `alvarezlopez2018sumo` describes SUMO's public-transport modelling and external signal control (LIT) | not in `references.bib` | not in `references.bib` |
+| Import of the real network from OpenStreetMap | Used: netconvert builds the network from the OSM extract `sumo/osm_bbox.osm.xml.gz` (`sumo/osm.netccfg` `osm-files`); demand from osmWebWizard (`sumo/osm.passenger.trips.xml` header) | not checked | not checked |
 | Reproducible install | Pinned `eclipse-sumo==1.27.1` from pip (`README.md` "Getting started"); golden regression checks it (REQ NFR-01) | not checked | not checked |
 
 **Decision.** SUMO 1.27.1, controlled from Python through TraCI (`rl/real_plan_study/rp_episode.py`
 `RPEpisode.start`, `traci.start`).
 
-**Rationale.**
+**Rationale.** SUMO was chosen over CityFlow for three reasons (CONF):
 
-- The T3 tram is part of the problem (REQ FR-01, FR-05, FR-06), and SUMO documents tram modelling
-  with stops (X-PT); the CityFlow format pages read for this report do not mention public transport
-  (X-CF).
-- SUMO is open source (X-SUMO), so it fits the free-tooling requirement (REQ NFR-08). Vissim is
-  sold under commercial licences (X-VISSIM).
-- The reason SUMO was chosen over CityFlow at the time (for example, whether tram support was the
-  deciding point): **[CONFIRM: Altuğ]**.
+- **(a) Tram / public-transport modelling.** The T3 tram is part of the problem (REQ FR-01, FR-05,
+  FR-06). SUMO documents trams with stops (X-PT); the CityFlow format pages read for this report do
+  not mention public transport (X-CF).
+- **(b) The sumo-rl + TraCI ecosystem.** TraCI lets an external Python client retrieve values and
+  manipulate objects "on-line" (X-TRACI). The project pins `traci==1.27.1` and `sumo-rl==1.4.5`
+  (`rl/requirements-lock.txt`), and sumo-rl's `SumoEnvironment` is used by the earlier studies and
+  the replay recorder (e.g. `replay/record_episode.py`, `rl/ambulance_hard.py`).
+- **(c) Importing the real Antalya network from OpenStreetMap.** The network was generated by
+  netconvert from an OSM extract and the demand by osmWebWizard (`sumo/osm.netccfg`;
+  `sumo/osm.passenger.trips.xml` header; `CLAUDE.md` "Network provenance"). The import is
+  PROVISIONAL, not a verified road model (`CLAUDE.md` "Network provenance").
+
+In addition, SUMO is open source (X-SUMO), so it fits the free-tooling requirement (REQ NFR-08);
+Vissim is sold under commercial licences (X-VISSIM).
 
 **Consequences / trade-offs.**
 
@@ -146,13 +160,12 @@ T3 tram**, under the real municipal signal plan, with external controllers that 
 **Context.** The agent picks the next green phase from a discrete set (Discrete(5) in the real-plan
 study, PREREG §4a D1) under an action mask (PREREG §4a D2).
 
-**What the repository records.** A search of code, documents and git log messages (2026-12-13)
-found no record that PPO, A2C or another algorithm was evaluated before DQN was chosen. DQN is
-present from the first experiments (git log: `427705a` "DQN v2: pressure reward + min_green=10,
-baseline comparison", 2026-09-22). The only PPO mention is in RESULTS "G4 — MaxGreenEnforcer
-behaviour and recommendation": "With MaskablePPO or DQN's masking wrapper, the agent selects from
-valid actions". That is a remark about how to apply a mask, and no PPO run followed. A2C does not
-appear anywhere. All alternatives below are therefore retrospective.
+**What the repository records.** DQN is present from the first experiments (git log: `427705a`
+"DQN v2: pressure reward + min_green=10, baseline comparison", 2026-09-22). Maskable PPO is
+mentioned once, in RESULTS "G4 — MaxGreenEnforcer behaviour and recommendation" ("With MaskablePPO
+or DQN's masking wrapper, the agent selects from valid actions"): it is mentioned as a masking
+option, not evaluated. A2C does not appear in the repository. Both alternatives below are therefore
+retrospective.
 
 **Options.**
 
@@ -166,7 +179,8 @@ appear anywhere. All alternatives below are therefore retrospective.
 | Discrete action space | Yes; Box no (X-SB3 DQN) | Yes (X-SB3 PPO); Maskable PPO: Discrete yes (X-MPPO) | Yes (X-SB3 A2C) |
 | Learning style | Replay buffer and target network (X-SB3 DQN); listed with "off-policy algorithms" (X-SB3 algos) | Combines ideas from A2C (multiple workers) and TRPO (X-SB3 PPO) | Uses multiple workers "to avoid the use of a replay buffer" (X-SB3 A2C) |
 | Action masking available | Not in SB3 core; the project adds it in `MaskedDQN.predict` and in the target (`rl/masked_dqn.py` docstring); sb3-contrib lists no masked DQN (X-MPPO index) | Maskable PPO in sb3-contrib: "invalid action masking" for PPO (X-MPPO) | not in the sb3-contrib index (X-MPPO index) |
-| Use in the cited literature | IntelliLight (deep Q-learning) and PressLight (DQN) (LIT) | not in `references.bib` | not in `references.bib` |
+| Use in the cited literature | IntelliLight (deep Q-learning) and PressLight (DQN) (LIT); DQN agent in SUMO at an isolated intersection (`genders2016using`); "most commonly applied RL method" in TSC (`schneider_dqnreview`); IDQN in RESCO (`ault2021resco`) | IPPO in RESCO (`ault2021resco`) and in MacLight's comparison (`lee2024maclight`) | FMA2C in RESCO builds on advantage actor-critic agents (`ault2021resco`) |
+| Training stability reported in the cited literature | Off-policy IDQN and CoLight: "robust initial performance", then "tend to collapse shortly thereafter" (`lee2024maclight`) | IPPO: stable policy improvement across all scenarios (`lee2024maclight`) | not checked |
 | Continuity with earlier project results | All earlier studies and the final configuration use `MaskedDQN` (PREREG §4a "Reused from the final configuration") | none | none |
 
 **Decision.** DQN with action masking, SB3 `MlpPolicy` default architecture and the hyperparameters
@@ -174,12 +188,34 @@ of the final configuration (PREREG §4a).
 
 **Rationale.**
 
-- For the real-plan study, DQN was **reused from the final configuration** so that the study
-  changes only what the real plan requires (PREREG §4a "Reused from the final configuration (cite)").
-- DQN supports the Discrete action space (X-SB3), and the closest works in the literature table use
-  DQN-type agents for phase selection (LIT, `wei2018intellilight`, `wei2019presslight`).
-- Why DQN was chosen at the start of the project (September 2026) and whether any other algorithm
-  was looked at then: **[CONFIRM: Altuğ]**.
+- **Initial literature review.** DQN-based controllers were already in the project's initial
+  literature review: IntelliLight, a deep Q-learning controller evaluated in SUMO, and PressLight,
+  a DQN with a pressure-based reward (LIT, `wei2018intellilight`, `wei2019presslight`).
+- **The most common RL method in traffic signal control.** A systematic review of deep Q-learning
+  for traffic signal control calls it "the most commonly applied RL method" in this field
+  (`schneider_dqnreview`, abstract), and a survey of deep RL for intelligent transportation states
+  that (deep) RL-based traffic signal control applications "have been studied extensively in the
+  literature" (`haydari2022drlits`, abstract).
+- **An established setup that matches ours.** A deep RL agent trained in SUMO to control one
+  isolated intersection is an established setup (`genders2016using`), and it is the setup of this
+  study: one junction, simulated in SUMO (D-01).
+- **Competitive in a public benchmark.** RESCO compares fixed-time, max-pressure and greedy
+  baselines with IDQN, IPPO, MPLight and FMA2C in SUMO scenarios. When more realistic signal
+  layouts and advanced sensing are assumed, "a distributed deep-Q learning approach is shown to
+  outperform previously reported state-of-the-art algorithms in many cases" (`ault2021resco`).
+- **Reuse of past transitions on a CPU-only budget.** DQN is off-policy: it stores past
+  transitions and reuses them through experience replay, and it uses a separate target network for
+  stability (`mnih2015human`; X-SB3 DQN). As a general property of the method families, off-policy
+  reuse of transitions is usually more sample-efficient than on-policy learning such as PPO, which
+  learns from freshly collected rollouts (CONF). This matters because training runs on free,
+  CPU-only Kaggle notebooks within a fixed budget (REQ NFR-08, NFR-09). This is a general property,
+  not a result measured in this project.
+- **Fit with the project design.** The actions are discrete phases (Discrete(5), PREREG §4a D1),
+  which SB3's DQN supports (X-SB3 DQN); invalid actions are masked inside DQN (REQ FR-10; D-03);
+  and the pre-registration fixes one algorithm in advance (PREREG §4a; D-12).
+- **Continuity.** For the real-plan study, DQN was **reused from the final configuration** so that
+  the study changes only what the real plan requires (PREREG §4a "Reused from the final
+  configuration (cite)").
 
 **Consequences / trade-offs.**
 
@@ -188,11 +224,21 @@ of the final configuration (PREREG §4a).
   later (PREREG Amendment 2 b; see D-08).
 - SB3's DQN is "vanilla" without Double/Dueling/Prioritized replay (X-SB3 DQN); the project does
   not add them.
+- **Known risk: early performance, later collapse.** MacLight reports that off-policy methods
+  such as IDQN and CoLight, "while exhibiting robust initial performance, tend to collapse shortly
+  thereafter" (`lee2024maclight`). The project has its own documented RL failures: in the earlier
+  all-red Study B, 7/10 models collapsed to a constant phase (`CLAUDE.md` "All-red retraining study
+  (B)"); in Phase C, every one of the 32 v2 models gridlocked in at least 4 of its 8 validation
+  episodes (none was collapsed), so there was no eligible RL candidate (RPC "Primary-question
+  verdict"); the exploratory v3 models were gridlock-free in validation but their car delay stayed
+  above both classical controllers (RV3 "Eligibility and candidates"; `README.md` "Real-plan
+  study"). These are recorded as a known risk of the chosen method; this document does not claim
+  that the DQN family caused them.
 - The real-plan study gave **no eligible RL candidate** (`README.md` "Real-plan study"), so a
   different algorithm remains an open question for future work. This document makes no claim about
   how PPO or A2C would have done.
 
-**Related requirements.** FR-10, FR-11, FR-16, NFR-03.
+**Related requirements.** FR-10, FR-11, FR-16, NFR-03, NFR-08, NFR-09.
 
 ---
 
@@ -335,8 +381,8 @@ Phase C verdict (V3PLAN Amendment 5 status).
 `forced_green="actuated"` (`rl/real_plan_study/rp_episode.py` `RPEpisode`; REQ FR-11).
 
 **Rationale.** The change reuses a rule that already exists and is frozen, so it adds no tuned
-parameter (V3PLAN 5.2 item 2). Why the third option (hold to max green) was not used:
-**[CONFIRM: Altuğ]**.
+parameter (V3PLAN 5.2 item 2). For the third option (hold to max green), which is retrospective, no
+rationale is recorded.
 
 **Consequences / trade-offs.** Designed after the results were known, so it is hypothesis-generating
 only (V3PLAN Amendment 5).
@@ -470,10 +516,16 @@ inside the all-red interval with a stale observation (`rl/configs/PROTOCOL_ALLRE
 **Decision.** The chosen rule, with Clopper–Pearson 95 % intervals for safety counts and seed
 robustness (PREREG §8, §9; REQ FR-17).
 
-**Rationale.** It is the rule of the earlier studies, reused for comparability (PREREG §9 "exactly
-as the final configuration"). The study's interpretation rule reports partial outcomes per
-condition "without an overall winner" (PREREG §11). The reasons the retrospective options were not
-chosen are not recorded: **[CONFIRM: Altuğ]**.
+**Rationale.**
+
+- It is the rule of the earlier studies, reused for comparability (PREREG §9 "exactly as the final
+  configuration").
+- **Paired design.** Every controller is evaluated on the same seeds and windows: evaluation seeds
+  10001–10020 × windows 0809/1700, n = 40 per cell (PREREG §7), used for the v2 models of both arms
+  and the frozen baselines (PREREG Amendment 4 I); the comparison is paired by (seed, window)
+  (PREREG §9 "Pairing").
+- **Composite score.** Not recorded. (The study's interpretation rule reports partial outcomes per
+  condition "without an overall winner", PREREG §11.)
 
 **Consequences / trade-offs.** No correction across densities or comparison directions
 (PREREG §9).
@@ -567,9 +619,9 @@ episodes (COMPUTE "Amendment 2/3 update", "Amendment 4 update"). Only free optio
 | Criterion | Kaggle | Own MacBook | Azure for Students | Oracle Always Free |
 |---|---|---|---|---|
 | Cost | Free (CONF) | Owned machine (CONF) | $100 credit for 12 months, no credit card (X-AZURE) | Always Free tier (X-ORACLE) |
-| Available to the project | Yes, used (CLOUD) | Yes (CONF) | No: sign-up rejected (CONF) | Not chosen (CONF); reason **[CONFIRM: Altuğ]** |
-| CPU resources | Intel Xeon @ 2.20 GHz, 4 logical CPUs, measured (COMPUTE "Amendment 2/3 update") | Reference Mac: 10 cores, training median 66.0 min per run (COMPUTE §1); that this is the same MacBook **[CONFIRM: Altuğ]** | not checked | Ampere A1: 1 500 OCPU hours and 9 000 GB hours per month (equivalent to 2 OCPUs and 12 GB); AMD micro: 1/8 OCPU, 1 GB (X-ORACLE) |
-| Session / runtime limit | Batch sessions capped at 12 h (COMPUTE "Amendment 2/3 update", project measurement) | none | not checked | Idle Always Free instances may be reclaimed (X-ORACLE) |
+| Available to the project | Yes, used (CLOUD) | Yes (CONF) | No: sign-up rejected (CONF) | Not chosen: "Kaggle was much simpler to use and its free resources were sufficient." (CONF) |
+| CPU resources | Intel Xeon @ 2.20 GHz, 4 logical CPUs, measured (COMPUTE "Amendment 2/3 update") | Reference Mac of COMPUTE = Altuğ's MacBook Air M4, 16 GB (CONF): 10 cores, training median 66.0 min per run (COMPUTE §1) | not checked | Ampere A1: 1 500 OCPU hours and 9 000 GB hours per month (equivalent to 2 OCPUs and 12 GB); AMD micro: 1/8 OCPU, 1 GB (X-ORACLE) |
+| Session / runtime limit | "12 hours execution time for CPU/GPU sessions" (X-KAGGLE); the runners are planned around the 12 h session (COMPUTE "Amendment 2/3 update") | none | not checked | Idle Always Free instances may be reclaimed (X-ORACLE) |
 | Effect on Altuğ's own machine | none; runs remotely | Multi-hour runs block the machine needed for the part-time job; heat concerns (CONF) | none; would run remotely | none; would run remotely |
 | Reproduces the Mac reference | Golden, 20 verification and 112 selection episodes byte-identical; RL training differs at float level (PREREG Amendment 3) | Reference platform (PREREG §10) | not tested | not tested |
 
@@ -581,7 +633,8 @@ v3 episodes (PREREG Amendment 3; CLOUD).
 - It is free and was available (CONF).
 - It reproduces every non-training reference of the Mac byte for byte (PREREG Amendment 3).
 - The MacBook was excluded because multi-hour runs block it and because of heat (CONF). Azure for
-  Students was not available because the sign-up was rejected (CONF).
+  Students was not available because the sign-up was rejected (CONF). Oracle Cloud Always Free was
+  not chosen because "Kaggle was much simpler to use and its free resources were sufficient" (CONF).
 
 **Consequences / trade-offs.**
 
@@ -589,8 +642,6 @@ v3 episodes (PREREG Amendment 3; CLOUD).
   cross-session resume of training (COMPUTE "Amendment 2/3 update"; PREREG Amendment 3; CLOUD).
 - Results are pushed to the `kaggle-runs` branch (GS §7).
 - A GitHub token is kept in Kaggle Secrets and used only at run time (CLOUD "Kaggle notebook cell").
-- Kaggle's own documented limits could not be read for this report (see "Source keys"): **[CONFIRM:
-  Altuğ]** whether a Kaggle documentation page or plan page should be cited for the 12 h limit.
 
 **Related requirements.** NFR-02, NFR-03, NFR-08, NFR-09.
 
@@ -647,7 +698,6 @@ nothing and are restarted (PREREG Amendment 3 addendum).
 |---|---|---|---|
 | Cost | Student plan free for eligible students (X-UNITY); used under a Unity Student licence (REQ NFR-08) | Part of SUMO, open source (X-SUMO) | not checked |
 | Needs SUMO on the viewing machine | Reads `network/` and replay folders from `../replay/`; the steps in UNITY "Open the project" install no SUMO | Yes: input is a SUMO configuration file (X-GUI) | No (would read the same files) |
-| Team skills | Two team members on Unity (CONF) | **[CONFIRM: Altuğ]** | **[CONFIRM: Altuğ]** |
 | Automated tests | Unity Test Framework EditMode tests (X-UTF); 142/142 pass (REQ §3.3) | not checked | not checked |
 | 3D scene | Yes (UNITY "What is shown") | not checked | "JavaScript 3D Library" (X-THREE) |
 
@@ -677,7 +727,7 @@ rule, protocol or result").
 
 - **Recorded replay folders per contract v1.1** (chosen): `manifest.json` with sha256 of every
   file, `vehicles.csv.gz`, `signals.csv.gz`, `events.csv`, `metrics.json`, JSON Schemas
-  (CONTRACT). Whether a live link was considered when this was decided: **[CONFIRM: Altuğ]**.
+  (CONTRACT).
 - **Live TraCI streaming from a running SUMO to the viewer.** *Retrospective comparison (for this
   report).*
 - **SUMO's own FCD output files.** *Retrospective comparison (for this report).*
@@ -701,7 +751,8 @@ tables, JSON Schema draft 2020-12 as the normative definition (CONTRACT; `replay
 - The viewer only reads files, and the setup steps in UNITY "Open the project" include no SUMO install.
 - A replay is "one deterministic episode, not a statistical result" (CONTRACT), so the viewer never
   needs a live simulation.
-- The reason for choosing CSV + gzip over other table formats is not recorded: **[CONFIRM: Altuğ]**.
+- Why CSV + gzip was chosen over other table formats: reason not recorded (CONTRACT describes the
+  files but gives no reason for the format).
 
 **Consequences / trade-offs.**
 

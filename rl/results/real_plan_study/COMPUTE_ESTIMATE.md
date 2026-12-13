@@ -1,4 +1,4 @@
-# Compute estimate for the real-plan study (TRUBA application)
+# Compute estimate for the real-plan study
 
 Written 2026-12-06 on branch `real-plan-study`. **All projected numbers are ESTIMATES**, and the
 arithmetic is shown. Measurements come from existing artefacts of the final configuration (Study D)
