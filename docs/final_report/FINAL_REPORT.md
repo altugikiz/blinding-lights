@@ -1231,3 +1231,113 @@ Section 1.2 repeated the four groups of success criteria from the proposal [23],
 [23] Blinding Lights Project Team, "CSE491 Project Proposal: Blinding Lights," Akdeniz University, Dept. of Computer Engineering, Oct. 2026.
 
 [24] Blinding Lights Project Team, "CSE 491 Midterm Report — Blinding Lights: Adaptive traffic signal control and emergency/transit priority using deep reinforcement learning," Akdeniz University, Dept. of Computer Engineering, Nov. 7, 2026.
+
+
+# Appendix A: Installation Guide
+
+This guide summarises `SETUP.md` and `unity/README.md` in the repository [22]. Those files give the full commands, the expected outputs and the platform notes. Each step states on which platform it was tested. A step marked "not tested" is the usual equivalent of a tested step; nobody has run it on that platform.
+
+## A.1 Requirements
+
+**Table 19.** Software required by the project.
+
+| Item | Version | Used for | Source of the pin |
+|---|---|---|---|
+| Git | any recent | Clone the repository | `SETUP.md` §1 |
+| Python | 3.12.12 (tested) | Simulation, training, evaluation, replay export | `rl/requirements-lock.txt` header |
+| Python packages | 37 pinned packages, for example gymnasium 1.3.0, stable-baselines3 2.9.0, torch 2.14.0, traci and sumolib 1.27.1 | RL, SUMO control, tests | `rl/requirements-lock.txt` |
+| Eclipse SUMO | 1.27.1 | Traffic simulation | `SETUP.md` §3 |
+| Unity Editor | 6000.3.9f1 | Replay viewer (optional) | `unity/ProjectSettings/ProjectVersion.txt` |
+
+No GPU is needed. The repository is private, so the user needs a GitHub account with access to it.
+
+## A.2 Clone the repository
+
+```bash
+git clone https://github.com/altugikiz/blinding-lights.git
+cd blinding-lights
+```
+
+Git must authenticate over HTTPS, either with Git Credential Manager (part of Git for Windows) or with the GitHub CLI after `gh auth login`. Without credentials, Git stops with `could not read Username for 'https://github.com'`. Tested on macOS.
+
+**Windows line endings.** Many files are checked byte for byte against recorded sha256 values. The root `.gitattributes` marks them `-text`, so Git does not convert their line endings. A clone made before these entries existed must re-create the affected paths once; `SETUP.md` §1 gives the commands for bash and PowerShell. A fresh clone does not need this step.
+
+## A.3 Python environment
+
+Use the lock file, not `rl/requirements.txt`. The short file does not install `yaml`, so the golden regression fails with `ModuleNotFoundError: No module named 'yaml'`.
+
+```bash
+python3 -m venv rl/venv
+source rl/venv/bin/activate          # Windows: rl\venv\Scripts\activate
+pip install -r rl/requirements-lock.txt
+```
+
+Tested on macOS arm64 with Python 3.12.12: the install is clean, `pip check` finds no broken requirements and `pip freeze` equals the lock. Linux, Windows and other Python versions are marked "not tested" in `SETUP.md`. On Linux, the default PyPI index may install a CUDA build of torch; the Kaggle bootstrap (`rl/cloud/kaggle_bootstrap.sh`) installs the CPU build instead.
+
+## A.4 SUMO 1.27.1 and SUMO_HOME
+
+Install SUMO through pip and pin both packages. Without the `sumo-data` pin, pip installs a newer `sumo-data`, and on macOS the `sumo` binary then does not start.
+
+```bash
+pip install eclipse-sumo==1.27.1 sumo-data==1.27.1
+export SUMO_HOME="$(python -c 'import sumo; print(sumo.SUMO_HOME)')"
+sumo --version                       # Eclipse SUMO sumo 1.27.1
+```
+
+In PowerShell, set the variable with:
+
+```powershell
+$env:SUMO_HOME = python -c "import sumo; print(sumo.SUMO_HOME)"
+```
+
+The code reads `SUMO_HOME` at import time and stops with `KeyError: 'SUMO_HOME'` if it is not set. `SUMO_HOME` also decides which SUMO binary runs. The setting lasts only for the current terminal; repeat it in every new terminal or add it to the shell profile. A framework install of SUMO on macOS also works; `SETUP.md` §3 gives its `SUMO_HOME` path and reports that the pip build and the framework build gave identical golden results.
+
+**Windows long paths.** The `eclipse-sumo` package contains deeply nested files. On a Windows 11 machine with default settings, the install stopped with an `OSError` and was left partial. Before installing, either enable Win32 long paths (administrator rights, registry value `LongPathsEnabled`, see `SETUP.md` §3) or clone to a short path such as `C:\bl`.
+
+**Windows non-UTF-8 locale.** The code now opens its text files as UTF-8. If an encoding error still appears (for example `UnicodeDecodeError` or SUMO's `invalid byte`), set `$env:PYTHONUTF8 = "1"` for the session and run again.
+
+## A.5 Check the installation
+
+Run the golden regression from the repository root, with the venv active and `SUMO_HOME` set:
+
+```bash
+python rl/evaluation.py
+```
+
+It runs one fixed episode (actuated(y3+skip), 1x, seed 42, 08:00–09:00, with trams) in about 6 s. The expected end of the output is:
+
+```
+  arrived                  821       821      0   PASS
+  tram_delay_mean        20.65     20.65   0.05   PASS
+  e3_mean                 8.73      8.73   0.05   PASS
+  GOLDEN: PASS
+```
+
+SUMO progress lines, a `Retrying in 1 seconds` line and one `Vehicle 'veh555' is not known` error line are normal. Optional further checks:
+
+```bash
+python rl/verify_env.py                                   # ends with "All checks passed."
+python -m pytest -q rl/real_plan_study rl/test_h.py       # 69 passed, 1 skipped
+python -m pytest -q                                       # full suite, including tests/
+```
+
+On Windows, five legacy tests in `rl/test_h.py` are marked `xfail` because `sumo.exe` crashes under TraCI on the legacy network; the expected result of the second command there is 64 passed, 1 skipped, 5 xfailed. Do not run plain `pytest rl`: several analysis scripts in `rl/analysis/` call `sys.exit` and stop the collection. Section 8.1 (target 4a) discusses this check. [UNVERIFIED: ask Altuğ — recorded `verify_env.py` output on a clean machine.]
+
+## A.6 Unity viewer (optional)
+
+1. Install Unity Hub and the Unity Editor **6000.3.9f1**. The project uses the built-in render pipeline and no extra packages.
+2. Keep the repository layout: the viewer reads `../replay/` relative to the `unity/` folder.
+3. In Unity Hub, choose **Add → Add project from disk**, select the `unity/` folder and open it with 6000.3.9f1. The first open rebuilds `Library/` and takes a few minutes.
+4. Open `Assets/Scenes/ReplayScene.unity` and press **Play**. The default replay `replay/demo/normal_1x_RL` loads and plays.
+
+To run the viewer tests headless (Unity closed; adjust the Unity path):
+
+```
+"C:\Program Files\Unity\Hub\Editor\6000.3.9f1\Editor\Unity.exe" -batchmode -projectPath unity -runTests -testPlatform EditMode -testResults results.xml -logFile tests.log
+```
+
+On 2026-12-12 this run passed 142 of 142 tests over 28 demo replays (Windows 11, Unity 6000.3.9f1). No standalone player build is provided; the viewer runs inside the Unity Editor.
+
+## A.7 Cloud runs (optional)
+
+The study's training and evaluation ran on free Kaggle CPU notebooks (Section 5.5). `rl/cloud/kaggle_bootstrap.sh` sets up Python 3.12.12, the pinned packages, torch 2.14.0 for CPU and SUMO 1.27.1, and exits with an error on any version mismatch. The notebook needs a fine-grained `GITHUB_TOKEN` stored as a Kaggle secret (Section 7.3). The notebook cells for each stage are in `rl/cloud/README.md`. These runs are needed only to repeat the full study, not to use the results or the viewer.
