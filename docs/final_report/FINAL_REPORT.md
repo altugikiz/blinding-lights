@@ -109,7 +109,7 @@ visual explanation of the controllers' decisions.
 
 ## 1.2 Objectives and success criteria
 
-The approved proposal set four groups of success criteria [25]:
+The approved proposal set four groups of success criteria [23]:
 
 - **General traffic:** in paired 3 600 s nominal tests, mean junction-zone car delay (E3, 200 m
   zone) and approach queues at least 15 % better than the actuated baseline, without losing more
@@ -167,7 +167,7 @@ login, no user data, no API and no database (Section 4.1).
 
 The topic, the team and the roles are unchanged. Table 2 lists what changed and why.
 
-**Table 2.** Evolution of the project (sources: proposal [25], midterm report [26], repository files
+**Table 2.** Evolution of the project (sources: proposal [23], midterm report [24], repository files
 named in the right column).
 
 | Item | Proposal (Oct 2026) | Midterm (7 Nov 2026) | Final (Dec 2026) |
@@ -349,7 +349,7 @@ study scope.
 
 ## 3.4 Changes from the midterm requirements
 
-The midterm report listed FR-1–FR-7 and NFR-1–NFR-5 [26]. The final list replaces them, because
+The midterm report listed FR-1–FR-7 and NFR-1–NFR-5 [24]. The final list replaces them, because
 the real-plan study changed the phases, the baselines and the agent (Table 2). Table 6 shows where
 each midterm requirement went. Two planned viewer targets were not carried over as requirements;
 the table says so.
@@ -571,7 +571,7 @@ element below is cited to that file or to the code that implements it. Results a
 ## 5.1 Simulation environment and the municipal plan
 
 **Network.** All study runs use the junction-only network `sumo/v2s/osm.net.xml.gz` in SUMO 1.27.1
-[12]. It was cut from an OpenStreetMap export with netconvert. Car-edge speed limits were corrected
+[12]. It was cut from an OpenStreetMap [21] export with netconvert. Car-edge speed limits were corrected
 from the netconvert default of 100 km/h to a sourced 50 km/h (Meltem Bulvarı: municipal noise action
 plan, EK-5 Table 3; Baha Sürelsan and 8 Caddesi: Karayolları Trafik Yönetmeliği, Madde 100). Lane
 counts and geometry were not checked against the real junction, so the network is PROVISIONAL
@@ -690,7 +690,7 @@ used 200 000 training steps plus validation. This difference is reported, not eq
 
 ## 5.3 The reinforcement-learning controller
 
-**Algorithm.** The agent is a masked DQN [13] built on Stable-Baselines3
+**Algorithm.** The agent is a masked DQN [13] built on Stable-Baselines3 [20]
 (`rl/real_plan_study/rp_masked_dqn.py`, trained by `rp_train.py` through the Gymnasium wrapper
 `rp_env.py`). The hyperparameters are those of the earlier final configuration: learning rate 1e-4,
 batch 32, replay buffer 50 000, 1 000 warm-up steps, train frequency 4, target update every 500
@@ -859,7 +859,7 @@ Turkish OS locale does not break parsing. Appendix B describes how to use the vi
 
 ## 5.7 Code organisation
 
-**Table 12.** Main code locations.
+**Table 12.** Main code locations in the project repository [22].
 
 | Path | Content |
 |---|---|
@@ -1108,7 +1108,7 @@ A real deployment would change this. Detector data at a public junction can, in 
 
 ## 7.5 Ethics and safety
 
-**Honest reporting.** The main study was pre-registered (Section 5.4). Its hypotheses, selection rules and failure criteria were fixed before the test runs, and the frozen files are hashed. The primary result is negative: no RL candidate was eligible, and failure criterion (i) is met (Section 6.4.1). The report states this result directly and does not change the comparison after seeing the test outcomes, as the midterm report promised [26]. The exploratory v3 study is labelled exploratory and is kept apart from the pre-registered verdict.
+**Honest reporting.** The main study was pre-registered (Section 5.4). Its hypotheses, selection rules and failure criteria were fixed before the test runs, and the frozen files are hashed. The primary result is negative: no RL candidate was eligible, and failure criterion (i) is met (Section 6.4.1). The report states this result directly and does not change the comparison after seeing the test outcomes, as the midterm report promised [24]. The exploratory v3 study is labelled exploratory and is kept apart from the pre-registered verdict.
 
 **Fair comparison.** All controllers use the same scheduler, the same timing rules and the same raw sensing (information parity, Section 5.1). Two known asymmetries are stated next to the results: the max-red rule of the reward and Amendment 2a (the Max-Pressure baseline and the upstream counts use route information that a real loop detector cannot observe).
 
@@ -1143,7 +1143,7 @@ AI assistants were used for coding and writing support during the project, inclu
 
 ## 8.1 Assessment against the proposal's success criteria
 
-Section 1.2 repeated the four groups of success criteria from the proposal [25], and the midterm report [26] promised to assess them one by one. Table 18 does this. The criteria were written before the municipal plan arrived. The general-traffic and transit criteria are therefore assessed on the real-plan study, which is the project's final comparison. In that study the municipal replica (`replica:3:20`, a fully-actuated controller with proactive tram priority) takes the place of the proposal's "actuated baseline". The ambulance criterion can only be assessed on the Legacy studies, because the real-plan study has no ambulances. A Legacy result was produced in an earlier environment with known defects (Section 1.4) and does not carry over to the real plan.
+Section 1.2 repeated the four groups of success criteria from the proposal [23], and the midterm report [24] promised to assess them one by one. Table 18 does this. The criteria were written before the municipal plan arrived. The general-traffic and transit criteria are therefore assessed on the real-plan study, which is the project's final comparison. In that study the municipal replica (`replica:3:20`, a fully-actuated controller with proactive tram priority) takes the place of the proposal's "actuated baseline". The ambulance criterion can only be assessed on the Legacy studies, because the real-plan study has no ambulances. A Legacy result was produced in an earlier environment with known defects (Section 1.4) and does not carry over to the real plan.
 
 **Table 18.** Proposal success criteria, target by target.
 
@@ -1152,7 +1152,7 @@ Section 1.2 repeated the four groups of success criteria from the proposal [25],
 | 1a. Nominal (1x) car delay and queues ≥ 15 % better than the actuated baseline | Phase C: no eligible RL candidate (failure criterion (i)); the v2_eps models have 124.6 s mean car E3 against 16.99 s for the replica (Table 15). v3_eps (exploratory): 36.76 s against 17.28 s (Table 16). Queue length was not a pre-registered metric of the real-plan study. | **Not met.** RL is worse than the replica, not 15 % better. |
 | 1b. Completed trips not more than 5 % lower | Not a pre-registered metric of the real-plan study; arrivals enter only through the gridlock definition (< 90 % of scheduled vehicles). | **Not assessed** as stated. |
 | 1c. 2x and 3x: non-inferior delay (within 10 % or ± 0.5 s) and 0 gridlock | v2_eps gridlocks 634/640 at 2x and 640/640 at 3x (Table 15). v3_eps 0/640 at 2x but 91/640 at 3x, and its car delay is 20–25 s higher at 2x and 44–59 s higher at 3x than the replica's. | **Not met.** |
-| 2a. Ambulance halt time ≥ 60 % lower (< 1.0 s in hard scenarios) | Legacy only. First ambulance study (full network, 1x and 2x, 8 ambulances/h): halt time 2.8–4.8 s with the rule off, 0.4–0.7 s with it on, for all three controllers, so every reduction is at least 75 % (each value with the rule on is ≤ 0.7 s and each value with it off is ≥ 2.8 s). Final-configuration study (1 920 episodes): ambulance zone time-loss lower by 6.7–10 s; the midterm reported 63.8–67.6 % lower time-loss [26]. The < 1.0 s aim for the hard (red-window) scenarios is not assessed in this report. | **Met in the Legacy environment** for halt time at 1x and 2x; the < 1.0 s aim for hard scenarios is **not assessed**; **not assessed** under the real plan. |
+| 2a. Ambulance halt time ≥ 60 % lower (< 1.0 s in hard scenarios) | Legacy only. First ambulance study (full network, 1x and 2x, 8 ambulances/h): halt time 2.8–4.8 s with the rule off, 0.4–0.7 s with it on, for all three controllers, so every reduction is at least 75 % (each value with the rule on is ≤ 0.7 s and each value with it off is ≥ 2.8 s). Final-configuration study (1 920 episodes): ambulance zone time-loss lower by 6.7–10 s; the midterm reported 63.8–67.6 % lower time-loss [24]. The < 1.0 s aim for the hard (red-window) scenarios is not assessed in this report. | **Met in the Legacy environment** for halt time at 1x and 2x; the < 1.0 s aim for hard scenarios is **not assessed**; **not assessed** under the real plan. |
 | 2b. General traffic delay rises by no more than 15 % | Legacy: car E3 paired differences within −0.28 to +0.15 s in the first study (except one gridlocked actuated episode at 2x) and ± 0.03 s in the final-configuration study. | **Met** (Legacy). |
 | 2c. At least three training seeds | The ambulance rule is a runtime layer, not a trained component. The final-configuration study used one trained RL model (V3bD_w30_mg60_s0) and one classical controller. | **Not met** as stated. |
 | 3. T3 service preserved without infinite hold; bounded stop-line waits | A shared 60 s backstop forces the tram phase for every controller (Section 5.1); it fired in 145 v2_eps and 1 126 v2_faithful episodes and never for a baseline. In Phase C every tram arrived in every baseline episode; in 628 of the 7 680 v2 RL episodes (both arms, both scenarios) at least one tram had not arrived by the end of the hour, 408 of them gridlocked episodes (`phase_c/per_episode.csv`). Mean tram delay: 3.5–5.3 s for the baselines, 5.6–23.7 s for v2 and 13.7–15.3 s for v3 (Tables 15, 16). The bound holds by construction; a measured maximum stop-line wait is not reported in the results. | **Met for the baselines.** For RL the wait is bounded by design, but gridlocks kept some trams from arriving. |
@@ -1180,3 +1180,54 @@ Section 1.2 repeated the four groups of success criteria from the proposal [25],
 - **Viewer.** Add colour-independent signal symbols and accessibility requirements with tests; carry over a measured frame-rate requirement.
 - **Portability.** Re-run the real-plan end-to-end test on Windows after the portability fixes.
 - **Scope extensions.** Coordination with neighbouring junctions and integration with real controller hardware remain outside this project; both need the security and privacy work of Sections 7.3 and 7.4 first.
+
+
+# References
+
+[1] P. Koonce *et al.*, "Traffic Signal Timing Manual," Federal Highway Administration, Rep. FHWA-HOP-08-024, 2008. [Online]. Available: https://ops.fhwa.dot.gov/publications/fhwahop08024/chapter5.htm
+
+[2] X. B. Wang, K. Yin, and H. Liu, "Vehicle actuated signal performance under general traffic at an isolated intersection," *Transportation Research Part C: Emerging Technologies*, 2018, doi: 10.1016/j.trc.2018.08.002.
+
+[3] C. Diakaki, M. Papageorgiou, V. Dinopoulou, I. Papamichail, and G. Malandraki, "State-of-the-art and -practice review of public transport priority strategies," *IET Intelligent Transport Systems*, 2015. [Online]. Available: https://ietresearch.onlinelibrary.wiley.com/doi/10.1049/iet-its.2014.0112
+
+[4] W. Zhou, Y. Bai, J. Li, Y. Zhou, and T. Li, "Integrated optimization of tram schedule and signal priority at intersections to minimize person delay," *Journal of Advanced Transportation*, 2019.
+
+[5] Y. Wadjas and P. G. Furth, "Transit signal priority along arterials using advanced detection," *Transportation Research Record: Journal of the Transportation Research Board*, 2003.
+
+[6] P. Varaiya, "Max pressure control of a network of signalized intersections," *Transportation Research Part C: Emerging Technologies*, vol. 36, pp. 177–195, 2013, doi: 10.1016/j.trc.2013.08.014.
+
+[7] T. Wongpiromsarn, T. Uthaicharoenpong, Y. Wang, E. Frazzoli, and D. Wang, "Distributed traffic signal control for maximum network throughput," in *Proc. 15th Int. IEEE Conf. Intelligent Transportation Systems (ITSC)*, 2012.
+
+[8] H. Wei, G. Zheng, H. Yao, and Z. Li, "IntelliLight: A reinforcement learning approach for intelligent traffic light control," in *Proc. 24th ACM SIGKDD Int. Conf. Knowledge Discovery & Data Mining*, 2018.
+
+[9] H. Wei, C. Chen, G. Zheng, K. Wu, V. Gayah, K. Xu, and Z. Li, "PressLight: Learning max pressure control to coordinate traffic signals in arterial network," in *Proc. 25th ACM SIGKDD Int. Conf. Knowledge Discovery & Data Mining*, 2019.
+
+[10] P. Henderson, R. Islam, P. Bachman, J. Pineau, D. Precup, and D. Meger, "Deep reinforcement learning that matters," in *Proc. AAAI Conf. Artificial Intelligence*, 2018. [Online]. Available: https://arxiv.org/abs/1709.06560
+
+[11] B. A. Nosek, C. R. Ebersole, A. C. DeHaven, and D. T. Mellor, "The preregistration revolution," *Proceedings of the National Academy of Sciences*, 2018.
+
+[12] P. Alvarez Lopez *et al.*, "Microscopic traffic simulation using SUMO," in *Proc. 21st Int. Conf. Intelligent Transportation Systems (ITSC)*, 2018.
+
+[13] V. Mnih *et al.*, "Human-level control through deep reinforcement learning," *Nature*, vol. 518, no. 7540, pp. 529–533, 2015, doi: 10.1038/nature14236.
+
+[14] W. Genders and S. Razavi, "Using a deep reinforcement learning agent for traffic signal control," arXiv:1611.01142, 2016.
+
+[15] J. Ault and G. Sharon, "Reinforcement learning benchmarks for traffic signal control," in *Proc. Neural Information Processing Systems Track on Datasets and Benchmarks 1 (NeurIPS Datasets and Benchmarks)*, 2021.
+
+[16] A. Haydari and Y. Yilmaz, "Deep reinforcement learning for intelligent transportation systems: A survey," *IEEE Transactions on Intelligent Transportation Systems*, vol. 23, no. 1, pp. 11–32, 2022, doi: 10.1109/TITS.2020.3008612.
+
+[17] C. Schneider, "Deep Q-learning in traffic signal control: A literature review," Delft University of Technology, Faculty of Technology, Policy and Management, n.d. [Online]. Available: https://repository.tudelft.nl/file/File_dd04ad92-3d98-4c41-998e-45c1c3b6fe01
+
+[18] S. Lee, H. Lyu, Y. Gong, Y. Sun, and C. Deng, "MacLight: Multi-scene aggregation convolutional learning for traffic signal control," arXiv:2412.15703, 2024.
+
+[19] Eclipse SUMO, "Traffic Lights," SUMO Documentation. [Online]. Available: https://sumo.dlr.de/docs/Simulation/Traffic_Lights.html (accessed Nov. 6, 2026).
+
+[20] A. Raffin, A. Hill, A. Gleave, A. Kanervisto, M. Ernestus, and N. Dormann, "Stable-Baselines3: Reliable reinforcement learning implementations," *Journal of Machine Learning Research*, vol. 22, no. 268, pp. 1–8, 2021.
+
+[21] OpenStreetMap contributors, "OpenStreetMap." [Online]. Available: https://www.openstreetmap.org/ (accessed Nov. 6, 2026).
+
+[22] Blinding Lights Project Team, "blinding-lights," source code and technical records, GitHub repository. [Online]. Available: https://github.com/altugikiz/blinding-lights
+
+[23] Blinding Lights Project Team, "CSE491 Project Proposal: Blinding Lights," Akdeniz University, Dept. of Computer Engineering, Oct. 2026.
+
+[24] Blinding Lights Project Team, "CSE 491 Midterm Report — Blinding Lights: Adaptive traffic signal control and emergency/transit priority using deep reinforcement learning," Akdeniz University, Dept. of Computer Engineering, Nov. 7, 2026.
