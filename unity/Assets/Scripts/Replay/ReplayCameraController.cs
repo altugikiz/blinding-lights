@@ -38,8 +38,8 @@ namespace BlindingLights.Replay
         public float flySpeed = 25f;           // m/s, Shift multiplies by 4
 
         [Header("Start view")]
-        public float startDistance = 180f;
-        public float startPitch = 55f;
+        public float startDistance = 120f;
+        public float startPitch = 48f;
         public float startYaw = 0f;
 
         // Watch state: target values and smoothed values.
