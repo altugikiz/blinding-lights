@@ -1,0 +1,35 @@
+@startuml deployment
+' UML 2.5 deployment diagram - where blinding-lights runs.
+title blinding-lights - deployment diagram (UML 2.5)
+
+node "Developer machine\n(macOS arm64, reference platform)" as MAC {
+  artifact "rl/venv (Python 3.12.12,\nrl/requirements-lock.txt)" as VENVMAC
+  node "SUMO 1.27.1" as SUMOMAC
+  artifact "golden regression,\npytest, replay export" as MACJOBS
+}
+
+node "Developer machine\n(Windows 11)" as WIN {
+  artifact "rl/venv + SUMO 1.27.1\n(golden run, pytest)" as WINPY
+  node "Unity editor 6000.3.9f1" as UED {
+    artifact "unity/ project\n(Replay viewer, EditMode tests)" as UPROJ
+  }
+}
+
+node "Kaggle CPU notebook session\n(Linux x86_64, Intel Xeon @ 2.20 GHz,\n4 logical CPUs, 12 h batch cap)" as KAGGLE {
+  artifact "rl/cloud/kaggle_bootstrap.sh\n-> /kaggle/temp/venv" as BOOT
+  node "eclipse-sumo 1.27.1" as SUMOK
+  artifact "platform_check.py, phase_b_kaggle.py,\nphase_c_kaggle.py, v3_kaggle.py" as RUNNERS
+}
+
+node "GitHub" as GH {
+  database "blinding-lights repository" as REPO {
+    artifact "branch main" as MAIN
+    artifact "branch kaggle-runs\n(training and evaluation outputs)" as KR
+  }
+}
+
+MAC -- GH : git (HTTPS)
+WIN -- GH : git (HTTPS)
+KAGGLE -- GH : git clone / push to kaggle-runs\n(HTTPS, GITHUB_TOKEN from Kaggle Secrets)
+UPROJ ..> MAIN : reads replay/ from the clone
+@enduml

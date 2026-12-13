@@ -1,0 +1,76 @@
+@startuml component
+' UML 2.5 component diagram - blinding-lights (real-plan study + replay viewer).
+' Every element is a file, module or class in the repository; see docs/uml/README.md.
+title blinding-lights - component diagram (UML 2.5)
+skinparam componentStyle uml2
+left to right direction
+
+package "Simulation environment" {
+  component "SUMO 1.27.1\n(eclipse-sumo)" as SUMO
+  artifact "sumo/v2s/osm.net.xml.gz\n(junction-only network)" as NET
+  artifact "sumo/v2s/tls_real_plan_uturn_sens.add.xml\nsumo/v2s/tls_real_plan.add.xml\n(real signal plan)" as PLAN
+  artifact "rl/make_v2_demand.py\n(generated demand, PROVISIONAL)" as DEM
+  interface "TraCI" as TRACI
+  SUMO -- TRACI
+  NET ..> SUMO : <<use>>
+  PLAN ..> SUMO : <<use>>
+  DEM ..> SUMO : <<use>>
+}
+
+package "Control and learning engine" {
+  component "rp_episode\n(RPEpisode, Collector)" as EP
+  component "rp_scheduler\n(Scheduler: masks, max-red,\nyellow 3 s + all-red 3 s)" as SCH
+  component "rp_detectors\n(DetectorInterface)" as DET
+  component "rp_controllers\n(MunicipalReplica, MPpTSP,\nFixedTime, RLPolicy)" as CTRL
+  component "rp_masked_dqn\n(RPMaskedDQN, SB3 DQN)" as DQN
+  component "rp_env (RPEnv) + rp_train" as TRAIN
+  component "evaluation.py +\njunction_control_delay.py\n(golden_check, E3 tracker)" as EVAL
+  component "phase_c/pc_episode, v3/v3_episode\nanalyze_phase_c, analyze_v3" as STUDY
+  component "rl/cloud runners\n(platform_check, phase_b_kaggle,\nphase_c_kaggle, v3_kaggle)" as RUN
+  EP --> SCH
+  EP --> DET
+  EP --> EVAL
+  STUDY --> EP
+  STUDY --> CTRL
+  STUDY --> DQN
+  TRAIN --> EP
+  TRAIN --> DQN
+  RUN --> STUDY
+  RUN --> TRAIN
+}
+
+package "Data layer" {
+  component "Replay export\n(replay/record_realplan.py,\nrecord_episode.py, export_network.py)" as REC
+  component "replay/validate_replay.py" as VAL
+  artifact "replay/demo/<episode>/\nmanifest.json, vehicles.csv.gz,\nsignals.csv.gz, events.csv, metrics.json" as RFILES
+  artifact "replay/network/\nnetwork.json, tls_links.json, phases.json" as NFILES
+  artifact "rl/results/real_plan_study/\n(per-episode CSV, jobs.json, jobs_v3.json,\nMANIFEST.json, frozen_baselines.yaml)" as RES
+  artifact "rl/models/final/ +\nrl/results/real_plan_study/v3_exploratory/train/" as MOD
+  database "Git repository\n(GitHub: main, kaggle-runs)" as GIT
+  interface "Replay contract v1.1\n(replay/CONTRACT.md + replay/schema/)" as CONTRACT
+  REC --> RFILES : writes
+  REC --> NFILES : writes
+  VAL --> RFILES : checks
+  RFILES -- CONTRACT
+  NFILES -- CONTRACT
+  RES ..> GIT
+  MOD ..> GIT
+  RFILES ..> GIT
+}
+
+package "Client" {
+  component "Unity replay viewer\n(ReplayLoader, ReplayPlayer,\nReplayKinematics, ReplayNetworkView)" as UNITY
+  component "ReplayPlaybackTests\n(EditMode)" as UTEST
+  UTEST --> UNITY
+}
+
+EP --( TRACI
+SCH --( TRACI
+DET --( TRACI
+REC --( TRACI
+REC --> STUDY : runs v3_episode.run_spec
+STUDY --> RES : writes
+TRAIN --> MOD : writes
+RUN --> GIT : pushes to kaggle-runs
+UNITY --( CONTRACT
+@enduml
