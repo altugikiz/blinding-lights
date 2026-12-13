@@ -1138,3 +1138,45 @@ AI assistants were used for coding and writing support during the project, inclu
 | Privacy | No personal data; synthetic demand; public or officially supplied documents | KVKK review for real detector data |
 | Ethics and safety | Pre-registration; negative result reported; information parity with stated exceptions; 0 safety violations in simulation | No pedestrian model; no claim of real-world safety |
 | Accessibility | Free, reproducible pipeline; text panel with phase, counts and integrity status; editable viewer colours | Signal heads shown by colour only; no accessibility requirement or test |
+
+# 8. Conclusions and Future Work
+
+## 8.1 Assessment against the proposal's success criteria
+
+Section 1.2 repeated the four groups of success criteria from the proposal [25], and the midterm report [26] promised to assess them one by one. Table 18 does this. The criteria were written before the municipal plan arrived. The general-traffic and transit criteria are therefore assessed on the real-plan study, which is the project's final comparison. In that study the municipal replica (`replica:3:20`, a fully-actuated controller with proactive tram priority) takes the place of the proposal's "actuated baseline". The ambulance criterion can only be assessed on the Legacy studies, because the real-plan study has no ambulances. A Legacy result was produced in an earlier environment with known defects (Section 1.4) and does not carry over to the real plan.
+
+**Table 18.** Proposal success criteria, target by target.
+
+| Criterion (proposal) | Evidence | Result |
+|---|---|---|
+| 1a. Nominal (1x) car delay and queues ≥ 15 % better than the actuated baseline | Phase C: no eligible RL candidate (failure criterion (i)); the v2_eps models have 124.6 s mean car E3 against 16.99 s for the replica (Table 15). v3_eps (exploratory): 36.76 s against 17.28 s (Table 16). Queue length was not a pre-registered metric of the real-plan study. | **Not met.** RL is worse than the replica, not 15 % better. |
+| 1b. Completed trips not more than 5 % lower | Not a pre-registered metric of the real-plan study; arrivals enter only through the gridlock definition (< 90 % of scheduled vehicles). | **Not assessed** as stated. |
+| 1c. 2x and 3x: non-inferior delay (within 10 % or ± 0.5 s) and 0 gridlock | v2_eps gridlocks 634/640 at 2x and 640/640 at 3x (Table 15). v3_eps 0/640 at 2x but 91/640 at 3x, and its car delay is 20–25 s higher at 2x and 44–59 s higher at 3x than the replica's. | **Not met.** |
+| 2a. Ambulance halt time ≥ 60 % lower (< 1.0 s in hard scenarios) | Legacy only. First ambulance study (full network, 1x and 2x, 8 ambulances/h): halt time 2.8–4.8 s with the rule off, 0.4–0.7 s with it on, for all three controllers, so every reduction is at least 75 % (each value with the rule on is ≤ 0.7 s and each value with it off is ≥ 2.8 s). Final-configuration study (1 920 episodes): ambulance zone time-loss lower by 6.7–10 s; the midterm reported 63.8–67.6 % lower time-loss [26]. The < 1.0 s aim for the hard (red-window) scenarios is not assessed in this report. | **Met in the Legacy environment** for halt time at 1x and 2x; the < 1.0 s aim for hard scenarios is **not assessed**; **not assessed** under the real plan. |
+| 2b. General traffic delay rises by no more than 15 % | Legacy: car E3 paired differences within −0.28 to +0.15 s in the first study (except one gridlocked actuated episode at 2x) and ± 0.03 s in the final-configuration study. | **Met** (Legacy). |
+| 2c. At least three training seeds | The ambulance rule is a runtime layer, not a trained component. The final-configuration study used one trained RL model (V3bD_w30_mg60_s0) and one classical controller. | **Not met** as stated. |
+| 3. T3 service preserved without infinite hold; bounded stop-line waits | A shared 60 s backstop forces the tram phase for every controller (Section 5.1); it fired in 145 v2_eps and 1 126 v2_faithful episodes and never for a baseline. In Phase C every tram arrived in every baseline episode; in 628 of the 7 680 v2 RL episodes (both arms, both scenarios) at least one tram had not arrived by the end of the hour, 408 of them gridlocked episodes (`phase_c/per_episode.csv`). Mean tram delay: 3.5–5.3 s for the baselines, 5.6–23.7 s for v2 and 13.7–15.3 s for v3 (Tables 15, 16). The bound holds by construction; a measured maximum stop-line wait is not reported in the results. | **Met for the baselines.** For RL the wait is bounded by design, but gridlocks kept some trams from arriving. |
+| 4a. A clean environment passes `rl/verify_env.py` | `SETUP.md` documents the check ("All checks passed."). Fresh Windows 11 venv: `pytest` 186 passed, 2 failed (the real-plan e2e test; re-run pending after the portability fixes), 1 skipped, 6 xfailed (Section 6.1). [UNVERIFIED: ask Altuğ — recorded `verify_env.py` result on a clean machine.] | **Partly met;** final evidence pending. |
+| 4b. Every metric traces to a seed, a checkpoint and a route configuration | Frozen job lists with sha256 (FR-13, NFR-04); per-episode CSVs with unit, controller, training seed, scenario, density, seed and window (`phase_c/per_episode.csv`); replay manifests with commit and file hashes (Sections 5.5, 5.6). | **Met.** |
+| 4c. Replays reproduce times, trajectories and phase decisions with zero discrepancy | The recorder fails the export if a metric differs from the stored study value; `tests/test_e2e_realplan.py` reproduces the committed demo replay exactly (macOS pass; Windows: the episode itself matched, the test re-run is pending) (Section 6.2). | **Met** on macOS; Windows re-run pending. |
+
+**Engineering objectives.** The four engineering objectives of Section 1.2 are met. The SUMO model with the municipal phase plan, the baselines and the masked DQN agent, the frozen evaluation pipeline on Kaggle, and the replay export with the Unity viewer all exist and are covered by the tests in Table 14. The gaps of that table (Section 6.3) remain open.
+
+## 8.2 Conclusions
+
+1. **Primary research question.** Under the municipal phase plan, with equal sensing and the same objective, the pre-registered RL design did not match the tuned classical controllers. No RL candidate was eligible, and failure criterion (i) is met. The municipal replica and `mp:headlink` had 0 gridlocks in every Phase C episode and the lowest car delays. At 3x the replica was clearly the best controller.
+2. **Exploratory v3.** Changing how forced greens end removed most RL gridlocks at 1x and 2x. The v3 candidate still dominated neither baseline, and at 3x the replica dominated it. This is a hypothesis for a new pre-registered study, not a result.
+3. **Method.** Pre-registration, frozen job lists, determinism gates and byte-exact reproduction made a negative result clear and checkable. The project reports it as it is, as the midterm report promised.
+4. **Engineering.** The project delivers a reproducible simulation of a real tram junction with its municipal phase plan, a test-covered evaluation pipeline that runs on free cloud CPUs, and a replay format with a Unity viewer.
+5. **Validity.** All findings hold for synthetic, PROVISIONAL demand and a network whose lane geometry is not verified (Section 7.1). They rank controllers in this model; they do not predict performance at the real junction.
+
+## 8.3 Future work
+
+- **Real inputs.** Obtain measured traffic counts and turning movements (the CİMER answer did not include them), verify the lane counts and U-turn rules on site, and source the Müze→Varsak timetable. Then repeat the study with the PROVISIONAL label removed.
+- **A new pre-registered study for v3.** Test the v3 hypothesis on fresh seeds, with the protocol fixed before any run.
+- **Information parity.** Remove the head vehicle's next-movement information from `mp:headlink`, or give the same information to RL, so that Amendment 2a no longer applies. Give the baselines and RL the same service guarantee, so that the max-red asymmetry disappears.
+- **Pedestrians.** Model pedestrian groups 5–12 and report pedestrian delay next to car and tram delay.
+- **Emergency vehicles.** Re-evaluate the ambulance priority rule under the municipal plan, with several trained models and with halt time in hard scenarios reported.
+- **Viewer.** Add colour-independent signal symbols and accessibility requirements with tests; carry over a measured frame-rate requirement.
+- **Portability.** Re-run the real-plan end-to-end test on Windows after the portability fixes.
+- **Scope extensions.** Coordination with neighbouring junctions and integration with real controller hardware remain outside this project; both need the security and privacy work of Sections 7.3 and 7.4 first.
