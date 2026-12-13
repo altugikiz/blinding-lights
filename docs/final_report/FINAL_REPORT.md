@@ -805,58 +805,75 @@ invariant culture, so a Turkish OS locale does not break parsing. Appendix B des
 
 # 6. Testing and Validation
 
-This section lists the automated tests, the end-to-end scenarios and the requirement→test traceability. The full test inventory and the full matrix are in `docs/REQUIREMENTS.md` §3–§6; this section summarises them.
+This section summarises the automated tests, the end-to-end scenarios, the requirement→test
+traceability and the study results. The full inventory and matrix are in `docs/REQUIREMENTS.md` §3–§6.
 
 ## 6.1 Test inventory
 
-All pytest tests run with `python -m pytest -q` from the repository root, inside `rl/venv` with `SUMO_HOME` set. A *unit* test checks one function or class with stubs or synthetic data. An *integration* test uses several modules, a subprocess, SUMO, committed data or the Unity editor. An *end-to-end* test runs a whole chain from input to final output.
+All pytest tests run with `python -m pytest -q` from the repository root, inside `rl/venv` with
+`SUMO_HOME` set. A *unit* test checks one function or class with stubs or synthetic data; an
+*integration* test uses several modules, a subprocess, SUMO, committed data or the Unity editor; an
+*end-to-end* test runs a whole chain from input to final output.
 
 **Table 13.** Automated test inventory (source: `docs/REQUIREMENTS.md` §3).
 
 | Test file | Tests | What it verifies | Type |
 |---|---|---|---|
 | `rl/real_plan_study/phase_c/test_phase_c.py` | 18 | seed guards, frozen `jobs.json`, runner refusals, candidate selection, paired CI, Clopper–Pearson, C1–C3 with Bonferroni, failure criteria | unit; integration |
-| `rl/real_plan_study/v3/test_analyze_v3.py` | 19 | v3 analysis reproduces Phase C outputs byte for byte; input guards; forced-green diagnostics | unit; integration; end-to-end (analysis only, synthetic data) |
-| `rl/real_plan_study/v3/test_v3.py` | 14 | v3 forced actuated green with a fake detector and stubbed TraCI | unit |
+| `rl/real_plan_study/v3/test_analyze_v3.py` | 19 | v3 analysis reproduces Phase C outputs byte for byte; input guards; forced-green diagnostics | unit; integration; end-to-end (analysis only) |
+| `rl/real_plan_study/v3/test_v3.py` | 14 | v3 forced actuated green (fake detector, stubbed TraCI) | unit |
 | `rl/real_plan_study/v3/test_v3_jobs.py` | 13 | frozen `jobs_v3.json`, seed guard, runner refusals | unit; integration |
-| `rl/test_h.py` | 6 | legacy environment checks; smoke only under pytest (no `assert`) | integration (smoke) |
+| `rl/test_h.py` | 6 | legacy environment checks (smoke only, no `assert`) | integration (smoke) |
 | `tests/test_e2e_realplan.py` | 2 | main-study end-to-end (Section 6.2) | end-to-end |
 | `tests/test_e2e_golden.py` | 1 | legacy golden regression | end-to-end |
 | `tests/test_realplan_static.py` | 1 | both real-plan programs, 45 states each: no conflicting moving links | unit (static) |
 | `tests/test_legacy_env_script.py` | 1 | `python rl/test_h.py` exits 0 | integration |
 | `tests/test_portability.py` | 3 | Windows guards: no EOL conversion of hashed inputs, LF-only demand, POSIX manifest paths | unit; integration |
-| `tests/test_replay_validation.py` | 115 | every demo replay valid; no `stored_comparison` mismatch; Y3+AR3 transitions; greens within plan limits | integration |
+| `tests/test_replay_validation.py` | 115 | every demo replay valid; no `stored_comparison` mismatch; Y3+AR3; greens within plan limits | integration |
 | `tests/test_traceability.py` | 5 | the requirements document against the test markers | unit |
-| Unity `ReplayPlaybackTests.cs` | 142 | scene network = `network.json`; replay integrity; junction entries only on green/yellow; interpolated path continuity; heading; boxes on the road | integration |
+| Unity `ReplayPlaybackTests.cs` | 142 | scene network = `network.json`; replay integrity; junction entries only on green/yellow; path continuity; heading; boxes on the road | integration |
 
-Standalone harnesses (`rp_verify.py`, `rp_v2_tests.py`, `rp_phase_b_tests.py`, `v3/v3_tests.py`, `rl/test_tram_routes.py`, `rl/test_v2_mask.py`) print PASS/FAIL and are not part of the pytest run. Their recorded results are in `VERIFICATION.md`, `PHASE_B_V2_TESTS.md`, `PHASE_B_TESTS.md` and `V3_TESTS.md`.
+Standalone harnesses (`rp_verify.py`, `rp_v2_tests.py`, `rp_phase_b_tests.py`, `v3/v3_tests.py`,
+`rl/test_tram_routes.py`, `rl/test_v2_mask.py`) print PASS/FAIL outside pytest; their results are in
+`VERIFICATION.md`, `PHASE_B_V2_TESTS.md`, `PHASE_B_TESTS.md` and `V3_TESTS.md`.
 
 **Recorded runs.**
 
-- macOS (reference machine, Altuğ, 2026-12-12): the full pytest suite passed, including both end-to-end tests.
-- Windows 11 (PR #20 review, Abdullah): 186 passed, 2 failed, 1 skipped, 6 xfailed. The 2 failures are the two `test_e2e_realplan.py` cases. Causes: SUMO started from `PATH`, CRLF in a hashed file and in the generated demand file, and backslashes in two manifest paths. With `$SUMO_HOME/bin` on `PATH`, the episode itself reproduced the demo exactly. Portability fixes and `tests/test_portability.py` followed; the Windows re-run of the e2e test is **pending**.
-- Unity EditMode (Windows 11, Unity 6000.3.9f1 batchmode, PR #20 review): 142/142 passed on 28 demo folders, 0 failed, 0 skipped.
-- Five legacy `rl/test_h.py` tests are expected failures (xfail) on Windows only (`SETUP.md`, "Known issue (Windows)").
+- macOS (reference machine, Altuğ, 2026-12-12): the full pytest suite passed, including both
+  end-to-end tests.
+- Windows 11 (PR #20 review, Abdullah): 186 passed, 2 failed, 1 skipped, 6 xfailed. The 2 failures
+  were the two `test_e2e_realplan.py` cases (SUMO started from `PATH`, CRLF in a hashed file and in the
+  generated demand, backslashes in two manifest paths). With `$SUMO_HOME/bin` on `PATH` the episode
+  reproduced the demo exactly. Portability fixes and `tests/test_portability.py` followed; the Windows
+  re-run of the e2e test is **pending**.
+- Unity EditMode (Windows 11, Unity 6000.3.9f1 batchmode): 142/142 passed on 28 demo folders.
+- Five legacy `rl/test_h.py` tests are expected failures (xfail) on Windows only (`SETUP.md`).
 
 ## 6.2 End-to-end scenarios
 
-**Scenario 1 — main study (primary).** `tests/test_e2e_realplan.py` re-records the two committed real-plan demo episodes (replica:3:20 and v3_eps_5107; main scenario, 2x, seed 20011, window 0809). The chain is: frozen job and seed check → model sha256 check (RL) → demand generation → one SUMO episode on `sumo/v2s/` with the municipal plan, driven by the same episode code as the Kaggle runner → live metrics and per-second signal checks → replay export with built-in validation. The test asserts:
+**Scenario 1 — main study (primary).** `tests/test_e2e_realplan.py` re-records the two committed
+real-plan demo episodes (replica:3:20 and v3_eps_5107; main, 2x, seed 20011, window 0809). The chain:
+frozen job and seed check → model sha256 check (RL) → demand generation → one SUMO episode on
+`sumo/v2s/` with the municipal plan, driven by the Kaggle runner's episode code → live metrics and
+per-second signal checks → replay export with validation. It asserts exit code 0 and
+`validate_replay.py` VALID; no `stored_comparison` mismatch; the demo metrics (replica 24.21 s car
+delay, 2.57 s tram delay, 944 of 966 arrivals; v3_eps_5107 50.22 s, 4.17 s, 937 of 966); byte-identical
+`events.csv`, `metrics.json` and decompressed vehicle and signal files; every green within its limits
+(PT 8–30 s is an assumption, Table 9). Runtime on the reference Mac: 20.0 s and 27.3 s. Limit: one
+seed and window at 2x, main scenario; the sensitivity scenario, 1x, 3x, fixed-time and MP+pTSP have no
+end-to-end test.
 
-- exit code 0 and `validate_replay.py` VALID;
-- no `stored_comparison` mismatch;
-- the metrics of the committed demo: replica 24.21 s car delay, 2.57 s tram delay, 944 of 966 arrivals; v3_eps_5107 50.22 s, 4.17 s, 937 of 966;
-- `events.csv`, `metrics.json` and the decompressed vehicle and signal files byte-identical to the committed files;
-- every green within its minimum and maximum (PT 8–30 s is an assumption, Table 9).
+**Scenario 2 — legacy golden regression.** `tests/test_e2e_golden.py` runs `python rl/evaluation.py`
+(legacy network, actuated controller, 1x, seed 42) and asserts `GOLDEN: PASS` with 821 arrivals,
+20.65 s and 8.73 s. It is also the platform gate of the pre-registration (§10).
 
-Runtime on the reference Mac: 20.0 s and 27.3 s. Limit: the test covers one seed and window at 2x in the main scenario. The sensitivity scenario, 1x and 3x, and the fixed-time and MP+pTSP baselines have no end-to-end test.
-
-**Scenario 2 — legacy golden regression.** `tests/test_e2e_golden.py` runs `python rl/evaluation.py`: one SUMO episode on the legacy network with the actuated controller (1x, seed 42, 08:00–09:00). It asserts `GOLDEN: PASS` with 821 arrivals, 20.65 s and 8.73 s. This is also the platform gate of the pre-registration (§10).
-
-**Scenario 3 — analysis pipeline.** Two tests in `test_analyze_v3.py` run the v3 analysis from a synthetic runner output to its result files. No simulation runs.
+**Scenario 3 — analysis pipeline.** Two tests in `test_analyze_v3.py` run the v3 analysis from a
+synthetic runner output to its result files, without simulation.
 
 ## 6.3 Requirement→test traceability
 
-Table 14 condenses the matrix in `docs/REQUIREMENTS.md` §4 (one row per requirement; the source has one row per requirement–test pair). "e2e" = `test_e2e_realplan.py`; "Demonstration", "Inspection" and "Analysis" follow the verification methods of `docs/STANDARDS.md`.
+Table 14 condenses the matrix in `docs/REQUIREMENTS.md` §4. "e2e" = `test_e2e_realplan.py`;
+"Demonstration", "Inspection" and "Analysis" follow `docs/STANDARDS.md`.
 
 **Table 14.** Requirement→test traceability (condensed).
 
@@ -898,24 +915,35 @@ Table 14 condenses the matrix in `docs/REQUIREMENTS.md` §4 (one row per require
 | NFR-09 | — | Analysis: `COMPUTE_ESTIMATE.md` |
 | NFR-10 | — | Inspection: provenance rules, PROVISIONAL headers |
 
-Gaps (`docs/REQUIREMENTS.md` §6): FR-08, FR-23 and FR-24 have no automated test. FR-03–FR-05 are checked live in one 2x episode per controller only. Unity tests run outside pytest. NFR-02 on Windows waits for the e2e re-run.
+Gaps (`docs/REQUIREMENTS.md` §6): FR-08, FR-23 and FR-24 have no automated test; FR-03–FR-05 are
+checked live in one 2x episode per controller only; Unity tests run outside pytest; NFR-02 on Windows
+waits for the e2e re-run.
 
 ## 6.4 Validation results
 
-This subsection reports the results of the pre-registered evaluation (Phase C) and of the exploratory v3 study. Demand and network are PROVISIONAL (Section 7.1). The 3x density is a **3x demand stress test**, near saturation; every 3x car delay is reported together with its gridlock share. Sources: `rl/results/real_plan_study/phase_c/RESULTS_PHASE_C.md` and `rl/results/real_plan_study/v3_exploratory/RESULTS_V3.md`.
+Sources: `rl/results/real_plan_study/phase_c/RESULTS_PHASE_C.md` and
+`v3_exploratory/RESULTS_V3.md`. Demand and network are PROVISIONAL (Section 7.1). 3x is a **3x demand
+stress test**, near saturation; every 3x car delay is reported with its gridlock share. Two caveats
+apply to every RL-versus-baseline comparison:
 
-Two caveats apply to every RL-versus-baseline comparison in this subsection:
-
-- **Max-red asymmetry.** Only the RL mask has the max-red service rule (R_p = 159/169/184/184 s). The baselines keep their own structural guarantees. In v3 the asymmetry is stronger: forced greens use the replica's extension rule, so v3 is partly a hybrid of the agent and the replica's actuation.
-- **Information parity.** Near saturation, `mp:headlink` reads the next movement of the head vehicle. The RL observation does not contain this information (Amendment 2a).
+- **Max-red asymmetry.** Only the RL mask has the max-red service rule (R_p = 159/169/184/184 s); the
+  baselines keep their own structural guarantees. In v3 the asymmetry is stronger: forced greens use
+  the replica's extension rule, so v3 is partly a hybrid of the agent and the replica's actuation.
+- **Information parity.** Near saturation, `mp:headlink` reads the next movement of the head vehicle,
+  which the RL observation does not contain (Amendment 2a).
 
 ### 6.4.1 Phase C: primary-question verdict
 
-**The pre-registered RL failure criterion (i) is met: there is no eligible RL candidate.** The selection used the validation seeds only (101/102). It gave k_eps = 0 for the primary arm and k_faithful = 0 for the secondary arm. Each of the 32 v2 models gridlocked in at least 4 of its 8 validation episodes, so none met the eligibility condition "0 validation gridlocks". No model was collapsed, and no model had a collision or teleport.
+**The pre-registered RL failure criterion (i) is met: there is no eligible RL candidate.** Selection
+on validation seeds 101/102 gave k_eps = 0 and k_faithful = 0. Each of the 32 v2 models gridlocked in
+at least 4 of its 8 validation episodes. No model was collapsed or had a collision or teleport. The
+confirmatory tests H1/H2 and their reverses were therefore not computed, and failure criteria (ii) and
+(iii) are not evaluable. As the plan requires, the evaluation stage still ran: 402 of 402 units,
+16 080 episodes, seeds 10001–10020 × both windows, all on the required Intel Xeon CPU. These results
+are descriptive and do not change the verdict.
 
-Because there is no candidate, the confirmatory tests H1/H1-rev and H2/H2-rev (conditions C1–C3 with Bonferroni level 1 − 0.05/k) were not computed. Failure criteria (ii) and (iii) are not evaluable. As the plan requires, the evaluation stage still ran for all controllers: 402 of 402 units, 16 080 episodes, seeds 10001–10020 × windows 0809/1700, every unit on the required Intel Xeon CPU. These results are descriptive and do not change the verdict.
-
-**Table 15.** Phase C, main scenario: car delay (E3) and tram delay, mean of 40 episodes for baselines; mean over the 16 per-model means for the RL arms (descriptive).
+**Table 15.** Phase C, main scenario: car delay (E3) and tram delay, mean of 40 episodes for baselines;
+mean over the 16 per-model means for the RL arms (descriptive).
 
 | Density | Controller | Car E3 (s) | Tram delay (s) | Gridlock episodes | Models with 0 gridlocks |
 |---|---|---|---|---|---|
@@ -935,26 +963,41 @@ Because there is no candidate, the confirmatory tests H1/H1-rev and H2/H2-rev (c
 | 3x | v2_eps (primary) | 300.9 | 5.73 | 640/640 | 0/16 |
 | 3x | v2_faithful | 364.6 | 23.74 | 640/640 | 0/16 |
 
-For 0/40 the Clopper–Pearson 95 % interval of the gridlock share is [0, 0.088]. The sensitivity scenario gives the same picture (for example, at 2x: replica 25.74 s, mp:headlink 24.00 s, v2_eps 180.2 s with 632/640 gridlocks).
+For 0/40 the Clopper–Pearson 95 % interval of the gridlock share is [0, 0.088]. The sensitivity
+scenario gives the same picture (2x: replica 25.74 s, mp:headlink 24.00 s, v2_eps 180.2 s with
+632/640 gridlocks).
 
-**Reading of Table 15.**
+- Both tuned baselines had 0 gridlocks in all 240 episodes each. `mp:headlink` has the lowest car
+  delay at 1x and 2x; at 3x the replica is clearly better (37.12 s versus 71.66 s).
+- The v2 RL models have 5–8 times the baseline car delay at 1x and gridlock in almost every episode
+  at 2x and 3x. Their tram delay at 2x and 3x is close to the baselines, but this does not compensate.
+- Fixed-time has the lowest tram delay (0.76 s) but the highest baseline car delay; it is a reference.
+- **Seed robustness.** No v2_eps model met C1∧C2∧C3 against either baseline in any of the 40
+  seed-windows at any density. The baseline dominates the model in a median of 84–85 % of
+  seed-windows at 1x and 55–59 % at 2x.
 
-- Both tuned baselines had 0 gridlocks in all 240 episodes each. `mp:headlink` has the lowest car delay at 1x and 2x. At 3x the replica is clearly better (37.12 s versus 71.66 s).
-- The v2 RL models have 5–8 times the car delay of the baselines at 1x and gridlock in almost every episode at 2x and 3x. Their tram delay at 2x and 3x is close to the baselines, but this does not compensate for the car delay and the gridlocks.
-- Fixed-time has the lowest tram delay (0.76 s) but the highest baseline car delay. It is a reference only.
-- **Seed robustness.** No single v2_eps model met C1∧C2∧C3 against either baseline in any of the 40 seed-windows at 1x, 2x or 3x (fraction 0.000 for H1 and H2). The reverse direction holds often: the baseline dominates the model in a median of 84–85 % of seed-windows at 1x and 55–59 % at 2x.
-
-**Safety.** Over all Phase C episodes (240 per baseline, 3 840 per RL arm): 0 normal-lane collisions, 0 teleports and 0 signal-check violations for every controller. Each v2 arm had 1 episode with a junction-internal collision warning. The 60 s tram rule fired in 145 v2_eps and 1 126 v2_faithful episodes and never in a baseline episode. The max-red rule fired about 21 300–22 700 times per arm and cell (16 models × 40 episodes).
+**Safety.** Over all Phase C episodes: 0 normal-lane collisions, 0 teleports and 0 signal-check
+violations for every controller; each v2 arm had 1 episode with a junction-internal collision
+warning. The 60 s tram rule fired in 145 v2_eps and 1 126 v2_faithful episodes and never for a
+baseline. The max-red rule fired about 21 300–22 700 times per arm and cell.
 
 ### 6.4.2 v3: exploratory results
 
-v3 was designed after the Phase C results were known (Amendment 5). **It is exploratory: no v3 result can overturn or qualify the Phase C verdict, and no v3 result is a confirmatory test.** A positive v3 finding is a hypothesis for a future, separately pre-registered study.
+v3 was designed after the Phase C results were known (Amendment 5). **It is exploratory: no v3 result
+can overturn or qualify the Phase C verdict, and none is a confirmatory test.** A positive v3 finding
+is a hypothesis for a future, separately pre-registered study.
 
-- **Eligibility.** All 16 v3 models were eligible (0 validation gridlocks, no collapse, no collision or teleport). The same Pareto rule as Phase C selected one candidate: **k_v3 = 1, v3_eps_5107** (validation: car E3 46.93 s, tram 5.13 s). Every other model was dominated by another model or by a baseline.
-- **Against the baselines (seeds 20001–20020).** v3_eps_5107 dominates neither baseline at any density in either scenario. Its car delay is higher by about 20–25 s at 1x and 2x, and at 3x by 44–59 s (versus replica) and 23–25 s (versus mp:headlink). Its tram delay is not different at 1x and 2x (all confidence intervals include 0). At 3x **the replica dominates v3_eps_5107** in both scenarios (lower car delay, lower tram delay, equal gridlocks).
-- **Against v2.** v3 removed most of the v2 gridlocks (Table 16). Car delay fell by 84–197 s, but tram delay rose by 3.7–9.7 s. The v3 models do not reach the baseline car delay.
+- **Eligibility.** All 16 v3 models were eligible. The Phase C Pareto rule selected one candidate:
+  **k_v3 = 1, v3_eps_5107** (validation car E3 46.93 s, tram 5.13 s).
+- **Against the baselines (seeds 20001–20020).** v3_eps_5107 dominates neither baseline at any density
+  in either scenario. Its car delay is higher by about 20–25 s at 1x and 2x, and at 3x by 44–59 s
+  (versus replica) and 23–25 s (versus mp:headlink). Its tram delay does not differ at 1x and 2x (all
+  CIs include 0). At 3x **the replica dominates v3_eps_5107** in both scenarios.
+- **Against v2.** v3 removed most v2 gridlocks (Table 16). Car delay fell by 84–197 s, but tram delay
+  rose by 3.7–9.7 s. v3 does not reach the baseline car delay.
 
-**Table 16.** v3 (16 models pooled) against v2 and the baselines, main scenario, seeds 20001–20020 × 2 windows.
+**Table 16.** v3 (16 models pooled) against v2 and the baselines, main scenario, seeds 20001–20020 ×
+2 windows.
 
 | Density | v3_eps car E3 (s) | v3_eps tram (s) | v3_eps gridlocks | v2_eps gridlocks | replica car E3 / tram (s) | mp:headlink car E3 / tram (s) |
 |---|---|---|---|---|---|---|
@@ -962,16 +1005,19 @@ v3 was designed after the Phase C results were known (Amendment 5). **It is expl
 | 2x | 48.90 | 15.28 | 0/640 | 631/640 | 26.03 / 4.75 | 24.86 / 5.27 |
 | 3x | 92.94 | 13.65 | 91/640 (CP 95 % [0.116, 0.172]) | 640/640 | 37.19 / 3.86 | 73.11 / 5.50 |
 
-The baseline values differ slightly from Table 15 because the seeds differ (20001–20020 versus 10001–10020). v3 safety: 0 collisions, 0 teleports, 0 signal-check violations and 0 internal collision warnings in all v3 evaluation episodes.
-
-**Mechanism (forced-green diagnostics).** At 1x, 99 % of forced greens ended by gap-out and the median forced green was 8 s. At 3x, 57 % ended at maximum green and the median was 30 s. The tram delay accrued during forced greens was not recorded, so it is not estimated.
+Baseline values differ slightly from Table 15 because the seeds differ. v3 safety: 0 collisions,
+teleports, signal-check violations and internal collision warnings. **Forced-green diagnostics:** at
+1x, 99 % of forced greens ended by gap-out (median 8 s); at 3x, 57 % ended at maximum green (median
+30 s). The tram delay accrued during forced greens was not recorded, so it is not estimated.
 
 ### 6.4.3 Summary of validation
 
-- The implementation checks passed: 0 safety and signal violations in all Phase C and v3 episodes, determinism gates on Kaggle, and the end-to-end tests of Section 6.2.
-- The primary research question has a pre-registered negative answer: no RL candidate was eligible, and the tuned classical baselines (replica:3:20 and mp:headlink) remain the best controllers in this study.
-- The exploratory v3 design removed most RL gridlocks at 1x and 2x but did not dominate either baseline.
-- These conclusions hold for synthetic, PROVISIONAL demand and an unverified network model. Section 8.1 assesses them against the proposal's success criteria.
+- The implementation checks passed: 0 safety and signal violations in all Phase C and v3 episodes,
+  determinism gates on Kaggle, and the end-to-end tests of Section 6.2.
+- The primary research question has a pre-registered negative answer: no RL candidate was eligible,
+  and the tuned classical baselines remain the best controllers in this study.
+- The exploratory v3 removed most RL gridlocks at 1x and 2x but did not dominate either baseline.
+- These conclusions hold for synthetic, PROVISIONAL demand and an unverified network model.
 
 # 7. Realistic Constraints and Ethics
 
