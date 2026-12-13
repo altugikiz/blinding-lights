@@ -253,6 +253,92 @@ namespace BlindingLights.Replay.Tests
             Assert.That(ReplayVisuals.MarkMesh('?'), Is.Null, "no data must show no mark");
         }
 
+        // ------------------------------------------------------------------ interface
+
+        /// <summary>Every interface action has exactly one key, and no key is already used by the camera.</summary>
+        [Test]
+        public void EveryInterfaceActionHasItsOwnKey()
+        {
+            var cameraKeys = new[]
+            {
+                KeyCode.Tab, KeyCode.W, KeyCode.A, KeyCode.S, KeyCode.D, KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.F,
+                KeyCode.R, KeyCode.T, KeyCode.Escape, KeyCode.E, KeyCode.Q, KeyCode.LeftShift, KeyCode.RightShift,
+                KeyCode.UpArrow, KeyCode.DownArrow, KeyCode.LeftArrow, KeyCode.RightArrow,
+            };
+            Assert.That(ReplayHud.Keys.Keys.Intersect(cameraKeys), Is.Empty);
+            Assert.That(ReplayHud.Keys.Values, Is.EquivalentTo(Enum.GetValues(typeof(ReplayHud.HudAction))));
+        }
+
+        /// <summary>
+        /// The signal panel lists 4 road approaches and 2 tram directions that cover all links once, and its names agree
+        /// with the approach recorded in the ambulance events (the ambulance uses a lane of the approach with that name).
+        /// </summary>
+        [Test]
+        public void SignalPanelApproachesMatchTheRecordedOnes()
+        {
+            var approaches = JunctionApproach.FromNetwork(Network);
+            Assert.That(approaches.Count(x => !x.IsTram), Is.EqualTo(4));
+            Assert.That(approaches.Count(x => x.IsTram), Is.EqualTo(2));
+            Assert.That(approaches.Select(x => x.Name).Distinct().Count(), Is.EqualTo(6));
+            Assert.That(approaches.SelectMany(x => x.Links.Values).SelectMany(x => x).OrderBy(i => i),
+                Is.EqualTo(Enumerable.Range(0, Network.StateStringLength)));
+
+            var seen = new HashSet<string>();
+            foreach (string demo in Demos().Where(d => d.StartsWith("ambulance_", StringComparison.Ordinal)))
+            {
+                var data = Load(demo);
+                foreach (var e in data.Events.Where(e => e.Type == "ambulance_insert"))
+                {
+                    string recorded = e.Details.Split('=')[1]; // "approach=baha_north"
+                    var edges = new HashSet<string>(data.Frames.SelectMany(f => f).Where(v => v.Id == e.Ids).Select(v => v.EdgeId));
+                    var used = approaches.Where(x => edges.Contains(x.EdgeId)).ToList();
+                    Assert.That(used.Count, Is.EqualTo(1), $"{demo}: {e.Ids} uses {used.Count} approaches");
+                    string[] parts = recorded.Split('_');
+                    Assert.That(used[0].Street, Does.StartWith(parts[0]).IgnoreCase, demo);
+                    Assert.That(used[0].Side, Is.EqualTo(parts[1]), demo);
+                    seen.Add(recorded);
+                }
+            }
+            Report("approach names checked against the ambulance events: " + string.Join(", ", seen.OrderBy(x => x)));
+            Assert.That(seen.Count, Is.EqualTo(4));
+        }
+
+        /// <summary>Next / previous event visits every event once in order (also several in one second); steps stay in range.</summary>
+        [Test]
+        public void EventNavigationVisitsEveryEvent()
+        {
+            var go = new GameObject("player (test)");
+            try
+            {
+                var player = go.AddComponent<ReplayPlayer>();
+                string demo = Demos().First(d => d.StartsWith("ambulance_2x_on", StringComparison.Ordinal));
+                Assert.That(player.Load(Path.Combine(DemoRoot, demo)), Is.True, player.LastError);
+                int n = player.Data.Events.Count;
+                int firstLater = player.Data.Events.FindIndex(e => e.T > player.Data.T0);
+                for (int i = firstLater; i < n; i++)
+                {
+                    Assert.That(player.JumpToEvent(1), Is.EqualTo(i));
+                    Assert.That(player.CurrentTime, Is.EqualTo(player.Data.Events[i].T));
+                }
+                Assert.That(player.JumpToEvent(1), Is.EqualTo(-1), "no event after the last one");
+                for (int i = n - 2; i >= firstLater; i--) Assert.That(player.JumpToEvent(-1), Is.EqualTo(i));
+
+                player.SetTime(player.Data.T1);
+                player.StepBy(30);
+                Assert.That(player.CurrentTime, Is.EqualTo(player.Data.T1));
+                player.playbackSpeed = 5f;
+                player.ChangeSpeed(1);
+                Assert.That(player.playbackSpeed, Is.EqualTo(20f));
+                player.ChangeSpeed(1); player.ChangeSpeed(1);
+                Assert.That(player.playbackSpeed, Is.EqualTo(60f));
+            }
+            finally
+            {
+                go.GetComponent<ReplayPlayer>().ClearGenerated();
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
         // ------------------------------------------------------------------ vehicles and turns
 
         /// <summary>
