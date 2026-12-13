@@ -1341,3 +1341,110 @@ On 2026-12-12 this run passed 142 of 142 tests over 28 demo replays (Windows 11,
 ## A.7 Cloud runs (optional)
 
 The study's training and evaluation ran on free Kaggle CPU notebooks (Section 5.5). `rl/cloud/kaggle_bootstrap.sh` sets up Python 3.12.12, the pinned packages, torch 2.14.0 for CPU and SUMO 1.27.1, and exits with an error on any version mismatch. The notebook needs a fine-grained `GITHUB_TOKEN` stored as a Kaggle secret (Section 7.3). The notebook cells for each stage are in `rl/cloud/README.md`. These runs are needed only to repeat the full study, not to use the results or the viewer.
+
+
+# Appendix B: User Manual
+
+This manual explains the three tasks a user does with the system: run an evaluation, record a replay and watch it in the Unity viewer. It assumes the installation of Appendix A: the venv `rl/venv` is active, `SUMO_HOME` is set and the commands run from the repository root. All commands come from the repository documentation (`SETUP.md`, `replay/README.md`, `rl/cloud/README.md`, `unity/README.md`).
+
+## B.1 Run an evaluation
+
+**One episode (golden regression).** The quickest evaluation is the golden episode:
+
+```bash
+python rl/evaluation.py
+```
+
+It runs one fixed episode and compares three metrics with stored values (Appendix A.5). `GOLDEN: PASS` means that the simulator, the packages and the code give the recorded result on this machine. On a mismatch the script raises `AssertionError: GOLDEN regression FAILED` and exits with a non-zero code.
+
+**The full study.** The real-plan study ran on Kaggle CPU notebooks through the runners in `rl/cloud/`: `phase_b_kaggle.py` (training), `phase_c_kaggle.py` (selection and evaluation of 402 units, 16 080 episodes) and `v3_kaggle.py` (the exploratory v3 block). `rl/cloud/README.md` gives one notebook cell for each stage and the order of the stages. Each session first checks the CPU and re-runs reference episodes; if a check fails, the session pushes a report and stops, and the user restarts it. Completed units are skipped when a lane notebook runs again, so an interrupted lane can be resumed. A full repeat takes many core-hours (Section 7.2); a user who only wants the results does not need it.
+
+**Read the results.** The results are committed in the repository:
+
+- `rl/results/real_plan_study/phase_c/RESULTS_PHASE_C.md`: the pre-registered verdict (Section 6.4).
+- `rl/results/real_plan_study/v3_exploratory/RESULTS_V3.md`: the exploratory v3 block.
+- `rl/results/real_plan_study/phase_c/per_episode.csv`: one row per episode, with unit, label, controller kind, design, arm, training seed, scenario, density, seed, window, arrivals, the gridlock flag and the tram counts. The file holds v1 and v2 rows; filter on `design` before computing statistics.
+- `rl/results/RESULTS.md`: the history of all earlier studies (Legacy).
+
+Report 3x car delay together with its gridlock share, and call the 3x level the "3x demand stress test" (Section 7.1).
+
+## B.2 Record a replay
+
+A replay is one deterministic episode, not a statistical result. Use the result files of B.1 for performance conclusions.
+
+**Real-plan episode.** `replay/record_realplan.py` records one evaluation episode from the frozen v3 job list (`jobs_v3.json`), which also contains the baseline controllers:
+
+```bash
+python replay/record_realplan.py --label replica-3-20 --scenario main --density 2x \
+    --seed 20011 --window 0809 --out replay/demo/realplan_replica-3-20_main2x_20011_0809 \
+    --work <scratch dir>
+```
+
+`--label` is a controller label of `per_episode.csv`, for example `replica-3-20` or `v3_eps_5107`. `--work` is a scratch folder for the generated demand files. For an RL label the script checks the model's sha256 against `eval/MODELS.json` before it loads the model. It runs the same episode code as the Kaggle runner and writes nothing under `rl/results/`. The two committed real-plan demos were made with this command.
+
+**Earlier configuration.** `replay/record_episode.py` records episodes of the earlier final reference configuration (Legacy), for example:
+
+```bash
+python replay/record_episode.py --controller RL --scenario normal_1x --seed 8001 \
+       --window 0809 --density 1x --ambulance none --out replay/demo/normal_1x_RL
+```
+
+`replay/make_demos.py` re-creates the full fixed set of 26 Legacy demos, and `replay/export_network.py` re-creates the network files in `replay/network/`.
+
+**Validate a replay.** Run the standalone validator on every new folder:
+
+```bash
+python replay/validate_replay.py replay/demo/normal_1x_RL
+```
+
+It checks the JSON schemas, the CSV headers, the sha256 of every file listed in `manifest.json`, the 1 s time continuity, the length of the signal string (21 links) and that every vehicle lane exists in the network. Exit code 0 means VALID.
+
+## B.3 Watch a replay in the Unity viewer
+
+**Open.** Open `unity/` in Unity 6000.3.9f1, open `Assets/Scenes/ReplayScene.unity` and press **Play** (Appendix A.6). The default replay `normal_1x_RL` starts.
+
+**Choose a replay.** Two ways:
+
+- In Play mode, click **Choose demo…** in the top-left panel. The list shows every folder under `replay/demo/` that has a `manifest.json`. Click a folder to load it.
+- In the Inspector, select the `ReplayPlayer` object, set **Replay Folder** (relative to `unity/` or absolute) or click **Browse replay folder…**, then click **Reload** in Play mode.
+
+The repository has 28 demo folders: 26 Legacy demos (normal, dense, high and ambulance cases for the RL model and MP+pTSP) and the 2 real-plan demos `realplan_replica-3-20_main2x_20011_0809` and `realplan_v3eps5107_main2x_20011_0809`. Folder names keep the old scenario keys; `high_3x` is the 3x demand stress test.
+
+**Playback.** Use **Play / Pause**, the speed buttons **1x 5x 20x 60x** (simulation seconds per real second) and the time slider at the bottom of the screen.
+
+**Table 20.** Camera controls of the viewer. **Tab** switches between the two modes; a help box in the top-right corner shows the keys of the current mode.
+
+| Watch mode (default) | Action | Free-fly mode | Action |
+|---|---|---|---|
+| Left mouse drag | Orbit around the target | Mouse | Look around |
+| Mouse wheel | Zoom | W A S D | Fly |
+| W A S D / arrow keys | Move the target | E / Q | Up / down |
+| 1 / 2 / 3 | Top-down / oblique / street-level view | Shift | 4× faster |
+| F | Frame the controlled junction | Esc | Release the cursor |
+| R | Slow automatic orbit on/off | | |
+| T | Follow the next tram; Esc stops following | | |
+
+**What the screen shows.**
+
+- **Lanes and junctions:** flat lines and thin outlines; tram tracks are orange.
+- **Vehicles:** boxes; passenger cars blue, trams orange, emergency vehicles red.
+- **Signals:** one sphere per signal link at its stop line. Bright green = `G` (priority green), dark green = `g` (permissive green), yellow = `y`, red = `r`. Any other state character is grey.
+- **Panel:** scenario, controller, seed, density, ambulance on/off, contract version and integrity status; the note that a replay is one episode, not a statistical result; the current time; the phase name and the seconds in the current state; the vehicle counts with a colour legend; and the recent events (for example a tram at its stop line).
+
+**Integrity check.** At load time the viewer checks the sha256 of every file in `manifest.json`. If a check fails, the panel shows **FAILED** and an error is written to the Unity console (FR-21). Do not use such a replay; re-create the folder from Git (Appendix A.2) or record it again.
+
+**Edit-mode preview.** Without Play, click **Load preview** on the `ReplayPlayer` Inspector and drag **Time (s)** to see vehicles and signal colours in the Scene view at that second. **Clear preview** removes them; they are never saved into the scene.
+
+## B.4 Troubleshooting
+
+**Table 21.** Common problems and their fixes (from `SETUP.md` and `unity/README.md`).
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `KeyError: 'SUMO_HOME'` or `Please declare the environment variable 'SUMO_HOME'` | `SUMO_HOME` not set in this terminal | Set it again (Appendix A.4) |
+| `ModuleNotFoundError: No module named 'yaml'` | Packages installed from `rl/requirements.txt` | Install from `rl/requirements-lock.txt` |
+| `OSError` during `pip install eclipse-sumo` on Windows | Windows path length limit | Enable long paths or clone to a short path (Appendix A.4) |
+| `UnicodeDecodeError`, `'charmap' codec` or SUMO `invalid byte` | Non-UTF-8 Windows locale | `$env:PYTHONUTF8 = "1"` |
+| Validator reports INVALID, or the viewer shows FAILED, after a Windows clone | Line endings converted by Git in an old clone | Re-create the hashed paths (`SETUP.md` §1) or make a fresh clone |
+| pytest stops with INTERNALERROR | Plain `pytest rl` collects standalone scripts | Run `python -m pytest -q` from the root (uses `pytest.ini`) |
+| `sumo` does not start on macOS (`dyld: Library not loaded`) | Newer `sumo-data` installed | Pin `sumo-data==1.27.1` |
