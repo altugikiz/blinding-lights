@@ -20,9 +20,10 @@ namespace BlindingLights.Replay
         public enum Mode { Watch, FreeFly }
 
         public ReplayPlayer player;
+        [Tooltip("On-screen panel; the camera ignores the mouse over it, and the movement keys while the demo list is open.")]
+        public ReplayHud hud;
         public Mode mode = Mode.Watch;
         public KeyCode toggleModeKey = KeyCode.Tab;
-        public bool showHelp = true;
 
         [Header("Watch")]
         public float orbitSpeed = 4f;          // degrees per mouse unit
@@ -53,8 +54,12 @@ namespace BlindingLights.Replay
         // Free-fly state.
         private float _flyYaw, _flyPitch;
 
+        private bool _dragStartedOnUi;
         private bool _framed;
         private Mode _lastMode;
+
+        /// <summary>Id of the vehicle the camera follows, or null.</summary>
+        public string FollowedVehicleId => mode == Mode.Watch ? _followId : null;
 
         private void OnEnable()
         {
@@ -105,7 +110,9 @@ namespace BlindingLights.Replay
         private void UpdateWatch()
         {
             float dt = Time.unscaledDeltaTime;
-            bool overGui = GUIUtility.hotControl != 0;
+            bool overUi = hud != null && hud.PointerOverUi;
+            bool uiHasKeys = hud != null && hud.CapturesNavigationKeys;
+            if (Input.GetMouseButtonDown(0)) _dragStartedOnUi = overUi;
 
             if (Input.GetKeyDown(KeyCode.F)) { StopFollowing(); Frame(false); }
             if (Input.GetKeyDown(KeyCode.Alpha1)) Preset(90f, 1.4f);
@@ -115,7 +122,7 @@ namespace BlindingLights.Replay
             if (Input.GetKeyDown(KeyCode.T)) FollowNextTram();
             if (Input.GetKeyDown(KeyCode.Escape)) StopFollowing();
 
-            if (Input.GetMouseButton(0) && !overGui)
+            if (Input.GetMouseButton(0) && !_dragStartedOnUi)
             {
                 _yawTarget += Input.GetAxis("Mouse X") * orbitSpeed;
                 _pitchTarget = Mathf.Clamp(_pitchTarget - Input.GetAxis("Mouse Y") * orbitSpeed, 5f, 89f);
@@ -123,12 +130,12 @@ namespace BlindingLights.Replay
             if (_autoOrbit) _yawTarget += autoOrbitDegreesPerSecond * dt;
 
             float wheel = Input.GetAxis("Mouse ScrollWheel");
-            if (Mathf.Abs(wheel) > 1e-4f)
+            if (Mathf.Abs(wheel) > 1e-4f && !overUi)
                 _distanceTarget = Mathf.Clamp(_distanceTarget * (1f - Mathf.Sign(wheel) * zoomStep * Mathf.Min(Mathf.Abs(wheel) * 10f, 3f)),
                                               minDistance, maxDistance);
 
             Vector3 move = new Vector3(Input.GetAxis("Horizontal"), 0f, Input.GetAxis("Vertical"));
-            if (move.sqrMagnitude > 1e-4f)
+            if (move.sqrMagnitude > 1e-4f && !uiHasKeys)
             {
                 StopFollowing();
                 _pivotTarget += Quaternion.Euler(0f, _yaw, 0f) * move * (_distance * panSpeed * dt);
@@ -223,19 +230,6 @@ namespace BlindingLights.Replay
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-        }
-
-        // ------------------------------------------------------------------ help overlay
-
-        private void OnGUI()
-        {
-            if (!showHelp || !Application.isPlaying) return;
-            string text = mode == Mode.Watch
-                ? "<b>Watch</b> (Tab: free fly)\nLMB drag orbit · wheel zoom · WASD move\n1 top · 2 oblique · 3 street · F junction\nR auto-orbit" +
-                  (_autoOrbit ? " (on)" : "") + " · T follow tram" + (_followId != null ? $" ({_followId}, Esc stop)" : "")
-                : "<b>Free fly</b> (Tab: watch)\nmouse look · WASD fly · E/Q up/down · Shift fast\nEsc release cursor · click to lock";
-            var style = new GUIStyle(GUI.skin.box) { richText = true, alignment = TextAnchor.UpperLeft, wordWrap = true };
-            GUI.Box(new Rect(Screen.width - 330, 10, 320, 78), text, style);
         }
     }
 }

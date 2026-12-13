@@ -1,0 +1,76 @@
+/* Overlay of the replay viewer (ReplayHud.cs). Sizes are for the 1920 x 1080 reference; the panel scales
+   with the window and with the user's UI scale. Text contrast on the panel colour is above 4.5:1. */
+.hud { flex-grow: 1; justify-content: space-between; padding: 20px; color: rgb(245, 247, 250); font-size: 18px; }
+/* The default theme gives labels margins that shift the table columns. */
+.unity-label { margin: 0; padding: 0; }
+.row { flex-direction: row; align-items: center; }
+.top { flex-direction: row; justify-content: space-between; align-items: flex-start;
+       flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
+
+.panel { background-color: rgba(17, 24, 39, 0.94); border-radius: 12px; padding: 14px 18px; }
+.left { width: 420px; flex-shrink: 0; max-height: 100%; }
+.title { font-size: 22px; -unity-font-style: bold; white-space: normal; }
+.muted { color: rgb(201, 212, 229); font-size: 16px; white-space: normal; }
+.bad { color: rgb(255, 140, 140); -unity-font-style: bold; white-space: normal; }
+
+.banner { flex-shrink: 1; margin: 0 20px; padding: 8px 18px; align-items: center; }
+.banner Label { -unity-text-align: middle-center; white-space: normal; }
+
+.btn { background-color: rgb(43, 55, 79); color: rgb(245, 247, 250); border-width: 0; border-radius: 8px;
+       min-height: 40px; min-width: 40px; padding: 4px 12px; margin: 0 8px 0 0; font-size: 17px; }
+.btn:hover { background-color: rgb(63, 78, 110); }
+.btn:active { background-color: rgb(88, 78, 150); }
+.btn.on { background-color: rgb(180, 167, 255); color: rgb(17, 24, 39); -unity-font-style: bold; }
+.play { width: 112px; -unity-font-style: bold; }
+.key { margin-right: 8px; color: rgb(201, 212, 229); font-size: 16px; }
+
+.left > .panel { flex-shrink: 0; }
+.left > .drawer { margin-top: 12px; max-height: 560px; flex-shrink: 1; min-height: 0; }
+.demo { -unity-text-align: middle-left; margin: 0 0 4px 0; white-space: normal; min-height: 36px; font-size: 16px; }
+.demo.selected { border-width: 2px; border-color: rgb(180, 167, 255); }
+.help-row { flex-direction: row; margin-bottom: 4px; }
+.help-key { width: 120px; -unity-font-style: bold; font-size: 16px; color: rgb(180, 167, 255); }
+.help-text { flex-shrink: 1; flex-grow: 1; white-space: normal; font-size: 16px; }
+.section { margin-top: 10px; margin-bottom: 4px; -unity-font-style: bold; }
+
+.signals { width: 484px; flex-shrink: 0; }
+.table-row { flex-direction: row; align-items: center; height: 32px; }
+.cell-name { width: 156px; font-size: 16px; }
+.cell { width: 74px; flex-direction: row; align-items: center; }
+.cell-text { font-size: 16px; margin-left: 4px; padding: 0; }
+.head { color: rgb(201, 212, 229); font-size: 16px; width: 74px; }
+.glyph { width: 15px; height: 15px; flex-shrink: 0; }
+.legend { flex-direction: row; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top-width: 1px; border-color: rgb(63, 78, 110); }
+.legend-item { flex-direction: row; align-items: center; width: 50%; height: 26px; }
+.legend-item Label { font-size: 16px; margin-left: 6px; }
+
+.bottom { flex-shrink: 0; margin-top: 12px; }
+.markers { height: 28px; margin: 0 8px; }
+.marker { position: absolute; top: 0; height: 24px; min-width: 24px; padding: 0 5px; margin: 0; border-radius: 6px; font-size: 16px;
+          -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(17, 24, 39); translate: -50% 0; }
+.marker.warning { background-color: rgb(255, 209, 102); }
+.marker.ambulance { background-color: rgb(255, 255, 255); border-width: 2px; border-color: rgb(255, 123, 123); }
+.marker.tram { background-color: rgb(255, 180, 84); }
+.track { height: 26px; margin: 0 8px 10px 8px; justify-content: center; }
+.band { height: 14px; border-radius: 3px; }
+.playhead { position: absolute; top: 0; width: 5px; height: 26px; border-radius: 2px; background-color: rgb(255, 255, 255);
+            border-width: 1px; border-color: rgb(17, 24, 39); translate: -50% 0; }
+.controls { flex-direction: row; align-items: center; flex-wrap: wrap; }
+.time { min-width: 250px; margin: 0 14px 0 8px; font-size: 20px; -unity-font-style: bold; }
+.group { flex-direction: row; align-items: center; margin: 2px 12px 2px 0; }
+.group.last { margin-right: 0; }
+.group.last > .btn:last-child { margin-right: 0; }
+.event { margin-right: 16px; flex-grow: 1; flex-shrink: 1; flex-basis: 240px; font-size: 16px; white-space: normal; }
+
+.world { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.tag { position: absolute; left: 0; top: 0; padding: 3px 10px; border-radius: 6px; background-color: rgba(17, 24, 39, 0.94);
+       font-size: 16px; -unity-font-style: bold; translate: -50% -100%; border-width: 2px; }
+.tag.ambulance { border-color: rgb(255, 123, 123); color: rgb(255, 255, 255); }
+.tag.tram { border-color: rgb(255, 180, 84); color: rgb(255, 180, 84); }
+.show { position: absolute; left: 20px; top: 20px; }
+.scroll { margin-top: 8px; flex-shrink: 1; min-height: 0; }
+.scroll .unity-scroller--vertical { width: 12px; border-width: 0; background-color: rgba(0, 0, 0, 0); margin-left: 6px; }
+.scroll .unity-scroller__low-button, .scroll .unity-scroller__high-button { display: none; }
+.scroll .unity-scroller--vertical > .unity-scroller__slider { margin: 0; }
+.scroll .unity-base-slider__tracker { background-color: rgb(30, 41, 59); border-width: 0; border-radius: 4px; }
+.scroll .unity-base-slider__dragger { background-color: rgb(120, 134, 160); border-width: 0; border-radius: 4px; width: 10px; left: 0; }
