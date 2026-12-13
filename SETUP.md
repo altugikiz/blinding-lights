@@ -2,8 +2,23 @@
 
 Every command below was either run on the reference machine (**macOS 27.2, Apple Silicon arm64,
 Python 3.12.12**, 2026-12-11) and the result recorded, or is marked **not tested on <OS>**.
-Windows and Linux commands are the usual equivalents of the tested macOS commands and have
-**not** been run.
+Linux commands are the usual equivalents of the tested macOS commands and have **not** been run.
+
+**Windows 11 (run by a reviewer, recorded in PR reviews).** Some Windows commands were run on a
+Windows 11 machine in pull-request reviews; each such command below says so and names the review.
+Every Windows command without such a note is still **not tested on Windows**. Summary:
+
+- PR #16 review ([first test](https://github.com/altugikiz/blinding-lights/pull/16#issuecomment-7622823513), [re-test of 82ad9f1](https://github.com/altugikiz/blinding-lights/pull/16#issuecomment-7626104404),
+  [v2s episodes](https://github.com/altugikiz/blinding-lights/pull/16#issuecomment-7627718678)): Windows 11 (first test: Turkish locale, cp1254), Git for Windows with
+  `core.autocrlf=true` and Git Credential Manager, Python 3.12.10. Clone OK; lock-file install
+  OK; with a clone at `C:\bl` (long paths still disabled) `pip install eclipse-sumo==1.27.1
+  sumo-data==1.27.1` OK and `sumo --version` gives `Eclipse SUMO sumo 1.27.1`; 26/26 demo folders
+  VALID; golden **PASS** (821 / 20.65 / 8.73) without `PYTHONUTF8`; both real-plan demo episodes
+  re-recorded with `replay/record_realplan.py` equal the committed values.
+- PR #20 review ([Windows re-run](https://github.com/altugikiz/blinding-lights/pull/20#issuecomment-7656545723)): Windows 11, `core.autocrlf=true`, Python 3.12.10 venv
+  with `rl/requirements-lock.txt` and `eclipse-sumo==1.27.1`, only `SUMO_HOME` set
+  (`<venv>/Lib/site-packages/sumo`; SUMO not on `PATH`): `python -m pytest -q` → **191 passed,
+  0 failed, 1 skipped, 6 xfailed**; Unity EditMode **142/142** passed.
 
 ## 1. Clone (main branch)
 
@@ -19,7 +34,8 @@ cd blinding-lights
 - Tested on macOS (credentials from `gh auth login` / the macOS keychain): the clone checks out
   `main`. The download is about 180 MB (pack size).
 - Without credentials, Git stops with `could not read Username for 'https://github.com'`.
-- Windows with Git Credential Manager: **not tested on Windows**.
+- Windows with Git Credential Manager: run on Windows 11 in the [PR #16 review](https://github.com/altugikiz/blinding-lights/pull/16#issuecomment-7622823513)
+  ("OK with Git Credential Manager").
 
 **Windows: line endings.** Many files are checked byte-for-byte against recorded sha256 values
 (replay manifests, `jobs.json` / `jobs_v3.json`, the real-plan-study plans and episode files,
@@ -74,8 +90,10 @@ Tested on macOS with `core.autocrlf=true`, starting from a clone of the previous
 `git pull` alone, 30 hashed files still had CRLF; after the `rm`/`git restore` lines, none did and
 `python -m pytest -q rl/real_plan_study rl/test_h.py` gave 69 passed, 1 skipped. The earlier
 replay-only version of this step (`Remove-Item -Recurse -Force replay` + `git restore replay`)
-was reported working on Windows 11 in the PR #16 review (26/26 VALID). Note that these commands
-delete any untracked files you added under those paths.
+was reported working on Windows 11 in the PR #16 review (26/26 VALID). The alternative above
+(`git rm --cached -r . && git reset --hard`) was run on Windows 11 in the
+[PR #20 review](https://github.com/altugikiz/blinding-lights/pull/20#issuecomment-7656545723) ("No `-text` file with an LF blob checks out as CRLF (0 files)"). Note that
+these commands delete any untracked files you added under those paths.
 
 ## 2. Python environment
 
@@ -92,12 +110,15 @@ pip install -r rl/requirements-lock.txt
 
 - macOS arm64, fresh venv: installs cleanly, `pip check` reports no broken requirements,
   `pip freeze` is identical to the lock, golden PASS, pytest 69 passed / 1 skipped.
-- Other Python versions: **not tested**.
+- Other Python versions: not tested on macOS. Python 3.12.10 was used on Windows 11 in the PR #16
+  and PR #20 reviews (see below).
 - Linux: **not tested** here. `torch==2.14.0` from the default PyPI index may be a CUDA build on
   Linux. The only Linux route in the repo is `bash rl/cloud/kaggle_bootstrap.sh` (Kaggle, Linux
   x86_64, CPU), which installs torch from `https://download.pytorch.org/whl/cpu` (see
   `rl/cloud/README.md`). It was not re-run for this document.
-- Windows: **not tested on Windows**.
+- Windows 11: `pip install -r rl/requirements-lock.txt` run in the [PR #16 review](https://github.com/altugikiz/blinding-lights/pull/16#issuecomment-7626104404)
+  (Python 3.12.10): "OK, `pip check` clean". The first PR #16 comment adds that `pip freeze` =
+  lock + 2 Windows-only dependencies, `colorama==0.4.6` and `tzdata==2026.6`.
 
 **`rl/requirements.txt` is not enough for the current code.** It lists only sumo-rl, gymnasium,
 stable-baselines3, traci and sumolib. In a fresh venv with only that file, the golden regression
@@ -168,14 +189,20 @@ installing; both are **not tested by us**:
    files inside it stay under the 260-character limit. Estimate only: in the macOS SUMO 1.27.1
    install the longest file under `tools/` is 157 characters long, which gives about 194
    characters under `C:\bl\rl\venv\Lib\site-packages\sumo\`. Whether the Windows wheel has the same
-   layout was not checked.
+   layout was not checked. **Run on Windows 11** in the [PR #16 re-test](https://github.com/altugikiz/blinding-lights/pull/16#issuecomment-7626104404): clone to
+   `C:\bl` with long paths still disabled, then `pip install eclipse-sumo==1.27.1 sumo-data==1.27.1`
+   "OK" and `sumo --version` "OK, `Eclipse SUMO sumo 1.27.1`". Option 1 remains not tested.
 
-Windows PowerShell (**not tested on Windows**):
+Windows PowerShell:
 
 ```powershell
 pip install eclipse-sumo==1.27.1 sumo-data==1.27.1
 $env:SUMO_HOME = python -c "import sumo; print(sumo.SUMO_HOME)"
 ```
+
+The `pip install` line was run on Windows 11 in the PR #16 re-test (short clone path, see above).
+The `$env:SUMO_HOME` line itself is not quoted in any review (**not tested on Windows**); the
+PR #20 review ran with `SUMO_HOME` = `<venv>/Lib/site-packages/sumo`.
 
 Linux: the same `pip` and `export` lines as macOS (**not tested on Linux**). Whether the
 `sumo-data` pin is also needed on Linux/Windows was not tested; pin it anyway.
@@ -237,8 +264,10 @@ the golden run failed before this fix: SUMO stopped with `Error: invalid byte �
 sequence`, then `FatalTraCIError: Connection closed by SUMO` (PR #16 review). The cause is text
 files read and written in the locale encoding instead of UTF-8. The code now opens these files
 with `encoding="utf-8"`. This was checked on macOS by running under a non-UTF-8 locale
-(`LC_ALL=tr_TR.ISO8859-9`): golden and pytest failed before the change and pass after it. It is
-**not yet re-tested on Windows**. If you still see an encoding error (`UnicodeDecodeError`,
+(`LC_ALL=tr_TR.ISO8859-9`): golden and pytest failed before the change and pass after it. On
+Windows 11, the [PR #16 re-test of 82ad9f1](https://github.com/altugikiz/blinding-lights/pull/16#issuecomment-7626104404) (the commit with this change) reported
+**GOLDEN: PASS** (821 / 20.65 / 8.73) "without `PYTHONUTF8`". The first PR #16 comment gives that
+machine's locale as Turkish (cp1254); the re-test comment does not restate it. If you still see an encoding error (`UnicodeDecodeError`,
 `UnicodeEncodeError`, `'charmap' codec`, or SUMO's `invalid byte`), switch Python to UTF-8 mode
 for the terminal session and run again:
 
@@ -273,15 +302,18 @@ reported there:
   `delta_time=5`, action 0 every step) crashes at step 30. The same network and routes run to the
   end without TraCI (`sumo -n … -r … -e 300`).
 - On the same machine, golden PASS (it also runs under TraCI on `sumo/osm.net.xml.gz`, with a
-  different controller and tram routes), and all `rl/real_plan_study` tests pass. Those tests do
-  not run a SUMO episode on the final network `sumo/v2s`, so `sumo/v2s` itself has **not** been
-  run under TraCI on Windows.
+  different controller and tram routes), and all `rl/real_plan_study` tests pass.
+- `sumo/v2s` under TraCI on Windows 11: both real-plan demo episodes re-recorded with
+  `replay/record_realplan.py` equal the committed values ([PR #16 review](https://github.com/altugikiz/blinding-lights/pull/16#issuecomment-7627718678)), and both
+  `tests/test_e2e_realplan.py` cases pass ([PR #20 review](https://github.com/altugikiz/blinding-lights/pull/20#issuecomment-7656545723)).
 
 These five tests are marked `xfail` on Windows only (`sys.platform == "win32"`, `strict=False`),
 so on Windows the expected pytest result is **64 passed, 1 skipped, 5 xfailed**. They run
-normally on macOS and Linux. The cause was not diagnosed.
+normally on macOS and Linux. The cause was not diagnosed. For the full default suite
+(`python -m pytest -q`), the PR #20 review recorded **191 passed, 1 skipped, 6 xfailed** on
+Windows 11 (the sixth xfail is `tests/test_legacy_env_script.py`).
 
-Replay files can be checked with (all 26 demo folders VALID):
+Replay files can be checked with (all 28 demo folders VALID, macOS, 2026-12-13):
 
 ```bash
 python replay/validate_replay.py replay/demo/normal_1x_RL
