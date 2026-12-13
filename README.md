@@ -159,31 +159,58 @@ Source: [`unity/README.md`](unity/README.md) and the scripts in `unity/Assets/Sc
 
 1. Install **Unity 6000.3.9f1** (`unity/ProjectSettings/ProjectVersion.txt`). The project was
    used under a Unity Student licence (docs/REQUIREMENTS.md NFR-08). Built-in render pipeline, no
-   extra packages.
+   extra packages; input uses the legacy Input Manager.
 2. Keep the repository layout: the project reads `../replay/` relative to `unity/`.
 3. Unity Hub → **Add** → **Add project from disk** → select `unity/` → open with 6000.3.9f1. The
    first open rebuilds `Library/` (a few minutes).
 4. Open the scene `Assets/Scenes/ReplayScene.unity`.
-5. Press **Play**. The default replay is `../replay/demo/normal_1x_RL` (an earlier-work demo).
-6. Load a real-plan demo: click **Choose demo…** in the top-left panel (it lists every folder under
-   `../replay/demo/` with a `manifest.json`) and pick one of:
+5. Press **Play**. The default replay is `../replay/demo/normal_1x_RL` (an earlier-work demo;
+   `ReplayPlayer.cs`, `replayFolder`).
+6. Load a real-plan demo: press **L** or click **Demos (L)** in the top-left panel. The list shows
+   every folder under `../replay/demo/` that has a `manifest.json` (`ReplayLoader.FindReplayFolders`).
+   Choose with ↑ / ↓ and Enter (or click it), Esc closes the list. Pick one of:
    - `realplan_replica-3-20_main2x_20011_0809` (municipal replica, main scenario, 2x)
    - `realplan_v3eps5107_main2x_20011_0809` (exploratory v3 RL model, same episode)
 
-   Alternatively set **Replay Folder** on the `ReplayPlayer` object in the Inspector and click
-   **Reload** in Play mode.
+   Alternatively select the `ReplayPlayer` object in the Inspector, set **Replay Folder** (or click
+   **Browse replay folder…**) and click **Reload** in Play mode.
 
 A replay is **one deterministic episode, not a statistical result**; study results are in the
-results files above.
+results files above. The viewer shows this note in a banner.
 
-**Playback (bottom bar, `ReplayPlayerGui.cs`):** Play / Pause, speed 1x 5x 20x 60x (simulation
-seconds per real second), time slider. The top-left panel shows scenario, controller, seed,
-density, sha256 status, current phase, vehicle counts and recent events, and the **Choose demo…**
-button.
+**Interface (UI Toolkit, `ReplayHud.cs`).** Every playback and interface action has a key and a
+button. Key bindings from `ReplayHud.Keys` (`unity/Assets/Scripts/Replay/ReplayHud.cs`):
+
+| Key | Action |
+|---|---|
+| Space | Play / pause |
+| Z / X | Back / forward 1 s |
+| C / V | Back / forward 30 s |
+| B / N | Slower / faster: 1x, 5x, 20x, 60x simulation seconds per real second (`ReplayPlayerControls.SpeedOptions`) |
+| J / K | Previous / next event |
+| L | Demo list (↑ / ↓, Enter, Esc) |
+| U / I | Smaller / larger text: 80, 100, 125, 150 % (remembered between sessions) |
+| H | Hide / show the interface |
+| G | Help: lists the keys and signs in the viewer |
+
+The time line at the bottom can also be clicked and dragged. It shows the recorded phases as a
+colour band and event markers: `!` warning, `A` ambulance request / green, `T` tram at stop line /
+served; a number counts several events at one place. J / K reach every event, also those without
+a marker (unity/README.md "What is shown").
+
+**Signal panel and legend.** The panel shows the phase name, the seconds in the current state, and
+a shape plus a word for each approach and direction (4 road approaches and 2 tram directions over
+the 21 links; `JunctionApproaches.cs`). The legend in the panel (`ReplayHud.cs`) gives the four
+shapes: `G` "Go (protected)", `g` "Go, but yield", `y` "Yellow", `r` "Stop". The same shapes are
+drawn as road marks past each stop line (bar = `r`, diamond = `y`, filled triangle = `G`, hollow
+triangle = `g`), and each traffic light shows its lamp on the lens of the state (red top, yellow
+middle, green bottom), so the state can be read without colour (unity/README.md "What is shown").
+The replay card (top left) shows scenario, controller, seed, demand, ambulance on/off, vehicles
+now and the sha256 status.
 
 **Camera (`ReplayCameraController.cs`):** **Tab** switches between the two modes.
 
-| Watch mode (default) | Action |
+| Watch mode (default; cursor free) | Action |
 |---|---|
 | Left mouse drag | Orbit |
 | Mouse wheel | Zoom |
@@ -193,13 +220,19 @@ button.
 | R | Slow automatic orbit on/off |
 | T | Follow the next tram; Esc stops following |
 
-| Free-fly mode | Action |
+| Free-fly mode (cursor locked) | Action |
 |---|---|
 | Mouse | Look around |
 | W A S D | Fly |
 | E / Q | Up / down |
 | Shift | 4× faster |
 | Esc | Release the cursor (click the Game view to lock it again) |
+
+**Third-party assets.** Cars, ambulance, traffic lights and street lamps: Kenney Car Kit 3.1 and
+City Kit Roads 2.2, licence "Creative Commons Zero, CC0"
+(`unity/Assets/ThirdParty/Kenney/*/License.txt`). The tram is a low-poly model generated for this
+project by the Blender script `unity/Art/Tram/build_tram.py` (a generic design, not a replica of
+the real T3 tram; [`unity/Art/Tram/README.md`](unity/Art/Tram/README.md)).
 
 **EditMode tests:** Window → General → Test Runner → EditMode → Run All, or headless on Windows
 (Unity closed; command from unity/README.md):
@@ -208,10 +241,12 @@ button.
 "C:\Program Files\Unity\Hub\Editor\6000.3.9f1\Editor\Unity.exe" -batchmode -projectPath unity -runTests -testPlatform EditMode -testResults results.xml -logFile tests.log
 ```
 
-Expected: **142 / 142 passed** on the 28 demo folders (2 + 5 × 28; Windows 11, Unity 6000.3.9f1
-batchmode, 2026-12-12; unity/README.md "Tests"). The viewer and its EditMode tests have been run
-only on Windows 11; the Test Runner menu (Window → General → Test Runner) works the same in the
-editor on every OS.
+Expected: **147 / 147 passed** on the 28 demo replays (the 142 earlier tests and 5 new ones for
+models and interface), run in the Unity Editor (Test Runner), not batchmode, on Windows 11 with
+Unity 6000.3.9f1 on 2026-12-13 (unity/README.md "Tests"; PR #24: "EditMode: 147 / 147 passed in
+the Editor"). Earlier run: 142 / 142 passed, Windows 11 batchmode, 2026-12-12. The viewer and its
+EditMode tests have been run only on Windows 11; the Test Runner menu (Window → General → Test
+Runner) works the same in the editor on every OS.
 
 ### d. Optional: re-record a real-plan demo replay
 
