@@ -184,6 +184,161 @@ namespace BlindingLights.Replay.Tests
             }
         }
 
+        // ------------------------------------------------------------------ models
+
+        /// <summary>
+        /// The drawn vehicle models keep the replay's size: every model is length_m × width_m, stands on the road, is
+        /// centred on the computed box, and a vehicle id always gets the same model.
+        /// </summary>
+        [Test]
+        public void VehicleModelsHaveTheReplaySize()
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/ReplayScene.unity", OpenSceneMode.Additive);
+            ReplayPlayer player = null;
+            try
+            {
+                player = scene.GetRootGameObjects().Select(r => r.GetComponentInChildren<ReplayPlayer>(true)).First(p => p != null);
+                Assert.That(player.models, Is.Not.Null, "no model set (Blinding Lights → Set Up Models)");
+                string demo = Demos().First(d => d.StartsWith("ambulance_2x_on", StringComparison.Ordinal));
+                Assert.That(player.Load(Path.Combine(DemoRoot, demo)), Is.True, player.LastError);
+
+                var checkedPerKind = new Dictionary<VehicleKind, int>();
+                var modelOf = new Dictionary<string, Mesh>();
+                for (int t = player.Data.T0; t <= player.Data.T1; t += 20)
+                {
+                    player.SetTime(t);
+                    foreach (var v in player.Data.Frames[t - player.Data.T0])
+                    {
+                        Transform tr = player.VehicleTransform(v.Id);
+                        Assert.That(tr, Is.Not.Null, $"{v.Id} is not drawn at t={t}");
+                        Mesh mesh = tr.GetComponent<MeshFilter>().sharedMesh;
+                        Assert.That(Vector3.Distance(tr.lossyScale, Vector3.one), Is.LessThan(1e-4f), $"{v.Id} is scaled");
+                        Assert.That(mesh.name, Does.Not.Contain("box"), $"{v.Kind} {v.Id} has no model");
+                        Assert.That(mesh.bounds.size.z, Is.EqualTo(v.LengthM).Within(0.02f), $"{v.Id}: model length");
+                        Assert.That(mesh.bounds.size.x, Is.EqualTo(v.WidthM).Within(0.02f), $"{v.Id}: model width");
+                        Assert.That(mesh.bounds.min.y, Is.EqualTo(0f).Within(0.05f), $"{v.Id}: model is not on the ground");
+                        Assert.That(new Vector2(mesh.bounds.center.x, mesh.bounds.center.z).magnitude, Is.LessThan(0.02f), $"{v.Id}: model is off-centre");
+                        if (modelOf.TryGetValue(v.Id, out var before)) Assert.That(mesh, Is.SameAs(before), $"{v.Id} changed its model");
+                        modelOf[v.Id] = mesh;
+                        checkedPerKind[v.Kind] = checkedPerKind.TryGetValue(v.Kind, out int n) ? n + 1 : 1;
+                    }
+                }
+                Report($"{demo}: model sizes checked: " + string.Join(", ", checkedPerKind.Select(kv => $"{kv.Key} {kv.Value}")) +
+                       $"; {modelOf.Values.Distinct().Count()} different models");
+                foreach (var kind in new[] { VehicleKind.Passenger, VehicleKind.Tram, VehicleKind.Emergency })
+                    Assert.That(checkedPerKind.ContainsKey(kind), Is.True, $"no {kind} was checked");
+                // Fixed value: the model choice must not change between runs or Unity versions.
+                Assert.That(ReplayModelSet.StableHash("g47_0"), Is.EqualTo(3181962790u));
+            }
+            finally
+            {
+                if (player != null) player.ClearGenerated();
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        /// <summary>Every signal state is recognisable without colour: own ground mark shape; lamp on the red/yellow/green lens.</summary>
+        [Test]
+        public void SignalStatesAreReadableWithoutColour()
+        {
+            const string states = "rygG";
+            var shapes = states.Select(ReplayVisuals.MarkMesh).ToList();
+            Assert.That(shapes, Has.None.Null);
+            Assert.That(shapes.Distinct().Count(), Is.EqualTo(states.Length), "two states share a ground mark");
+            Assert.That(states.Select(ReplayVisuals.SignalStateName).Distinct().Count(), Is.EqualTo(states.Length));
+
+            float red = ReplayVisuals.LampPosition('r').y, yellow = ReplayVisuals.LampPosition('y').y, green = ReplayVisuals.LampPosition('G').y;
+            Assert.That(red, Is.GreaterThan(yellow), "red must be the top lens");
+            Assert.That(yellow, Is.GreaterThan(green), "green must be the bottom lens");
+            Assert.That(ReplayVisuals.MarkMesh('?'), Is.Null, "no data must show no mark");
+        }
+
+        // ------------------------------------------------------------------ interface
+
+        /// <summary>Every interface action has exactly one key, and no key is already used by the camera.</summary>
+        [Test]
+        public void EveryInterfaceActionHasItsOwnKey()
+        {
+            var cameraKeys = new[]
+            {
+                KeyCode.Tab, KeyCode.W, KeyCode.A, KeyCode.S, KeyCode.D, KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.F,
+                KeyCode.R, KeyCode.T, KeyCode.Escape, KeyCode.E, KeyCode.Q, KeyCode.LeftShift, KeyCode.RightShift,
+                KeyCode.UpArrow, KeyCode.DownArrow, KeyCode.LeftArrow, KeyCode.RightArrow,
+            };
+            Assert.That(ReplayHud.Keys.Keys.Intersect(cameraKeys), Is.Empty);
+            Assert.That(ReplayHud.Keys.Values, Is.EquivalentTo(Enum.GetValues(typeof(ReplayHud.HudAction))));
+        }
+
+        /// <summary>
+        /// The signal panel lists 4 road approaches and 2 tram directions that cover all links once, and its names agree
+        /// with the approach recorded in the ambulance events (the ambulance uses a lane of the approach with that name).
+        /// </summary>
+        [Test]
+        public void SignalPanelApproachesMatchTheRecordedOnes()
+        {
+            var approaches = JunctionApproach.FromNetwork(Network);
+            Assert.That(approaches.Count(x => !x.IsTram), Is.EqualTo(4));
+            Assert.That(approaches.Count(x => x.IsTram), Is.EqualTo(2));
+            Assert.That(approaches.Select(x => x.Name).Distinct().Count(), Is.EqualTo(6));
+            Assert.That(approaches.SelectMany(x => x.Links.Values).SelectMany(x => x).OrderBy(i => i),
+                Is.EqualTo(Enumerable.Range(0, Network.StateStringLength)));
+
+            var seen = new HashSet<string>();
+            foreach (string demo in Demos().Where(d => d.StartsWith("ambulance_", StringComparison.Ordinal)))
+            {
+                var data = Load(demo);
+                foreach (var e in data.Events.Where(e => e.Type == "ambulance_insert"))
+                {
+                    string recorded = e.Details.Split('=')[1]; // "approach=baha_north"
+                    var edges = new HashSet<string>(data.Frames.SelectMany(f => f).Where(v => v.Id == e.Ids).Select(v => v.EdgeId));
+                    var used = approaches.Where(x => edges.Contains(x.EdgeId)).ToList();
+                    Assert.That(used.Count, Is.EqualTo(1), $"{demo}: {e.Ids} uses {used.Count} approaches");
+                    string[] parts = recorded.Split('_');
+                    Assert.That(used[0].Street, Does.StartWith(parts[0]).IgnoreCase, demo);
+                    Assert.That(used[0].Side, Is.EqualTo(parts[1]), demo);
+                    seen.Add(recorded);
+                }
+            }
+            Report("approach names checked against the ambulance events: " + string.Join(", ", seen.OrderBy(x => x)));
+            Assert.That(seen.Count, Is.EqualTo(4));
+        }
+
+        /// <summary>Next / previous event visits every event once in order (also several in one second); steps stay in range.</summary>
+        [Test]
+        public void EventNavigationVisitsEveryEvent()
+        {
+            var go = new GameObject("player (test)");
+            try
+            {
+                var player = go.AddComponent<ReplayPlayer>();
+                string demo = Demos().First(d => d.StartsWith("ambulance_2x_on", StringComparison.Ordinal));
+                Assert.That(player.Load(Path.Combine(DemoRoot, demo)), Is.True, player.LastError);
+                int n = player.Data.Events.Count;
+                int firstLater = player.Data.Events.FindIndex(e => e.T > player.Data.T0);
+                for (int i = firstLater; i < n; i++)
+                {
+                    Assert.That(player.JumpToEvent(1), Is.EqualTo(i));
+                    Assert.That(player.CurrentTime, Is.EqualTo(player.Data.Events[i].T));
+                }
+                Assert.That(player.JumpToEvent(1), Is.EqualTo(-1), "no event after the last one");
+                for (int i = n - 2; i >= firstLater; i--) Assert.That(player.JumpToEvent(-1), Is.EqualTo(i));
+
+                player.SetTime(player.Data.T1);
+                player.StepBy(30);
+                Assert.That(player.CurrentTime, Is.EqualTo(player.Data.T1));
+                player.playbackSpeed = 5f;
+                player.ChangeSpeed(1);
+                Assert.That(player.playbackSpeed, Is.EqualTo(20f));
+                player.ChangeSpeed(1); player.ChangeSpeed(1);
+                Assert.That(player.playbackSpeed, Is.EqualTo(60f));
+            }
+            finally
+            {
+                go.GetComponent<ReplayPlayer>().ClearGenerated();
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
         // ------------------------------------------------------------------ vehicles and turns
 
         /// <summary>

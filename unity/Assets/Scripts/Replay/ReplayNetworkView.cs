@@ -15,8 +15,10 @@ namespace BlindingLights.Replay
         public Vector2 origin;
         [Tooltip("Centre of the controlled junction (mean of the TLS stop lines), Unity space.")]
         public Vector3 junctionCenter;
-        [Tooltip("Signal head renderer per TLS link index.")]
+        [Tooltip("Signal lamp renderer per TLS link index (moves to the lens of the state).")]
         public Renderer[] signalHeads;
+        [Tooltip("Ground mark per TLS link index, past the stop line (its shape tells the state).")]
+        public MeshFilter[] signalMarks;
 
         /// <summary>True when this view was built from <paramref name="net"/> with the same origin.</summary>
         public bool Matches(NetworkData net, Vector2 replayOrigin) =>
@@ -27,7 +29,8 @@ namespace BlindingLights.Replay
 
         /// <summary>Creates a view under <paramref name="parent"/> (lanes, junctions, signal heads).</summary>
         public static ReplayNetworkView Build(NetworkData net, Vector2 origin, Transform parent,
-                                              Material lineMaterial, Material signalMaterial, string name = "Network")
+                                              Material lineMaterial, Material signalMaterial, ReplayModelSet models,
+                                              string name = "Network")
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -35,8 +38,8 @@ namespace BlindingLights.Replay
             view.networkSha256 = net.NetSha256;
             view.origin = origin;
 
-            ReplayVisuals.BuildNetwork(net, origin, go.transform, lineMaterial);
-            view.signalHeads = ReplayVisuals.BuildSignalHeads(net, origin, go.transform, signalMaterial);
+            ReplayVisuals.BuildNetwork(net, origin, go.transform, lineMaterial, models);
+            view.signalHeads = ReplayVisuals.BuildSignalHeads(net, origin, go.transform, signalMaterial, models, out view.signalMarks);
 
             Vector2 sum = Vector2.zero;
             foreach (var l in net.Links) sum += l.StopLine;
@@ -46,15 +49,27 @@ namespace BlindingLights.Replay
             return view;
         }
 
-        /// <summary>Colours every head from a TLS state string (null → grey = no data).</summary>
+        /// <summary>
+        /// Shows a TLS state string (null → grey = no data). Per link: lamp colour AND lamp position (red top,
+        /// yellow middle, green bottom), and the ground mark shape, so the state does not depend on colour alone.
+        /// </summary>
         public void ShowState(string state)
         {
             if (signalHeads == null) return;
             for (int i = 0; i < signalHeads.Length; i++)
             {
-                if (signalHeads[i] == null) continue;
-                Color c = state != null && i < state.Length ? ReplayVisuals.SignalColor(state[i]) : Color.gray;
-                ReplayVisuals.SetColor(signalHeads[i], c);
+                char ch = state != null && i < state.Length ? state[i] : '?';
+                Color c = state != null && i < state.Length ? ReplayVisuals.SignalColor(ch) : Color.gray;
+                if (signalHeads[i] != null)
+                {
+                    ReplayVisuals.SetColor(signalHeads[i], c);
+                    signalHeads[i].transform.localPosition = ReplayVisuals.LampPosition(ch);
+                }
+                if (signalMarks != null && i < signalMarks.Length && signalMarks[i] != null)
+                {
+                    signalMarks[i].sharedMesh = ReplayVisuals.MarkMesh(ch);
+                    ReplayVisuals.SetColor(signalMarks[i].GetComponent<Renderer>(), c);
+                }
             }
         }
     }
