@@ -1,6 +1,7 @@
 @startuml sequence
 ' UML 2.5 sequence diagram - one evaluation episode recorded as a replay
-' (replay/record_realplan.py -> v3_episode.run_spec -> rp_episode.RPEpisode).
+' (replay/record_realplan.py -> v3_episode.run_spec -> rp_episode.RPEpisode), RL spec (kind "rl",
+' mode "v3"). Every message is cited in docs/uml/README.md "Evidence".
 title One evaluation episode producing a replay (UML 2.5)
 autonumber
 
@@ -10,35 +11,37 @@ participant "v3_episode\n(run_spec)" as V3
 participant "rp_episode.RPEpisode" as EP
 participant "rp_scheduler.Scheduler" as SCH
 participant "rp_detectors.DetectorInterface" as DET
-participant "RPMaskedDQN /\nrp_controllers" as CTRL
+participant "RPMaskedDQN" as CTRL
 participant "SUMO 1.27.1" as SUMO
 participant "RealPlanRecorder\n(record_episode.Recorder)" as REC
 participant "validate_replay.py" as VAL
 participant "Unity: ReplayLoader /\nReplayPlayer" as UNITY
 
-Developer -> RR : --label --scenario --density --seed --window --out
-RR -> RR : frozen_spec() from jobs_v3.json;\nverified_model() checks sha256
-RR -> EP : wrap Collector.step and start\n(read-only recording hook)
+Developer -> RR : --label --scenario --density --seed --window --out --work
+RR -> RR : frozen_spec() from jobs_v3.json;\nverified_model() checks sha256 (eval/MODELS.json);\nredirect_demand(work)
+RR -> EP : wrap Collector.step and RPEpisode.start\n(read-only recording hook)
 RR -> V3 : run_spec(spec, model, dry_run=False)
 V3 -> V3 : check_seed()
+V3 -> CTRL : RPMaskedDQN.load(model_file)
 V3 -> EP : RPEpisode(..., design="v2",\nmaxred_enforce=True, forced_green="actuated")
 V3 -> EP : start()
 EP -> SUMO : traci.start(cmd)
+EP -> DET : DetectorInterface(plan, loops, design)
 EP -> SCH : Scheduler(...).start()
-SCH -> SUMO : trafficlight.setProgram / setPhase
+SCH -> SUMO : trafficlight.setProgram / setPhase(P1)
 loop until t = 3600 s
   V3 -> EP : advance()
   loop each 1 s until a decision is due
     EP -> SUMO : traci.simulationStep()
     EP -> DET : tick(t)
     EP -> EP : Collector.step(t)\n(metrics, per-link checks)
-    EP -> REC : record(traci)\n(vehicles, signal state)
+    EP -> REC : (hooked Collector.step)\nrecord(traci): vehicles, signal state
     EP -> SCH : tick(t)
     note right of SCH : in a transition, tick() sets\nAR:a->b after yellow 3 s and\nthe new green after all-red 3 s\n(no decision during it)
   end
   V3 -> SCH : mask(), state()
   V3 -> DET : rl_observation(cur, elapsed)
-  V3 -> CTRL : predict(obs, action_mask)
+  V3 -> CTRL : q_net(obs) (raw argmax, logged);\npredict(obs, deterministic=True, action_mask)
   CTRL --> V3 : action
   V3 -> SCH : apply(action, t)
   SCH -> SUMO : on a switch: trafficlight.setPhase(Y:a->b)
@@ -47,8 +50,10 @@ V3 -> EP : finish()
 EP -> SUMO : traci.close()
 EP --> V3 : row (car_e3, tram_delay, gridlock, ...)
 V3 --> RR : row, greens, fx_log
-RR -> RR : metrics from the live row;\nstored_comparison vs per_episode.csv;\nbuilt-in validation
+note over V3 : a baseline spec (kind != "rl") runs\nrp_run.run_one instead: ctrl.decide(mask, state, det)\nreplaces the RPMaskedDQN calls
+RR -> RR : metrics from the live row;\nstored_comparison vs per_episode.csv;\nchecks (speed, Y3+AR3 transitions, signal violations)
 RR -> RR : write vehicles.csv.gz, signals.csv.gz,\nevents.csv, metrics.json, manifest.json (sha256)
+RR -> RR : schema_check.validate_folder(out);\nprint PASS / FAIL
 Developer -> VAL : validate_replay.py <folder>
 VAL --> Developer : VALID / INVALID
 Developer -> UNITY : choose demo folder

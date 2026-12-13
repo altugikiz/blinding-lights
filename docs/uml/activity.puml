@@ -1,6 +1,7 @@
 @startuml activity
 ' UML 2.5 activity diagram - the pre-registered real-plan study pipeline
 ' (PREREGISTRATION.md and its amendments; V3_PLAN.md for the exploratory v3 block).
+' Evidence per step: docs/uml/README.md.
 title Pre-registered study pipeline (UML 2.5)
 start
 :Commit PREREGISTRATION.md alone\n(commit 4134609), golden PASS;
@@ -9,34 +10,42 @@ partition "Phase A (Mac)" {
   :Baseline tuning on validation seeds 101/102\n(rp_tune_select.py -> frozen_baselines.yaml);
   :sigma probe (rp_sigma.py), smoke training;
 }
-:Commit amendment before the runs it affects;
 partition "Platform check (Kaggle)" {
   :platform_check.py vs Mac references;
-  if (golden + baseline episodes identical?) then (yes)
-    :Kaggle accepted as execution platform\n(Amendment 3);
+  if (golden + Phase A episodes identical?) then (yes)
+    :Commit Amendments 2 + 3 before any Phase B run:\nKaggle is the execution platform;
   else (no)
     :Run the whole study on one platform,\nchosen before any test run (section 10);
   endif
 }
-partition "Phase B (Kaggle, phase_b_kaggle.py)" {
+partition "Phase B v1 (Kaggle, phase_b_kaggle.py)" {
   repeat
     :CPU check + determinism gate;
   repeat while (gate PASS?) is (no: session runs nothing)
-  :Train 2 arms x 16 seeds, 200 000 steps;
+  :Train 2 arms x 16 seeds, 200 000 steps\n(phase_b/);
+  :Training-health check (diagnostic only);
+}
+:Commit Amendment 4 (design v2)\nbefore any v2 code or run;
+partition "Phase B v2 (Kaggle, phase_b_kaggle.py --design v2)" {
+  repeat
+    :CPU check + determinism gate;
+  repeat while (gate PASS?) is (no: session runs nothing)
+  :Train 2 arms x 16 seeds, 200 000 steps\n(phase_b_v2/);
   :Training-health check (diagnostic only);
 }
 partition "Phase C (Kaggle, phase_c_kaggle.py)" {
+  :Session gate: CPU + 4 health episodes;
   :select stage: eligibility and candidates\non validation seeds only (pc_select.py);
   :eval lanes on frozen jobs.json, seeds 10001-10020;
-  :analyze_phase_c.py: C1/C2/C3, Bonferroni,\nfailure criteria, seed robustness;
 }
+:Import outputs from kaggle-runs;\nanalyze_phase_c.py: C1/C2/C3, Bonferroni,\nfailure criteria, seed robustness;
 :Report every outcome (PREREGISTRATION section 11);
-if (follow-up idea after results?) then (yes)
+if (follow-up designed after the Phase C results?) then (yes)
   :Amendment 5 / V3_PLAN.md committed before any v3 code;
   :v3_kaggle.py: v3train, v3eval on seeds 20001-20020;
-  :analyze_v3.py; label EXPLORATORY;
+  :Import outputs; analyze_v3.py; label EXPLORATORY;
+  :Record demo replays (replay/record_realplan.py)\nand validate (validate_replay.py);
 else (no)
 endif
-:Record demo replays (replay/record_realplan.py)\nand validate (validate_replay.py);
 stop
 @enduml
