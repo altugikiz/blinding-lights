@@ -378,3 +378,185 @@ so no requirement covers them (`docs/REQUIREMENTS.md`, introduction). Persistent
 another form: versioned replay folders, result files, frozen job lists and manifests with sha256
 values, all kept in git (Section 4.1, NFR-04, NFR-05). Pedestrians, real signal hardware and
 multi-junction coordination are out of scope (Section 1.3).
+
+# 4. Design
+
+## 4.1 Architecture
+
+The system has four components and two interfaces (Figure 1). The diagrams in this section are
+UML 2.5 diagrams kept in `docs/uml/`. Their sources are PlantUML files, and every element and arrow
+is backed by a file reference listed in `docs/uml/README.md` "Evidence".
+
+1. **Simulation environment.** SUMO 1.27.1 with the junction-only network `sumo/v2s/`, the two
+   real-plan signal programs and the generated demand (`rl/real_plan_study/rp_demand.py`, which
+   calls `rl/make_v2_demand.py`).
+2. **Control and learning engine.** The real-plan study code in `rl/real_plan_study/`: the episode
+   loop (`rp_episode.py`), the phase scheduler with the action mask (`rp_scheduler.py`), the
+   baselines, the masked DQN, training, the Phase C and v3 evaluation and analysis code, and the
+   Kaggle runners in `rl/cloud/`.
+3. **Data layer.** The replay recorder and exporter (`replay/record_realplan.py`), the network
+   export (`replay/export_network.py`), the validator (`replay/validate_replay.py`), the replay
+   folders, the result files, the models, and the git repository with its branches.
+4. **Client.** The Unity 6000.3.9f1 replay viewer in `unity/`.
+
+The engine and the replay recorder control SUMO through **TraCI**, SUMO's socket interface for
+external clients [12]. The viewer reads only files that follow the **replay contract v1.1**
+(`replay/CONTRACT.md`, JSON Schemas in `replay/schema/`). The viewer never talks to SUMO or to the
+engine. This keeps the viewer outside every result: a replay is one recorded episode, and the
+statistics stay in the result files (D-16).
+
+![Figure 1. UML component diagram: four components and two interfaces (TraCI and replay contract v1.1). Source: docs/uml/component.puml.](../uml/component.svg)
+
+**Figure 1.** Component diagram (`docs/uml/component.svg`). A slide version without file lists is
+`docs/uml/component_overview.svg`.
+
+**Persistent storage.** The system keeps its data in versioned files, not in a database. The
+stored data are the replay folders (`replay/demo/`), the result CSVs and reports
+(`rl/results/`), the frozen job lists and reference manifests with sha256 values, and the trained
+models. All of them are kept in git. The Kaggle runners push training and evaluation outputs to the
+branch `kaggle-runs`, and the analysis reads them from there with a sha256 check
+(`docs/uml/README.md` "Where the real-plan models live"). Files with a recorded sha256 are stored
+byte-exact (NFR-05).
+
+**Authentication.** The instructor's requirements ask for authentication where the system has
+users. This system has no end users, accounts or personal data (Section 3.5), so authentication is
+not applicable. The only credential in the system is a GitHub token. The Kaggle runners keep it in
+Kaggle Secrets and use it only at run time to push results (`rl/cloud/README.md`; D-13).
+
+## 4.2 Component responsibilities
+
+**Simulation environment.** It moves the vehicles and the trams second by second and applies the
+signal state that the engine sets. It does not decide anything. Its inputs are the network, the
+signal programs and the demand file of the episode (`rp_config.py`). The network and the demand are
+PROVISIONAL (Section 7.1).
+
+**Control and learning engine.** An episode advances in 1 s steps. At each decision point the
+scheduler computes the valid phases from the plan limits, the tram rules and the max-red rule, and
+gives the controller a mask (FR-03–FR-06, FR-09). The controller chooses one valid phase. The
+scheduler then runs the yellow and all-red transition before the next green (FR-04). The same
+scheduler serves every controller, so the replica, MP+pTSP, fixed-time and the RL agent work under
+identical timing rules (D-09). At the end of an episode the engine computes the metrics (FR-14,
+FR-15). Training uses the same episode core through a Gymnasium wrapper (`rp_env.py`), and
+evaluation uses it directly.
+
+**Data layer.** The recorder runs one episode with the study's own episode code
+(`v3_episode.run_spec`), collects every metric live, compares it with the stored study CSV and
+writes a replay folder (FR-19, FR-20). The validator checks any replay folder on its own and needs
+only the Python standard library. Git holds every artifact with its history.
+
+**Client.** The viewer loads the exported network and one replay folder. It checks the manifest
+sha256 values, draws the lanes, the vehicles and one signal head per link, and plays the episode
+with interpolated vehicle motion (FR-21–FR-23). Passenger cars are blue, trams orange and
+emergency vehicles red (`unity/README.md`).
+
+## 4.3 Behaviour
+
+Figure 2 shows one RL evaluation episode recorded as a replay. The recorder loads the model after
+a sha256 check, starts SUMO and runs the 1 s step loop. At each decision the scheduler gives the
+mask, the masked DQN predicts a valid phase and the scheduler applies it. At the end, the metrics
+are computed, the replay files are written and checked against the schemas, the validator runs, and
+the Unity `ReplayLoader` can read the folder. The diagram shows a replay recording, not a Kaggle
+evaluation run; a Kaggle run uses the same episode code without the replay export.
+
+![Figure 2. UML sequence diagram of one RL evaluation episode recorded as a replay. Source: docs/uml/sequence.puml.](../uml/sequence.svg)
+
+**Figure 2.** Sequence diagram (`docs/uml/sequence.svg`).
+
+Figure 3 shows the pre-registered study pipeline as an activity diagram. The pre-registration came
+first, then Phase A, the platform check with Amendments 2 and 3, Phase B v1, Amendment 4, Phase B v2,
+Phase C, and the analysis and reporting. The exploratory v3 block and the demo replays follow
+Phase C. Sections 5 and 6 describe these steps.
+
+![Figure 3. UML activity diagram of the pre-registered study pipeline. Source: docs/uml/activity.puml.](../uml/activity.svg)
+
+**Figure 3.** Activity diagram (`docs/uml/activity.svg`).
+
+## 4.4 Deployment
+
+Figure 4 shows where each part runs. The macOS arm64 machine is the reference platform for the
+golden regression and the pre-registered references. A Windows 11 machine runs the Unity editor and
+was used to check the golden run, the test suite and the replay validator. Kaggle CPU sessions run
+all Phase B trainings and all Phase C and v3 evaluation episodes. GitHub holds the branches `main`,
+`real-plan-study` and `kaggle-runs`.
+
+![Figure 4. UML deployment diagram: developer machines, Kaggle CPU sessions and GitHub. Source: docs/uml/deployment.puml.](../uml/deployment.svg)
+
+**Figure 4.** Deployment diagram (`docs/uml/deployment.svg`).
+
+## 4.5 Design decisions
+
+`docs/DESIGN_DECISIONS.md` records 16 decisions. Each one has the context, the chosen option, at
+least two alternatives compared on the same criteria, the rationale, the consequences and the
+related requirements. Each alternative carries one of two labels:
+
+- **Considered at the time:** the repository documents the option as considered or tried before
+  the decision, or the team lead confirmed it.
+- **Retrospective:** the option was not evaluated when the decision was made. It is listed only so
+  that the choice can be compared with a reasonable alternative.
+
+Table 7 summarizes the decisions. The full comparison tables are in `docs/DESIGN_DECISIONS.md`.
+
+**Table 7.** Key design decisions (source: `docs/DESIGN_DECISIONS.md`).
+
+| ID | Decision | Chosen | Alternatives (label) | Main reason for the choice |
+|---|---|---|---|---|
+| D-01 | Traffic simulator | SUMO 1.27.1 via TraCI | CityFlow (considered); PTV Vissim (retrospective) | Tram and public-transport modelling, the TraCI and sumo-rl ecosystem, OSM network import; open source, while Vissim has commercial licences |
+| D-02 | RL algorithm | Masked DQN (Stable-Baselines3) | PPO / Maskable PPO (retrospective); A2C (retrospective) | Most common RL method in signal control [17]; off-policy replay suits a CPU-only budget; reused from the final configuration for continuity |
+| D-03 | How constraints reach the agent | Action mask inside DQN | Silent action override (considered); reward penalty (considered) | The override corrupted off-policy learning, and a penalty cannot guarantee rules such as max green |
+| D-04 | Baselines | Municipal replica + MP+pTSP (headlink) + fixed-time reference | SUMO-generated actuated programs; MP+pTSP `full` mode; reactive MP+TSP (all considered) | The replica is what the study question asks for; MP+pTSP was the best tuned classical controller before; `headlink` was chosen by the pre-registered tuning rule |
+| D-05 | Max-red guarantee | RL only; baselines in shadow mode | No guarantee (v1); max-red for every controller (both considered) | RL starved a one-lane approach in Phase B v1 (164/192 health episodes gridlocked); the baselines already have structural guarantees and are frozen |
+| D-06 | Green started by max-red (v3) | Actuated with the replica's extension test | 8 s minimum then free control (v2, considered); hold to max green (retrospective) | Reuses a frozen rule and adds no tuned parameter; exploratory only |
+| D-07 | RL reward | v2: −in − backlog − 29·n_tram | v1: out − in − 29·n_tram (considered); movement pressure, PressLight style (considered) | Each change answers a diagnosed v1 failure (blocked exits raised `out`; the insertion backlog was invisible) |
+| D-08 | Exploration | Masked ε-greedy (`eps` arm) | `faithful` arm (considered); unmasked ε-greedy with replacement (retrospective) | The earlier mask had disabled exploration after warm-up; the ε schedule works only if exploration happens |
+| D-09 | Decision timing | Green-only decisions, first at 8 s, then every 5 s | Decisions inside transitions; fixed 5 s steps with a 10-step counter (both considered) | No decision lands in a transition with a stale observation; uses the plan's 8 s minimum |
+| D-10 | Statistical rule | Paired t intervals, Bonferroni over candidates, dominance = C1 ∧ C2 ∧ C3 | Unpaired means; one weighted composite score (both retrospective) | Same rule as the earlier studies; every controller runs on the same seeds and windows, so the comparison is paired |
+| D-11 | Gridlock definition | Definition A (per-episode demand count, 0.9 rule) | Definition B (considered); arrival fraction only (retrospective) | An audit found A to be the canonical definition of every v2s study; 21 060 stored episodes recomputed, 0 reclassified |
+| D-12 | Experimental method | Pre-registration before any run; later work labelled exploratory | Post-hoc design only (considered, used for v3); tuning after test results (retrospective) | Makes clear that the negative primary result was not shaped by the outcome [11] |
+| D-13 | Compute platform | Kaggle CPU notebooks (free) | Own MacBook; Azure for Students; Oracle Cloud Always Free (all considered) | Free, available and reproduces the Mac references byte for byte; the MacBook was needed for other work; the Azure sign-up was rejected; Kaggle was simpler than Oracle |
+| D-14 | Cross-platform determinism | One platform per study + determinism gate + CPU check per session | Mix Mac and Kaggle models; Kaggle-only torch determinism settings (both considered) | Training differs between Mac and Kaggle at float level; the gate stops a session that would mix results |
+| D-15 | Visualisation client | Unity 6000.3.9f1 | SUMO-GUI; web viewer with three.js (both retrospective) | Planned from the start; two team members worked on Unity from the start |
+| D-16 | Simulation → viewer link | Recorded replay folders, contract v1.1 (JSON + gzip CSV, JSON Schema, sha256 manifest) | Live TraCI streaming; SUMO FCD output files (both retrospective) | Recording does not change the study; each replay can be validated on its own; the viewer needs no SUMO installation |
+
+Three trade-offs of these decisions matter for the results in Section 6:
+
+- **D-02 and D-03.** SB3's DQN has no masking, so the project maintains its own masked subclass.
+  That subclass had bypassed SB3's ε-greedy exploration. This was found in Amendment 2 and
+  addressed with the masked ε-greedy arm (D-08). SB3's DQN is the vanilla form, without double, dueling or prioritized
+  replay. The real-plan study gave no eligible RL candidate (Section 6), so a different algorithm
+  remains an open question; this report makes no claim about how PPO or A2C would have done.
+- **D-05.** The max-red guarantee is asymmetric: it restricts the RL but not the baselines. Every
+  RL-versus-baseline comparison is read with this in mind.
+- **D-04.** The baselines read information that a real loop detector cannot observe, such as the
+  movement of the head vehicle and the routes. This is a declared limitation of the study
+  (`PREREGISTRATION.md` Amendment 2 a).
+
+## 4.6 Standards and conventions
+
+`docs/STANDARDS.md` lists only the standards that the repository actually follows. *Stated*
+entries are declared in the repository. *Observed* entries are not named in the repository, but its
+files were checked against them; they are not conformance claims.
+
+**Table 8.** Standards and conventions (source: `docs/STANDARDS.md`).
+
+| # | Standard / convention | Kind | Where it is applied |
+|---|---|---|---|
+| 1 | UML 2.5 (OMG; current revision 2.5.1) | Stated | Component, sequence, deployment and activity diagrams (`docs/uml/`, rendered with PlantUML 1.2026.10) |
+| 2 | Style of ISO/IEC/IEEE 29148 (no conformance claim) | Observed | Numbered "shall" requirements with source and verification method, plus a traceability matrix |
+| 3 | SHA-256 (FIPS 180-4) | Stated | Replay manifests, frozen job lists, model hashes, reference manifests |
+| 4 | JSON Schema, draft 2020-12 | Stated | Normative definition of every replay file (`replay/schema/`) |
+| 5 | JSON (RFC 8259) | Observed | Manifests, metrics, network export, job lists |
+| 6a | CSV (RFC 4180) | Observed | Replay tables and most result CSVs (CRLF line ends) |
+| 6b | RFC 4180-style CSV with LF line ends | Observed | Analysis outputs, a deliberate deviation so that the files are byte-exact on every OS |
+| 7 | gzip (RFC 1952) | Observed | `vehicles.csv.gz`, `signals.csv.gz` |
+| 8 | UTF-8 (RFC 3629) | Stated | Text I/O regardless of the OS locale (NFR-06) |
+| 9 | Byte-exact storage of hashed files (git `-text`) | Stated | Replays, frozen study files, hashed inputs (NFR-05) |
+| 10 | BibTeX | Stated | Literature references (`thesis/literature/references.bib`) |
+| 11 | Pre-registration [11] | Stated | Real-plan study and earlier protocols, committed before runs (D-12) |
+| 12 | ITE red clearance interval (RP-040B) | Stated | The 3 s all-red was derived earlier with r = (W + L) / v; in the real-plan study yellow 3 s and all-red 3 s are assumptions, because the municipal plan gives neither |
+| 13 | UTM projection, zone 36N (via SUMO netconvert) | Stated | Network coordinates and the SUMO → Unity mapping |
+| 14 | Requirement IDs FR-nn / NFR-nn and `@pytest.mark.req(...)` markers | Stated | Requirements and tests |
+| 15 | Data provenance fields (`value`, `source`, `retrieved`, `verified`) and the PROVISIONAL label | Stated | Every real-world value (NFR-10) |
+
+The repository shows no evidence of a coding style standard (for example PEP 8; there is no linter
+configuration), of semantic versioning, or of any security, accessibility or quality-management
+standard, so none is claimed. Section 7 discusses security and accessibility as constraints.
