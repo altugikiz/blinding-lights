@@ -238,28 +238,18 @@ plan, with the negative result reported in full (Table 3).
 
 ## 3.1 Method
 
-The requirements are kept in `docs/REQUIREMENTS.md`, and this section restates them with the same
-IDs. Every requirement restates something that the repository already specifies or implements, and
-names its source file. No requirement was added without code or a document behind it. The
-statements use "shall" and follow the style of ISO/IEC/IEEE 29148; the project does not claim
-conformance with that standard (Section 4.6).
+The requirements are kept in `docs/REQUIREMENTS.md` with the same IDs. Each one restates something
+the repository already specifies or implements and names its source file; none was added without
+code or a document behind it. The statements use "shall" in the style of ISO/IEC/IEEE 29148, without
+a conformance claim (Section 4.6). Verification methods are **Test** (pytest or Unity EditMode),
+**Demonstration** (a harness run with a recorded result), **Analysis** (recorded measurements) and
+**Inspection** (reading the named file). `tests/test_traceability.py` checks that every ID is unique,
+that every *Test* requirement has a test, that every `@pytest.mark.req(...)` marker names a defined
+ID, and that matrix and markers list the same pairs (matrix: Section 6.3).
 
-Each requirement has one or more verification methods:
-
-- **Test:** an automated test (pytest or the Unity EditMode Test Runner).
-- **Demonstration:** running a harness or the program and checking a recorded result.
-- **Analysis:** measurements or calculations recorded in the repository.
-- **Inspection:** reading the named file or setting.
-
-The test `tests/test_traceability.py` checks the requirements document automatically. It checks
-that every ID is unique, that every requirement verified by *Test* has at least one test, that
-every test marker (`@pytest.mark.req(...)`) names a defined ID, and that the matrix and the markers
-list the same (test, ID) pairs. Section 6.2 gives the traceability matrix.
-
-**Scope labels.** *Main study* is the real-plan study on the junction-only network `sumo/v2s/`
-and the replay and Unity layer that shows it. *Legacy* marks items that exist only in the
-environments before the real-plan study. They are kept for regression and are not part of the
-real-plan study.
+**Scope labels.** *Main study* is the real-plan study on `sumo/v2s/` and the replay and Unity layer
+that shows it. *Legacy* marks items from the environments before the real-plan study, kept for
+regression only.
 
 ## 3.2 Functional requirements
 
@@ -314,10 +304,9 @@ study scope.
 
 ## 3.4 Changes from the midterm requirements
 
-The midterm report listed FR-1–FR-7 and NFR-1–NFR-5 [24]. The final list replaces them, because
-the real-plan study changed the phases, the baselines and the agent (Table 2). Table 6 shows where
-each midterm requirement went. Two planned viewer targets were not carried over as requirements;
-the table says so.
+The final list replaces the midterm's FR-1–FR-7 and NFR-1–NFR-5 [24], because the real-plan study
+changed the phases, the baselines and the agent (Table 2). Table 6 maps each one; two planned viewer
+targets were not carried over.
 
 **Table 6.** Midterm requirements and their final counterparts.
 
@@ -338,11 +327,9 @@ the table says so.
 
 ## 3.5 What the requirements do not cover
 
-The system has no end users. There are no accounts, no authentication, no API and no database,
-so no requirement covers them (`docs/REQUIREMENTS.md`, introduction). Persistent storage exists in
-another form: versioned replay folders, result files, frozen job lists and manifests with sha256
-values, all kept in git (Section 4.1, NFR-04, NFR-05). Pedestrians, real signal hardware and
-multi-junction coordination are out of scope (Section 1.3).
+The system has no end users, so no requirement covers accounts, authentication, an API or a
+database. Persistent storage is versioned files in git (Section 4.1, NFR-04, NFR-05). Pedestrians,
+real signal hardware and multi-junction coordination are out of scope (Section 1.3).
 
 # 4. Design
 
@@ -352,85 +339,69 @@ The system has four components and two interfaces (Figure 1). The diagrams in th
 UML 2.5 diagrams kept in `docs/uml/`. Their sources are PlantUML files, and every element and arrow
 is backed by a file reference listed in `docs/uml/README.md` "Evidence".
 
-1. **Simulation environment.** SUMO 1.27.1 with the junction-only network `sumo/v2s/`, the two
-   real-plan signal programs and the generated demand (`rl/real_plan_study/rp_demand.py`, which
-   calls `rl/make_v2_demand.py`).
-2. **Control and learning engine.** The real-plan study code in `rl/real_plan_study/`: the episode
-   loop (`rp_episode.py`), the phase scheduler with the action mask (`rp_scheduler.py`), the
-   baselines, the masked DQN, training, the Phase C and v3 evaluation and analysis code, and the
-   Kaggle runners in `rl/cloud/`.
-3. **Data layer.** The replay recorder and exporter (`replay/record_realplan.py`), the network
-   export (`replay/export_network.py`), the validator (`replay/validate_replay.py`), the replay
-   folders, the result files, the models, and the git repository with its branches.
-4. **Client.** The Unity 6000.3.9f1 replay viewer in `unity/`.
+1. **Simulation environment:** SUMO 1.27.1 with `sumo/v2s/`, the two real-plan signal programs
+   and the generated demand (`rp_demand.py`, calling `rl/make_v2_demand.py`).
+2. **Control and learning engine:** `rl/real_plan_study/` (episode loop `rp_episode.py`, scheduler
+   and action mask `rp_scheduler.py`, baselines, masked DQN, training, Phase C and v3 evaluation and
+   analysis) and the Kaggle runners in `rl/cloud/`.
+3. **Data layer:** replay recorder (`replay/record_realplan.py`), network export
+   (`export_network.py`), validator (`validate_replay.py`), replay folders, result files, models and
+   the git repository.
+4. **Client:** the Unity 6000.3.9f1 replay viewer in `unity/`.
 
-The engine and the replay recorder control SUMO through **TraCI**, SUMO's socket interface for
-external clients [12]. The viewer reads only files that follow the **replay contract v1.1**
-(`replay/CONTRACT.md`, JSON Schemas in `replay/schema/`). The viewer never talks to SUMO or to the
-engine. This keeps the viewer outside every result: a replay is one recorded episode, and the
-statistics stay in the result files (D-16).
+The engine and the recorder control SUMO through **TraCI**, SUMO's socket interface [12]. The viewer
+reads only files that follow **replay contract v1.1** (`replay/CONTRACT.md`, `replay/schema/`) and
+never talks to SUMO or the engine, so it stays outside every result (D-16).
 
 ![Figure 1. UML component diagram: four components and two interfaces (TraCI and replay contract v1.1). Source: docs/uml/component.puml.](../uml/component.svg)
 
 **Figure 1.** Component diagram (`docs/uml/component.svg`). A slide version without file lists is
 `docs/uml/component_overview.svg`.
 
-**Persistent storage.** The system keeps its data in versioned files, not in a database. The
-stored data are the replay folders (`replay/demo/`), the result CSVs and reports
-(`rl/results/`), the frozen job lists and reference manifests with sha256 values, and the trained
-models. All of them are kept in git. The Kaggle runners push training and evaluation outputs to the
-branch `kaggle-runs`, and the analysis reads them from there with a sha256 check
-(`docs/uml/README.md` "Where the real-plan models live"). Files with a recorded sha256 are stored
-byte-exact (NFR-05).
+**Persistent storage.** Data are versioned files in git, not a database: replay folders
+(`replay/demo/`), result CSVs and reports (`rl/results/`), frozen job lists and manifests with
+sha256 values, and the trained models. The Kaggle runners push outputs to the branch `kaggle-runs`;
+the analysis reads them with a sha256 check. Hashed files are stored byte-exact (NFR-05).
 
-**Authentication.** The instructor's requirements ask for authentication where the system has
-users. This system has no end users, accounts or personal data (Section 3.5), so authentication is
-not applicable. The only credential in the system is a GitHub token. The Kaggle runners keep it in
-Kaggle Secrets and use it only at run time to push results (`rl/cloud/README.md`; D-13).
+**Authentication.** The system has no end users, accounts or personal data (Section 3.5), so
+authentication is not applicable. The only credential is a GitHub token kept in Kaggle Secrets and
+used only to push results (`rl/cloud/README.md`; D-13).
 
 ## 4.2 Component responsibilities
 
-**Simulation environment.** It moves the vehicles and the trams second by second and applies the
-signal state that the engine sets. It does not decide anything. Its inputs are the network, the
-signal programs and the demand file of the episode (`rp_config.py`). The network and the demand are
-PROVISIONAL (Section 7.1).
+**Simulation environment.** Moves vehicles and trams second by second and applies the signal
+state the engine sets; it decides nothing. Inputs: network, signal programs and the episode's demand
+file (`rp_config.py`), PROVISIONAL (Section 7.1).
 
-**Control and learning engine.** An episode advances in 1 s steps. At each decision point the
-scheduler computes the valid phases from the plan limits, the tram rules and the max-red rule, and
-gives the controller a mask (FR-03–FR-06, FR-09). The controller chooses one valid phase. The
-scheduler then runs the yellow and all-red transition before the next green (FR-04). The same
-scheduler serves every controller, so the replica, MP+pTSP, fixed-time and the RL agent work under
-identical timing rules (D-09). At the end of an episode the engine computes the metrics (FR-14,
-FR-15). Training uses the same episode core through a Gymnasium wrapper (`rp_env.py`), and
-evaluation uses it directly.
+**Control and learning engine.** An episode advances in 1 s steps. At each decision the scheduler
+computes the valid phases from the plan limits, tram rules and max-red rule and passes a mask
+(FR-03–FR-06, FR-09); the controller picks one valid phase; the scheduler runs yellow and all-red
+before the next green (FR-04). The same scheduler serves every controller (D-09). The engine computes
+the metrics at episode end (FR-14, FR-15). Training uses the same episode core through a Gymnasium
+wrapper (`rp_env.py`); evaluation uses it directly.
 
 **Data layer.** The recorder runs one episode with the study's own episode code
-(`v3_episode.run_spec`), collects every metric live, compares it with the stored study CSV and
-writes a replay folder (FR-19, FR-20). The validator checks any replay folder on its own and needs
-only the Python standard library. Git holds every artifact with its history.
+(`v3_episode.run_spec`), collects every metric live, compares it with the stored CSV and writes a
+replay folder (FR-19, FR-20). The validator needs only the Python standard library.
 
-**Client.** The viewer loads the exported network and one replay folder. It checks the manifest
-sha256 values, draws the lanes, the vehicles and one signal head per link, and plays the episode
-with interpolated vehicle motion (FR-21–FR-23). Passenger cars are blue, trams orange and
-emergency vehicles red (`unity/README.md`).
+**Client.** The viewer loads the network and one replay, checks the sha256 values, draws lanes,
+vehicles and one signal head per link, and plays the episode with interpolated motion
+(FR-21–FR-23). Cars are blue, trams orange, emergency vehicles red (`unity/README.md`).
 
 ## 4.3 Behaviour
 
-Figure 2 shows one RL evaluation episode recorded as a replay. The recorder loads the model after
-a sha256 check, starts SUMO and runs the 1 s step loop. At each decision the scheduler gives the
-mask, the masked DQN predicts a valid phase and the scheduler applies it. At the end, the metrics
-are computed, the replay files are written and checked against the schemas, the validator runs, and
-the Unity `ReplayLoader` can read the folder. The diagram shows a replay recording, not a Kaggle
-evaluation run; a Kaggle run uses the same episode code without the replay export.
+Figure 2 shows one RL evaluation episode recorded as a replay: sha256-checked model load, SUMO
+start, the 1 s step loop with mask → masked DQN → phase, then metrics, replay export, schema check
+and validator. It shows a replay recording, not a Kaggle run; a Kaggle run uses the same episode code
+without the export.
 
 ![Figure 2. UML sequence diagram of one RL evaluation episode recorded as a replay. Source: docs/uml/sequence.puml.](../uml/sequence.svg)
 
 **Figure 2.** Sequence diagram (`docs/uml/sequence.svg`).
 
-Figure 3 shows the pre-registered study pipeline as an activity diagram. The pre-registration came
-first, then Phase A, the platform check with Amendments 2 and 3, Phase B v1, Amendment 4, Phase B v2,
-Phase C, and the analysis and reporting. The exploratory v3 block and the demo replays follow
-Phase C. Sections 5 and 6 describe these steps.
+Figure 3 shows the pre-registered study pipeline: pre-registration, Phase A, platform check with
+Amendments 2 and 3, Phase B v1, Amendment 4, Phase B v2, Phase C, analysis; then the exploratory v3
+block and the demo replays.
 
 ![Figure 3. UML activity diagram of the pre-registered study pipeline. Source: docs/uml/activity.puml.](../uml/activity.svg)
 
@@ -438,11 +409,10 @@ Phase C. Sections 5 and 6 describe these steps.
 
 ## 4.4 Deployment
 
-Figure 4 shows where each part runs. The macOS arm64 machine is the reference platform for the
-golden regression and the pre-registered references. A Windows 11 machine runs the Unity editor and
-was used to check the golden run, the test suite and the replay validator. Kaggle CPU sessions run
-all Phase B trainings and all Phase C and v3 evaluation episodes. GitHub holds the branches `main`,
-`real-plan-study` and `kaggle-runs`.
+Figure 4 shows where each part runs: macOS arm64 is the reference platform for the golden
+regression and pre-registered references; a Windows 11 machine runs the Unity editor and checked the
+golden run, tests and validator; Kaggle CPU sessions run all Phase B training and all Phase C and v3
+evaluation; GitHub holds `main`, `real-plan-study` and `kaggle-runs`.
 
 ![Figure 4. UML deployment diagram: developer machines, Kaggle CPU sessions and GitHub. Source: docs/uml/deployment.puml.](../uml/deployment.svg)
 
@@ -450,16 +420,10 @@ all Phase B trainings and all Phase C and v3 evaluation episodes. GitHub holds t
 
 ## 4.5 Design decisions
 
-`docs/DESIGN_DECISIONS.md` records 16 decisions. Each one has the context, the chosen option, at
-least two alternatives compared on the same criteria, the rationale, the consequences and the
-related requirements. Each alternative carries one of two labels:
-
-- **Considered at the time:** the repository documents the option as considered or tried before
-  the decision, or the team lead confirmed it.
-- **Retrospective:** the option was not evaluated when the decision was made. It is listed only so
-  that the choice can be compared with a reasonable alternative.
-
-Table 7 summarizes the decisions. The full comparison tables are in `docs/DESIGN_DECISIONS.md`.
+`docs/DESIGN_DECISIONS.md` records 16 decisions, each with context, the chosen option, at least two
+alternatives compared on the same criteria, rationale and consequences. An alternative is labelled
+**considered** (documented as considered or tried before the decision, or confirmed by the team lead)
+or **retrospective** (not evaluated then; listed only for comparison). Table 7 summarizes them.
 
 **Table 7.** Key design decisions (source: `docs/DESIGN_DECISIONS.md`).
 
@@ -484,22 +448,20 @@ Table 7 summarizes the decisions. The full comparison tables are in `docs/DESIGN
 
 Three trade-offs of these decisions matter for the results in Section 6:
 
-- **D-02 and D-03.** SB3's DQN has no masking, so the project maintains its own masked subclass.
-  That subclass had bypassed SB3's ε-greedy exploration. This was found in Amendment 2 and
-  addressed with the masked ε-greedy arm (D-08). SB3's DQN is the vanilla form, without double, dueling or prioritized
-  replay. The real-plan study gave no eligible RL candidate (Section 6), so a different algorithm
-  remains an open question; this report makes no claim about how PPO or A2C would have done.
-- **D-05.** The max-red guarantee is asymmetric: it restricts the RL but not the baselines. Every
-  RL-versus-baseline comparison is read with this in mind.
-- **D-04.** The baselines read information that a real loop detector cannot observe, such as the
-  movement of the head vehicle and the routes. This is a declared limitation of the study
-  (`PREREGISTRATION.md` Amendment 2 a).
+- **D-02 and D-03.** SB3's DQN has no masking, so the project keeps its own masked subclass, which
+  had bypassed ε-greedy exploration (found in Amendment 2, addressed by D-08). It is vanilla DQN
+  (no double, dueling or prioritized replay). With no eligible RL candidate, a different algorithm
+  remains an open question; no claim is made about PPO or A2C.
+- **D-05.** The max-red guarantee restricts the RL but not the baselines; every comparison is read
+  with this in mind.
+- **D-04.** The baselines read information a real loop detector cannot observe (head-vehicle
+  movement, routes): a declared limitation (`PREREGISTRATION.md` Amendment 2 a).
 
 ## 4.6 Standards and conventions
 
-`docs/STANDARDS.md` lists only the standards that the repository actually follows. *Stated*
-entries are declared in the repository. *Observed* entries are not named in the repository, but its
-files were checked against them; they are not conformance claims.
+`docs/STANDARDS.md` lists only standards the repository follows. *Stated* entries are declared in
+the repository; *observed* entries are not named there, but the files were checked against them (no
+conformance claim).
 
 **Table 8.** Standards and conventions (source: `docs/STANDARDS.md`).
 
@@ -522,9 +484,8 @@ files were checked against them; they are not conformance claims.
 | 14 | Requirement IDs FR-nn / NFR-nn and `@pytest.mark.req(...)` markers | Stated | Requirements and tests |
 | 15 | Data provenance fields (`value`, `source`, `retrieved`, `verified`) and the PROVISIONAL label | Stated | Every real-world value (NFR-10) |
 
-The repository shows no evidence of a coding style standard (for example PEP 8; there is no linter
-configuration), of semantic versioning, or of any security, accessibility or quality-management
-standard, so none is claimed. Section 7 discusses security and accessibility as constraints.
+No coding style standard (no linter configuration), semantic versioning, or security,
+accessibility or quality-management standard is claimed.
 
 # 5. Implementation
 
