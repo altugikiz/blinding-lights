@@ -253,77 +253,66 @@ regression only.
 
 ## 3.2 Functional requirements
 
-**Table 4.** Functional requirements (source: `docs/REQUIREMENTS.md` §1; the source files of each
-requirement are listed there).
+**Table 4.** Functional requirements, condensed (source: `docs/REQUIREMENTS.md` §1, with the full
+statements and source files).
 
 | ID | Scope | Requirement (condensed) | Verification |
 |---|---|---|---|
-| FR-01 | Main | Simulate the Meltem Bulvarı × Baha Sürelsan Caddesi junction with the T3 tram in SUMO 1.27.1 on the junction-only network `sumo/v2s/osm.net.xml.gz` (car speed limits corrected to 50 km/h). | Test |
-| FR-02 | Main | Provide the municipal plan as two SUMO programs, main `real_plan_uturn_sens` and sensitivity `real_plan`, with green phases P1 (links 15–18), P2 (4–8), P3 (11–13), P4 (0–2) (plus one U-turn link each in the main scenario) and PT (links 4–7, 10, 15–17, 20), and no conflicting pair of moving links in any phase or transition state. | Test |
-| FR-03 | Main | Every P1–P4 green lasts at least 8 s and at most its maximum (55 / 45 / 30 / 30 s). Decisions happen only in green: first at second 8, then every 5 s; the last step is shortened so that a green ends exactly at its maximum. | Test, Demonstration |
-| FR-04 | Main | Every change of green phase runs yellow 3 s, then all-red 3 s, with no decision during the transition; links green in both phases stay green. | Test, Demonstration |
-| FR-05 | Main | A tram counts as detected only within 100 m of the stop line. PT is available only while a tram is detected, lasts at least 8 s, ends when no tram is detected and never exceeds 30 s; after a 30 s cap with a tram still detected, PT stays unavailable until another phase has been served. | Test, Demonstration |
-| FR-06 | Main | A tram within 12 m of its stop line, stopped, with at least 60 s accumulated wait forces PT at the next decision, with precedence over every other rule, including the v3 forced-green extension. | Test |
-| FR-07 | Main | The municipal replica runs P1→P2→P3→P4 cyclically, skips a phase with no vehicle in its 200 m zone, extends a green only if a vehicle crossed a virtual detector at d_det within the last g_p seconds, inserts PT on tram detection after the 8 s minimum and returns to the interrupted phase. Frozen parameters: g_p = 3 s, d_det = 20 m. | Test, Demonstration |
-| FR-08 | Main | Provide the fixed-time baseline (P1 55 / P2 45 / P3 30 / P4 30 s, no skipping, PT inserted on detection) and the adapted MP+pTSP baseline (Max-Pressure in headlink mode over the four vehicle phases, proactive PT with D = 100 m). | Demonstration |
-| FR-09 | Main | The max-red rule (a phase overdue beyond R_p = 159 / 169 / 184 / 184 s with demand is forced next) is enforced for RL only; for the baselines it runs in shadow mode and never changes their actions. | Test, Demonstration |
-| FR-10 | Main | The v2 RL controller is a masked DQN with Discrete(5) actions {P1, P2, P3, P4, PT}, 31 observation features, the pre-registered action mask, reward r = (−in − backlog − 29·n_tram)/σ_v2 with σ_v2 = 12.9444, and 200 000 training steps; exploration draws only valid actions. | Test, Demonstration |
-| FR-11 | Main | The v3 controller (`forced_green="actuated"`) extends a green started by an enforced max-red restriction with the replica's extension test, masks every action except hold during the extension and returns to the v2 mask at gap-out or max green; with the flag off it equals v2. Training seeds 5101–5116, arm eps, 200 000 steps. | Test |
-| FR-12 | Main | Seed sets are disjoint and enforced in code: validation 101/102, Phase C evaluation 10001–10020, v3 evaluation 20001–20020; evaluation seeds are accepted only from the frozen job lists and never in a dry run. | Test |
-| FR-13 | Main | The Phase C and v3 job lists are frozen by sha256; a tampered list is refused; the generators reproduce them byte for byte; the Kaggle runners refuse invalid command lines. | Test |
-| FR-14 | Main | Car delay is junction-zone control delay E3 (200 m zone) and tram delay uses the same tracker; arrivals come only from the SUMO tripinfo file. | Test |
-| FR-15 | Main | An episode is gridlocked iff arrived cars < 0.9 × scheduled cars, where scheduled = the vehicle count of the episode's demand file (Definition A). | Test |
-| FR-16 | Main | RL candidate selection keeps only eligible models (not collapsed, 0 validation gridlocks, 0 collisions and teleports), keeps the non-dominated ones, cuts to at most 3 by validation car delay, and flags alternation-like and collapsed models. | Test |
-| FR-17 | Main | "X dominates Y" is tested as C1 ∧ C2 ∧ C3 (paired car-delay CI upper bound < +0.5 s, paired tram-delay CI upper bound < 0, gridlocks of X ≤ Y) with paired t intervals at level 1 − 0.05/k; Clopper–Pearson 95 % intervals, seed robustness and the failure criteria are reported. | Test |
-| FR-18 | Main | The v3 analysis stops and writes nothing if its input is incomplete or inconsistent (missing, duplicate or extra unit, wrong episode count, wrong seed, wrong job-list hash, tampered file, dry-run output, baseline rows different from Phase C). | Test |
-| FR-19 | Main | The replay export writes one folder per episode as specified by replay contract v1.1 (`manifest.json`, `vehicles.csv.gz`, `signals.csv.gz`, `events.csv`, `metrics.json`), valid against the JSON Schemas, with matching sha256 values, signals every 1 s, a 21-character state string and only lanes that exist in `network.json`. | Test |
-| FR-20 | Main | Every `metrics.json` field is collected live in the recorded episode; the `stored_comparison` block compares it with the stored study CSV, and any mismatch fails the export. | Test |
-| FR-21 | Main | The Unity viewer loads `replay/network/` and a replay folder, maps SUMO coordinates to Unity (`unity_x = x − origin_x`, `unity_z = y − origin_y`), draws lanes, vehicles and one signal head per link, moves vehicles continuously along their lane shapes with headings that follow the motion, and marks a replay whose sha256 check fails as FAILED. | Test |
-| FR-22 | Main | In played-back replays a vehicle enters a link's junction lane only while that link shows `G`, `g` or `y`. | Test |
-| FR-23 | Main | The viewer offers play/pause, speeds 1x/5x/20x/60x, a time slider, a demo chooser listing every replay folder under `replay/demo/`, and watch and free-fly camera modes. | Demonstration |
-| FR-24 | Legacy | The ambulance priority rule (action mode) overrides the controller's action with the ambulance's protected-green phase without writing the signal directly; a tram request is postponed while an ambulance is served. | Demonstration |
-| FR-25 | Legacy | The legacy single-junction environment (`rl/tls_env.py`) runs yellow 3 s at every transition, respects min green 10 s and max green through its masks, and computes zone pressure equal to sumo-rl's pressure at zone 0 m. | Test |
+| FR-01 | Main | Simulate the junction with the T3 tram in SUMO 1.27.1 on `sumo/v2s/` (car speed limits 50 km/h). | Test |
+| FR-02 | Main | Provide the plan as two SUMO programs (main with U-turn links, sensitivity without) with P1–P4 and PT, and no conflicting moving links in any state. | Test |
+| FR-03 | Main | P1–P4 greens last 8 s to their maximum (55/45/30/30 s); decisions only in green, at 8 s then every 5 s, the last step ending exactly at the maximum. | Test, Demonstration |
+| FR-04 | Main | Every phase change runs yellow 3 s then all-red 3 s, with no decision in the transition. | Test, Demonstration |
+| FR-05 | Main | A tram is detected within 100 m; PT only while detected, 8–30 s; after a 30 s cap PT waits until another phase is served. | Test, Demonstration |
+| FR-06 | Main | A tram stopped within 12 m with ≥ 60 s wait forces PT at the next decision, with precedence over every other rule. | Test |
+| FR-07 | Main | Municipal replica: cyclic P1→P4, skip empty phases, gap-based extension, PT on detection after 8 s; frozen g_p = 3 s, d_det = 20 m. | Test, Demonstration |
+| FR-08 | Main | Fixed-time (55/45/30/30 s, PT on detection) and MP+pTSP (headlink, proactive PT, D = 100 m) baselines. | Demonstration |
+| FR-09 | Main | Max-red rule (R_p = 159/169/184/184 s) enforced for RL only; shadow mode for baselines. | Test, Demonstration |
+| FR-10 | Main | v2 RL: masked DQN, Discrete(5), 31 features, pre-registered mask, reward (−in − backlog − 29·n_tram)/12.9444, 200 000 steps, valid-only exploration. | Test, Demonstration |
+| FR-11 | Main | v3: a max-red-forced green is extended with the replica's test; with the flag off it equals v2; seeds 5101–5116. | Test |
+| FR-12 | Main | Disjoint seed sets enforced in code; evaluation seeds only from frozen job lists, never in a dry run. | Test |
+| FR-13 | Main | Job lists frozen by sha256; tampered lists refused; generators reproduce them byte for byte. | Test |
+| FR-14 | Main | Car delay = junction-zone control delay E3 (200 m); tram delay from the same tracker; arrivals from tripinfo. | Test |
+| FR-15 | Main | Gridlock iff arrived cars < 0.9 × the demand file's vehicle count (Definition A). | Test |
+| FR-16 | Main | Candidate selection: eligible, non-dominated, at most 3 by validation car delay; collapsed models flagged. | Test |
+| FR-17 | Main | Dominance = C1 ∧ C2 ∧ C3 with paired t intervals at 1 − 0.05/k; Clopper–Pearson, seed robustness and failure criteria reported. | Test |
+| FR-18 | Main | The v3 analysis writes nothing if its input is incomplete or inconsistent. | Test |
+| FR-19 | Main | Replay export per contract v1.1, schema-valid, sha256-matched, 1 s signals, only network lanes. | Test |
+| FR-20 | Main | Every `metrics.json` field is collected live; a mismatch with the study CSV fails the export. | Test |
+| FR-21 | Main | Viewer loads network and replay, maps SUMO to Unity coordinates, draws lanes, vehicles and signal heads, moves vehicles along lane shapes, marks a failed sha256 check FAILED. | Test |
+| FR-22 | Main | In playback a vehicle enters a junction lane only on `G`, `g` or `y`. | Test |
+| FR-23 | Main | Viewer: play/pause, speeds 1x/5x/20x/60x, time slider, demo chooser, watch and free-fly cameras. | Demonstration |
+| FR-24 | Legacy | Ambulance priority rule (action mode) overrides the controller's action without writing the signal; trams are postponed while an ambulance is served. | Demonstration |
+| FR-25 | Legacy | Legacy environment `rl/tls_env.py`: yellow 3 s, min green 10 s, max green via masks, zone pressure equal to sumo-rl's. | Test |
 
 ## 3.3 Non-functional requirements
 
-**Table 5.** Non-functional requirements (source: `docs/REQUIREMENTS.md` §2). All are in the main
+**Table 5.** Non-functional requirements, condensed (source: `docs/REQUIREMENTS.md` §2); all main
 study scope.
 
 | ID | Requirement (condensed) | Verification |
 |---|---|---|
-| NFR-01 | Simulation and evaluation are deterministic: the golden regression (actuated(y3+skip), 1x, seed 42, 08:00–09:00, with trams) gives 821 arrivals (± 0), tram delay 20.65 s (± 0.05) and E3 8.73 s (± 0.05); evaluation entry points stop if it fails. | Test |
-| NFR-02 | Before results from a platform are used, that platform reproduces the golden regression; simulation and baseline episodes are identical across the platforms used (macOS arm64 reference, Kaggle Linux x86_64; Windows checked for the golden run). | Test, Demonstration |
-| NFR-03 | RL training is deterministic on one platform (same seed → identical logs and policy hashes, also after kill-and-resume); all models of a study come from one platform. | Demonstration |
-| NFR-04 | Frozen artifacts are reproducible byte for byte: frozen job lists and reference files match their recorded sha256, and the analysis code reproduces the committed Phase C outputs and selection. | Test |
-| NFR-05 | Files whose sha256 is recorded are stored byte-exact (no line-ending conversion on checkout). | Test, Inspection |
-| NFR-06 | Text I/O of the golden run, the replay exporters and the tests is UTF-8 regardless of the OS locale (for example cp1254 on a Turkish Windows). | Demonstration |
-| NFR-07 | Installation on Windows is possible despite the 260-character path limit (long paths enabled, or a short clone path such as `C:\bl`). | Inspection |
-| NFR-08 | Only free tooling is needed: SUMO, the Python packages in `rl/requirements-lock.txt`, CPU only, Kaggle's free CPU notebooks, and Unity 6000.3.9f1 under a Unity Student licence. | Inspection |
-| NFR-09 | The study fits its compute budget: 9.1 s per evaluation episode in one process (12.2–23.0 s with 8 in parallel), peak memory 326 MB, median 66.0 min per 200 000-step training run (Mac); a Kaggle runner starts a run only if it fits the 12 h session with a margin. | Analysis |
-| NFR-10 | Every real-world value carries its source, retrieval date and verification status; missing values stay null; results that depend on synthetic or nominal inputs are labelled PROVISIONAL (3x is the "3x demand stress test"). | Inspection |
+| NFR-01 | Deterministic: the golden regression gives 821 arrivals, tram delay 20.65 s and E3 8.73 s; evaluation stops if it fails. | Test |
+| NFR-02 | A platform reproduces the golden regression before its results are used; episodes are identical across macOS, Kaggle (and Windows for the golden run). | Test, Demonstration |
+| NFR-03 | RL training is deterministic on one platform, also after kill-and-resume; all models of a study come from one platform. | Demonstration |
+| NFR-04 | Frozen artifacts match their sha256; the analysis reproduces the Phase C outputs byte for byte. | Test |
+| NFR-05 | Hashed files are stored byte-exact (no line-ending conversion). | Test, Inspection |
+| NFR-06 | Text I/O is UTF-8 regardless of the OS locale. | Demonstration |
+| NFR-07 | Windows installation works despite the 260-character path limit. | Inspection |
+| NFR-08 | Only free tooling is needed. | Inspection |
+| NFR-09 | The study fits its measured compute budget; a Kaggle run starts only if it fits the 12 h session. | Analysis |
+| NFR-10 | Every real-world value has source, date and status; synthetic-input results are PROVISIONAL ("3x demand stress test"). | Inspection |
 
 ## 3.4 Changes from the midterm requirements
 
 The final list replaces the midterm's FR-1–FR-7 and NFR-1–NFR-5 [24], because the real-plan study
-changed the phases, the baselines and the agent (Table 2). Table 6 maps each one; two planned viewer
-targets were not carried over.
-
-**Table 6.** Midterm requirements and their final counterparts.
-
-| Midterm | Midterm requirement (short) | Final counterpart |
-|---|---|---|
-| FR-1 | Compare actuated, Max-Pressure and DQN under matched demand and seeds | FR-07, FR-08, FR-10, FR-12, FR-17 |
-| FR-2 | Phase timing and bounded ambulance/tram priority through valid actions | FR-03–FR-06, FR-09; ambulance: FR-24 (Legacy) |
-| FR-3 | Record local delay, queues, arrivals and unfinished traffic with metadata | FR-14, FR-15, FR-19, FR-20 |
-| FR-4 | Run 1×–3× demand scenarios and scheduled ambulance arrivals | Densities are part of the study design (Section 5); ambulances: FR-24 (Legacy) |
-| FR-5 | Export and validate replay files | FR-19, FR-20 |
-| FR-6 | Viewer: load an episode, play/pause, restart and speed controls | FR-21, FR-23 (a time slider; no separate restart control is stated) |
-| FR-7 | Viewer: vehicle types, signals and the episode's recorded metrics | FR-21 (vehicles and one signal head per link). A metrics display is not stated in FR-21–FR-23 |
-| NFR-1 | Preserve configuration, seed, model and commit identifiers | FR-13, FR-19, NFR-04 |
-| NFR-2 | Preserve 3 s yellow and 3 s all-red | FR-04 |
-| NFR-3 | Car delay in the 200 m approach zone | FR-14 |
-| NFR-4 | Viewer preserves times and placement (planned: ≤ 0.1 m position error) | FR-21, FR-22 (path continuity, lane keeping, junction entry on green). The 0.1 m target is not a final requirement |
-| NFR-5 | Viewer rejects invalid files (planned: ≥ 30 frames/s at 1080p) | FR-21 (a replay with a failed sha256 check is marked FAILED). The frame-rate target is not a final requirement and was not measured |
+changed the phases, the baselines and the agent (Table 2). The comparison runs (midterm FR-1) map to
+FR-07, FR-08, FR-10, FR-12 and FR-17; timing and priority (FR-2) to FR-03–FR-06 and FR-09; metrics
+(FR-3) to FR-14, FR-15, FR-19 and FR-20; replay export (FR-5) to FR-19 and FR-20; the viewer (FR-6,
+FR-7) to FR-21 and FR-23; identifiers, transitions and the 200 m zone (NFR-1–NFR-3) to FR-13, FR-04,
+FR-14 and NFR-04. Ambulances (FR-2, FR-4) remain only as FR-24 (Legacy). Not carried over: a separate
+restart control and a metrics display in the viewer, the planned ≤ 0.1 m position error (midterm
+NFR-4; FR-21 and FR-22 check path continuity and junction entry instead) and the planned ≥ 30
+frames/s at 1080p (NFR-5; not measured).
 
 ## 3.5 What the requirements do not cover
 
@@ -423,28 +412,28 @@ evaluation; GitHub holds `main`, `real-plan-study` and `kaggle-runs`.
 `docs/DESIGN_DECISIONS.md` records 16 decisions, each with context, the chosen option, at least two
 alternatives compared on the same criteria, rationale and consequences. An alternative is labelled
 **considered** (documented as considered or tried before the decision, or confirmed by the team lead)
-or **retrospective** (not evaluated then; listed only for comparison). Table 7 summarizes them.
+or **retrospective** (not evaluated then; listed only for comparison). Table 6 summarizes them.
 
-**Table 7.** Key design decisions (source: `docs/DESIGN_DECISIONS.md`).
+**Table 6.** Key design decisions (source: `docs/DESIGN_DECISIONS.md`).
 
-| ID | Decision | Chosen | Alternatives (label) | Main reason for the choice |
+| ID | Decision | Chosen | Alternatives (label) | Main reason |
 |---|---|---|---|---|
-| D-01 | Traffic simulator | SUMO 1.27.1 via TraCI | CityFlow (considered); PTV Vissim (retrospective) | Tram and public-transport modelling, the TraCI and sumo-rl ecosystem, OSM network import; open source, while Vissim has commercial licences |
-| D-02 | RL algorithm | Masked DQN (Stable-Baselines3) | PPO / Maskable PPO (retrospective); A2C (retrospective) | Most common RL method in signal control [17]; off-policy replay suits a CPU-only budget; reused from the final configuration for continuity |
-| D-03 | How constraints reach the agent | Action mask inside DQN | Silent action override (considered); reward penalty (considered) | The override corrupted off-policy learning, and a penalty cannot guarantee rules such as max green |
-| D-04 | Baselines | Municipal replica + MP+pTSP (headlink) + fixed-time reference | SUMO-generated actuated programs; MP+pTSP `full` mode; reactive MP+TSP (all considered) | The replica is what the study question asks for; MP+pTSP was the best tuned classical controller before; `headlink` was chosen by the pre-registered tuning rule |
-| D-05 | Max-red guarantee | RL only; baselines in shadow mode | No guarantee (v1); max-red for every controller (both considered) | RL starved a one-lane approach in Phase B v1 (164/192 health episodes gridlocked); the baselines already have structural guarantees and are frozen |
-| D-06 | Green started by max-red (v3) | Actuated with the replica's extension test | 8 s minimum then free control (v2, considered); hold to max green (retrospective) | Reuses a frozen rule and adds no tuned parameter; exploratory only |
-| D-07 | RL reward | v2: −in − backlog − 29·n_tram | v1: out − in − 29·n_tram (considered); movement pressure, PressLight style (considered) | Each change answers a diagnosed v1 failure (blocked exits raised `out`; the insertion backlog was invisible) |
-| D-08 | Exploration | Masked ε-greedy (`eps` arm) | `faithful` arm (considered); unmasked ε-greedy with replacement (retrospective) | The earlier mask had disabled exploration after warm-up; the ε schedule works only if exploration happens |
-| D-09 | Decision timing | Green-only decisions, first at 8 s, then every 5 s | Decisions inside transitions; fixed 5 s steps with a 10-step counter (both considered) | No decision lands in a transition with a stale observation; uses the plan's 8 s minimum |
-| D-10 | Statistical rule | Paired t intervals, Bonferroni over candidates, dominance = C1 ∧ C2 ∧ C3 | Unpaired means; one weighted composite score (both retrospective) | Same rule as the earlier studies; every controller runs on the same seeds and windows, so the comparison is paired |
-| D-11 | Gridlock definition | Definition A (per-episode demand count, 0.9 rule) | Definition B (considered); arrival fraction only (retrospective) | An audit found A to be the canonical definition of every v2s study; 21 060 stored episodes recomputed, 0 reclassified |
-| D-12 | Experimental method | Pre-registration before any run; later work labelled exploratory | Post-hoc design only (considered, used for v3); tuning after test results (retrospective) | Makes clear that the negative primary result was not shaped by the outcome [11] |
-| D-13 | Compute platform | Kaggle CPU notebooks (free) | Own MacBook; Azure for Students; Oracle Cloud Always Free (all considered) | Free, available and reproduces the Mac references byte for byte; the MacBook was needed for other work; the Azure sign-up was rejected; Kaggle was simpler than Oracle |
-| D-14 | Cross-platform determinism | One platform per study + determinism gate + CPU check per session | Mix Mac and Kaggle models; Kaggle-only torch determinism settings (both considered) | Training differs between Mac and Kaggle at float level; the gate stops a session that would mix results |
-| D-15 | Visualisation client | Unity 6000.3.9f1 | SUMO-GUI; web viewer with three.js (both retrospective) | Planned from the start; two team members worked on Unity from the start |
-| D-16 | Simulation → viewer link | Recorded replay folders, contract v1.1 (JSON + gzip CSV, JSON Schema, sha256 manifest) | Live TraCI streaming; SUMO FCD output files (both retrospective) | Recording does not change the study; each replay can be validated on its own; the viewer needs no SUMO installation |
+| D-01 | Simulator | SUMO 1.27.1 via TraCI | CityFlow (considered); PTV Vissim (retrospective) | Tram modelling, TraCI/sumo-rl ecosystem, OSM import; open source |
+| D-02 | RL algorithm | Masked DQN (Stable-Baselines3) | PPO / Maskable PPO; A2C (both retrospective) | Most common RL method in signal control [17]; off-policy replay suits a CPU budget; continuity |
+| D-03 | Constraints to the agent | Action mask inside DQN | Silent override; reward penalty (both considered) | The override corrupted off-policy learning; a penalty cannot guarantee max green |
+| D-04 | Baselines | Replica + MP+pTSP (headlink) + fixed-time | Generated actuated programs; MP+pTSP `full`; reactive MP+TSP (considered) | The study question asks for the replica; MP+pTSP was the best earlier controller; `headlink` chosen by the tuning rule |
+| D-05 | Max-red guarantee | RL only; baselines in shadow mode | None (v1); for every controller (both considered) | RL starved a one-lane approach in v1 (164/192 gridlocked); baselines have structural guarantees and are frozen |
+| D-06 | Green forced by max-red (v3) | Actuated with the replica's test | 8 s then free (v2, considered); hold to max (retrospective) | Reuses a frozen rule, no new parameter; exploratory only |
+| D-07 | RL reward | v2: −in − backlog − 29·n_tram | v1 out − in − 29·n_tram; PressLight pressure (both considered) | Each change answers a diagnosed v1 failure |
+| D-08 | Exploration | Masked ε-greedy (`eps`) | `faithful` (considered); unmasked ε-greedy (retrospective) | The earlier mask had disabled exploration after warm-up |
+| D-09 | Decision timing | Green only, at 8 s then every 5 s | Inside transitions; 10-step counter (both considered) | No decision in a transition with a stale observation |
+| D-10 | Statistics | Paired t, Bonferroni, C1 ∧ C2 ∧ C3 | Unpaired means; composite score (both retrospective) | Same seeds and windows for all, so the comparison is paired |
+| D-11 | Gridlock definition | Definition A | Definition B (considered); arrival fraction (retrospective) | Canonical in every v2s study; 21 060 episodes recomputed, 0 reclassified |
+| D-12 | Method | Pre-registration; later work exploratory | Post-hoc only (considered, used for v3); tuning after test (retrospective) | The negative result was not shaped by the outcome [11] |
+| D-13 | Compute | Kaggle CPU notebooks | Own MacBook; Azure for Students; Oracle Always Free (all considered) | Free, available, byte-identical to the Mac references; MacBook busy; Azure sign-up rejected |
+| D-14 | Determinism | One platform per study + gate + CPU check | Mixed Mac/Kaggle models; torch determinism flags (both considered) | Training differs between platforms at float level |
+| D-15 | Viewer | Unity 6000.3.9f1 | SUMO-GUI; three.js web viewer (both retrospective) | Planned from the start; two members worked on Unity |
+| D-16 | Simulation → viewer | Recorded replays, contract v1.1 | Live TraCI streaming; SUMO FCD output (both retrospective) | Does not change the study; each replay is validated alone; no SUMO needed in the viewer |
 
 Three trade-offs of these decisions matter for the results in Section 6:
 
@@ -463,26 +452,23 @@ Three trade-offs of these decisions matter for the results in Section 6:
 the repository; *observed* entries are not named there, but the files were checked against them (no
 conformance claim).
 
-**Table 8.** Standards and conventions (source: `docs/STANDARDS.md`).
+**Table 7.** Standards and conventions (source: `docs/STANDARDS.md`).
 
 | # | Standard / convention | Kind | Where it is applied |
 |---|---|---|---|
-| 1 | UML 2.5 (OMG; current revision 2.5.1) | Stated | Component, sequence, deployment and activity diagrams (`docs/uml/`, rendered with PlantUML 1.2026.10) |
-| 2 | Style of ISO/IEC/IEEE 29148 (no conformance claim) | Observed | Numbered "shall" requirements with source and verification method, plus a traceability matrix |
-| 3 | SHA-256 (FIPS 180-4) | Stated | Replay manifests, frozen job lists, model hashes, reference manifests |
-| 4 | JSON Schema, draft 2020-12 | Stated | Normative definition of every replay file (`replay/schema/`) |
-| 5 | JSON (RFC 8259) | Observed | Manifests, metrics, network export, job lists |
-| 6a | CSV (RFC 4180) | Observed | Replay tables and most result CSVs (CRLF line ends) |
-| 6b | RFC 4180-style CSV with LF line ends | Observed | Analysis outputs, a deliberate deviation so that the files are byte-exact on every OS |
-| 7 | gzip (RFC 1952) | Observed | `vehicles.csv.gz`, `signals.csv.gz` |
-| 8 | UTF-8 (RFC 3629) | Stated | Text I/O regardless of the OS locale (NFR-06) |
-| 9 | Byte-exact storage of hashed files (git `-text`) | Stated | Replays, frozen study files, hashed inputs (NFR-05) |
-| 10 | BibTeX | Stated | Literature references (`thesis/literature/references.bib`) |
-| 11 | Pre-registration [11] | Stated | Real-plan study and earlier protocols, committed before runs (D-12) |
-| 12 | ITE red clearance interval (RP-040B) | Stated | The 3 s all-red was derived earlier with r = (W + L) / v; in the real-plan study yellow 3 s and all-red 3 s are assumptions, because the municipal plan gives neither |
-| 13 | UTM projection, zone 36N (via SUMO netconvert) | Stated | Network coordinates and the SUMO → Unity mapping |
-| 14 | Requirement IDs FR-nn / NFR-nn and `@pytest.mark.req(...)` markers | Stated | Requirements and tests |
-| 15 | Data provenance fields (`value`, `source`, `retrieved`, `verified`) and the PROVISIONAL label | Stated | Every real-world value (NFR-10) |
+| 1 | UML 2.5 (OMG; revision 2.5.1) | Stated | Diagrams in `docs/uml/` (PlantUML 1.2026.10) |
+| 2 | Style of ISO/IEC/IEEE 29148 (no conformance claim) | Observed | "Shall" requirements with source, verification method and traceability |
+| 3 | SHA-256 (FIPS 180-4) | Stated | Replay manifests, job lists, model hashes, reference manifests |
+| 4 | JSON Schema 2020-12; JSON (RFC 8259) | Stated; observed | Replay files (`replay/schema/`); manifests, metrics, job lists |
+| 5 | CSV (RFC 4180; LF variant for analysis outputs); gzip (RFC 1952) | Observed | Replay tables and result CSVs; LF keeps analysis files byte-exact on every OS |
+| 6 | UTF-8 (RFC 3629) | Stated | Text I/O regardless of the OS locale (NFR-06) |
+| 7 | Byte-exact storage of hashed files (git `-text`) | Stated | Replays, frozen study files, hashed inputs (NFR-05) |
+| 8 | BibTeX | Stated | `thesis/literature/references.bib` |
+| 9 | Pre-registration [11] | Stated | Real-plan study and earlier protocols (D-12) |
+| 10 | ITE red clearance interval (RP-040B) | Stated | The 3 s all-red was derived earlier with r = (W + L) / v; in the real-plan study yellow 3 s and all-red 3 s are assumptions, because the plan gives neither |
+| 11 | UTM zone 36N (via netconvert) | Stated | Network coordinates and the SUMO → Unity mapping |
+| 12 | IDs FR-nn / NFR-nn, `@pytest.mark.req(...)` | Stated | Requirements and tests |
+| 13 | Provenance fields (`value`, `source`, `retrieved`, `verified`), PROVISIONAL label | Stated | Every real-world value (NFR-10) |
 
 No coding style standard (no linter configuration), semantic versioning, or security,
 accessibility or quality-management standard is claimed.
@@ -509,15 +495,15 @@ conflicting green pairs in every phase and transition (`sumo/data/real_signal_pl
 approach phase. In the **sensitivity scenario** (`tls_real_plan.add.xml`) they stay red, and every trip
 that uses one is removed (12 / 24 / 36 trips at 1x / 2x / 3x; `demand/uturn_removed.csv`). The plan
 gives the phase structure, the 8 s minimum green and the maximum greens. The study fixed the items in
-Table 9 before any run and labels each one as an assumption.
+Table 8 before any run and labels each one as an assumption.
 
-**Table 9.** Signal plan values that the municipal plan does not give, and the values used
+**Table 8.** Signal plan values that the municipal plan does not give, and the values used
 (source: PREREGISTRATION §2).
 
 | Item | Value used | Status |
 |---|---|---|
 | Yellow | 3 s | Assumption (project value from ITE practice) |
-| All-red | 3 s | Assumption (derived earlier with the ITE clearance formula; Table 8, item 12) |
+| All-red | 3 s | Assumption (derived earlier with the ITE clearance formula; Table 7, item 10) |
 | PT (tram phase) minimum green | 8 s | Assumption (plan: "on demand", no limits) |
 | PT end | When no tram is in the 100 m detection zone; cap 30 s | Assumption |
 | U-turn links | Green with their approach phase (main) or red (sensitivity) | Assumption, tested both ways |
@@ -571,9 +557,9 @@ Three classical controllers are in `rl/real_plan_study/rp_controllers.py` (PRERE
 **Tuning.** The replica (g_p ∈ {2, 3, 4, 5} s × d_det ∈ {20, 40, 60} m) and Max-Pressure (headlink,
 full) were tuned on validation seeds 101/102 × both windows × 1.5x/2x = 8 episodes per configuration
 (`TUNING.md`, `rp_tune_select.py`). The rule chose the lowest mean car delay among configurations with
-0 validation gridlocks. No evaluation seed was used (Table 10).
+0 validation gridlocks. No evaluation seed was used (Table 9).
 
-**Table 10.** Baseline tuning on the validation set (8 episodes per configuration; source:
+**Table 9.** Baseline tuning on the validation set (8 episodes per configuration; source:
 `TUNING.md`, "Selection set").
 
 | Configuration | Car delay (s) | Tram delay (s) | Gridlocks | Selected |
@@ -643,7 +629,7 @@ to its maximum green. v3 trained 16 eps models (seeds 5101–5116), evaluated on
 
 ## 5.4 Experimental protocol
 
-**Table 11.** Seeds and their roles (PREREGISTRATION §7, Amendments 1 and 5). A seed-novelty script
+**Table 10.** Seeds and their roles (PREREGISTRATION §7, Amendments 1 and 5). A seed-novelty script
 confirmed before the study that none of the new seeds had been used in any earlier result.
 
 | Role | Seeds | Used for |
@@ -716,7 +702,7 @@ invariant culture, so a Turkish OS locale does not break parsing. Appendix B des
 
 ## 5.7 Code organisation
 
-**Table 12.** Main code locations in the project repository [22].
+**Table 11.** Main code locations in the project repository [22].
 
 | Path | Content |
 |---|---|
@@ -741,7 +727,7 @@ All pytest tests run with `python -m pytest -q` from the repository root, inside
 *integration* test uses several modules, a subprocess, SUMO, committed data or the Unity editor; an
 *end-to-end* test runs a whole chain from input to final output.
 
-**Table 13.** Automated test inventory (source: `docs/REQUIREMENTS.md` §3).
+**Table 12.** Automated test inventory (source: `docs/REQUIREMENTS.md` §3).
 
 | Test file | Tests | What it verifies | Type |
 |---|---|---|---|
@@ -785,7 +771,7 @@ per-second signal checks → replay export with validation. It asserts exit code
 `validate_replay.py` VALID; no `stored_comparison` mismatch; the demo metrics (replica 24.21 s car
 delay, 2.57 s tram delay, 944 of 966 arrivals; v3_eps_5107 50.22 s, 4.17 s, 937 of 966); byte-identical
 `events.csv`, `metrics.json` and decompressed vehicle and signal files; every green within its limits
-(PT 8–30 s is an assumption, Table 9). Runtime on the reference Mac: 20.0 s and 27.3 s. Limit: one
+(PT 8–30 s is an assumption, Table 8). Runtime on the reference Mac: 20.0 s and 27.3 s. Limit: one
 seed and window at 2x, main scenario; the sensitivity scenario, 1x, 3x, fixed-time and MP+pTSP have no
 end-to-end test.
 
@@ -798,48 +784,34 @@ synthetic runner output to its result files, without simulation.
 
 ## 6.3 Requirement→test traceability
 
-Table 14 condenses the matrix in `docs/REQUIREMENTS.md` §4. "e2e" = `test_e2e_realplan.py`;
+Table 13 condenses the matrix in `docs/REQUIREMENTS.md` §4. "e2e" = `test_e2e_realplan.py`;
 "Demonstration", "Inspection" and "Analysis" follow `docs/STANDARDS.md`.
 
-**Table 14.** Requirement→test traceability (condensed).
+**Table 13.** Requirement→test traceability (condensed; rows with the same evidence are merged).
 
 | Req. | Automated tests | Other verification |
 |---|---|---|
-| FR-01 | e2e; `test_replay_validation`; Unity scene/replay tests | — |
-| FR-02 | e2e; `test_realplan_static` | — |
-| FR-03 | e2e; `test_v3` (gap-out, max green); `test_replay_validation` (green limits) | Demonstration: `rp_verify.py`, 0 min/max-green violations |
-| FR-04 | e2e; `test_realplan_static`; `test_replay_validation` (Y3+AR3) | Demonstration: `rp_verify.py`, 0 G→r without yellow |
-| FR-05 | e2e; `test_replay_validation` | Demonstration: `rp_verify.py`, 0 PT starts without detection |
+| FR-01, FR-02 | e2e; `test_replay_validation`; `test_realplan_static`; Unity scene tests | — |
+| FR-03–FR-05 | e2e; `test_v3`; `test_realplan_static`; `test_replay_validation` (green limits, Y3+AR3) | Demonstration: `rp_verify.py`, 0 min/max-green, G→r and PT-start violations |
 | FR-06 | `test_v3` (tram-force precedence) | — |
-| FR-07 | e2e; `test_v3` (replica parameters, gap-out) | Demonstration: `rp_verify.py`; baseline invariance 112/112 |
-| FR-08 | — | Demonstration: `rp_verify.py`; baselines byte-identical in v3 |
-| FR-09 | e2e; `test_v3` (deferral, enforcement) | Demonstration: `rp_v2_tests.py` 22/22 (R = 159/169/184/184) |
-| FR-10 | e2e; `test_v3` (mask); `test_v3_jobs` | Demonstration: σ_v2 = 12.9444, 0 invalid greedy actions |
+| FR-07, FR-08 | e2e; `test_v3` (replica parameters, gap-out) | Demonstration: `rp_verify.py`; baseline invariance 112/112; baselines byte-identical in v3 |
+| FR-09, FR-10 | e2e; `test_v3` (deferral, enforcement, mask); `test_v3_jobs` | Demonstration: `rp_v2_tests.py` 22/22; σ_v2 = 12.9444, 0 invalid greedy actions |
 | FR-11 | e2e; 11 tests in `test_v3`, `test_analyze_v3`, `test_v3_jobs` | — |
-| FR-12 | e2e; 10 seed-guard tests (Phase C, v3) | — |
-| FR-13 | 12 frozen-job tests (hash, tamper, regeneration) | — |
-| FR-14 | e2e; golden e2e | — |
-| FR-15 | e2e; `test_replay_validation` (gridlock Definition A) | — |
-| FR-16 | 6 selection tests (Phase C, v3) | — |
-| FR-17 | 9 statistics tests (paired CI, Clopper–Pearson, C1–C3, failure criteria) | — |
-| FR-18 | 13 input-guard tests in `test_analyze_v3` | — |
-| FR-19 | e2e; `test_replay_validation`; Unity | — |
-| FR-20 | e2e; `test_replay_validation` (stored comparison) | — |
-| FR-21 | Unity: path, heading, boxes, integrity | — |
-| FR-22 | Unity: junction entry only on green/yellow | — |
+| FR-12, FR-13 | e2e; 10 seed-guard and 12 frozen-job tests (hash, tamper, regeneration) | — |
+| FR-14, FR-15 | e2e; golden e2e; `test_replay_validation` (gridlock Definition A) | — |
+| FR-16–FR-18 | 6 selection, 9 statistics and 13 input-guard tests | — |
+| FR-19, FR-20 | e2e; `test_replay_validation` (incl. stored comparison); Unity | — |
+| FR-21, FR-22 | Unity: path, heading, boxes, integrity, junction entry on green/yellow | — |
 | FR-23 | — | Demonstration: viewer controls (`unity/README.md`) |
 | FR-24 (Legacy) | — | Demonstration: `test_ambulance_final.py`; FINAL_AUDIT item 5 |
 | FR-25 (Legacy) | `test_legacy_env_script`; `rl/test_h.py` (smoke; xfail on Windows) | — |
-| NFR-01 | e2e; golden e2e | — |
+| NFR-01, NFR-04 | e2e; golden e2e; 7 hash and byte-for-byte reproduction tests | — |
 | NFR-02 | golden e2e; `test_portability` | Demonstration: Kaggle byte-identical check; Windows runs (e2e re-run pending) |
 | NFR-03 | — | Demonstration: determinism and kill-and-resume tests |
-| NFR-04 | e2e; 7 hash and byte-for-byte reproduction tests | — |
 | NFR-05 | 6 hash, EOL and replay tests; Unity integrity | Inspection: `.gitattributes` |
 | NFR-06 | — | Demonstration: Turkish locale (macOS), cp1254 Windows |
-| NFR-07 | — | Inspection: `SETUP.md` |
-| NFR-08 | — | Inspection: lock file, Unity version, Student licence |
+| NFR-07, NFR-08, NFR-10 | — | Inspection: `SETUP.md`; lock file, Unity version, Student licence; provenance rules, PROVISIONAL headers |
 | NFR-09 | — | Analysis: `COMPUTE_ESTIMATE.md` |
-| NFR-10 | — | Inspection: provenance rules, PROVISIONAL headers |
 
 Gaps (`docs/REQUIREMENTS.md` §6): FR-08, FR-23 and FR-24 have no automated test; FR-03–FR-05 are
 checked live in one 2x episode per controller only; Unity tests run outside pytest; NFR-02 on Windows
@@ -868,7 +840,7 @@ confirmatory tests H1/H2 and their reverses were therefore not computed, and fai
 16 080 episodes, seeds 10001–10020 × both windows, all on the required Intel Xeon CPU. These results
 are descriptive and do not change the verdict.
 
-**Table 15.** Phase C, main scenario: car delay (E3) and tram delay, mean of 40 episodes for baselines;
+**Table 14.** Phase C, main scenario: car delay (E3) and tram delay, mean of 40 episodes for baselines;
 mean over the 16 per-model means for the RL arms (descriptive).
 
 | Density | Controller | Car E3 (s) | Tram delay (s) | Gridlock episodes | Models with 0 gridlocks |
@@ -919,10 +891,10 @@ is a hypothesis for a future, separately pre-registered study.
   in either scenario. Its car delay is higher by about 20–25 s at 1x and 2x, and at 3x by 44–59 s
   (versus replica) and 23–25 s (versus mp:headlink). Its tram delay does not differ at 1x and 2x (all
   CIs include 0). At 3x **the replica dominates v3_eps_5107** in both scenarios.
-- **Against v2.** v3 removed most v2 gridlocks (Table 16). Car delay fell by 84–197 s, but tram delay
+- **Against v2.** v3 removed most v2 gridlocks (Table 15). Car delay fell by 84–197 s, but tram delay
   rose by 3.7–9.7 s. v3 does not reach the baseline car delay.
 
-**Table 16.** v3 (16 models pooled) against v2 and the baselines, main scenario, seeds 20001–20020 ×
+**Table 15.** v3 (16 models pooled) against v2 and the baselines, main scenario, seeds 20001–20020 ×
 2 windows.
 
 | Density | v3_eps car E3 (s) | v3_eps tram (s) | v3_eps gridlocks | v2_eps gridlocks | replica car E3 / tram (s) | mp:headlink car E3 / tram (s) |
@@ -931,7 +903,7 @@ is a hypothesis for a future, separately pre-registered study.
 | 2x | 48.90 | 15.28 | 0/640 | 631/640 | 26.03 / 4.75 | 24.86 / 5.27 |
 | 3x | 92.94 | 13.65 | 91/640 (CP 95 % [0.116, 0.172]) | 640/640 | 37.19 / 3.86 | 73.11 / 5.50 |
 
-Baseline values differ slightly from Table 15 because the seeds differ. v3 safety: 0 collisions,
+Baseline values differ slightly from Table 14 because the seeds differ. v3 safety: 0 collisions,
 teleports, signal-check violations and internal collision warnings. **Forced-green diagnostics:** at
 1x, 99 % of forced greens ended by gap-out (median 8 s); at 3x, 57 % ended at maximum green (median
 30 s). The tram delay accrued during forced greens was not recorded, so it is not estimated.
@@ -948,7 +920,7 @@ teleports, signal-check violations and internal collision warnings. **Forced-gre
 # 7. Realistic Constraints and Ethics
 
 This section covers data provenance, cost, security, privacy, ethics and safety, accessibility and the
-use of AI tools. Table 17 gives a summary.
+use of AI tools. Table 16 gives a summary.
 
 ## 7.1 Data provenance: PROVISIONAL network and demand
 
@@ -962,7 +934,7 @@ input is labelled PROVISIONAL and is not presented as a real-world performance f
 - **Signal plan.** Phase structure, 8 s minimum green and per-phase maximum greens come from the
   municipal plan, sent by Antalya Büyükşehir Belediyesi, Trafik Şube Müdürlüğü, on 28.10.2026 in
   answer to our CİMER request of 01.10.2026 (`sumo/data/real_signal_plan/README.md`, image sha256
-  recorded). The values it does not give (Table 9) are assumptions fixed before any run.
+  recorded). The values it does not give (Table 8) are assumptions fixed before any run.
 - **Speed limits.** 50 km/h on the car edges, with a source for each street (Section 5.1).
 - **Tram timetable.** Weekday T3 Varsak→Müze times from the ANTALYAKART timetable page, retrieved
   2026-09-28 (`sumo/data/SOURCES.md`). For the opposite direction the retrieval date and verification
@@ -986,7 +958,7 @@ input is labelled PROVISIONAL and is not presented as a real-world performance f
   PROVISIONAL.
 - **Density levels.** 2x and 3x scale this synthetic base. 3x is the "3x demand stress test", never
   "rush hour", and every 3x car delay is reported with its gridlock share.
-- **Pedestrians.** Pedestrian groups 5–12 of the plan are not modelled (Table 9).
+- **Pedestrians.** Pedestrian groups 5–12 of the plan are not modelled (Table 8).
 
 **Consequence.** All results in Section 6.4 compare controllers under the same PROVISIONAL inputs.
 They show how the controllers rank in this model. They do not predict delays at the real junction.
@@ -1020,7 +992,7 @@ not apply (Section 4.1). The relevant risks are data integrity and the one cloud
   is not printed, logged or written to `.git/config` (`rl/cloud/README.md`).
 - **Model files.** Stable-Baselines3 models are unpickled Python objects, so they must only be loaded
   from the project's own repository or archive. The project loads only its own models, with recorded
-  hashes (Table 8, item 3).
+  hashes (Table 7, item 3).
 - **Deployment security (not addressed).** A real signal controller is critical infrastructure; its
   controller, detectors and links would need protection against tampering.
 
@@ -1085,7 +1057,7 @@ this report. All numerical results come from the repository's own runs and are t
 (Sections 5 and 6). The team reviewed the AI-assisted work, and the provenance rule of Section 7.1
 applies to it as to any other contribution.
 
-**Table 17.** Summary of realistic constraints.
+**Table 16.** Summary of realistic constraints.
 
 | Constraint | How the project handles it | Open point |
 |---|---|---|
@@ -1100,20 +1072,20 @@ applies to it as to any other contribution.
 
 ## 8.1 Assessment against the proposal's success criteria
 
-Table 18 assesses the four groups of success criteria of the proposal [23] (Section 1.2) one by one,
+Table 17 assesses the four groups of success criteria of the proposal [23] (Section 1.2) one by one,
 as the midterm report [24] promised. The general-traffic and transit criteria are assessed on the
 real-plan study, the project's final comparison, where the municipal replica (`replica:3:20`, fully
 actuated with proactive tram priority) takes the place of the proposal's "actuated baseline". The
 ambulance criterion can only be assessed on the Legacy studies, because the real-plan study has no
 ambulances; a Legacy result does not carry over to the real plan (Section 1.4).
 
-**Table 18.** Proposal success criteria, target by target.
+**Table 17.** Proposal success criteria, target by target.
 
 | Criterion (proposal) | Evidence | Result |
 |---|---|---|
-| 1a. Nominal (1x) car delay and queues ≥ 15 % better than the actuated baseline | Phase C: no eligible RL candidate (failure criterion (i)); v2_eps 124.6 s mean car E3 against 16.99 s for the replica (Table 15). v3_eps (exploratory): 36.76 s against 17.28 s (Table 16). Queue length was not a pre-registered metric. | **Not met.** RL is worse than the replica, not 15 % better. |
+| 1a. Nominal (1x) car delay and queues ≥ 15 % better than the actuated baseline | Phase C: no eligible RL candidate (failure criterion (i)); v2_eps 124.6 s mean car E3 against 16.99 s for the replica (Table 14). v3_eps (exploratory): 36.76 s against 17.28 s (Table 15). Queue length was not a pre-registered metric. | **Not met.** RL is worse than the replica, not 15 % better. |
 | 1b. Completed trips not more than 5 % lower | Not a pre-registered metric; arrivals enter only through the gridlock definition (< 90 % of scheduled vehicles). | **Not assessed** as stated. |
-| 1c. 2x and 3x: non-inferior delay (within 10 % or ± 0.5 s) and 0 gridlock | v2_eps gridlocks 634/640 at 2x and 640/640 at 3x (Table 15). v3_eps 0/640 at 2x but 91/640 at 3x, with car delay 20–25 s higher at 2x and 44–59 s higher at 3x than the replica's. | **Not met.** |
+| 1c. 2x and 3x: non-inferior delay (within 10 % or ± 0.5 s) and 0 gridlock | v2_eps gridlocks 634/640 at 2x and 640/640 at 3x (Table 14). v3_eps 0/640 at 2x but 91/640 at 3x, with car delay 20–25 s higher at 2x and 44–59 s higher at 3x than the replica's. | **Not met.** |
 | 2a. Ambulance halt time ≥ 60 % lower (< 1.0 s in hard scenarios) | Legacy only. First study (full network, 1x and 2x, 8 ambulances/h): 2.8–4.8 s with the rule off, 0.4–0.7 s on, for all three controllers, so every reduction is at least 75 %. Final-configuration study (1 920 episodes): ambulance zone time-loss lower by 6.7–10 s; the midterm reported 63.8–67.6 % lower time-loss [24]. The < 1.0 s aim for hard (red-window) scenarios is not assessed. | **Met in the Legacy environment** for halt time at 1x and 2x; hard-scenario aim **not assessed**; **not assessed** under the real plan. |
 | 2b. General traffic delay rises by no more than 15 % | Legacy: car E3 paired differences −0.28 to +0.15 s in the first study (except one gridlocked actuated episode at 2x) and ± 0.03 s in the final-configuration study. | **Met** (Legacy). |
 | 2c. At least three training seeds | The rule is a runtime layer; the final-configuration study used one trained RL model (V3bD_w30_mg60_s0) and one classical controller. | **Not met** as stated. |
@@ -1124,7 +1096,7 @@ ambulances; a Legacy result does not carry over to the real plan (Section 1.4).
 
 **Engineering objectives.** The four engineering objectives of Section 1.2 are met: the SUMO model
 with the municipal plan, the baselines and the masked DQN agent, the frozen evaluation pipeline on
-Kaggle, and the replay export with the Unity viewer exist and are covered by the tests in Table 14.
+Kaggle, and the replay export with the Unity viewer exist and are covered by the tests in Table 13.
 The gaps of Section 6.3 remain open.
 
 ## 8.2 Conclusions
@@ -1219,7 +1191,7 @@ on that platform.
 
 ## A.1 Requirements
 
-**Table 19.** Software required by the project.
+**Table 18.** Software required by the project.
 
 | Item | Version | Used for | Source of the pin |
 |---|---|---|---|
@@ -1349,7 +1321,7 @@ Folder** on the `ReplayPlayer` object and click **Reload**. There are 28 demos: 
 keep old keys; `high_3x` is the 3x demand stress test) and the 2 real-plan demos of Section 5.6.
 Playback: **Play / Pause**, speeds **1x 5x 20x 60x** and the time slider.
 
-**Table 20.** Camera controls of the viewer. **Tab** switches between the two modes; a help box in the
+**Table 19.** Camera controls of the viewer. **Tab** switches between the two modes; a help box in the
 top-right corner shows the keys of the current mode.
 
 | Watch mode (default) | Action | Free-fly mode | Action |
@@ -1372,7 +1344,7 @@ the `ReplayPlayer` Inspector shows a chosen second in the Scene view.
 
 ## B.4 Troubleshooting
 
-**Table 21.** Common problems and their fixes (from `SETUP.md` and `unity/README.md`).
+**Table 20.** Common problems and their fixes (from `SETUP.md` and `unity/README.md`).
 
 | Symptom | Cause | Fix |
 |---|---|---|
