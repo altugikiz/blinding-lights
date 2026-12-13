@@ -6,7 +6,7 @@ each one is applied and a file to check. Two kinds of entries are kept apart:
 - **Stated** — the repository itself declares or documents the standard or convention.
 - **Observed** — the repository does not name the standard, but its files were checked against it
   for this page (method given). Their wording (for example "follows the style of", "produced by …")
-  was set with Altuğ on 2026-12-13; none of them is a conformance claim beyond what is written.
+  is deliberately limited; none of them is a conformance claim beyond what is written.
 
 External pages were checked on 2026-12-13. The OMG and ISO pages refuse automated requests
 (HTTP 403), so their URLs are given as the official references but their text was not read.

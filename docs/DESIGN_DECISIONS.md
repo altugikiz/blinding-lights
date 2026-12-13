@@ -19,8 +19,7 @@ related requirements from [`REQUIREMENTS.md`](REQUIREMENTS.md). The UML diagrams
 
 **Sources.** Every statement cites a repository file (path and section), Altuğ's confirmation, or
 an official documentation page / a paper in `thesis/literature/references.bib` (BibTeX key). Text
-that could not be sourced would be marked **[CONFIRM: Altuğ]**; after Altuğ's confirmations of
-2026-12-13 no such item remains. A table cell that says *not checked*
+that could not be sourced is marked **[CONFIRM: Altuğ]**. A table cell that says *not checked*
 means nobody checked that point for this report, and no value was filled in for it. All external
 pages were read on **2026-12-13**.
 
@@ -65,6 +64,7 @@ External sources (official pages, read 2026-12-13):
 | X-CF | CityFlow docs, <https://cityflow.readthedocs.io/en/latest/introduction.html>, <https://cityflow.readthedocs.io/en/latest/roadnet.html>, <https://cityflow.readthedocs.io/en/latest/flow.html> |
 | X-CFGH | CityFlow repository, <https://github.com/cityflow-project/CityFlow> (Apache-2.0 licence) |
 | X-VISSIM | PTV Vissim, <https://www.ptvgroup.com/en/products/ptv-vissim> and <https://www.ptvgroup.com/en/products/ptv-vissim/pricing> |
+| X-SB3TIPS | Stable-Baselines3 docs, "Reinforcement Learning Tips and Tricks", section "Which algorithm should I use?", <https://stable-baselines3.readthedocs.io/en/master/guide/rl_tips.html> |
 | X-SB3 | Stable-Baselines3 docs, algorithms table, <https://stable-baselines3.readthedocs.io/en/master/guide/algos.html>; DQN <https://stable-baselines3.readthedocs.io/en/master/modules/dqn.html>; PPO <https://stable-baselines3.readthedocs.io/en/master/modules/ppo.html>; A2C <https://stable-baselines3.readthedocs.io/en/master/modules/a2c.html> |
 | X-MPPO | sb3-contrib docs, Maskable PPO, <https://sb3-contrib.readthedocs.io/en/master/modules/ppo_mask.html>; algorithm index <https://sb3-contrib.readthedocs.io/en/master/> |
 | X-ORACLE | Oracle Cloud Infrastructure docs, Always Free resources, <https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm> |
@@ -72,7 +72,7 @@ External sources (official pages, read 2026-12-13):
 | X-UNITY | Unity Student plan, <https://unity.com/products/unity-student> |
 | X-UTF | Unity Test Framework package page, <https://docs.unity.com/en-us/engine/current/manual/packages-list/packages-all/pack-core/com-unity-test-framework> |
 | X-THREE | three.js home page, <https://threejs.org/> ("JavaScript 3D Library") |
-| X-KAGGLE | Kaggle docs, Notebooks, <https://www.kaggle.com/docs/notebooks>, accessed 2026-12-13: "12 hours execution time for CPU/GPU sessions". The page body is rendered by JavaScript, and an automated fetch returned only the page title, so the quoted text is the one Altuğ read on the page (CONF). |
+| X-KAGGLE | Kaggle docs, Notebooks, <https://www.kaggle.com/docs/notebooks>, accessed 2026-12-13: "12 hours execution time for CPU/GPU sessions". The page body is rendered by JavaScript, and an automated fetch returned only the page title, so the quoted text could not be verified for this report: **[CONFIRM: Altuğ]**. |
 
 Papers are cited by their BibTeX key in `thesis/literature/references.bib`. The keys added for
 D-02 (`mnih2015human`, `genders2016using`, `ault2021resco`, `haydari2022drlits`,
@@ -113,8 +113,8 @@ T3 tram**, under the real municipal signal plan, with external controllers that 
 
 - **SUMO** (chosen). *Considered at the time* (CONF).
 - **CityFlow.** *Considered at the time* (CONF).
-- **PTV Vissim.** *Retrospective comparison (for this report).* (CONF: "Nothing else was
-  evaluated at the time.")
+- **PTV Vissim.** *Retrospective comparison (for this report).* That nothing else was evaluated at
+  the time: **[CONFIRM: Altuğ]**.
 
 | Criterion | SUMO | CityFlow | PTV Vissim |
 |---|---|---|---|
@@ -205,11 +205,15 @@ of the final configuration (PREREG §4a).
   outperform previously reported state-of-the-art algorithms in many cases" (`ault2021resco`).
 - **Reuse of past transitions on a CPU-only budget.** DQN is off-policy: it stores past
   transitions and reuses them through experience replay, and it uses a separate target network for
-  stability (`mnih2015human`; X-SB3 DQN). As a general property of the method families, off-policy
-  reuse of transitions is usually more sample-efficient than on-policy learning such as PPO, which
-  learns from freshly collected rollouts (CONF). This matters because training runs on free,
-  CPU-only Kaggle notebooks within a fixed budget (REQ NFR-08, NFR-09). This is a general property,
-  not a result measured in this project.
+  stability (`mnih2015human`; X-SB3 DQN). For discrete actions in a single process, the
+  Stable-Baselines3 documentation states that "DQN with extensions (double DQN, prioritized
+  replay, …) are the recommended algorithms" and that "DQN is usually slower to train (regarding
+  wall clock time) but is the most sample efficient (because of its replay buffer)" (X-SB3TIPS).
+  This matters because training runs on free, CPU-only Kaggle notebooks within a fixed budget
+  (REQ NFR-08, NFR-09). This is documented library guidance, not a result measured in this
+  project. Two limits apply: the same page names slower wall-clock training as the cost, and for
+  multiprocessed training it suggests trying PPO or A2C instead (X-SB3TIPS); and the project uses
+  SB3's vanilla DQN without the extensions the recommendation names (see the consequences below).
 - **Fit with the project design.** The actions are discrete phases (Discrete(5), PREREG §4a D1),
   which SB3's DQN supports (X-SB3 DQN); invalid actions are masked inside DQN (REQ FR-10; D-03);
   and the pre-registration fixes one algorithm in advance (PREREG §4a; D-12).
@@ -607,7 +611,7 @@ cannot change the verdict (`README.md` "Real-plan study").
 
 **Context.** Phase B needed 32 training runs of 200 000 steps and Phase C thousands of evaluation
 episodes (COMPUTE "Amendment 2/3 update", "Amendment 4 update"). Only free options were acceptable
-(CONF; REQ NFR-08).
+(REQ NFR-08).
 
 **Options.** All four were considered at the time (CONF).
 
@@ -618,11 +622,11 @@ episodes (COMPUTE "Amendment 2/3 update", "Amendment 4 update"). Only free optio
 
 | Criterion | Kaggle | Own MacBook | Azure for Students | Oracle Always Free |
 |---|---|---|---|---|
-| Cost | Free (CONF) | Owned machine (CONF) | $100 credit for 12 months, no credit card (X-AZURE) | Always Free tier (X-ORACLE) |
+| Cost | Free (REQ NFR-08) | Owned machine (CONF) | $100 credit for 12 months, no credit card (X-AZURE) | Always Free tier (X-ORACLE) |
 | Available to the project | Yes, used (CLOUD) | Yes (CONF) | No: sign-up rejected (CONF) | Not chosen: "Kaggle was much simpler to use and its free resources were sufficient." (CONF) |
 | CPU resources | Intel Xeon @ 2.20 GHz, 4 logical CPUs, measured (COMPUTE "Amendment 2/3 update") | Reference Mac of COMPUTE = Altuğ's MacBook Air M4, 16 GB (CONF): 10 cores, training median 66.0 min per run (COMPUTE §1) | not checked | Ampere A1: 1 500 OCPU hours and 9 000 GB hours per month (equivalent to 2 OCPUs and 12 GB); AMD micro: 1/8 OCPU, 1 GB (X-ORACLE) |
 | Session / runtime limit | "12 hours execution time for CPU/GPU sessions" (X-KAGGLE); the runners are planned around the 12 h session (COMPUTE "Amendment 2/3 update") | none | not checked | Idle Always Free instances may be reclaimed (X-ORACLE) |
-| Effect on Altuğ's own machine | none; runs remotely | Multi-hour runs block the machine needed for the part-time job; heat concerns (CONF) | none; would run remotely | none; would run remotely |
+| Effect on Altuğ's own machine | none; runs remotely | Multi-hour runs block the machine needed for the part-time job; heat concerns: **[CONFIRM: Altuğ]** | none; would run remotely | none; would run remotely |
 | Reproduces the Mac reference | Golden, 20 verification and 112 selection episodes byte-identical; RL training differs at float level (PREREG Amendment 3) | Reference platform (PREREG §10) | not tested | not tested |
 
 **Decision.** Kaggle CPU notebooks for all Phase B trainings, the health check and all Phase C and
@@ -630,9 +634,10 @@ v3 episodes (PREREG Amendment 3; CLOUD).
 
 **Rationale.**
 
-- It is free and was available (CONF).
+- It is free and was available (REQ NFR-08; CLOUD).
 - It reproduces every non-training reference of the Mac byte for byte (PREREG Amendment 3).
-- The MacBook was excluded because multi-hour runs block it and because of heat (CONF). Azure for
+- The MacBook was excluded because multi-hour runs block it and because of heat: **[CONFIRM:
+  Altuğ]**. Azure for
   Students was not available because the sign-up was rejected (CONF). Oracle Cloud Always Free was
   not chosen because "Kaggle was much simpler to use and its free resources were sufficient" (CONF).
 
@@ -685,12 +690,12 @@ nothing and are restarted (PREREG Amendment 3 addendum).
 ## D-15 Visualisation client
 
 **Context.** The simulation results are shown in a 3D viewer for the team and the report
-(`unity/README.md`). Unity was planned from the start; two team members work on Unity (CONF).
+(`unity/README.md`). Unity was planned from the start (CONF); that two team members work on Unity: **[CONFIRM: Altuğ]**.
 
 **Options.**
 
-- **Unity 6000.3.9f1** (chosen). Planned from the start; **no alternative was evaluated at the
-  time** (CONF).
+- **Unity 6000.3.9f1** (chosen). Planned from the start (CONF); that no alternative was evaluated at
+  the time: **[CONFIRM: Altuğ]**.
 - **SUMO-GUI.** *Retrospective comparison (for this report).*
 - **Web viewer with three.js.** *Retrospective comparison (for this report).*
 
@@ -703,8 +708,9 @@ nothing and are restarted (PREREG Amendment 3 addendum).
 
 **Decision.** Unity, reading the replay contract (D-16).
 
-**Rationale.** Planned from the start, with two team members assigned to it (CONF). No comparison
-was made at the time, so the table above is retrospective.
+**Rationale.** Planned from the start (CONF). The two alternatives in the table are retrospective;
+whether any comparison was made at the time and the team assignment (two team members on Unity):
+**[CONFIRM: Altuğ]**.
 
 **Consequences / trade-offs.**
 
