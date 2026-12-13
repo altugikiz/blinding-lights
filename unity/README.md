@@ -1,12 +1,17 @@
-# Unity replay skeleton
+# Unity replay viewer
 
 Minimal Unity project that plays back a SUMO replay folder written to the
 [replay data contract v1.0](../replay/CONTRACT.md). It is the base for the later Unity
-visualisation work: lanes are drawn as lines, vehicles as boxes, signals as coloured spheres.
+visualisation work. Vehicles, the tram and the traffic lights are low-poly models; a panel shows the
+signal states, the recorded events and the playback controls.
 
 > A replay is **one deterministic episode, not a statistical result** (see
 > [`replay/CONTRACT.md`](../replay/CONTRACT.md)). Do not read performance conclusions from it;
 > those live in `rl/results/RESULTS.md`.
+
+![Viewer in Play mode: tram crossing in normal_1x_RL](Docs/screenshot-ui-tram.png)
+
+*Play mode, `normal_1x_RL` at t = 424 s.*
 
 ![Preview: normal_1x_RL at t = 420 s, tram at the stop line](Docs/screenshot.png)
 
@@ -31,7 +36,7 @@ packages. Input: legacy Input Manager (the project default).
 ### Edit mode (without Play)
 
 - **Network in the scene:** the `ReplayPlayer/Network` object holds the lane lines, junction
-  outlines and one sphere per signal link. It is built from `../replay/network/` by
+  outlines, road surface and one traffic light per signal link. It is built from `../replay/network/` by
   **Blinding Lights → Rebuild Network In Scene** (also a button on the `ReplayPlayer` Inspector).
   Run it again if the network export changes; the player checks `net_sha256` and warns if the scene
   is out of date.
@@ -45,8 +50,8 @@ packages. Input: legacy Input Manager (the project default).
 
 There are two ways to load a demo:
 
-- **In Play mode:** click **Choose demo…** in the top-left panel. It lists every folder under
-  `../replay/demo/` that has a `manifest.json`. Click one to load it.
+- **In Play mode:** press **L** (or click **Demos**). The list shows every folder under
+  `../replay/demo/` that has a `manifest.json`. Choose with ↑ / ↓ and Enter, or click.
 - **In the Inspector:** select the `ReplayPlayer` object. Set **Replay Folder** (relative to
   `unity/` or absolute), or click **Browse replay folder…**. In Play mode, click **Reload**.
 
@@ -55,11 +60,23 @@ The **Network Folder** setting points to the shared `../replay/network/`
 
 ## Controls
 
-Playback: **Play / Pause**, speed **1x 5x 20x 60x** (simulation seconds per real second) and the
-**time slider** at the bottom. The camera has two modes; **Tab** switches between them. A help box
-in the top-right corner shows the keys of the current mode.
+Every playback and interface action has a key and a button. **G** shows this list in the viewer.
 
-| Watch mode (default; cursor free, so the panel and time bar work) | Action |
+| Key | Action |
+|---|---|
+| Space | Play / pause (at the end: play again). |
+| Z / X | Back / forward 1 s. |
+| C / V | Back / forward 30 s. |
+| B / N | Slower / faster: 1x, 5x, 20x, 60x (simulation seconds per real second). |
+| J / K | Previous / next event. |
+| L | Demo list (↑ / ↓, Enter, Esc). |
+| U / I | Smaller / larger text: 80, 100, 125, 150 % (remembered). |
+| H | Hide / show the interface. |
+| G | Help. |
+
+The time line can also be clicked and dragged. The camera has two modes; **Tab** switches between them.
+
+| Watch mode (default; cursor free, so the interface works) | Action |
 |---|---|
 | Left mouse drag | Orbit around the target. |
 | Mouse wheel | Zoom. |
@@ -81,11 +98,16 @@ in the top-right corner shows the keys of the current mode.
 
 | Element | Source in the contract | Display |
 |---|---|---|
-| Lanes | `network.json → lanes[].shape` | Flat lines at 80 % of `width_m`. Internal lanes are darker. Tram tracks (`tram_tracks`) are orange. |
-| Junctions | `network.json → junctions[].shape` | Thin outline. |
-| Vehicles | `vehicles.csv.gz` | Boxes of size `width_m × height × length_m`. Passenger blue, tram orange, emergency red. |
-| Signals | `signals.csv.gz → state` + `tls_links.json` | One sphere per link at its `stop_line`. Links that share a stop line are spread across the lane, in link index order. `G` bright green, `g` dark green, `y` yellow, `r` red. |
-| Panel | `manifest.json`, `signals.csv.gz`, `events.csv` | Scenario, controller, seed, sha256 status, phase name, vehicle counts and recent events. |
+| Roads | `network.json → lanes[].shape`, `junctions[].shape` | Asphalt surface: each lane at `width_m` plus a 0.1 m margin on both sides, junction areas filled. One line per lane: the separator on its left edge, or a faint guide line on junction lanes. |
+| Tram tracks | `network.json → tram_tracks` | Lighter bed with rails and an orange centre line. The rail gauge (1.435 m) is drawn, not measured. |
+| Vehicles | `vehicles.csv.gz` | Models scaled to exactly `width_m × length_m`; the height follows the width scale. Passenger cars: one of 8 car models, chosen by a fixed hash of the vehicle id, so a vehicle always looks the same. The model and colour of a car carry **no information** (a taxi model is not a recorded taxi). |
+| Signals | `signals.csv.gz → state` + `tls_links.json` | One traffic light per link over its `stop_line`, right turn on the right. The lamp is on the lens of the state (red top, yellow middle, green bottom). |
+| Road marks | same | Past each stop line, one mark per link. Its **shape** is the state: bar = `r`, diamond = `y`, filled triangle = `G`, hollow triangle = `g`. |
+| Signal panel | same + `phases.json` | Phase name, seconds in the state, and shape + word per approach and direction. "Yield" is `g` (permissive green). |
+| Time line | `events.csv`, `signals.csv.gz → phase` | Phase band, and markers: `!` warning, `A` ambulance request / green, `T` tram at stop line / served. A number counts several events at one place. J / K reach every event, also those without a marker. |
+| Labels | `vehicles.csv.gz` | Over an ambulance, and over the tram that the camera follows. |
+| Replay card | `manifest.json` | Scenario, controller, seed, demand, ambulance on/off, vehicles now, sha256 status. |
+| Street lamps, ground | none | **Decoration.** The positions do not come from any map. |
 
 ## How the contract is applied
 
@@ -125,13 +147,28 @@ in the top-right corner shows the keys of the current mode.
 | `Assets/Scripts/Replay/ReplayLoader.cs` | Reads `network/` and one replay folder, and checks the SHA-256 values. |
 | `Assets/Scripts/Replay/SumoCoordinates.cs` | SUMO → Unity mapping, point-on-lane lookup, distance to a lane. |
 | `Assets/Scripts/Replay/ReplayKinematics.cs` | Vehicle position and heading between samples (lane paths, lane changes). |
-| `Assets/Scripts/Replay/ReplayNetworkView.cs` | The network saved in the scene (lines, signal heads, `net_sha256`). |
-| `Assets/Scripts/Replay/ReplayVisuals.cs` | Builds lane lines, junction outlines and signal heads; placeholder colours. |
-| `Assets/Scripts/Replay/ReplayPlayer.cs` | Loading, playback time, vehicle pool, signal colours, edit-mode preview. |
-| `Assets/Scripts/Replay/ReplayPlayerGui.cs` | IMGUI panel and time bar. |
+| `Assets/Scripts/Replay/ReplayNetworkView.cs` | The network saved in the scene (ground, lines, traffic lights, `net_sha256`); shows a signal state. |
+| `Assets/Scripts/Replay/ReplayVisuals.cs` | Builds roads, lines, traffic lights and road marks; colours and shapes of the states. |
+| `Assets/Scripts/Replay/ReplayModelSet.cs` | Which models and materials are used (`Assets/Models/ReplayModelSet.asset`). Empty fields fall back to boxes. |
+| `Assets/Scripts/Replay/VehicleMeshBuilder.cs` | Merges a vehicle model into one mesh of the replay's length and width. |
+| `Assets/Scripts/Replay/ReplayPlayer.cs` | Loading, playback time, vehicle pool, edit-mode preview. |
+| `Assets/Scripts/Replay/ReplayPlayerControls.cs` | Play, step, speed and event actions. |
+| `Assets/Scripts/Replay/ReplayHud.cs` | The interface (UI Toolkit) and its keys; style in `Assets/UI/ReplayHud.uss`. |
+| `Assets/Scripts/Replay/JunctionApproaches.cs` | Groups the 21 links into 4 road approaches and 2 tram directions. |
+| `Assets/Scripts/Replay/SignalGlyph.cs` | Draws the state shapes in the panel. |
 | `Assets/Scripts/Replay/ReplayCameraController.cs` | Watch and free-fly camera modes. |
-| `Assets/Editor/ReplaySceneTools.cs` | Menu **Blinding Lights** (build scene, rebuild network, screenshot), preview clean-up, Inspector. |
+| `Assets/Editor/ReplaySceneTools.cs` | Menu **Blinding Lights** (build scene, rebuild network, set up models, screenshot), preview clean-up, Inspector. |
 | `Assets/Tests/EditMode/ReplayPlaybackTests.cs` | Playback correctness tests (see below). |
+
+## Models
+
+| Model | Source | Licence |
+|---|---|---|
+| Cars, ambulance, traffic light, street lamp | Kenney Car Kit 3.1 and City Kit Roads 2.2 ([details](Assets/ThirdParty/Kenney/README.md)) | CC0 1.0 |
+| Tram | Made for this project by a Blender script ([details](Art/Tram/README.md)). A generic design, **not a replica** of the real T3 tram. | Project |
+
+**Blinding Lights → Set Up Models** sets the import options, creates the materials and fills
+`Assets/Models/ReplayModelSet.asset`. To use another model, assign it there (front = +Z).
 
 The runtime scripts are in the `BlindingLights.Replay` assembly (`.asmdef`) so the tests can use them.
 
@@ -153,8 +190,9 @@ Run All**, or headless (Unity must be closed):
 ```
 
 Each test writes its measurements to the test output and to the log (lines starting with
-`[ReplayTest]`). Result on 2026-12-12, 28 demo replays (Windows 11, Unity 6000.3.9f1 batchmode):
-**142 / 142 passed**. Earlier run on 2026-12-11 with 26 demo replays: 132 / 132 passed; the
+`[ReplayTest]`). Result on 2026-12-13, 28 demo replays (Windows 11, Unity 6000.3.9f1 Editor):
+**147 / 147 passed** (the 142 earlier tests and 5 new ones for models and interface). Earlier run on
+2026-12-12: 142 / 142 passed. Earlier run on 2026-12-11 with 26 demo replays: 132 / 132 passed; the
 measurements in the table below are from that run.
 
 | Test | What it checks | Measured over the 26 demos |
@@ -165,6 +203,14 @@ measurements in the table below are from that run.
 | Path continuity | the drawn front point never jumps; on lane paths it stays on the lane centre-line, including curved junction lanes | max 0.000 m off the lane path; lane changes ≤ 2.24 m (one lane width is 3.2 m) |
 | Heading | the box points the way it moves (vehicles faster than 3 m/s) | p99 ≤ 1.0°; inside the junction p99 5.2–7.5° |
 | Boxes on the road | passenger box centre (front point moved back half a length) is within half a lane width of its lane | p99 ≤ 0.32 m, max 1.36 m, 0 outside |
+
+| Test added on 2026-12-13 | What it checks |
+|---|---|
+| Model sizes | every drawn vehicle of `ambulance_2x_on_*` has a model of exactly `length_m × width_m` (± 2 cm), on the ground, and keeps its model |
+| States without colour | each of `r y g G` has its own road mark shape and name; red lens on top, green at the bottom |
+| Keys | every interface action has exactly one key, none is used by the camera |
+| Approach names | 4 road + 2 tram approaches cover all 21 links; the names agree with the approach recorded in the ambulance events (all 4) |
+| Event navigation | next / previous visits every event once and in order; steps and speed stay in range |
 
 Before the lane-path search and the path-based heading were added, the same tests measured a box
 heading error of p99 ~31° inside the junction and corner cutting of up to 7.7 m.
@@ -195,8 +241,8 @@ silently: each one is a visible setting or a logged message.
    uses the `Network Folder` setting (default `../replay/network`). `network.json → net_sha256`
    and `manifest.json → provenance.net_sha256` could be compared to make sure the two belong
    together. The player does not do this check yet.
-5. **Vehicle height.** The contract has no height column. The heights are placeholders: passenger
-   1.5 m, emergency 2.4 m, tram 3.2 m.
+5. **Vehicle height.** The contract has no height column. Model heights are placeholders: cars and the
+   ambulance keep their model's width-to-height ratio, the tram is 3.2 m high.
 6. **State characters outside `G g y r`.** SUMO also has other state characters (for example `o`,
    `s`, `u`). v1.0 only lists `G g y r`, so any other character is shown grey.
 7. **Lane connections from geometry.** `network.json` has no lane-to-lane connection list. The
@@ -204,7 +250,7 @@ silently: each one is a visible setting or a logged message.
    pass the path tests with this rule; an explicit `connections[]` list in the contract would make
    it exact.
 
-## Not in scope (skeleton)
+## Not in scope
 
-The skeleton does not include: real vehicle models, terrain or elevation, a build or player
-release, recording, or any change to files outside `unity/`.
+The viewer does not include: replicas of real vehicles, buildings, terrain or elevation, a build or
+player release, recording, or any change to files outside `unity/`.
