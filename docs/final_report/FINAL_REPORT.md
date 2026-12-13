@@ -1041,3 +1041,100 @@ The baseline values differ slightly from Table 15 because the seeds differ (2000
 - The primary research question has a pre-registered negative answer: no RL candidate was eligible, and the tuned classical baselines (replica:3:20 and mp:headlink) remain the best controllers in this study.
 - The exploratory v3 design removed most RL gridlocks at 1x and 2x but did not dominate either baseline.
 - These conclusions hold for synthetic, PROVISIONAL demand and an unverified network model. Section 8.1 assesses them against the proposal's success criteria.
+
+# 7. Realistic Constraints and Ethics
+
+This section covers the constraints the project worked under and the ethical questions it raises: provenance of the inputs (7.1), cost (7.2), security (7.3), privacy (7.4), ethics and safety (7.5), accessibility (7.6) and the use of AI tools (7.7). Table 17 at the end gives a summary.
+
+## 7.1 Data provenance: PROVISIONAL network and demand
+
+The project follows a written data-provenance rule (`CLAUDE.md`, "Data provenance rule"; NFR-10). Every real-world value carries its source, retrieval date and verification status. A missing value stays null; it is not replaced by a "typical" value. A result that depends on a synthetic or nominal input is labelled PROVISIONAL and is not presented as a real-world performance figure.
+
+**What is real.**
+
+- **Signal plan.** The phase structure, the 8 s minimum green and the per-phase maximum greens come from the municipal signal plan. Antalya Büyükşehir Belediyesi, Trafik Şube Müdürlüğü, sent it on 28.10.2026 as the answer to our CİMER information request of 01.10.2026 (`sumo/data/real_signal_plan/README.md`, image sha256 recorded). The values the plan does not give (Table 9) are assumptions, fixed before any run.
+- **Speed limits.** 50 km/h on the car edges, with a source for each street (Section 5.1).
+- **Tram timetable.** Weekday T3 Varsak→Müze times from the ANTALYAKART timetable page, retrieved 2026-09-28 (`sumo/data/SOURCES.md`). For the opposite direction the retrieval date and verification are recorded as pending. [UNVERIFIED: ask Altuğ — source of the Müze→Varsak times.]
+- **One corridor figure.** The municipal noise action plan (EK-5, Table 3) gives an annual average daily traffic of 11 016 vehicles/day for a 930 m section of Meltem Bulvarı (`sumo/data/aadt_noise_action_plan.tsv`). It is a daily section total, not hourly, not per approach and without turning movements. It is recorded for context only; no demand level was rescaled with it.
+
+**What is not real.**
+
+- **Network.** The junction-only network was generated from OpenStreetMap with netconvert. The municipal drawing is schematic and gives no lane counts. On 2026-12-08 the modelled lane counts and the U-turn movements were checked remotely against online imagery (Google Earth 3D dated 2026-05-05, Apple Maps, a pre-tram 2015 Yandex panorama; Street View and Mapillary have no coverage). Neither could be verified: lane lines, arrows and sign faces are not readable, and trees cover two stop lines (`field_checks/lanes/REPORT.md`, `field_checks/uturn/REPORT.md`). This was not a site visit, and no site visit is planned. The network is PROVISIONAL, and the U-turn question is handled by the two scenarios of Section 5.1.
+- **Car demand.** The per-movement base counts come from synthetic osmWebWizard demand, and the arrival process is uniform random (Section 5.1). They are not measured counts. Traffic counts were requested through CİMER but were not part of the answer. The demand is PROVISIONAL.
+- **Density levels.** 2x and 3x are scalings of this synthetic base. Following the naming rule, 3x is called the "3x demand stress test", never "rush hour", and every 3x car delay is reported with its gridlock share.
+- **Pedestrians.** Pedestrian groups 5–12 of the plan are not modelled (Table 9).
+
+**Consequence.** All results in Section 6.4 are comparisons between controllers under the same PROVISIONAL inputs. They show how the controllers rank in this model. They do not predict delays at the real junction, and they do not show that any controller would perform the same way on the street. Section 8 repeats this limit next to the conclusions.
+
+## 7.2 Cost
+
+**Budget.** The project had a zero budget and used only free resources.
+
+**Tooling.** The project needs only free tooling (NFR-08):
+
+- SUMO 1.27.1 is open source (Eclipse Public License 2.0).
+- The Python packages are pinned in `rl/requirements-lock.txt`. All are open source, and none needs a paid licence.
+- Training and evaluation run on CPU only. No GPU was used: the policy is a small multilayer perceptron, and the measured runs report `device=cpu` (`COMPUTE_ESTIMATE.md` §1).
+- The cloud runs used Kaggle's free CPU notebooks.
+- The Unity editor 6000.3.9f1 runs under a Unity Student licence, a free educational licence valid until 2027-01-28.
+
+**Compute.** Before the study, the compute was estimated from measured runs (`COMPUTE_ESTIMATE.md`; NFR-09). One evaluation episode took 9.1 s on an idle machine and 12.2–23.0 s with 8 in parallel, with a peak memory of 326 MB. One 200 000-step training run took a median of 66.0 min. The pre-registered study was estimated at about 17.7 core-hours, or about 37 core-hours with a 2x margin for reruns and debugging. A Kaggle runner starts a run only if it fits the 12 h session with a margin (`rl/cloud/README.md`). The executed work is described in Section 5.5.
+
+**Data.** The signal plan was obtained through CİMER, the public information-request channel, at no charge.
+
+**Not estimated.** The project did not estimate the cost of a field deployment. A deployment would need integration with the municipal signal controller and its detectors, a safety approval process and field calibration. These are outside the scope of a simulation study (Section 1.3).
+
+## 7.3 Security
+
+The system is offline. It has no server, no network service, no user accounts and no database. Authentication is therefore not applicable (Section 4.1). The relevant risks are integrity of the stored data and handling of the one credential the cloud runs need.
+
+- **Integrity of artifacts.** Frozen job lists, reference files and replay files carry recorded sha256 hashes, and tests check them (NFR-04, NFR-05). `replay/validate_replay.py` checks a replay folder against the JSON schemas and its sha256 values (Section 5.6), and the Unity viewer marks a replay whose sha256 check fails as FAILED (FR-21). A changed or damaged file is therefore detected, not silently used.
+- **Credential handling on Kaggle.** The Kaggle runners clone the repository and push results with a fine-grained GitHub token. The token is stored as a Kaggle secret, has only Contents read/write on this repository, and is read at run time by a git credential helper. It is not printed, logged or written to `.git/config` (`rl/cloud/README.md`).
+- **Model files.** Trained models are loaded with Stable-Baselines3, which unpickles Python objects. Such files must only be loaded from the project's own repository or archive, never from an unknown source. The project loads only its own models, and model hashes are recorded (Table 8, item 3).
+- **Deployment security (not addressed).** A real adaptive signal controller is part of critical infrastructure. Protecting the controller, its detectors and its communication link against tampering is required for any deployment. The project does not address it.
+
+## 7.4 Privacy
+
+The project processes no personal data.
+
+- The car demand is synthetic. Vehicle IDs are generated identifiers, not plates or devices.
+- No camera, phone or probe-vehicle data was collected or used.
+- The CİMER answer is a technical document about the junction. It contains no personal data, and it was obtained through the legal information-request channel.
+- The tram timetable and the noise action plan are public documents.
+- The junction images in `field_checks/` are screenshots from public map services, stored with their source and image date. They were used only to check lane counts and U-turns. They remain subject to the terms of those services and are not used for any other purpose.
+- The replay files contain only simulated vehicle positions, signal states and events.
+
+A real deployment would change this. Detector data at a public junction can, in combination with other data, reveal the movement patterns of individuals. A deployment would therefore need a data-protection review under KVKK (Law No. 6698), with data minimisation and retention rules. The project does not address this.
+
+## 7.5 Ethics and safety
+
+**Honest reporting.** The main study was pre-registered (Section 5.4). Its hypotheses, selection rules and failure criteria were fixed before the test runs, and the frozen files are hashed. The primary result is negative: no RL candidate was eligible, and failure criterion (i) is met (Section 6.4.1). The report states this result directly and does not change the comparison after seeing the test outcomes, as the midterm report promised [26]. The exploratory v3 study is labelled exploratory and is kept apart from the pre-registered verdict.
+
+**Fair comparison.** All controllers use the same scheduler, the same timing rules and the same raw sensing (information parity, Section 5.1). Two known asymmetries are stated next to the results: the max-red rule of the reward and Amendment 2a (the Max-Pressure baseline and the upstream counts use route information that a real loop detector cannot observe).
+
+**Safety.** A signal controller is safety-critical. The project is simulation only; nothing is applied in the field. In simulation every controller runs the 3 s yellow and 3 s all-red after each green and respects the plan's minimum and maximum greens. Conflicting greens, minimum-green and maximum-green violations are counted automatically in every episode and must be 0. A shared 60 s tram backstop forces the tram phase if a tram has waited 60 s at its stop line (Section 5.1). Phase C and v3 recorded 0 collisions, 0 teleports and 0 signal violations (Section 6.4). These are properties of the simulation model only. They are not evidence of safety at the real junction, and no result in this report supports deploying the controller on a public road.
+
+**Who is affected.** Changing signal timing moves delay between groups of road users. The study measures car delay and tram delay, and the RL reward's tram term and the shared 60 s tram backstop explicitly protect tram service, which carries many passengers per vehicle. It does not measure pedestrian or cyclist delay, because pedestrians are not modelled. A controller that looks good here could still lengthen pedestrian waits at the real junction. Emergency vehicles are not part of the real-plan study; the ambulance priority rule exists only in the Legacy configuration (FR-24).
+
+**Responsible use of the municipal data.** The signal plan is used only for this research. It is stored in the repository with its source and date, and the report does not present the project's model as the municipality's system.
+
+## 7.6 Accessibility
+
+- **Viewer.** The Unity viewer is a research tool for a small team. In the scene, signal heads are coloured spheres and vehicles are coloured boxes with placeholder materials (`unity/README.md`). A text panel gives the same key information in words: the current phase number and name, the seconds in that state, the vehicle counts per type, a colour legend, the recent events and the integrity status ("manifest sha256: FAILED" is written as text, not only shown in red) (`unity/Assets/Scripts/Replay/ReplayPlayerGui.cs`). The state of each individual signal head, however, is shown by colour alone, which is not reliable for users with colour-vision deficiency. The requirements contain no accessibility requirement (for example a colour-blind-safe palette, keyboard-only control or screen-reader support), and none was tested. The colours are editable assets, so a colour-blind-safe palette can be added without changing the replay logic.
+- **Junction users.** The plan's pedestrian groups are not modelled, so the study cannot say how the controllers affect pedestrians, including people with reduced mobility who need longer crossing times. Any real use would have to keep the municipal pedestrian timings.
+- **Reproducibility as access.** The whole pipeline runs on free tooling and a normal laptop, and Appendix A lists the installation steps. Another student or researcher can therefore rerun the study without paid software or special hardware.
+
+## 7.7 Use of AI tools
+
+AI assistants were used for coding and writing support during the project, including help with code, tests, documentation and the drafting of this report. All numerical results in this report come from the repository's own runs and are traced to files in the repository (Sections 5 and 6). The team reviewed the AI-assisted work, and the project's provenance rule (Section 7.1) applies to it in the same way as to any other contribution.
+
+**Table 17.** Summary of realistic constraints.
+
+| Constraint | How the project handles it | Open point |
+|---|---|---|
+| Data provenance | Source, date and status for every real-world value; PROVISIONAL label on network and demand (NFR-10) | Measured traffic counts; verified lane geometry; Müze→Varsak timetable source |
+| Cost | Zero budget; free tooling, CPU only, Kaggle free notebooks, Unity Student licence (NFR-08); compute estimated before the study (NFR-09) | No field-deployment cost estimate |
+| Security | Simulation only, offline system; automatic count of conflicting-green and min/max-green violations (must be 0); sha256 checks on frozen and replay files; scoped token as a Kaggle secret | Controller and detector security in a deployment |
+| Privacy | No personal data; synthetic demand; public or officially supplied documents | KVKK review for real detector data |
+| Ethics and safety | Pre-registration; negative result reported; information parity with stated exceptions; 0 safety violations in simulation | No pedestrian model; no claim of real-world safety |
+| Accessibility | Free, reproducible pipeline; text panel with phase, counts and integrity status; editable viewer colours | Signal heads shown by colour only; no accessibility requirement or test |
