@@ -11,6 +11,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace BlindingLights.Replay.EditorTools
 {
@@ -202,6 +203,7 @@ namespace BlindingLights.Replay.EditorTools
             var controller = camGo.AddComponent<ReplayCameraController>();
             controller.player = player;
             controller.Frame(true); // start view on the junction, also visible in edit mode
+            CreateHud(player, controller);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
@@ -242,6 +244,29 @@ namespace BlindingLights.Replay.EditorTools
             Debug.Log($"[Replay] Network baked: {net.Lanes.Count} lanes, {net.Junctions.Count} junctions, " +
                       $"{player.networkView.signalHeads.Length} signal heads (net_sha256 {net.NetSha256.Substring(0, 12)}…).");
             return true;
+        }
+
+        /// <summary>The on-screen panel: UIDocument with the panel settings and style sheet in Assets/UI.</summary>
+        private static void CreateHud(ReplayPlayer player, ReplayCameraController controller)
+        {
+            const string settingsPath = "Assets/UI/ReplayPanelSettings.asset";
+            var settings = AssetDatabase.LoadAssetAtPath<PanelSettings>(settingsPath);
+            if (settings == null)
+            {
+                settings = ScriptableObject.CreateInstance<PanelSettings>();
+                settings.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>("Assets/UI/ReplayTheme.tss");
+                settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+                settings.screenMatchMode = PanelScreenMatchMode.Expand;
+                settings.referenceResolution = new Vector2Int(1920, 1080);
+                AssetDatabase.CreateAsset(settings, settingsPath);
+            }
+            var go = new GameObject("ReplayHud");
+            go.AddComponent<UIDocument>().panelSettings = settings;
+            var hud = go.AddComponent<ReplayHud>();
+            hud.player = player;
+            hud.cameraController = controller;
+            hud.styleSheet = AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/UI/ReplayHud.uss");
+            controller.hud = hud;
         }
 
         public static readonly Color SkyColor = new Color(0.62f, 0.70f, 0.78f);
