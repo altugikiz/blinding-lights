@@ -1,15 +1,15 @@
 @startuml deployment
-' UML 2.5 deployment diagram - where blinding-lights runs.
+' UML 2.5 deployment diagram - where blinding-lights runs. Evidence: docs/uml/README.md.
 title blinding-lights - deployment diagram (UML 2.5)
 
 node "Developer machine\n(macOS arm64, reference platform)" as MAC {
   artifact "rl/venv (Python 3.12.12,\nrl/requirements-lock.txt)" as VENVMAC
   node "SUMO 1.27.1" as SUMOMAC
-  artifact "golden regression,\npytest, replay export" as MACJOBS
+  artifact "golden regression, pytest,\nPhase A, Mac reference values\n(rl/cloud/reference/)" as MACJOBS
 }
 
 node "Developer machine\n(Windows 11)" as WIN {
-  artifact "rl/venv + SUMO 1.27.1\n(golden run, pytest)" as WINPY
+  artifact "rl/venv + SUMO 1.27.1\n(golden run, pytest,\nvalidate_replay)" as WINPY
   node "Unity editor 6000.3.9f1" as UED {
     artifact "unity/ project\n(Replay viewer, EditMode tests)" as UPROJ
   }
@@ -24,12 +24,14 @@ node "Kaggle CPU notebook session\n(Linux x86_64, Intel Xeon @ 2.20 GHz,\n4 logi
 node "GitHub" as GH {
   database "blinding-lights repository" as REPO {
     artifact "branch main" as MAIN
+    artifact "branch real-plan-study\n(code cloned by Kaggle)" as RPS
     artifact "branch kaggle-runs\n(training and evaluation outputs)" as KR
   }
 }
 
 MAC -- GH : git (HTTPS)
 WIN -- GH : git (HTTPS)
-KAGGLE -- GH : git clone / push to kaggle-runs\n(HTTPS, GITHUB_TOKEN from Kaggle Secrets)
+KAGGLE -- GH : git clone real-plan-study / push to kaggle-runs\n(HTTPS, GITHUB_TOKEN from Kaggle Secrets)
+KR ..> MAIN : <<import>> Phase C and v3 outputs\n(commits 32447ac, bb69789)
 UPROJ ..> MAIN : reads replay/ from the clone
 @enduml

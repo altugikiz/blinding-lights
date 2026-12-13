@@ -1,0 +1,26 @@
+@startuml component_overview
+' UML 2.5 component diagram - slide version (16:9) of component.puml.
+' Only dependencies that the verified full diagram supports (see docs/uml/README.md "Evidence").
+skinparam componentStyle uml2
+skinparam defaultFontSize 22
+skinparam titleFontSize 28
+skinparam ArrowFontSize 18
+skinparam ArrowThickness 2
+left to right direction
+title blinding-lights - component overview (UML 2.5)
+
+component "Simulation environment\n\nSUMO 1.27.1\nsumo/v2s network +\nreal-plan TLS files" as SIM
+interface "TraCI" as TRACI
+component "Control and learning engine\n\nrl/real_plan_study" as ENG
+component "Data layer\n\nreplay files + results + Git" as DATA
+interface "Replay contract v1.1" as CONTRACT
+component "Client\n\nUnity replay viewer" as CLIENT
+
+SIM -- TRACI
+ENG --( TRACI
+DATA --( TRACI : replay recorder
+ENG --> DATA : writes results;\nrl/cloud runners push\nto kaggle-runs
+DATA ..> ENG : replay export runs\nv3_episode.run_spec
+DATA -- CONTRACT
+CLIENT --( CONTRACT
+@enduml
