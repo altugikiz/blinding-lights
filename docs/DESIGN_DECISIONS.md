@@ -704,7 +704,7 @@ start (CONF).
 |---|---|---|---|
 | Cost | Student plan free for eligible students (X-UNITY); used under a Unity Student licence (REQ NFR-08) | Part of SUMO, open source (X-SUMO) | not checked |
 | Needs SUMO on the viewing machine | Reads `network/` and replay folders from `../replay/`; the steps in UNITY "Open the project" install no SUMO | Yes: input is a SUMO configuration file (X-GUI) | No (would read the same files) |
-| Automated tests | Unity Test Framework EditMode tests (X-UTF); 142/142 pass (REQ §3.3) | not checked | not checked |
+| Automated tests | Unity Test Framework EditMode tests (X-UTF); 147/147 pass in the Editor (REQ §3.3; earlier 142/142 in batchmode) | not checked | not checked |
 | 3D scene | Yes (UNITY "What is shown") | not checked | "JavaScript 3D Library" (X-THREE) |
 
 **Decision.** Unity, reading the replay contract (D-16).

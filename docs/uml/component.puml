@@ -70,7 +70,7 @@ package "Data layer" {
 }
 
 package "Client" {
-  component "Unity replay viewer\n(ReplayLoader, ReplayPlayer,\nReplayKinematics, ReplayNetworkView)" as UNITY
+  component "Unity replay viewer\n(ReplayLoader, ReplayPlayer,\nReplayKinematics, ReplayNetworkView,\nReplayHud interface)" as UNITY
   component "ReplayPlaybackTests\n(EditMode)" as UTEST
   UTEST --> UNITY
 }
