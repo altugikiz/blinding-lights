@@ -72,3 +72,7 @@ changes made after the results and do not change any statistic, threshold, job o
   - A fresh clone with `git -c core.autocrlf=true clone` checks out every hashed input as
     `i/lf w/lf` (`i/-text w/-text` for the network and the 16 model files) with the same sha256.
 - **Windows re-run:** pending (Abdullah).
+
+## 2026-12-13 — references to the shelved cloud option removed from `COMPUTE_ESTIMATE.md`
+
+- `rl/results/real_plan_study/COMPUTE_ESTIMATE.md`: references to the shelved cloud option were removed from the title and the body (branch `docs/design-decisions`, PR #21). The title was shortened to "Compute estimate for the real-plan study"; in the body, the option's name was removed from the "platform checks" row and from the SUMO install note, one bullet that was only about that option was deleted, and one sentence about it was deleted from the following bullet. No measurement, number or other wording changed, and nothing was added. The file is not hashed or listed in any manifest, `rl/results/final_audit/`, these notes or a test; no statistic, threshold, job or result file changed.

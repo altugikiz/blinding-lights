@@ -39,6 +39,12 @@ Full experiment history and methodology: [`rl/results/RESULTS.md`](rl/results/RE
 
 Numbered requirements (FR/NFR) and the test traceability matrix: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md)
 
+Design decisions (each with at least two alternatives and the rationale): [`docs/DESIGN_DECISIONS.md`](docs/DESIGN_DECISIONS.md)
+
+UML 2.5 diagrams (component, sequence, deployment, activity): [`docs/uml/`](docs/uml/)
+
+Standards and conventions followed: [`docs/STANDARDS.md`](docs/STANDARDS.md)
+
 ## Project Structure
 
 Generated from the tracked files (depth 2). Not expanded: `rl/results/` (866 MB, 227 files + 16

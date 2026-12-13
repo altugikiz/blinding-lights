@@ -1,4 +1,4 @@
-# Compute estimate for the real-plan study (TRUBA application)
+# Compute estimate for the real-plan study
 
 Written 2026-12-06 on branch `real-plan-study`. **All projected numbers are ESTIMATES**, and the
 arithmetic is shown. Measurements come from existing artefacts of the final configuration (Study D)
@@ -36,7 +36,7 @@ Assumptions (estimates):
 | collapse probe | 5 runs × 20 checkpoints = 100 episodes | 100 × 20 s = 2000 s | 0.56 |
 | baseline tuning + RL validation | replica 12 × 8 + MP 2 × 8 + RL 5 × 8 = 152 episodes | 152 × 20 s = 3040 s | 0.84 |
 | test evaluation | 8 controllers (5 RL runs incl. candidates, replica, MP+pTSP, fixed-time) × 2 scenarios × 3 densities × 40 episodes = **1920 episodes** | 1920 × 20 s = 38 400 s | **10.7** |
-| platform checks on TRUBA | golden + 3-episode determinism spot-check | ≈ 4 × 20 s | < 0.1 |
+| platform checks | golden + 3-episode determinism spot-check | ≈ 4 × 20 s | < 0.1 |
 | **total (pre-registered study)** | | 5.5 + 0.03 + 0.56 + 0.84 + 10.7 + 0.1 | **≈ 17.7** (upper ≈ 18.6) |
 | with a 2× margin (smoke tests, reruns after crashes or power loss, debugging) | | 2 × 18.6 | **≈ 37 core-hours** |
 
@@ -55,11 +55,7 @@ Assumptions (estimates):
 | **total** | **≈ 2.4 h** (77 + 9 + 64 min) | **≈ 1.6 h** (77 + 2 + 16 min) |
 | optional larger variant (30 runs + 7200 test episodes) | 3 training batches ≈ 3.9 h + test ≈ 4 h ≈ **8 h** | 1 batch ≈ 1.3 h + test ≈ 1 h ≈ **2.3 h** |
 
-- **Unknown:** per-core speed of TRUBA CPUs relative to this Apple-silicon Mac. A TRUBA core may be
-  slower, so the times above may need scaling. The planned determinism spot-check (§10 of the
-  pre-registration) will also give a timing sample there.
-- The study is small enough to run on the Mac alone. The value of TRUBA is the optional larger
-  variant and robustness re-runs, not a necessity for the pre-registered design.
+- The study is small enough to run on the Mac alone.
 
 ## 3. Memory
 
@@ -89,7 +85,7 @@ Assumptions (estimates):
 - **Eclipse SUMO 1.27.1**: `sumo --version` gives "Build features: Darwin-23.6.0 arm64 AppleClang
   16.0.0.16000026 Release FMI Proj GUI FMT Intl SWIG Parquet Eigen GDAL GL2PS JuPedSim". This is
   a framework install, not pip; `SUMO_HOME=/Library/Frameworks/EclipseSUMO.framework/Versions/Current/EclipseSUMO/share/sumo`.
-  On TRUBA, SUMO 1.27.1 must be provided separately (module or build). traci/sumolib must match.
+  traci/sumolib must match.
 - Direct dependencies imported by the code (`rl/`, `rl/analysis/`, `replay/`):
 
   | package | version |

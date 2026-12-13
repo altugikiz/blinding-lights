@@ -312,7 +312,8 @@ One row per (requirement, test). Status: *pass* = passed in the run of 2026-12-1
    - `events.csv` and `metrics.json` byte-identical to the committed files, and the decompressed
      `vehicles.csv.gz` / `signals.csv.gz` byte-identical; `manifest.json` equal except the recording
      commit and the `.gz` sha256 values (gzip stores the write time in its header);
-   - every green within the plan's min/max green (PT 8–30 s).
+   - every green within its min/max green (P1–P4 from the plan; PT 8–30 s is a documented assumption,
+     not from the plan, `PREREGISTRATION.md` §2).
    Runtime on the reference Mac: 20.0 s (replica) and 27.3 s (v3_eps_5107). Skipped if SUMO is not
    installed. Limit: one (seed, window) at 2x in the main scenario; the sensitivity scenario, 1x/3x and the
    fixed-time and MP+pTSP baselines have no end-to-end test.
