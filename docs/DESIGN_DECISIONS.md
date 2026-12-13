@@ -72,7 +72,7 @@ External sources (official pages, read 2026-12-13):
 | X-UNITY | Unity Student plan, <https://unity.com/products/unity-student> |
 | X-UTF | Unity Test Framework package page, <https://docs.unity.com/en-us/engine/current/manual/packages-list/packages-all/pack-core/com-unity-test-framework> |
 | X-THREE | three.js home page, <https://threejs.org/> ("JavaScript 3D Library") |
-| X-KAGGLE | Kaggle docs, Notebooks, <https://www.kaggle.com/docs/notebooks>, accessed 2026-12-13: "12 hours execution time for CPU/GPU sessions". The page body is rendered by JavaScript, and an automated fetch returned only the page title, so the quoted text could not be verified for this report: **[CONFIRM: Altuğ]**. |
+| X-KAGGLE | Kaggle documentation, Notebooks, <https://www.kaggle.com/docs/notebooks>, accessed 2026-12-13 via browser (the page is rendered by JavaScript, so automated fetches see only the title; the text was read in a browser, CONF). Verbatim: "At time of writing, each Notebook editing session is provided with the following resources: 12 hours execution time for CPU and GPU notebook sessions and 9 hours for TPU notebook sessions"; under "CPU Specifications": "4 CPU cores" and "30 Gigabytes of RAM". |
 
 Papers are cited by their BibTeX key in `thesis/literature/references.bib`. The keys added for
 D-02 (`mnih2015human`, `genders2016using`, `ault2021resco`, `haydari2022drlits`,
@@ -113,8 +113,8 @@ T3 tram**, under the real municipal signal plan, with external controllers that 
 
 - **SUMO** (chosen). *Considered at the time* (CONF).
 - **CityFlow.** *Considered at the time* (CONF).
-- **PTV Vissim.** *Retrospective comparison (for this report).* That nothing else was evaluated at
-  the time: **[CONFIRM: Altuğ]**.
+- **PTV Vissim.** *Retrospective comparison (for this report).* Only CityFlow was evaluated
+  besides SUMO at the time; Vissim was not (CONF).
 
 | Criterion | SUMO | CityFlow | PTV Vissim |
 |---|---|---|---|
@@ -624,9 +624,9 @@ episodes (COMPUTE "Amendment 2/3 update", "Amendment 4 update"). Only free optio
 |---|---|---|---|---|
 | Cost | Free (REQ NFR-08) | Owned machine (CONF) | $100 credit for 12 months, no credit card (X-AZURE) | Always Free tier (X-ORACLE) |
 | Available to the project | Yes, used (CLOUD) | Yes (CONF) | No: sign-up rejected (CONF) | Not chosen: "Kaggle was much simpler to use and its free resources were sufficient." (CONF) |
-| CPU resources | Intel Xeon @ 2.20 GHz, 4 logical CPUs, measured (COMPUTE "Amendment 2/3 update") | Reference Mac of COMPUTE = Altuğ's MacBook Air M4, 16 GB (CONF): 10 cores, training median 66.0 min per run (COMPUTE §1) | not checked | Ampere A1: 1 500 OCPU hours and 9 000 GB hours per month (equivalent to 2 OCPUs and 12 GB); AMD micro: 1/8 OCPU, 1 GB (X-ORACLE) |
-| Session / runtime limit | "12 hours execution time for CPU/GPU sessions" (X-KAGGLE); the runners are planned around the 12 h session (COMPUTE "Amendment 2/3 update") | none | not checked | Idle Always Free instances may be reclaimed (X-ORACLE) |
-| Effect on Altuğ's own machine | none; runs remotely | Multi-hour runs block the machine needed for the part-time job; heat concerns: **[CONFIRM: Altuğ]** | none; would run remotely | none; would run remotely |
+| CPU resources | Intel Xeon @ 2.20 GHz, 4 logical CPUs, measured (COMPUTE "Amendment 2/3 update"); documented: "4 CPU cores", "30 Gigabytes of RAM" (X-KAGGLE) | Reference Mac of COMPUTE = Altuğ's MacBook Air M4, 16 GB (CONF): 10 cores, training median 66.0 min per run (COMPUTE §1) | not checked | Ampere A1: 1 500 OCPU hours and 9 000 GB hours per month (equivalent to 2 OCPUs and 12 GB); AMD micro: 1/8 OCPU, 1 GB (X-ORACLE) |
+| Session / runtime limit | "12 hours execution time for CPU and GPU notebook sessions" (X-KAGGLE); the runners are planned around the 12 h session (COMPUTE "Amendment 2/3 update") | none | not checked | Idle Always Free instances may be reclaimed (X-ORACLE) |
+| Effect on Altuğ's own machine | none; runs remotely | Training runs take hours and block the machine Altuğ also uses for his part-time job; heat was also a concern (CONF) | none; would run remotely | none; would run remotely |
 | Reproduces the Mac reference | Golden, 20 verification and 112 selection episodes byte-identical; RL training differs at float level (PREREG Amendment 3) | Reference platform (PREREG §10) | not tested | not tested |
 
 **Decision.** Kaggle CPU notebooks for all Phase B trainings, the health check and all Phase C and
@@ -636,8 +636,8 @@ v3 episodes (PREREG Amendment 3; CLOUD).
 
 - It is free and was available (REQ NFR-08; CLOUD).
 - It reproduces every non-training reference of the Mac byte for byte (PREREG Amendment 3).
-- The MacBook was excluded because multi-hour runs block it and because of heat: **[CONFIRM:
-  Altuğ]**. Azure for
+- The MacBook was excluded because training runs take hours and the same machine is used for
+  Altuğ's part-time job; heat was also a concern (CONF). Azure for
   Students was not available because the sign-up was rejected (CONF). Oracle Cloud Always Free was
   not chosen because "Kaggle was much simpler to use and its free resources were sufficient" (CONF).
 
@@ -690,12 +690,13 @@ nothing and are restarted (PREREG Amendment 3 addendum).
 ## D-15 Visualisation client
 
 **Context.** The simulation results are shown in a 3D viewer for the team and the report
-(`unity/README.md`). Unity was planned from the start (CONF); that two team members work on Unity: **[CONFIRM: Altuğ]**.
+(`unity/README.md`). Unity was planned from the start, and the team structure had two members on Unity from the
+start (CONF).
 
 **Options.**
 
-- **Unity 6000.3.9f1** (chosen). Planned from the start (CONF); that no alternative was evaluated at
-  the time: **[CONFIRM: Altuğ]**.
+- **Unity 6000.3.9f1** (chosen). Planned from the start; no alternative to Unity was evaluated at the
+  time (CONF).
 - **SUMO-GUI.** *Retrospective comparison (for this report).*
 - **Web viewer with three.js.** *Retrospective comparison (for this report).*
 
@@ -709,8 +710,7 @@ nothing and are restarted (PREREG Amendment 3 addendum).
 **Decision.** Unity, reading the replay contract (D-16).
 
 **Rationale.** Planned from the start (CONF). The two alternatives in the table are retrospective;
-whether any comparison was made at the time and the team assignment (two team members on Unity):
-**[CONFIRM: Altuğ]**.
+no comparison was made at the time, and two team members worked on Unity from the start (CONF).
 
 **Consequences / trade-offs.**
 
