@@ -43,7 +43,18 @@
 | [henderson2018reproducibility](https://arxiv.org/abs/1709.06560) | Experimental methodology study that examines differences in random seeds, hyperparameters and implementations in deep RL benchmarks. | Standard continuous-control benchmark environments for deep RL. | Because seed and implementation choices can change measured performance, multiple runs and uncertainty reporting affect how a comparison is interpreted. | Gives a methodological basis for reporting seeds and repetitions in the comparison of DQN with classic controllers. |
 | [nosek2018preregistration](https://pmc.ncbi.nlm.nih.gov/articles/PMC5856500/) | Methodology paper on the function and the conditions of registering the hypotheses and the analysis plan before the results are seen. | Preregistration practice through examples from different research fields. | Time-stamped preregistration makes visible the distinction between planned confirmatory analyses and exploratory analyses developed after the data are seen. | Gives a basis for documenting the controller selection, scenarios and metrics of the intersection experiments before evaluation. |
 
+## Software and data
+
+| Ref | Method | Setting | Key finding | Relevance to our study |
+| --- | --- | --- | --- | --- |
+| [sumo_trafficlights](https://sumo.dlr.de/docs/Simulation/Traffic_Lights.html) | Documentation of SUMO's traffic light programs: &lt;tlLogic&gt; and &lt;phase&gt; attributes, signal states, and the 'actuated' type with detectors, coordination and phase skipping. | — | — | Reference for SUMO's own actuated traffic-light control, compared in the report with the replica of the municipal logic (Table 3 of the final report). |
+| [raffin2021sb3](https://jmlr.org/papers/v22/20-1364.html) | Open-source Python implementations of deep RL algorithms with a consistent interface. | — | The implementations have been benchmarked against reference codebases, and automated unit tests cover 95% of the code. | The masked DQN controller is built on Stable-Baselines3. |
+| [openstreetmap](https://www.openstreetmap.org/) | Open map data licensed under the Open Data Commons Open Database License (ODbL) by the OpenStreetMap Foundation. | — | — | The SUMO network was cut from an OpenStreetMap export with netconvert. |
+
 ## Missing fields
 
 - `mnih2015human`: setting left empty (not needed for the citation in `docs/DESIGN_DECISIONS.md` D-02).
 - `schneider_dqnreview`: year and document type are not stated on the first page of the PDF; left empty.
+- `sumo_trafficlights`: no publication year on the page (it shows "last edited on: 12 October 2026" and "Copyright © 2001-2026 German Aerospace Center (DLR) and others"); year left empty, setting and key finding not applicable.
+- `raffin2021sb3`: setting not applicable (software paper).
+- `openstreetmap`: no publication year (continuously edited database); year left empty, setting and key finding not applicable.
