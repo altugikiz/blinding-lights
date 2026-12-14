@@ -396,7 +396,7 @@ Figure 3 shows the pre-registered study pipeline: pre-registration, Phase A, pla
 Amendments 2 and 3, Phase B v1, Amendment 4, Phase B v2, Phase C, analysis; then the exploratory v3
 block and the demo replays.
 
-![Figure 3. UML activity diagram of the pre-registered study pipeline. Source: docs/uml/activity.puml.](../uml/activity.svg){width=3.58cm height=11cm}
+![Figure 3. UML activity diagram of the pre-registered study pipeline. Source: docs/uml/activity.puml.](../uml/activity.svg){width=7.49cm height=23cm}
 
 **Figure 3.** Activity diagram (`docs/uml/activity.svg`).
 
