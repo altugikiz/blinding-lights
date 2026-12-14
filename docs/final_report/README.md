@@ -20,8 +20,13 @@ prints the page count. It needs pandoc and Google Chrome (`/Applications/Google 
 - **No table of contents** is used (no `--toc`); the required section list does not include one.
 - `report.html` and `FINAL_REPORT.pdf` are build outputs and are not committed.
 
+## Submitted file
+
+The submission on Teams is the **PDF from `./export_pdf.sh`: 40 pages, A4, no table of contents**.
+
 ## DOCX / Word
 
-The DOCX export (pandoc with an A4, 2.5 cm margin, Times 11 pt reference document, no TOC),
-counted in Word after repagination, also measured **40 pages**. The settings are in the PR #27
-comment.
+A DOCX exported with the PR #27 settings (pandoc with an A4, 2.5 cm margin, Times 11 pt reference
+document, no TOC), counted in Word after repagination, measures **41 pages**: the last rows of
+Table 20 spill onto page 41. The DOCX is therefore **not the submission format**. The settings are
+in the PR #27 comments.

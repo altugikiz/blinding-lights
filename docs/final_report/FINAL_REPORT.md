@@ -49,7 +49,7 @@ design gridlocked in at least 4 of its 8 validation episodes, so the pre-registe
 and MP+pTSP gave mean junction-zone car delays of 16.99 s and 14.98 s; the 16 primary-arm models
 averaged 124.6 s. An exploratory variant (v3) had no gridlock at 1x and 2x, but its candidate
 dominated neither baseline. The software has 25 functional and 10 non-functional requirements traced
-to tests, including two end-to-end tests, a golden determinism regression and 147 Unity EditMode test
+to tests, including two end-to-end tests, a golden determinism regression and 175 Unity EditMode test
 cases.
 
 # 1. Introduction
@@ -104,13 +104,14 @@ The approved proposal set four groups of success criteria [23]:
   and zero gridlock episodes.
 - **Emergency priority:** at least 60 % lower mean ambulance halting time (aiming for < 1.0 s
   in hard scenarios), with general traffic delay rising by no more than 15 %, over at least
-  three training seeds.
+  three training seeds; individual approach queues must remain bounded to prevent directional
+  starvation.
 - **Public transit:** T3 service preserved without infinite hold, with bounded stop-line waits.
 - **Reproducibility and demonstration:** a clean environment passes `rl/verify_env.py`; every
   reported metric traces to a seed, a model checkpoint and a route configuration; replay files
   reproduce simulation times, trajectories and phase decisions with zero discrepancy.
 
-The midterm report promised a target-by-target assessment; Section 8.1 gives it. After the municipal
+The midterm report stated that the targets need a target-by-target assessment before any final success claim; Section 8.1 gives it. After the municipal
 plan arrived, the central experiment was redefined and pre-registered
 (`rl/results/real_plan_study/PREREGISTRATION.md`, commit `4134609`, committed alone before any
 implementation or run). Its question (§1) is:
@@ -147,17 +148,18 @@ API or database (Section 4.1).
 The topic, the team and the roles are unchanged. Table 2 lists what changed.
 
 **Table 2.** Evolution of the project (sources: proposal [23], midterm report [24], repository files
-named in the right column).
+named in the right column). The statements about the midterm report [24] were checked against the
+team's copy of the midterm report (submission date 7 Nov 2026).
 
 | Item | Proposal (Oct 2026) | Midterm (7 Nov 2026) | Final (Dec 2026) |
 |---|---|---|---|
 | Signal phases | 3 green phases from the SUMO network, 3 s yellow | 3 s yellow + 3 s all-red | Municipal plan: P1–P4 + PT, 8 s min green, plan max greens (`PREREGISTRATION.md` §2) |
 | Baselines | SUMO actuated program, Max-Pressure | Actuated, Max-Pressure and its tram-priority variant | Municipal replica (fully actuated, proactive tram priority), MP+pTSP (headlink), fixed-time reference |
-| RL agent | DQN, 28–38 features, 3 actions | 29-feature reference, 3 actions | Masked DQN, Discrete(5) {P1, P2, P3, P4, PT}, 31 features (v2); v3 exploratory |
+| RL agent | DQN, 28–38 features; actions = the 3 green phases | 29-feature reference, 3 actions | Masked DQN, Discrete(5) {P1, P2, P3, P4, PT}, 31 features (v2); v3 exploratory |
 | Ambulances | Priority layer in scope | Final ambulance study, 1 920 episodes | Not part of the real-plan study (`PREREGISTRATION.md` §5); the rule remains in the legacy configuration (FR-24) |
-| Viewer | Unity planned | Not started | Unity 6000.3.9f1 viewer; 147/147 EditMode test cases pass in the Editor (142/142 in batchmode before 5 tests were added) |
+| Viewer | Unity planned | Not started | Unity 6000.3.9f1 viewer; 175/175 EditMode test cases pass in batchmode (PR #29; earlier 147/147 in the Editor and 142/142 in batchmode) |
 | Requirements | FR-1–5, NFR-1–3 | FR-1–7, NFR-1–5 | FR-01–25, NFR-01–10 (`docs/REQUIREMENTS.md`) |
-| Compute | Developer Mac | Developer Mac | Kaggle CPU notebooks with a determinism gate (D-13, D-14) |
+| Compute | Not stated | Developer Mac | Kaggle CPU notebooks with a determinism gate (D-13, D-14) |
 
 As the midterm said, new runs are reported separately and do not replace archived comparisons. The
 studies before the real-plan study are kept unchanged and labelled **Legacy** (`docs/REQUIREMENTS.md`
@@ -756,7 +758,7 @@ All pytest tests run with `python -m pytest -q` from the repository root, inside
 | `tests/test_portability.py` | 3 | Windows guards: no EOL conversion of hashed inputs, LF-only demand, POSIX manifest paths | unit; integration |
 | `tests/test_replay_validation.py` | 115 | every demo replay valid; no `stored_comparison` mismatch; Y3+AR3; greens within plan limits | integration |
 | `tests/test_traceability.py` | 5 | the requirements document against the test markers | unit |
-| Unity `ReplayPlaybackTests.cs` | 147 (7 + 5 × 28) | 5 tests per demo folder: replay integrity; junction entries only on green/yellow; path continuity; heading; boxes on the road. 7 plain tests: at least one demo folder; scene network = `network.json`; and the 5 added on 2026-12-13: vehicle models have the replay's size; each signal state has its own road-mark shape, name and lamp position; every interface action has its own key, none a camera key; the signal-panel approaches match the recorded ones; next/previous event visits every event in order | unit (2); integration |
+| Unity `ReplayPlaybackTests.cs` | 175 (7 + 6 × 28) | 6 tests per demo folder: replay integrity; junction entries only on green/yellow; path continuity; heading; boxes on the road; every recorded phase has its own time-line colour and a signal-panel name (added in PR #29). 7 plain tests: at least one demo folder; scene network = `network.json`; and the 5 added on 2026-12-13: vehicle models have the replay's size; each signal state has its own road-mark shape, name and lamp position; every interface action has its own key, none a camera key; the signal-panel approaches match the recorded ones; next/previous event visits every event in order | unit (2); integration |
 
 Standalone harnesses (`rp_verify.py`, `rp_v2_tests.py`, `rp_phase_b_tests.py`, `v3/v3_tests.py`,
 `rl/test_tram_routes.py`, `rl/test_v2_mask.py`) print PASS/FAIL outside pytest; their results are in
@@ -771,9 +773,10 @@ Standalone harnesses (`rp_verify.py`, `rp_v2_tests.py`, `rp_phase_b_tests.py`, `
   from `PATH`, CRLF in hashed files, backslashes in manifest paths). The re-run after the portability
   fixes gave **191 passed, 0 failed, 1 skipped, 6 xfailed**: both `test_e2e_realplan.py` cases and
   the 3 `test_portability.py` tests pass, with only `SUMO_HOME` set (`docs/REQUIREMENTS.md` NFR-02).
-- Unity EditMode (Windows 11, Unity 6000.3.9f1 Editor Test Runner, 2026-12-13, PR #24): **147/147**
-  passed on 28 demo folders (the 142 earlier tests and 5 new ones). Earlier run: 142/142 in batchmode
-  (2026-12-12, PR #20 review).
+- Unity EditMode (Windows 11, Unity 6000.3.9f1, batchmode, PR #29): **175/175** passed on 28 demo
+  folders (the 147 earlier tests and one case per demo of the new test
+  `EveryRecordedPhaseHasAColourAndAName`). Earlier runs: 147/147 in the Editor Test Runner
+  (2026-12-13, PR #24) and 142/142 in batchmode (2026-12-12, PR #20 review).
 - Five legacy `rl/test_h.py` tests are expected failures (xfail) on Windows only (`SETUP.md`).
 
 ## 6.2 End-to-end scenarios
@@ -1078,10 +1081,12 @@ and the project's model is not presented as the municipality's system.
   interface scales with the window, and U / I select 80, 100, 125 or 150 % text.
 - **Limits** (confirmed by Abdullah Sevinç, 2026-12-13). The viewer was **not tested** with
   colour-blind users or with a colour-blindness simulation, and it has **no colour-blind mode**. The
-  phase band of the time line is colour only, and it has colours only for phases `0`, `1` and `2`
-  (plus yellow and all-red): the two real-plan demos record phases `P1`–`P4` and `PT`, so all their
-  greens show as the same grey, while the help text still describes the three-phase colours. A
-  phase missing from the network's green-phase names is shown as "Phase " plus its id. The camera
+  phase band of the time line is colour only; the current phase name is shown in the signal panel.
+  Since PR #29 the real-plan phases have their own colours and names (`ReplayHud.cs`
+  `PhaseColor`, `RealPlanPhaseNames`): P1 light blue and P2 dark blue (Meltem west and east
+  approach), P3 light violet and P4 dark violet (Baha Sürelsan south and north approach), PT orange
+  (tram); the help text describes both plans. Only seconds without signal data or with an unknown
+  phase are grey, and an unknown green phase is named "Phase " plus its id. The on-screen shades have not been checked visually (PR #29). The camera
   controls are keyboard and mouse only, without on-screen buttons. **No WCAG conformance is
   claimed**, and the viewer is not claimed to be verified colour-blind friendly.
 - **Junction users.** Pedestrians are not modelled, so the study cannot say how the controllers affect
@@ -1099,8 +1104,9 @@ repository, and statements that could not be verified are marked as such.
 
 ## 8.1 Assessment against the proposal's success criteria
 
-Table 16 assesses the four groups of success criteria of the proposal [23] (Section 1.2) one by one,
-as the midterm report [24] promised. The general-traffic and transit criteria are assessed on the
+Table 16 assesses the four groups of success criteria of the proposal [23] (Section 1.2) one by one.
+The midterm report [24] stated that the targets need a target-by-target assessment before any final
+success claim; this section gives it. The general-traffic and transit criteria are assessed on the
 real-plan study, the project's final comparison, where the municipal replica (`replica:3:20`, fully
 actuated with proactive tram priority) takes the place of the proposal's "actuated baseline". The
 ambulance criterion can only be assessed on the Legacy studies, because the real-plan study has no
@@ -1116,8 +1122,9 @@ ambulances; a Legacy result does not carry over to the real plan (Section 1.4).
 | 2a. Ambulance halt time ≥ 60 % lower (< 1.0 s in hard scenarios) | Legacy only. First study (full network, 1x and 2x, 8 ambulances/h): 2.8–4.8 s with the rule off, 0.4–0.7 s on, for all three controllers, so every reduction is at least 75 %. Final-configuration study (1 920 episodes): ambulance zone time-loss lower by 6.7–10 s; the mean time-loss was 63.8–67.6 % lower (`replay/demo/README.md`). The < 1.0 s aim for hard (red-window) scenarios is not assessed. | **Met in the Legacy environment** for halt time at 1x and 2x; hard-scenario aim **not assessed**; **not assessed** under the real plan. |
 | 2b. General traffic delay rises by no more than 15 % | Legacy: car E3 paired differences −0.28 to +0.15 s in the first study (except one gridlocked actuated episode at 2x) and ± 0.03 s in the final-configuration study. | **Met** (Legacy). |
 | 2c. At least three training seeds | The rule is a runtime layer; the final-configuration study used one trained RL model (V3bD_w30_mg60_s0) and one classical controller. | **Not met** as stated. |
+| 2d. Individual approach queues remain bounded to prevent directional starvation | Legacy only. The ambulance studies of 2a record no per-approach queues (`rl/results/ambulance/*_episode.csv`, `rl/results/ambulance_final/per_episode.csv`). The only per-approach queue record is one diagnostic re-run (actuated, 2x, seed 48; `rl/results/ambulance_followup.md` Task 2): peak halting queue 2–5 vehicles per approach with the rule off, 8–39 with it on. | **Not assessed:** no per-approach queue metric or bound was defined or recorded in the ambulance studies. |
 | 3. T3 service preserved without infinite hold; bounded stop-line waits | A shared 60 s backstop forces the tram phase for every controller; it fired in 145 v2_eps and 1 126 v2_faithful episodes and never for a baseline. Every tram arrived in every baseline episode; in 628 of the 7 680 v2 RL episodes at least one tram had not arrived by the end of the hour, 408 of them gridlocked (`phase_c/per_episode.csv`). Mean tram delay: 3.5–5.3 s baselines, 5.6–23.7 s v2, 13.7–15.3 s v3. The bound holds by construction; a measured maximum wait is not reported. | **Met for the baselines.** For RL the wait is bounded by design, but gridlocks kept some trams from arriving. |
-| 4a. A clean environment passes `rl/verify_env.py` | `SETUP.md` "Optional checks": on 2026-12-13, in a fresh clone of `main` with a new venv from the lock file on the reference Mac, `rl/verify_env.py` printed "All checks passed." (exit code 0) and the golden run passed. This was a fresh clone and fresh environment on the reference Mac, not a clean machine. Windows 11 (PR #20 re-run): the full pytest suite passed (191 passed, 0 failed, 1 skipped, 6 xfailed), but no `verify_env.py` run on Windows is recorded. | **Partly met:** passed in a fresh environment on the reference Mac; no run on a clean machine is recorded. |
+| 4a. A clean environment passes `rl/verify_env.py` | Recorded `verify_env.py` runs: Appendix A.4 (Mac fresh clone/fresh environment; Windows 11 fresh clone/fresh venv, `PYTHONUTF8=1`); see `SETUP.md` "Optional checks". The golden run also passed in the Mac environment. The fixed script has not been re-run on Windows. | **Partly met:** passed in a fresh clone and fresh environment on the reference Mac and on Windows 11 (with `PYTHONUTF8=1`); no run on a clean machine is recorded. |
 | 4b. Every metric traces to a seed, a checkpoint and a route configuration | Frozen job lists with sha256 (FR-13, NFR-04); per-episode CSVs with unit, controller, training seed, scenario, density, seed and window; replay manifests with commit and file hashes (Sections 5.5, 5.6). | **Met.** |
 | 4c. Replays reproduce times, trajectories and phase decisions with zero discrepancy | The recorder fails the export on any metric mismatch; `tests/test_e2e_realplan.py` reproduces the committed demo replays exactly (pass on macOS, and on Windows 11 in the PR #20 re-run). | **Met** for the two committed real-plan demos on macOS and Windows 11. |
 
@@ -1153,7 +1160,7 @@ The gaps of Section 6.3 remain open.
 - **Pedestrians.** Model groups 5–12 and report pedestrian delay.
 - **Emergency vehicles.** Re-evaluate the ambulance rule under the municipal plan, with several
   trained models and hard-scenario halt times.
-- **Viewer.** Phase-band colours for the real-plan phases P1–P4 and PT, a phase band readable without
+- **Viewer.** A phase band readable without
   colour, testing with colour-blind users, accessibility requirements with tests, a measured
   frame-rate requirement.
 - **Scope extensions.** Coordination with neighbouring junctions and real controller hardware, after
@@ -1278,9 +1285,12 @@ The golden episode takes about 6 s and must report 821 arrivals, tram delay 20.6
 On Windows, five legacy tests in `rl/test_h.py` are `xfail`, so the third command gives 64 passed,
 1 skipped, 5 xfailed; the full suite gave 191 passed, 1 skipped, 6 xfailed on Windows 11 (PR #20
 review). Do not run plain `pytest rl`: scripts in `rl/analysis/` call `sys.exit`. Recorded
-`verify_env.py` result (`SETUP.md` "Optional checks"): "All checks passed." (exit code 0) on
+`verify_env.py` results (`SETUP.md` "Optional checks"): "All checks passed." (exit code 0) on
 2026-12-13 in a fresh clone and fresh environment on the reference Mac (macOS arm64, Python 3.12.12,
-pip SUMO 1.27.1); it was not run on a clean machine.
+pip SUMO 1.27.1), and in a fresh clone of `main` @ `dd6f2d8` with a fresh venv on Windows 11
+(Python 3.12.10, pip SUMO 1.27.1, Turkish locale cp1254; PR #27, 2026-12-14) with `PYTHONUTF8=1`.
+Without `PYTHONUTF8` that Windows run failed on a "→" in the script's output; the script now prints
+ASCII only. Neither run was on a clean machine.
 
 ## A.5 Unity viewer and cloud runs (optional)
 
@@ -1296,7 +1306,8 @@ Headless tests (Unity closed):
 
 On 2026-12-12 this passed 142 of 142 tests over 28 demo replays (Windows 11); after 5 tests were added,
 the Editor Test Runner (Window → General → Test Runner → EditMode → Run All) passed 147 of 147 on
-2026-12-13 (Windows 11, PR #24). Repeating the full
+2026-12-13 (Windows 11, PR #24); with the per-demo phase colour and name test added, batchmode passed
+175 of 175 (Windows 11, PR #29). Repeating the full
 study on Kaggle needs `rl/cloud/kaggle_bootstrap.sh`, a fine-grained `GITHUB_TOKEN` as a Kaggle secret
 and the notebook cells in `rl/cloud/README.md` (Section 5.5); it is not needed to use the results.
 
