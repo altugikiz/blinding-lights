@@ -49,7 +49,8 @@ design gridlocked in at least 4 of its 8 validation episodes, so the pre-registe
 and MP+pTSP gave mean junction-zone car delays of 16.99 s and 14.98 s; the 16 primary-arm models
 averaged 124.6 s. An exploratory variant (v3) had no gridlock at 1x and 2x, but its candidate
 dominated neither baseline. The software has 25 functional and 10 non-functional requirements traced
-to tests, including two end-to-end tests, a golden determinism regression and 142 Unity EditMode tests.
+to tests, including two end-to-end tests, a golden determinism regression and 147 Unity EditMode test
+cases.
 
 # 1. Introduction
 
@@ -84,7 +85,8 @@ from the municipal drawing).
 
 The plan does **not** give yellow or all-red durations, cycle length, tram-phase limits, detector
 positions, traffic counts, lane counts or U-turn movements; these are documented assumptions (Section
-5.1). Traffic counts were requested but not received, so the car demand is synthetic.
+5.1). The CİMER answer contained no traffic counts or turning movements, so the car demand is
+synthetic.
 
 The need is an evaluation need: before arguing for a learning controller at this junction, one must
 show, under its own phase plan and with no information advantage, whether such a controller beats
@@ -153,7 +155,7 @@ named in the right column).
 | Baselines | SUMO actuated program, Max-Pressure | Actuated, Max-Pressure and its tram-priority variant | Municipal replica (fully actuated, proactive tram priority), MP+pTSP (headlink), fixed-time reference |
 | RL agent | DQN, 28–38 features, 3 actions | 29-feature reference, 3 actions | Masked DQN, Discrete(5) {P1, P2, P3, P4, PT}, 31 features (v2); v3 exploratory |
 | Ambulances | Priority layer in scope | Final ambulance study, 1 920 episodes | Not part of the real-plan study (`PREREGISTRATION.md` §5); the rule remains in the legacy configuration (FR-24) |
-| Viewer | Unity planned | Not started | Unity 6000.3.9f1 viewer; 142/142 EditMode test cases pass |
+| Viewer | Unity planned | Not started | Unity 6000.3.9f1 viewer; 147/147 EditMode test cases pass in the Editor (142/142 in batchmode before 5 tests were added) |
 | Requirements | FR-1–5, NFR-1–3 | FR-1–7, NFR-1–5 | FR-01–25, NFR-01–10 (`docs/REQUIREMENTS.md`) |
 | Compute | Developer Mac | Developer Mac | Kaggle CPU notebooks with a determinism gate (D-13, D-14) |
 
@@ -167,7 +169,7 @@ Section 2 reviews related work; Section 3 states the requirements; Section 4 pre
 architecture, UML diagrams, design decisions and standards; Section 5 the implementation; Section 6
 the tests, traceability and validation; Section 7 realistic constraints and ethics; Section 8 the
 conclusions, the target-by-target assessment and future work. Appendix A is the installation guide
-and Appendix B the user manual.
+and Appendix B the user guide.
 
 # 2. Related Work
 
@@ -280,7 +282,7 @@ statements and source files).
 | FR-20 | Every `metrics.json` field is collected live; a mismatch with the study CSV fails the export. | T |
 | FR-21 | Viewer loads network and replay, maps SUMO to Unity coordinates, draws lanes, vehicles and signal heads, moves vehicles along lane shapes, marks a failed sha256 check FAILED. | T |
 | FR-22 | In playback a vehicle enters a junction lane only on `G`, `g` or `y`. | T |
-| FR-23 | Viewer: play/pause, speeds 1x/5x/20x/60x, time slider, demo chooser, watch and free-fly cameras. | D |
+| FR-23 | Viewer: play/pause, speeds 1x/5x/20x/60x, previous/next event, a time line that can be clicked and dragged, a demo list of every `replay/demo/` folder with a `manifest.json`, watch and free-fly cameras; every playback and interface action has its own key, not used by the camera. | T, D |
 | FR-24 (Legacy) | Ambulance priority rule (action mode) overrides the controller's action without writing the signal; trams are postponed while an ambulance is served. | D |
 | FR-25 (Legacy) | Legacy environment `rl/tls_env.py`: yellow 3 s, min green 10 s, max green via masks, zone pressure equal to sumo-rl's. | T |
 
@@ -373,9 +375,11 @@ wrapper (`rp_env.py`); evaluation uses it directly.
 (`v3_episode.run_spec`), collects every metric live, compares it with the stored CSV and writes a
 replay folder (FR-19, FR-20). The validator needs only the Python standard library.
 
-**Client.** The viewer loads the network and one replay, checks the sha256 values, draws lanes,
-vehicles and one signal head per link, and plays the episode with interpolated motion
-(FR-21–FR-23). Cars are blue, trams orange, emergency vehicles red (`unity/README.md`).
+**Client.** The viewer loads the network and one replay, checks the sha256 values, draws the roads,
+the vehicles and one traffic light per signal link, and plays the episode with interpolated motion
+(FR-21–FR-23). Vehicles are low-poly models scaled to the replay's length and width: Kenney CC0 car
+models (also the ambulance and the traffic lights) and a tram model generated for the project; a UI
+Toolkit panel shows the signal states, the events and the playback controls (`unity/README.md`).
 
 ## 4.3 Behaviour
 
@@ -411,8 +415,9 @@ evaluation; GitHub holds `main`, `real-plan-study` and `kaggle-runs`.
 
 `docs/DESIGN_DECISIONS.md` records 16 decisions, each with context, the chosen option, at least two
 alternatives compared on the same criteria, rationale and consequences. An alternative is labelled
-**considered** (documented as considered or tried before the decision, or confirmed by the team lead)
-or **retrospective** (not evaluated then; listed only for comparison). Table 6 summarizes them.
+**considered** (documented in the repository as considered or tried before the decision, or confirmed
+by a team member, Altuğ İkiz, on 2026-12-13) or **retrospective** (not evaluated then; listed only for
+comparison). Table 6 summarizes them.
 
 **Table 6.** Key design decisions (source: `docs/DESIGN_DECISIONS.md`).
 
@@ -430,7 +435,7 @@ or **retrospective** (not evaluated then; listed only for comparison). Table 6 s
 | D-10 | Statistics | Paired t, Bonferroni, C1 ∧ C2 ∧ C3 | Unpaired means; composite score (both retrospective) | Same seeds and windows for all, so the comparison is paired |
 | D-11 | Gridlock definition | Definition A | Definition B (considered); arrival fraction (retrospective) | Canonical in every v2s study; 21 060 episodes recomputed, 0 reclassified |
 | D-12 | Method | Pre-registration; later work exploratory | Post-hoc only (considered, used for v3); tuning after test (retrospective) | The negative result was not shaped by the outcome [11] |
-| D-13 | Compute | Kaggle CPU notebooks | Own MacBook; Azure for Students; Oracle Always Free (all considered) | Free, available, byte-identical to the Mac references; MacBook busy; Azure sign-up rejected |
+| D-13 | Compute | Kaggle CPU notebooks | Own MacBook; Azure for Students; Oracle Always Free (all considered) | Free, available, byte-identical to the Mac references; long runs would block the MacBook (also heat); Azure sign-up rejected |
 | D-14 | Determinism | One platform per study + gate + CPU check | Mixed Mac/Kaggle models; torch determinism flags (both considered) | Training differs between platforms at float level |
 | D-15 | Viewer | Unity 6000.3.9f1 | SUMO-GUI; three.js web viewer (both retrospective) | Planned from the start; two members worked on Unity |
 | D-16 | Simulation → viewer | Recorded replays, contract v1.1 | Live TraCI streaming; SUMO FCD output (both retrospective) | Does not change the study; each replay is validated alone; no SUMO needed in the viewer |
@@ -458,7 +463,7 @@ conformance claim).
 |---|---|---|---|
 | 1 | UML 2.5 (OMG; revision 2.5.1) | Stated | Diagrams in `docs/uml/` (PlantUML 1.2026.10) |
 | 2 | Style of ISO/IEC/IEEE 29148 (no conformance claim) | Observed | "Shall" requirements with source, verification method and traceability |
-| 3 | SHA-256 (FIPS 180-4) | Stated | Replay manifests, job lists, model hashes, reference manifests |
+| 3 | SHA-256 (FIPS 180-4) | Stated (SHA-256 named; FIPS 180-4 not) | Replay manifests, job lists, model hashes, reference manifests |
 | 4 | JSON Schema 2020-12; JSON (RFC 8259) | Stated; observed | Replay files (`replay/schema/`); manifests, metrics, job lists |
 | 5 | CSV (RFC 4180; LF variant for analysis outputs); gzip (RFC 1952) | Observed | Replay tables and result CSVs; LF keeps analysis files byte-exact on every OS |
 | 6 | UTF-8 (RFC 3629) | Stated | Text I/O regardless of the OS locale (NFR-06) |
@@ -532,10 +537,9 @@ gets round(k × base) vehicles, each with an independent departure time drawn un
 from a generator seeded with the demand seed. The base counts come from the synthetic osmWebWizard
 demand, not from measured counts, and the uniform arrivals are an assumption, so the demand is
 PROVISIONAL (Section 7.1). Tram trips come from fixed route files for two windows, 08:00–09:00 (`0809`)
-and 17:00–18:00 (`1700`). The weekday T3 Varsak→Müze timetable was taken from the ANTALYAKART
-timetable page on 2026-09-28 (`sumo/data/SOURCES.md`); the source of the opposite direction is listed
-there as pending. [UNVERIFIED: ask Altuğ — how the Müze→Varsak tram times in
-`sumo/v2/v2.tram.*.rou.xml` were set.]
+and 17:00–18:00 (`1700`). The weekday T3 timetables of both directions (Varsak→Müze and Müze→Varsak)
+were taken from the ANTALYAKART timetable page on 2026-09-28 by a team member (Altuğ İkiz) and are
+recorded as verified (`sumo/data/SOURCES.md`).
 
 **Densities.** The study uses 1x, 2x and 3x. At 3x the Baha phases reach a volume-to-capacity ratio of
 about 1.0 (`REAL_PLAN_ANALYSIS.md` §3). 3x is called the "3x demand stress test", never "rush hour",
@@ -630,7 +634,10 @@ to its maximum green. v3 trained 16 eps models (seeds 5101–5116), evaluated on
 ## 5.4 Experimental protocol
 
 **Table 10.** Seeds and their roles (PREREGISTRATION §7, Amendments 1 and 5). A seed-novelty script
-confirmed before the study that none of the new seeds had been used in any earlier result.
+confirmed before any run that the evaluation seeds, the RL training seeds 4101–4116 and the
+training-demand range had not been used in any earlier result (PREREGISTRATION Appendix A, Amendment
+1 a). The v3 training seeds 5101–5116 had been used before only as Phase B demand-draw seeds, never as
+SB3, torch or SUMO seeds (Amendment 5.3).
 
 | Role | Seeds | Used for |
 |---|---|---|
@@ -680,12 +687,31 @@ versions, sha256 of every file), `vehicles.csv.gz` and `signals.csv.gz` (1 s ste
 are committed (`realplan_replica-3-20_main2x_20011_0809`, `realplan_v3eps5107_main2x_20011_0809`). A
 replay is one deterministic episode, not a statistical result.
 
-**Unity viewer** (`unity/`, Unity 6000.3.9f1). `ReplayLoader.cs` checks every sha256;
-`SumoCoordinates.cs` maps SUMO metres to Unity; `ReplayKinematics.cs` moves vehicles along their lane
-paths (at most 0.011 m from the recorded position over 88 071 rows); `ReplayPlayer.cs`,
-`ReplayPlayerGui.cs` and `ReplayCameraController.cs` give playback, the panel and the cameras.
-Numbers are parsed with the invariant culture, so a Turkish locale does not break parsing. Appendix
-B describes its use.
+**Unity viewer** (`unity/`, Unity 6000.3.9f1, built-in render pipeline). The scripts are in
+`unity/Assets/Scripts/Replay/`. `ReplayLoader.cs` checks every sha256; `SumoCoordinates.cs` maps SUMO
+metres to Unity; `ReplayKinematics.cs` moves vehicles along their lane paths (at most 0.011 m from the
+recorded position over 88 071 rows); `ReplayPlayer.cs` and `ReplayPlayerControls.cs` handle loading,
+playback time, stepping, speed and events; `ReplayCameraController.cs` gives the watch and free-fly
+camera modes. Numbers are parsed with the invariant culture, so a Turkish locale does not break
+parsing.
+
+- **Models.** Cars, the ambulance, the traffic lights and the street lamps are Kenney Car Kit 3.1 and
+  City Kit Roads 2.2 models (CC0 1.0). The tram model was generated for the project by a Blender script
+  (`unity/Art/Tram/build_tram.py`); it is a generic design, not a replica of the real T3 tram.
+  `VehicleMeshBuilder.cs` scales every model to exactly the replay's `length_m` × `width_m`. A car's
+  model and colour are chosen by a fixed hash of its id and carry no information.
+- **Signals.** `ReplayVisuals.cs` draws one traffic light per link over its stop line; the lit lamp
+  shows the state by position as well as colour (red top, yellow middle, green bottom). Past each
+  stop line a road mark shows the state by shape: bar = red `r`, diamond = yellow `y`, filled triangle
+  = protected green `G`, hollow triangle = permissive green `g`.
+- **Interface.** `ReplayHud.cs` builds the panel with UI Toolkit (style in `Assets/UI/ReplayHud.uss`):
+  a replay card (scenario, controller, seed, demand, ambulance on/off, sha256 status), a signal panel
+  with the phase name, the seconds in the state and, per approach and direction, a shape and a word
+  (Go, Yield, Yellow, Stop), a time line with a phase band and event markers, a demo list and a help
+  page. Every playback and interface action has its own key (`ReplayHud.Keys`, none used by the
+  camera) and a button; the text scales with the window and in four steps (80–150 %).
+
+Appendix B describes its use.
 
 ## 5.7 Code organisation
 
@@ -730,7 +756,7 @@ All pytest tests run with `python -m pytest -q` from the repository root, inside
 | `tests/test_portability.py` | 3 | Windows guards: no EOL conversion of hashed inputs, LF-only demand, POSIX manifest paths | unit; integration |
 | `tests/test_replay_validation.py` | 115 | every demo replay valid; no `stored_comparison` mismatch; Y3+AR3; greens within plan limits | integration |
 | `tests/test_traceability.py` | 5 | the requirements document against the test markers | unit |
-| Unity `ReplayPlaybackTests.cs` | 142 | scene network = `network.json`; replay integrity; junction entries only on green/yellow; path continuity; heading; boxes on the road | integration |
+| Unity `ReplayPlaybackTests.cs` | 147 (7 + 5 × 28) | 5 tests per demo folder: replay integrity; junction entries only on green/yellow; path continuity; heading; boxes on the road. 7 plain tests: at least one demo folder; scene network = `network.json`; and the 5 added on 2026-12-13: vehicle models have the replay's size; each signal state has its own road-mark shape, name and lamp position; every interface action has its own key, none a camera key; the signal-panel approaches match the recorded ones; next/previous event visits every event in order | unit (2); integration |
 
 Standalone harnesses (`rp_verify.py`, `rp_v2_tests.py`, `rp_phase_b_tests.py`, `v3/v3_tests.py`,
 `rl/test_tram_routes.py`, `rl/test_v2_mask.py`) print PASS/FAIL outside pytest; their results are in
@@ -740,11 +766,14 @@ Standalone harnesses (`rp_verify.py`, `rp_v2_tests.py`, `rp_phase_b_tests.py`, `
 
 - macOS (reference machine, Altuğ, 2026-12-12): the full pytest suite passed, including both
   end-to-end tests.
-- Windows 11 (PR #20 review, Abdullah): 186 passed, 2 failed, 1 skipped, 6 xfailed. The 2 failures
-  were the `test_e2e_realplan.py` cases (SUMO from `PATH`, CRLF in hashed files, backslashes in
-  manifest paths); with `$SUMO_HOME/bin` on `PATH` the episode reproduced the demo exactly. After the
-  portability fixes the Windows re-run is **pending**.
-- Unity EditMode (Windows 11, Unity 6000.3.9f1 batchmode): 142/142 passed on 28 demo folders.
+- Windows 11 (PR #20 review, Abdullah; Python 3.12.10, `core.autocrlf=true`): first run 186 passed,
+  2 failed, 1 skipped, 6 xfailed. The 2 failures were the `test_e2e_realplan.py` cases (SUMO started
+  from `PATH`, CRLF in hashed files, backslashes in manifest paths). The re-run after the portability
+  fixes gave **191 passed, 0 failed, 1 skipped, 6 xfailed**: both `test_e2e_realplan.py` cases and
+  the 3 `test_portability.py` tests pass, with only `SUMO_HOME` set (`docs/REQUIREMENTS.md` NFR-02).
+- Unity EditMode (Windows 11, Unity 6000.3.9f1 Editor Test Runner, 2026-12-13, PR #24): **147/147**
+  passed on 28 demo folders (the 142 earlier tests and 5 new ones). Earlier run: 142/142 in batchmode
+  (2026-12-12, PR #20 review).
 - Five legacy `rl/test_h.py` tests are expected failures (xfail) on Windows only (`SETUP.md`).
 
 ## 6.2 End-to-end scenarios
@@ -780,26 +809,27 @@ Table 13 condenses the matrix in `docs/REQUIREMENTS.md` §4. "e2e" = `test_e2e_r
 | FR-06 | `test_v3` (tram-force precedence) | — |
 | FR-07, FR-08 | e2e; `test_v3` (replica parameters, gap-out) | Demonstration: `rp_verify.py`; baseline invariance 112/112; baselines byte-identical in v3 |
 | FR-09, FR-10 | e2e; `test_v3` (deferral, enforcement, mask); `test_v3_jobs` | Demonstration: `rp_v2_tests.py` 22/22; σ_v2 = 12.9444, 0 invalid greedy actions |
-| FR-11 | e2e; 11 tests in `test_v3`, `test_analyze_v3`, `test_v3_jobs` | — |
+| FR-11 | e2e; 12 tests in `test_v3`, `test_analyze_v3`, `test_v3_jobs` | — |
 | FR-12, FR-13 | e2e; 10 seed-guard and 12 frozen-job tests (hash, tamper, regeneration) | — |
 | FR-14, FR-15 | e2e; golden e2e; `test_replay_validation` (gridlock Definition A) | — |
 | FR-16–FR-18 | 6 selection, 9 statistics and 13 input-guard tests | — |
 | FR-19, FR-20 | e2e; `test_replay_validation` (incl. stored comparison); Unity | — |
-| FR-21, FR-22 | Unity: path, heading, boxes, integrity, junction entry on green/yellow | — |
-| FR-23 | — | Demonstration: viewer controls (`unity/README.md`) |
+| FR-21, FR-22 | Unity: path, heading, boxes, integrity, model sizes, states readable without colour, junction entry on green/yellow | — |
+| FR-23 | Unity: key map (every action its own key), event navigation and speed steps | Demonstration: key presses, time-line drag, demo list, camera modes (`unity/README.md`) |
 | FR-24 (Legacy) | — | Demonstration: `test_ambulance_final.py`; FINAL_AUDIT item 5 |
 | FR-25 (Legacy) | `test_legacy_env_script`; `rl/test_h.py` (smoke; xfail on Windows) | — |
 | NFR-01, NFR-04 | e2e; golden e2e; 7 hash and byte-for-byte reproduction tests | — |
-| NFR-02 | golden e2e; `test_portability` | Demonstration: Kaggle byte-identical check; Windows runs (e2e re-run pending) |
+| NFR-02 | golden e2e; `test_portability` | Demonstration: Kaggle byte-identical check; Windows 11 golden PASS (PR #16) and full suite 191 passed, 0 failed (PR #20 re-run) |
 | NFR-03 | — | Demonstration: determinism and kill-and-resume tests |
 | NFR-05 | 6 hash, EOL and replay tests; Unity integrity | Inspection: `.gitattributes` |
 | NFR-06 | — | Demonstration: Turkish locale (macOS), cp1254 Windows |
 | NFR-07, NFR-08, NFR-10 | — | Inspection: `SETUP.md`; lock file, Unity version, Student licence; provenance rules, PROVISIONAL headers |
 | NFR-09 | — | Analysis: `COMPUTE_ESTIMATE.md` |
 
-Gaps (`docs/REQUIREMENTS.md` §6): FR-08, FR-23 and FR-24 have no automated test; FR-03–FR-05 are
-checked live in one 2x episode per controller only; Unity tests run outside pytest; NFR-02 on Windows
-waits for the e2e re-run.
+Gaps (`docs/REQUIREMENTS.md` §6): FR-08 and FR-24 have no automated test; for FR-23 only the key
+map, event navigation and speed steps are tested (physical key presses, time-line drag, demo list and
+camera modes are demonstrated); FR-03–FR-05 are checked live in one 2x episode per controller only;
+FR-07 and FR-10 are exercised only through the end-to-end episode; Unity tests run outside pytest.
 
 ## 6.4 Validation results
 
@@ -851,7 +881,8 @@ scenario gives the same picture (2x: replica 25.74 s, mp:headlink 24.00 s, v2_ep
 
 - Both tuned baselines had 0 gridlocks in all 240 episodes each. `mp:headlink` has the lowest car
   delay at 1x and 2x; at 3x the replica is clearly better (37.12 s versus 71.66 s).
-- The v2 RL models have 5–8 times the baseline car delay at 1x and gridlock in almost every episode
+- The v2 RL models have about 7–8 times the baseline car delay at 1x (mean 124.6 s against 16.99 s
+  and 14.98 s) and gridlock in almost every episode
   at 2x and 3x. Their tram delay at 2x and 3x is close to the baselines, but this does not compensate.
 - Fixed-time has the lowest tram delay (0.76 s) but the highest baseline car delay; it is a reference.
 - **Seed robustness.** No v2_eps model met C1∧C2∧C3 against either baseline in any of the 40
@@ -872,7 +903,7 @@ is a hypothesis for a future, separately pre-registered study.
 - **Eligibility.** All 16 v3 models were eligible. The Phase C Pareto rule selected one candidate:
   **k_v3 = 1, v3_eps_5107** (validation car E3 46.93 s, tram 5.13 s).
 - **Against the baselines (seeds 20001–20020).** v3_eps_5107 dominates neither baseline at any density
-  in either scenario. Its car delay is higher by about 20–25 s at 1x and 2x, and at 3x by 44–59 s
+  in either scenario. Its car delay is higher by 20.0–25.5 s at 1x and 2x, and at 3x by 44–59 s
   (versus replica) and 23–25 s (versus mp:headlink). Its tram delay does not differ at 1x and 2x (all
   CIs include 0). At 3x **the replica dominates v3_eps_5107** in both scenarios.
 - **Against v2.** v3 removed most v2 gridlocks (Table 15). Car delay fell by 84–197 s, but tram delay
@@ -920,9 +951,9 @@ input is labelled PROVISIONAL and is not presented as a real-world performance f
   answer to our CİMER request of 01.10.2026 (`sumo/data/real_signal_plan/README.md`, image sha256
   recorded). The values it does not give (Table 8) are assumptions fixed before any run.
 - **Speed limits.** 50 km/h on the car edges, with a source for each street (Section 5.1).
-- **Tram timetable.** Weekday T3 Varsak→Müze times from the ANTALYAKART timetable page, retrieved
-  2026-09-28 (`sumo/data/SOURCES.md`). For the opposite direction the retrieval date and verification
-  are recorded as pending. [UNVERIFIED: ask Altuğ — source of the Müze→Varsak times.]
+- **Tram timetable.** Weekday T3 times in both directions (Varsak→Müze and Müze→Varsak) from the
+  public ANTALYAKART timetable page, retrieved 2026-09-28 by a team member (Altuğ İkiz), both recorded
+  as verified (`sumo/data/SOURCES.md`).
 - **One corridor figure.** The municipal noise action plan (EK-5, Table 3) gives 11 016 vehicles/day
   annual average daily traffic for a 930 m section of Meltem Bulvarı
   (`sumo/data/aadt_noise_action_plan.tsv`). It is a daily section total, not hourly, not per approach
@@ -938,7 +969,8 @@ input is labelled PROVISIONAL and is not presented as a real-world performance f
   `field_checks/uturn/REPORT.md`). This was not a site visit, and none is planned. The network is
   PROVISIONAL; the U-turn question is handled by the two scenarios of Section 5.1.
 - **Car demand.** Synthetic osmWebWizard base counts with uniform random arrivals, not measured
-  counts. Counts were requested through CİMER but were not part of the answer. The demand is
+  counts. The project has no traffic counts or turning movements: the CİMER answer contains none
+  (`sumo/data/real_signal_plan/README.md` "What the plan does NOT provide"). The demand is
   PROVISIONAL.
 - **Density levels.** 2x and 3x scale this synthetic base. 3x is the "3x demand stress test", never
   "rush hour", and every 3x car delay is reported with its gridlock share.
@@ -949,16 +981,27 @@ They show how the controllers rank in this model. They do not predict delays at 
 
 ## 7.2 Cost
 
-The project had a zero budget and needs only free tooling (NFR-08): SUMO 1.27.1 (Eclipse Public
-License 2.0); open-source Python packages pinned in `rl/requirements-lock.txt`; CPU-only training and
-evaluation (the policy is a small multilayer perceptron; runs report `device=cpu`,
-`COMPUTE_ESTIMATE.md` §1); Kaggle's free CPU notebooks; and Unity 6000.3.9f1 under a free Unity Student
-licence valid until 2027-01-28. The signal plan was obtained through CİMER at no charge.
+The project had zero budget, and only free tools and services were acceptable (confirmed by Altuğ
+İkiz, 2026-12-13; `docs/CONSTRAINTS.md` §1). It needs only free tooling (NFR-08): SUMO 1.27.1 (EPL-2.0
+and GPL-2.0); the 37 open-source Python packages pinned in `rl/requirements-lock.txt` (their declared
+licences are listed in `docs/CONSTRAINTS.md` §1); CPU-only training and evaluation (the policy is a
+small multilayer perceptron; runs report `device=cpu`, `COMPUTE_ESTIMATE.md` §1); Kaggle's free CPU
+notebooks (12 h per session, 4 CPU cores, 30 GB RAM); and Unity 6000.3.9f1 under a free Unity Student
+licence valid until 2027-01-28. The viewer's car, ambulance, traffic-light and street-lamp models are
+Kenney Car Kit 3.1 and City Kit Roads 2.2 (CC0); the tram model was generated for the project by a
+Blender script that uses no external assets. The signal plan was obtained through CİMER at no charge.
+
+**Project licence.** The repository has no licence file: all rights are reserved by the team (private
+repository). Whether to publish it under an open licence will be decided by the team and the advisor
+in Senior Design 2.
 
 **Compute.** The compute was estimated from measured runs before the study (`COMPUTE_ESTIMATE.md`;
 NFR-09): one evaluation episode took 9.1 s idle and 12.2–23.0 s with 8 in parallel (peak 326 MB); one
-200 000-step training run took a median of 66.0 min. The study was estimated at about 17.7
-core-hours, about 37 with a 2x margin. A Kaggle runner starts a run only if it fits the 12 h session.
+200 000-step training run took a median of 66.0 min on the Mac. The first estimate (5 training seeds)
+was about 17.7 core-hours, about 37 with a 2x margin; it was updated with each amendment, and for
+design v2 on Kaggle it projected about 10.5 h of training per lane session and about 6.9 h for Phase
+C on three lanes (`COMPUTE_ESTIMATE.md` "Amendment 4 update"). A Kaggle runner starts a run only if it
+fits the 12 h session.
 
 **Not estimated.** The cost of a field deployment (integration with the municipal controller and
 detectors, safety approval, field calibration) is outside the scope of a simulation study.
@@ -966,14 +1009,23 @@ detectors, safety approval, field calibration) is outside the scope of a simulat
 ## 7.3 Security
 
 The system is offline: no server, network service, user accounts or database, so authentication does
-not apply (Section 4.1). The relevant risks are data integrity and the one cloud credential.
+not apply (Section 4.1). The controllers were never connected to or deployed on a real signal
+controller; they run only inside SUMO (confirmed by Altuğ İkiz, 2026-12-14; `docs/CONSTRAINTS.md`
+§2.1). The relevant risks are data integrity, the one cloud credential and the repository itself.
 
 - **Integrity.** Frozen job lists, reference files and replay files carry recorded sha256 hashes that
   tests check (NFR-04, NFR-05). `validate_replay.py` checks replays against schemas and hashes, and
   the viewer marks a failed check as FAILED (FR-21). A damaged file is detected, not silently used.
 - **Credential.** The Kaggle runners push results with a fine-grained GitHub token, stored as a Kaggle
-  secret, limited to Contents read/write on this repository, and read by a git credential helper. It
-  is not printed, logged or written to `.git/config` (`rl/cloud/README.md`).
+  secret, limited to Contents read/write on this repository. In the Phase B, Phase C and v3 cells a
+  git credential helper reads it at run time, and it is never in a URL, file, log or `.git/config`;
+  the earlier platform-check cell put it in the clone URL and removed it from `.git/config`
+  immediately (`rl/cloud/README.md`; `docs/CONSTRAINTS.md` §2.4). Kaggle runs push only to
+  the `kaggle-runs` branch; dry runs are refused there.
+- **Repository protection.** Two branch rulesets are active (checked 2026-12-14):
+  `protect-main-and-study` on `main` and `real-plan-study` (no deletion, no force push, merges only
+  through a pull request with 1 approving review) and `protect-kaggle-runs` on `kaggle-runs` (no
+  deletion, no force push).
 - **Model files.** Stable-Baselines3 models are unpickled Python objects, so they must only be loaded
   from the project's own repository or archive. The project loads only its own models, with recorded
   hashes (Table 7, item 3).
@@ -1023,12 +1075,24 @@ and the project's model is not presented as the municipality's system.
 
 ## 7.6 Accessibility
 
-- **Viewer.** The viewer is a research tool for a small team. Signal heads are coloured spheres and
-  vehicles coloured boxes (`unity/README.md`). A text panel gives the key information in words: phase
-  number and name, seconds in state, vehicle counts, a colour legend, recent events and the integrity
-  status ("manifest sha256: FAILED" is text, not only red) (`ReplayPlayerGui.cs`). The state of each
-  signal head is shown by colour alone, which is not reliable for users with colour-vision
-  deficiency. No accessibility requirement exists or was tested. The colours are editable assets.
+- **No accessibility requirement.** `docs/REQUIREMENTS.md` has no FR or NFR on accessibility. The
+  nearest items are FR-23 (every playback and interface action has its own key) and the FR-21 test
+  `SignalStatesAreReadableWithoutColour`; neither is stated as an accessibility requirement.
+- **Viewer.** Colour-blind needs were considered deliberately (confirmed by Abdullah Sevinç,
+  2026-12-13; `docs/CONSTRAINTS.md` §5). Every playback and interface action has a key and a button
+  (`ReplayHud.cs`). A signal state is shown by the lamp position (red top, yellow middle, green
+  bottom), by the road-mark shape (bar, diamond, filled or hollow triangle) and by a word in the panel
+  (Go, Yield, Yellow, Stop), not by colour alone. Vehicle types differ in model and size (car 5 m,
+  ambulance 6.5 m, tram 33 m); the ambulance, and the tram the camera follows, carry a text label. The
+  interface scales with the window, and U / I select 80, 100, 125 or 150 % text.
+- **Limits** (confirmed by Abdullah Sevinç, 2026-12-13). The viewer was **not tested** with
+  colour-blind users or with a colour-blindness simulation, and it has **no colour-blind mode**. The
+  phase band of the time line is colour only, and it has colours only for phases `0`, `1` and `2`
+  (plus yellow and all-red): the two real-plan demos record phases `P1`–`P4` and `PT`, so all their
+  greens show as the same grey, while the help text still describes the three-phase colours. A
+  phase missing from the network's green-phase names is shown as "Phase " plus its id. The camera
+  controls are keyboard and mouse only, without on-screen buttons. **No WCAG conformance is
+  claimed**, and the viewer is not claimed to be verified colour-blind friendly.
 - **Junction users.** Pedestrians are not modelled, so the study cannot say how the controllers affect
   them, including people with reduced mobility. Any real use would have to keep the municipal
   pedestrian timings.
@@ -1036,10 +1100,9 @@ and the project's model is not presented as the municipality's system.
 
 ## 7.7 Use of AI tools
 
-AI assistants supported coding and writing, including code, tests, documentation and the drafting of
-this report. All numerical results come from the repository's own runs and are traced to its files
-(Sections 5 and 6). The team reviewed the AI-assisted work, and the provenance rule of Section 7.1
-applies to it as to any other contribution.
+AI assistants (Anthropic's Claude) were used for coding, documentation and writing support. The team
+reviewed all AI output; every number in the report and the presentation comes from files in the
+repository, and statements that could not be verified are marked as such.
 
 # 8. Conclusions and Future Work
 
@@ -1059,13 +1122,13 @@ ambulances; a Legacy result does not carry over to the real plan (Section 1.4).
 | 1a. Nominal (1x) car delay and queues ≥ 15 % better than the actuated baseline | Phase C: no eligible RL candidate (failure criterion (i)); v2_eps 124.6 s mean car E3 against 16.99 s for the replica (Table 14). v3_eps (exploratory): 36.76 s against 17.28 s (Table 15). Queue length was not a pre-registered metric. | **Not met.** RL is worse than the replica, not 15 % better. |
 | 1b. Completed trips not more than 5 % lower | Not a pre-registered metric; arrivals enter only through the gridlock definition (< 90 % of scheduled vehicles). | **Not assessed** as stated. |
 | 1c. 2x and 3x: non-inferior delay (within 10 % or ± 0.5 s) and 0 gridlock | v2_eps gridlocks 634/640 at 2x and 640/640 at 3x (Table 14). v3_eps 0/640 at 2x but 91/640 at 3x, with car delay 20–25 s higher at 2x and 44–59 s higher at 3x than the replica's. | **Not met.** |
-| 2a. Ambulance halt time ≥ 60 % lower (< 1.0 s in hard scenarios) | Legacy only. First study (full network, 1x and 2x, 8 ambulances/h): 2.8–4.8 s with the rule off, 0.4–0.7 s on, for all three controllers, so every reduction is at least 75 %. Final-configuration study (1 920 episodes): ambulance zone time-loss lower by 6.7–10 s; the midterm reported 63.8–67.6 % lower time-loss [24]. The < 1.0 s aim for hard (red-window) scenarios is not assessed. | **Met in the Legacy environment** for halt time at 1x and 2x; hard-scenario aim **not assessed**; **not assessed** under the real plan. |
+| 2a. Ambulance halt time ≥ 60 % lower (< 1.0 s in hard scenarios) | Legacy only. First study (full network, 1x and 2x, 8 ambulances/h): 2.8–4.8 s with the rule off, 0.4–0.7 s on, for all three controllers, so every reduction is at least 75 %. Final-configuration study (1 920 episodes): ambulance zone time-loss lower by 6.7–10 s; the mean time-loss was 63.8–67.6 % lower (`replay/demo/README.md`). The < 1.0 s aim for hard (red-window) scenarios is not assessed. | **Met in the Legacy environment** for halt time at 1x and 2x; hard-scenario aim **not assessed**; **not assessed** under the real plan. |
 | 2b. General traffic delay rises by no more than 15 % | Legacy: car E3 paired differences −0.28 to +0.15 s in the first study (except one gridlocked actuated episode at 2x) and ± 0.03 s in the final-configuration study. | **Met** (Legacy). |
 | 2c. At least three training seeds | The rule is a runtime layer; the final-configuration study used one trained RL model (V3bD_w30_mg60_s0) and one classical controller. | **Not met** as stated. |
 | 3. T3 service preserved without infinite hold; bounded stop-line waits | A shared 60 s backstop forces the tram phase for every controller; it fired in 145 v2_eps and 1 126 v2_faithful episodes and never for a baseline. Every tram arrived in every baseline episode; in 628 of the 7 680 v2 RL episodes at least one tram had not arrived by the end of the hour, 408 of them gridlocked (`phase_c/per_episode.csv`). Mean tram delay: 3.5–5.3 s baselines, 5.6–23.7 s v2, 13.7–15.3 s v3. The bound holds by construction; a measured maximum wait is not reported. | **Met for the baselines.** For RL the wait is bounded by design, but gridlocks kept some trams from arriving. |
-| 4a. A clean environment passes `rl/verify_env.py` | `SETUP.md` documents the check ("All checks passed."). Fresh Windows 11 venv: `pytest` 186 passed, 2 failed (real-plan e2e; re-run pending after the portability fixes), 1 skipped, 6 xfailed (Section 6.1). [UNVERIFIED: ask Altuğ — recorded `verify_env.py` result on a clean machine.] | **Partly met;** final evidence pending. |
+| 4a. A clean environment passes `rl/verify_env.py` | `SETUP.md` "Optional checks": on 2026-12-13, in a fresh clone of `main` with a new venv from the lock file on the reference Mac, `rl/verify_env.py` printed "All checks passed." (exit code 0) and the golden run passed. This was a fresh clone and fresh environment on the reference Mac, not a clean machine. Windows 11 (PR #20 re-run): the full pytest suite passed (191 passed, 0 failed, 1 skipped, 6 xfailed), but no `verify_env.py` run on Windows is recorded. | **Partly met:** passed in a fresh environment on the reference Mac; no run on a clean machine is recorded. |
 | 4b. Every metric traces to a seed, a checkpoint and a route configuration | Frozen job lists with sha256 (FR-13, NFR-04); per-episode CSVs with unit, controller, training seed, scenario, density, seed and window; replay manifests with commit and file hashes (Sections 5.5, 5.6). | **Met.** |
-| 4c. Replays reproduce times, trajectories and phase decisions with zero discrepancy | The recorder fails the export on any metric mismatch; `tests/test_e2e_realplan.py` reproduces the committed demo replay exactly (macOS pass; Windows: episode matched, test re-run pending). | **Met** on macOS; Windows re-run pending. |
+| 4c. Replays reproduce times, trajectories and phase decisions with zero discrepancy | The recorder fails the export on any metric mismatch; `tests/test_e2e_realplan.py` reproduces the committed demo replays exactly (pass on macOS, and on Windows 11 in the PR #20 re-run). | **Met** for the two committed real-plan demos on macOS and Windows 11. |
 
 **Engineering objectives.** The four engineering objectives of Section 1.2 are met: the SUMO model
 with the municipal plan, the baselines and the masked DQN agent, the frozen evaluation pipeline on
@@ -1092,16 +1155,16 @@ The gaps of Section 6.3 remain open.
 ## 8.3 Future work
 
 - **Real inputs.** Obtain measured counts and turning movements, verify lane counts and U-turn rules on
-  site, source the Müze→Varsak timetable, then repeat the study without the PROVISIONAL label.
+  site, then repeat the study without the PROVISIONAL label.
 - **v3.** Test the v3 hypothesis in a new pre-registered study on fresh seeds.
 - **Parity.** Remove the next-movement information from `mp:headlink` or give it to RL (Amendment 2a),
   and give all controllers the same service guarantee (max-red asymmetry).
 - **Pedestrians.** Model groups 5–12 and report pedestrian delay.
 - **Emergency vehicles.** Re-evaluate the ambulance rule under the municipal plan, with several
   trained models and hard-scenario halt times.
-- **Viewer.** Colour-independent signal symbols, accessibility requirements with tests, a measured
+- **Viewer.** Phase-band colours for the real-plan phases P1–P4 and PT, a phase band readable without
+  colour, testing with colour-blind users, accessibility requirements with tests, a measured
   frame-rate requirement.
-- **Portability.** Re-run the real-plan end-to-end test on Windows.
 - **Scope extensions.** Coordination with neighbouring junctions and real controller hardware, after
   the security and privacy work of Sections 7.3 and 7.4.
 
@@ -1190,8 +1253,8 @@ Git must authenticate over HTTPS (Git Credential Manager or `gh auth login`). Ha
 `-text` in `.gitattributes`, so Git does not convert their line endings; an old clone made before
 these entries must re-create the affected paths once (`SETUP.md` §1). Use the lock file, not
 `rl/requirements.txt`, which lacks `yaml`. Tested on macOS arm64 with Python 3.12.12 (`pip check`
-clean, `pip freeze` equals the lock); Linux, Windows and other Python versions are "not tested" in
-`SETUP.md`.
+clean, `pip freeze` equals the lock). On Windows 11 the lock-file install was run with Python 3.12.10
+in the PR #16 and PR #20 reviews; Linux and other Python versions are "not tested" in `SETUP.md`.
 
 ## A.3 SUMO 1.27.1 and SUMO_HOME
 
@@ -1221,9 +1284,12 @@ python -m pytest -q                                       # full suite, includin
 ```
 
 The golden episode takes about 6 s and must report 821 arrivals, tram delay 20.65 s and E3 8.73 s.
-On Windows, five legacy tests in `rl/test_h.py` are `xfail` (64 passed, 1 skipped, 5 xfailed). Do not
-run plain `pytest rl`: scripts in `rl/analysis/` call `sys.exit`. [UNVERIFIED: ask Altuğ — recorded
-`verify_env.py` output on a clean machine.]
+On Windows, five legacy tests in `rl/test_h.py` are `xfail`, so the third command gives 64 passed,
+1 skipped, 5 xfailed; the full suite gave 191 passed, 1 skipped, 6 xfailed on Windows 11 (PR #20
+review). Do not run plain `pytest rl`: scripts in `rl/analysis/` call `sys.exit`. Recorded
+`verify_env.py` result (`SETUP.md` "Optional checks"): "All checks passed." (exit code 0) on
+2026-12-13 in a fresh clone and fresh environment on the reference Mac (macOS arm64, Python 3.12.12,
+pip SUMO 1.27.1); it was not run on a clean machine.
 
 ## A.5 Unity viewer and cloud runs (optional)
 
@@ -1237,13 +1303,15 @@ Headless tests (Unity closed):
 "C:\Program Files\Unity\Hub\Editor\6000.3.9f1\Editor\Unity.exe" -batchmode -projectPath unity -runTests -testPlatform EditMode -testResults results.xml -logFile tests.log
 ```
 
-On 2026-12-12 this passed 142 of 142 tests over 28 demo replays (Windows 11). Repeating the full
+On 2026-12-12 this passed 142 of 142 tests over 28 demo replays (Windows 11); after 5 tests were added,
+the Editor Test Runner (Window → General → Test Runner → EditMode → Run All) passed 147 of 147 on
+2026-12-13 (Windows 11, PR #24). Repeating the full
 study on Kaggle needs `rl/cloud/kaggle_bootstrap.sh`, a fine-grained `GITHUB_TOKEN` as a Kaggle secret
 and the notebook cells in `rl/cloud/README.md` (Section 5.5); it is not needed to use the results.
 
-# Appendix B: User Manual
+# Appendix B: User Guide
 
-This manual covers the three user tasks: run an evaluation, record a replay and watch it. It assumes
+This guide covers the three user tasks: run an evaluation, record a replay and watch it. It assumes
 Appendix A (venv active, `SUMO_HOME` set, commands from the repository root).
 
 ## B.1 Run an evaluation
@@ -1288,14 +1356,23 @@ signal string and that every lane exists in the network.
 
 ## B.3 Watch a replay in the Unity viewer
 
-Open the scene and press **Play** (Appendix A.5). To change the replay, click **Choose demo…** in the
-top-left panel (lists every folder under `replay/demo/` with a `manifest.json`), or set **Replay
-Folder** on the `ReplayPlayer` object and click **Reload**. There are 28 demos: 26 Legacy (folder names
-keep old keys; `high_3x` is the 3x demand stress test) and the 2 real-plan demos of Section 5.6.
-Playback: **Play / Pause**, speeds **1x 5x 20x 60x** and the time slider.
+Open the scene and press **Play** (Appendix A.5). To change the replay, press **L** (or click
+**Demos**): the list shows every folder under `replay/demo/` with a `manifest.json`; choose with ↑ / ↓
+and Enter, or click. Alternatively, set **Replay Folder** on the `ReplayPlayer` object (or click
+**Browse replay folder…**) and click **Reload**. There are 28 demos: 26 Legacy (folder names keep old
+keys; `high_3x` is the 3x demand stress test) and the 2 real-plan demos of Section 5.6.
 
-**Table 18.** Camera controls of the viewer. **Tab** switches between the two modes; a help box in the
-top-right corner shows the keys of the current mode.
+**Table 18.** Playback and interface keys. Every action also has a button; **G** shows the list in
+the viewer. The time line can also be clicked and dragged.
+
+| Key | Action | Key | Action |
+|---|---|---|---|
+| Space | Play / pause (at the end: play again) | J / K | Previous / next event |
+| Z / X | Back / forward 1 s | L | Demo list (↑ / ↓, Enter, Esc) |
+| C / V | Back / forward 30 s | U / I | Smaller / larger text: 80, 100, 125, 150 % (remembered) |
+| B / N | Slower / faster: 1x, 5x, 20x, 60x | H / G | Hide or show the interface / help |
+
+**Table 19.** Camera controls of the viewer. **Tab** switches between the two modes.
 
 | Watch mode (default) | Action | Free-fly mode | Action |
 |---|---|---|---|
@@ -1307,17 +1384,22 @@ top-right corner shows the keys of the current mode.
 | R | Slow automatic orbit on/off | | |
 | T | Follow the next tram; Esc stops following | | |
 
-**Screen.** Lanes are lines (tram tracks orange); vehicles are boxes (cars blue, trams orange,
-emergency vehicles red); each signal link is a sphere at its stop line (bright green `G`, dark green
-`g`, yellow `y`, red `r`, grey otherwise). The panel shows scenario, controller, seed, density,
-ambulance, contract version, integrity status, the one-episode note, time, phase and seconds in
-state, vehicle counts with a colour legend, and recent events. If a sha256 check fails the panel shows
+**Screen.** Roads are drawn as asphalt with one line per lane; tram tracks have a lighter bed, rails
+and an orange centre line. Vehicles are low-poly models scaled to the replay's length and width (a
+car's model and colour carry no information); the tram model is generic, not the real T3. Each signal
+link has a traffic light over its stop line, with the lamp on the lens of its state (red top, yellow
+middle, green bottom), and a road mark past the stop line whose shape gives the state: bar = `r`,
+diamond = `y`, filled triangle = `G`, hollow triangle = `g`. The signal panel shows the phase name,
+the seconds in the state, and a shape and a word (Go, Yield, Yellow, Stop) per approach and
+direction. The time line shows the phase band and event markers (`!` warning, `A` ambulance, `T`
+tram). The replay card shows scenario, controller, seed, demand, ambulance on/off and the sha256
+status; labels mark an ambulance and the followed tram. If a sha256 check fails the panel shows
 **FAILED** (FR-21); re-create the folder from Git or record it again. Without Play, **Load preview** on
 the `ReplayPlayer` Inspector shows a chosen second in the Scene view.
 
 ## B.4 Troubleshooting
 
-**Table 19.** Common problems and their fixes (from `SETUP.md` and `unity/README.md`).
+**Table 20.** Common problems and their fixes (from `SETUP.md` and `unity/README.md`).
 
 | Symptom | Cause | Fix |
 |---|---|---|
