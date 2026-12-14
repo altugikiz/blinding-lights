@@ -40,15 +40,15 @@ adaptif bir sistemdir."
 | tram phase (TRAMVAY FAZI) min/max green | not given ("on demand" only) |
 | tram detection points / check-in distance | not given |
 | loop-detector positions, extension logic | not given |
-| traffic counts / turning movements | not given (still pending; separate request) |
+| traffic counts / turning movements | not given (the CİMER answer contains no traffic counts) |
 | lane counts per approach | not given; the drawing is schematic |
 | U-turn movements | not shown (no group, no arrow) |
 | pedestrian timings | groups 5–12 shown; no durations |
 | north arrow | none on the drawing |
 
-## Files derived from this plan (branch `real-plan-prep`, not merged)
+## Files derived from this plan (prepared on branch `real-plan-prep`, merged to `main` at `9d7e2d8`)
 
-- `sumo/v2s/tls_real_plan.add.xml` — programID `real_plan` (PROVISIONAL; assumptions listed in its header)
+- `sumo/v2s/tls_real_plan.add.xml` — programID `real_plan` (PROVISIONAL; assumptions listed in its header). Used by the real-plan study's **sensitivity** scenario, with U-turn trips removed from the demand (`rl/real_plan_study/rp_config.py:32-37` `SCENARIOS["sens"]`; `rl/results/real_plan_study/PREREGISTRATION.md` §2, §5)
 - `sumo/v2s/real_plan_limits.json` — per-phase min/max green from the plan
-- `sumo/v2s/tls_real_plan_uturn_sens.add.xml` — **sensitivity variant only** (U-turns allowed in their own approach's split phase; not on the plan)
+- `sumo/v2s/tls_real_plan_uturn_sens.add.xml` — programID `real_plan_uturn_sens`: U-turns allowed in their own approach's split phase (an assumption; not on the plan). Used by the real-plan study's **main** scenario (`rl/real_plan_study/rp_config.py:32-37` `SCENARIOS["main"]`; PREREGISTRATION §2, §5)
 - `sumo/data/real_signal_plan/REAL_PLAN_ANALYSIS.md` — mapping, safety check, capacity check

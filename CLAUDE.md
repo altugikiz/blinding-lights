@@ -31,7 +31,7 @@ If the source or date is unknown, leave it null and say so. Do not fill it with 
 `sumo/data/real_signal_plan/Tramvayli_Kavsak_Sinyalizasyon_Plani_MELTEM.jpg`; source, verbatim
 transcription and the list of what it does NOT give (yellow/all-red, cycle, tram-phase limits,
 detectors, counts, lane counts, U-turns) are in `sumo/data/real_signal_plan/README.md`. Traffic
-counts were not part of the answer. Preparatory analysis (branch `real-plan-prep`, not merged):
+counts were not part of the answer. Preparatory analysis (branch `real-plan-prep`, merged to main @ 9d7e2d8):
 `sumo/data/real_signal_plan/REAL_PLAN_ANALYSIS.md`.
 
 ## Code conventions
@@ -75,14 +75,16 @@ counts were not part of the answer. Preparatory analysis (branch `real-plan-prep
   times. **All stage-1 and stage-2 results at 1.5x/2x/2.5x/3x were produced with these
   files.** Evidence: `rl/results/v2net_checks.md`. A properly generated alternative
   (per-movement uniform scaling, independent random arrivals, seed-specific) exists for the
-  junction-only network only: `rl/make_v2_demand.py` (branch), see RESULTS.md "Junction-only
+  junction-only network only: `rl/make_v2_demand.py` (on main since 9e9241a), see RESULTS.md "Junction-only
   network with generated demand".
 - **Naming rule:** until measured counts exist, call the 3x scenario **"3x demand stress
   test"**, never "rush hour", in docs, results, figures and replay labels. (The code
   scenario key `rush_3x` and existing filenames are kept for stability.)
-- **Pending real-data request:** traffic counts and the current signal plan have been
+- **Real-data request (CİMER):** traffic counts and the current signal plan were
   requested from Antalya Büyükşehir Belediyesi via CİMER (4982 information request).
-  Status: pending.
+  Status: the CİMER answer (28.10.2026) provided the signal plan (see "Real signal plan" above);
+  it contained no traffic counts or turning movements. The study therefore uses synthetic demand
+  (`rl/make_v2_demand.py`), which is why results are PROVISIONAL.
 - **One real corridor-level figure exists (does not replace the above).** Antalya
   Büyükşehir Belediyesi *Gürültü Eylem Planı*, EK-5 "Seçilen Gürültü Azaltım
   Senaryolarının Teknik Açıklaması", Tablo 3 (GYA-R03), p.8, gives a **real, municipal,
@@ -120,7 +122,7 @@ counts were not part of the answer. Preparatory analysis (branch `real-plan-prep
   defaults.** The branch `v2-junction-only` corrects these to a sourced 50 km/h in
   `sumo/v2s/` (Meltem via EK-5 Table 3; Baha/8 Caddesi via Karayolları Trafik Yönetmeliği
   Madde 100), evaluated in the RESULTS.md "corrected speed limits" section — exploratory,
-  branch only, not merged to main.
+  merged to main @ 9e9241a.
 
 ## Metric policy
 
@@ -135,6 +137,8 @@ counts were not part of the answer. Preparatory analysis (branch `real-plan-prep
 
 ## Current state (as of 2026-10-01)
 
+Superseded for the real-plan study: see 'Real signal plan received; real-plan study DONE' below and README.md.
+
 Claims below cite RESULTS.md headings; no new conclusions are drawn here.
 
 - **Read this first (environment validity).** Results before the junction-only network —
@@ -144,8 +148,8 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   files, protocols and git history remain; only labelled — see RESULTS.md "Read this first").
   The **valid environment is `sumo/v2s/` with generated demand, from `PROTOCOL_V2NET_C.md`
   onward**; the consolidated comparison is RESULTS.md "Single-junction controllers, all stages".
-  **The ambulance-priority rule has not yet been re-evaluated in the corrected `sumo/v2s/`
-  environment** (its results are from the legacy full network).
+  **The ambulance-priority rule has since been re-evaluated in the corrected `sumo/v2s/`
+  environment** (final reference configuration; see "Ambulance priority rule re-evaluated in the final reference config" below).
 
 - **Stage 1 and stage 2 are finished and frozen.** (RESULTS.md "Stage-1 outcome (factual)",
   "Stage-2 outcome (factual)"; stage-2 protocol `rl/configs/PROTOCOL_STAGE2.md` is FROZEN.)
@@ -173,7 +177,7 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   mechanism. Two movements (baha_south straight, meltem_west left) are unsupported
   (permissive 'g' only). PROVISIONAL network/demand/ambulance params. See RESULTS.md
   "Ambulance priority rule (provisional network)".
-- **Stage 3 (branch `v2-junction-only` only, exploratory) DONE** — RL retrained AND
+- **Stage 3 (branch `v2-junction-only`, exploratory; merged to main @ 9e9241a) DONE** — RL retrained AND
   evaluated in the corrected junction-only environment (net `sumo/v2s/` 50 km/h, generated
   demand, cut T3 trams), pre-registered in `rl/configs/PROTOCOL_STAGE3.md` (commit c17caa1).
   Variants V3mg60 (max green 60) and V3mg40 (max green 40), seeds 0/1/2, same
@@ -182,8 +186,8 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   6.89→8.41 s (1x→3x), trams ~65–66 s, consistent across seeds; V3mg60 seed-unreliable
   (seed 0 good ~6.6→8.2 s, seeds 1/2 degenerate ~12→35 s). Candidates only; selected models
   in `rl/models/final/` (`V3mg*_s*_ck_*.zip`); golden PASS unchanged. See RESULTS.md
-  "Stage 3: RL retrained in the corrected junction-only environment". **Not merged to main.**
-- **Stage 3b (branch only, exploratory) DONE** — same as stage 3 with one change, a fixed
+  "Stage 3: RL retrained in the corrected junction-only environment". **Merged to main @ 9e9241a.**
+- **Stage 3b (exploratory) DONE** — same as stage 3 with one change, a fixed
   training reward scale `r' = r/σ`, σ = 3.2080 (std of raw per-step reward from a 5-episode
   probe), via the existing `EnvConfig.reward_scale`; pre-registered `PROTOCOL_STAGE3B.md`
   (commit 5efae14). Shared collapse probe `rl/analysis/collapse_check.py` (flag = unmasked
@@ -193,8 +197,8 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   non-collapsed, car E3 ≈6.3–7.1 s at 1x–2x, 0 collisions/teleports/safety in 600 episodes,
   trams served via mask; gridlock persists per-seed at 2.5x/3x (V3bmg40_s0, V3bmg60_s1).
   Candidates only; selected models in `rl/models/final/` (`V3bmg*_s*_ck_*.zip`); golden PASS.
-  See RESULTS.md "Stage 3b: reward scaling". **Not merged to main.**
-- **Stage 4 (branch only, exploratory) DONE** — the single change vs stage 3b: the observation
+  See RESULTS.md "Stage 3b: reward scaling". **Merged to main @ 9e9241a.**
+- **Stage 4 (exploratory) DONE** — the single change vs stage 3b: the observation
   appends the outgoing-lane occupancy the reward's `N_out` uses (`EnvConfig.obs_outgoing`, obs
   29→38, 9 departure lanes incl. the two tram exits); reward/σ/masks/selection unchanged.
   Pre-registered `PROTOCOL_STAGE4.md` (commit 032b9ef). Identity verified (obs[0:29] + masks
@@ -205,8 +209,8 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   9.0→15.4 s, 2 gridlocked 3x episodes. Pre-registered wording rule: **no "lower car delay than
   Max-Pressure" claim holds at any level** (CIs never entirely below 0). Candidates only;
   selected models in `rl/models/final/` (`V4mg*_s*_ck_*.zip`). See RESULTS.md "Stage 4:
-  outgoing-lane observation". **Not merged to main.**
-- **Stage 5 (branch only, exploratory) HALTED at the scale gate.** Planned: a PressLight-style
+  outgoing-lane observation". **Merged to main @ 9e9241a.**
+- **Stage 5 (exploratory) HALTED at the scale gate.** Planned: a PressLight-style
   movement-pressure reward (`r = −|Σ_m (q_in,m/cap − q_out,m/cap)|`, Wei et al. KDD 2019
   Eq 1–3; intersection pressure is the absolute value OF THE SUM, per their Eq 2 + Fig-2 Case B
   = |−2+1|=1) plus a full Max-Pressure baseline. Movement split verified exact (0 mismatches).
@@ -214,10 +218,10 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   **σ5 = 0.2667 ≤ 1** (capacity-normalised abs-of-sum reward is <1 in magnitude). No stage-5
   protocol frozen, no RL trained, MP-full not evaluated. `rl/pressure.py` gained inert
   movement-pressure helpers; golden PASS. Single-junction RL results remain stages 3/3b/4. See
-  RESULTS.md "Stage 5: … HALTED at the pre-registered scale gate". **Not merged to main.**
-- **Proactive-TSP experiment (branch `ptsp`, exploratory) DONE.** MP+pTSP (`rl/mp_ptsp.py`) gives Max-Pressure the SAME approaching-tram distance the RL observes (dist-to-stop-line over the whole approach lane, lanes t30 541 m / t31 170 m) plus proactive check-in priority (check-in at D m, serve phase 1 at first allowed switch, absolute max_green, check-out on clear). Pre-registered `PROTOCOL_PTSP.md` (commit 2f16b68); D selected on val seeds 101/102 (mg40 D100, mg60 D50); fresh test seeds 3001-3020. Findings: **H1 (RL dominates MP+pTSP) FAILS everywhere** (RL tram ~12 s vs MP+pTSP ~1.4-4.5 s); **H1-reverse (MP+pTSP dominates RL) PASSES at 2x both mg and 1.5x mg60** (car non-inferior <+0.5 s AND lower tram AND gridlock<=), mixed at 2.5x; **H2 (MP+pTSP < reactive MP+TSP tram) PASSES everywhere** (-14..-45 s, car cost +0.15..+0.37 s). Mechanism: MP+pTSP serves trams fastest (det->serve 21 s, 31-37%% via check-in, 0%% forced). Pre-registered interpretation: supports that approach information + explicit priority logic explains the RL tram advantage. Golden PASS; not merged. See RESULTS.md "Proactive TSP comparison".
-- **TSP control experiment (branch `tsp`, exploratory) DONE.** To test whether V3bmg60_s0's edge over Max-Pressure is its learned policy or just the tram rule, MP+TSP (`rl/mp_tsp.py`) was given the IDENTICAL RL tram detection + 60 s forcing (`tram_max_stopline_wait` + `tram_service_mask`, reused). Pre-registered `PROTOCOL_TSP.md` (commit 62d7da9), fresh seeds 2001-2020. Finding: with the same rule, MP+TSP headlink tram delay is still 16-48 s vs RL ~11-12 s; **V3bmg60_s0 dominates MP+TSP headlink at 1.5x and 2x** (car non-inferior + lower tram, 0 gridlock) for mg40 and mg60, H1 FAILS at 2.5x only because MP+TSP itself gridlocks there. H2: TSP cuts MP headlink tram delay (−2 to −44 s at mg60, ≤+0.2 s car cost); negligible for MP-full (already low tram). So the RL tram advantage is the learned proactive phase selection, not mere possession of the rule. Golden PASS; not merged. See RESULTS.md "TSP comparison".
-- **Single-junction RL experiments CLOSED (branch only, exploratory).** Stages 3/3b/4 trained
+  RESULTS.md "Stage 5: … HALTED at the pre-registered scale gate". **Merged to main @ 9e9241a.**
+- **Proactive-TSP experiment (branch `ptsp`, exploratory) DONE.** MP+pTSP (`rl/mp_ptsp.py`) gives Max-Pressure the SAME approaching-tram distance the RL observes (dist-to-stop-line over the whole approach lane, lanes t30 541 m / t31 170 m) plus proactive check-in priority (check-in at D m, serve phase 1 at first allowed switch, absolute max_green, check-out on clear). Pre-registered `PROTOCOL_PTSP.md` (commit 2f16b68); D selected on val seeds 101/102 (mg40 D100, mg60 D50); fresh test seeds 3001-3020. Findings: **H1 (RL dominates MP+pTSP) FAILS everywhere** (RL tram ~12 s vs MP+pTSP ~1.4-4.5 s); **H1-reverse (MP+pTSP dominates RL) PASSES at 2x both mg and 1.5x mg60** (car non-inferior <+0.5 s AND lower tram AND gridlock<=), mixed at 2.5x; **H2 (MP+pTSP < reactive MP+TSP tram) PASSES everywhere** (-14..-45 s, car cost +0.15..+0.37 s). Mechanism: MP+pTSP serves trams fastest (det->serve 21 s, 31-37%% via check-in, 0%% forced). Pre-registered interpretation: supports that approach information + explicit priority logic explains the RL tram advantage. Golden PASS; merged to main @ 53b56a7. See RESULTS.md "Proactive TSP comparison".
+- **TSP control experiment (branch `tsp`, exploratory) DONE.** To test whether V3bmg60_s0's edge over Max-Pressure is its learned policy or just the tram rule, MP+TSP (`rl/mp_tsp.py`) was given the IDENTICAL RL tram detection + 60 s forcing (`tram_max_stopline_wait` + `tram_service_mask`, reused). Pre-registered `PROTOCOL_TSP.md` (commit 62d7da9), fresh seeds 2001-2020. Finding: with the same rule, MP+TSP headlink tram delay is still 16-48 s vs RL ~11-12 s; **V3bmg60_s0 dominates MP+TSP headlink at 1.5x and 2x** (car non-inferior + lower tram, 0 gridlock) for mg40 and mg60, H1 FAILS at 2.5x only because MP+TSP itself gridlocks there. H2: TSP cuts MP headlink tram delay (−2 to −44 s at mg60, ≤+0.2 s car cost); negligible for MP-full (already low tram). So the RL tram advantage is the learned proactive phase selection, not mere possession of the rule. Golden PASS; merged to main @ e806fcb. See RESULTS.md "TSP comparison".
+- **Single-junction RL experiments CLOSED (exploratory).** Stages 3/3b/4 trained
   and evaluated; stage 5 halted at the scale gate; the full Max-Pressure baseline (MP-full,
   PressLight Def 5.3, `MaxPressureController(mode="full")`) is evaluated. All reported together
   in RESULTS.md "Single-junction controllers, all stages"; none selected post hoc. Headline:
@@ -226,7 +230,7 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   (85–99 s at 3x); **MP-full** gives low tram delay (~10–21 s) but higher car E3 and 3/20
   gridlock at 2.5x; **V4mg40** is the only RL variant with 0 gridlock at every level (car E3
   6.53→8.04 s, trams ~52–60 s via the mask). Pre-registered `PROTOCOL_MPFULL.md`; golden PASS;
-  `mpfull_summary.csv`. **Not merged to main.**
+  `mpfull_summary.csv`. **Merged to main @ 9e9241a.**
 - **Collision/teleport diagnosis + safety audit DONE (branch `safety-log`, exploratory).**
   The one TSP collision+teleport (3x, seed 2014/1700, `maxpressure_mg40` & `mptsp_mg40`) is a
   left-turn merge on shared exit lane `963338738#3_1`: the victim entered in phase 2, was still
@@ -237,7 +241,7 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   pervasive at 2x/3x for **all** controllers (RL ≈ Max-Pressure) — a network/phase-plan property.
   Persistent event logging added to `run_episode` (default off). RESULTS.md erratum landed
   (prior "0 collisions/teleports everywhere" corrected). See `rl/results/tsp/collision_2014_1700.md`,
-  `rl/results/safety_audit/SAFETY_AUDIT.md`. **Not merged.**
+  `rl/results/safety_audit/SAFETY_AUDIT.md`. **Merged to main @ f23d46d.**
 - **All-red sensitivity test DONE (branch `allred`, exploratory).** Pre-registered
   `PROTOCOL_ALLRED.md` (committed before runs). A geometry/ITE **3 s** all-red is inserted after
   every yellow (`run_episode(all_red_s=…)`, default 0 → byte-identical, golden PASS); V3bmg60_s0
@@ -248,7 +252,7 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   rule: the earlier **PTSP H1-reverse** verdict must not be presented as valid for an all-red
   phase plan without re-running the chain incl. retraining; the **TSP H1** (RL vs MP+TSP) verdict
   **is robust** under zero-shot all-red. Lower all-red conflict counts = reduced *detected*
-  conflicts only. See RESULTS.md "All-red sensitivity"; `rl/results/allred/`. **Not merged.**
+  conflicts only. See RESULTS.md "All-red sensitivity"; `rl/results/allred/`. **Merged to main @ c2abbfa.**
 - **All-red made reference config + RL retrained under it (branch `allred-retrain`, exploratory)
   DONE.** All-red 3 s is now the reference phase plan (merged to main @ c2abbfa). RL was retrained
   with the single change `all_red_s=3` (pre-registered `PROTOCOL_ALLRED_B.md` + addendum;
@@ -262,7 +266,7 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   and classical controllers (MP+pTSP lowest tram ~1.6–3.6 s; MP+pTSP mg40 D100 and zero-shot RL
   the only tram-serving controllers with 0 gridlock at all 5 densities). 0 collisions/teleports;
   internal-conflict warnings persist at 3x (reduced vs no-all-red, not eliminated). See RESULTS.md
-  "All-red retraining study (B)"; `rl/results/allred_b/`. **Not merged.**
+  "All-red retraining study (B)"; `rl/results/allred_b/`. **Merged to main @ d82eb96.**
 - **All-red Study C (green_only decision timing; branch `allred-c`, exploratory) DONE.**
   Pre-registered `PROTOCOL_ALLRED_C.md` + addendum (committed before runs). One change vs B:
   `decision_mode="green_only"` (no decision ever lands inside a yellow/all-red transition; on a
@@ -281,7 +285,7 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   (pre-registered): B failure is attributable at least in part to decision timing (green_only
   restores trainable, gridlock-free RL), but no overall RL winner — the candidate does not
   dominate tuned classical controllers; a stronger tram-priority mechanism is future work.** See
-  RESULTS.md "Study C"; `rl/results/allred_c/`. **Not merged.**
+  RESULTS.md "Study C"; `rl/results/allred_c/`. **Merged to main @ eeb67f0.**
 - **Study D (explicit tram weight; branch `study-d`, exploratory) DONE.** Pre-registered
   `PROTOCOL_STUDY_D.md` + addendum (committed before runs). One change vs C: tram weight
   `w∈{10,30,100}` in the existing zone-pressure reward (`reward -= (w−1)·n_tram`, no new term),
@@ -375,7 +379,11 @@ Claims below cite RESULTS.md headings; no new conclusions are drawn here.
   changes.
 - **Demand is PROVISIONAL** — synthetic osmWebWizard demand, not measured counts
   (see "Demand provenance" above); the network is also PROVISIONAL (see "Network provenance").
-- **Pending real data** (CİMER request for real counts + signal plan). **Planned next
-  step:** a rebuilt simulation ("v2": junction-only network, demand from measured counts,
-  real signal plan if obtained) with a single retraining — pending the real data.
-  (The ambulance-priority rule, previously the first planned step, is now done.)
+- **Real signal plan received; real-plan study DONE** (supersedes the earlier "planned next
+  step"). The CİMER answer (28.10.2026) gave the signal plan and no traffic counts.
+  Preparation merged to main @ 9d7e2d8. Pre-registered study
+  `rl/results/real_plan_study/PREREGISTRATION.md` (commit 4134609) on `sumo/v2s/` with the real
+  plan and the same synthetic generated demand. **Phase C: no eligible RL candidate**
+  (`rl/results/real_plan_study/phase_c/RESULTS_PHASE_C.md`); v3 follow-up **exploratory only**
+  (`rl/results/real_plan_study/v3_exploratory/RESULTS_V3.md`). Released as GitHub release
+  **`v1.0`** (2026-12-12).

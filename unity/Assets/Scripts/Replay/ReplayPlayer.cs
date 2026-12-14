@@ -1,7 +1,7 @@
 // Loads one replay folder plus the shared network folder and plays it back.
 // The static network (lanes, junctions, signal heads) is a ReplayNetworkView saved in the scene;
-// this component colours the signal heads and moves the vehicle boxes (trams and emergency
-// vehicles in their own colours). Positions between the 1 s samples are interpolated along the
+// this component shows the signal states and moves the vehicles (models from ReplayModelSet, scaled
+// to the replay's length and width; plain boxes when no model is set). Positions between the 1 s samples are interpolated along the
 // lane shape (ReplayKinematics). Works in Play mode and, for preview, in Edit mode.
 using System;
 using System.Collections.Generic;
@@ -35,6 +35,8 @@ namespace BlindingLights.Replay
         [Tooltip("Network built in the Editor (Blinding Lights → Rebuild Network In Scene). If missing or built " +
                  "from another network, a temporary one is built at load time.")]
         public ReplayNetworkView networkView;
+        [Tooltip("Vehicle, signal and ground models (Blinding Lights → Set Up Models). Empty = plain boxes.")]
+        public ReplayModelSet models;
         public Material lineMaterial;
         public Material signalMaterial;
         public Material passengerMaterial;
@@ -56,8 +58,9 @@ namespace BlindingLights.Replay
         private ReplayNetworkView _temporaryView;
         private Transform _vehicleRoot;
         private readonly Dictionary<string, GameObject> _active = new Dictionary<string, GameObject>(StringComparer.Ordinal);
-        private readonly Dictionary<GameObject, VehicleKind> _kindOf = new Dictionary<GameObject, VehicleKind>();
-        private readonly Dictionary<VehicleKind, Stack<GameObject>> _pool = new Dictionary<VehicleKind, Stack<GameObject>>();
+        private readonly Dictionary<GameObject, VehicleLook> _lookOf = new Dictionary<GameObject, VehicleLook>();
+        private readonly Dictionary<(VehicleKind, int, float, float), VehicleLook> _looks =
+            new Dictionary<(VehicleKind, int, float, float), VehicleLook>();
         private readonly Dictionary<VehicleKind, Material> _runtimeMaterials = new Dictionary<VehicleKind, Material>();
         private readonly HashSet<string> _seen = new HashSet<string>(StringComparer.Ordinal);
         private readonly List<string> _toRelease = new List<string>();
@@ -143,8 +146,9 @@ namespace BlindingLights.Replay
             _vehicleRoot = null;
             _temporaryView = null;
             _active.Clear();
-            _kindOf.Clear();
-            _pool.Clear();
+            _lookOf.Clear();
+            foreach (var look in _looks.Values) DestroyGenerated(look.Mesh);
+            _looks.Clear();
             _lastSignalState = null;
             _signalsShown = false;
             if (networkView != null) networkView.ShowState(null);
@@ -166,7 +170,7 @@ namespace BlindingLights.Replay
             _temporaryView = ReplayNetworkView.Build(Network, Data.Origin, transform,
                 lineMaterial != null ? lineMaterial : ReplayVisuals.CreateLineMaterial(),
                 signalMaterial != null ? signalMaterial : ReplayVisuals.CreateLitMaterial(Color.gray, "SignalHead"),
-                "Network (temporary)");
+                models, "Network (temporary)");
             MarkTemporary(_temporaryView.gameObject);
         }
 
@@ -215,13 +219,11 @@ namespace BlindingLights.Replay
                 Vector2 front = ReplayKinematics.Interpolate(Network, a, b, alpha, out _, out float angle);
                 Vector2 centre = ReplayKinematics.BoxCentre(front, angle, a.LengthM, positionIsFrontBumper);
 
-                float height = ReplayVisuals.VehicleHeight(a.Kind);
-                Vector3 pos = SumoCoordinates.ToUnity(centre, Data.Origin, height * 0.5f);
+                Vector3 pos = SumoCoordinates.ToUnity(centre, Data.Origin);
                 Quaternion rot = SumoCoordinates.HeadingToRotation(angle);
 
                 GameObject go = GetVehicle(a);
                 go.transform.SetPositionAndRotation(pos, rot);
-                go.transform.localScale = new Vector3(Mathf.Max(a.WidthM, 0.1f), height, Mathf.Max(a.LengthM, 0.1f));
                 _seen.Add(a.Id);
             }
 
@@ -231,23 +233,55 @@ namespace BlindingLights.Replay
             foreach (string id in _toRelease) ReleaseVehicle(id);
         }
 
+        /// <summary>Mesh and materials shared by all vehicles of one model and size, and their unused objects.</summary>
+        private sealed class VehicleLook
+        {
+            public VehicleKind Kind;
+            public Mesh Mesh;
+            public Material[] Materials;
+            public readonly Stack<GameObject> Free = new Stack<GameObject>();
+        }
+
+        private VehicleLook LookFor(VehicleSample s)
+        {
+            int variant = 0;
+            GameObject model = models != null ? models.ModelFor(s.Kind, s.Id, out variant) : null;
+            var key = (s.Kind, variant, s.LengthM, s.WidthM);
+            if (_looks.TryGetValue(key, out var look)) return look;
+
+            float length = Mathf.Max(s.LengthM, 0.1f), width = Mathf.Max(s.WidthM, 0.1f);
+            look = new VehicleLook { Kind = s.Kind };
+            if (model != null)
+            {
+                Material shared = s.Kind == VehicleKind.Tram ? null : models.vehicleMaterial;
+                look.Mesh = VehicleMeshBuilder.Build(model, width, length, shared, out look.Materials);
+            }
+            else
+            {
+                look.Mesh = VehicleMeshBuilder.BuildBox(width, ReplayVisuals.VehicleHeight(s.Kind), length);
+                look.Materials = new[] { VehicleMaterial(s.Kind) };
+            }
+            return _looks[key] = look;
+        }
+
         private GameObject GetVehicle(VehicleSample s)
         {
             if (_active.TryGetValue(s.Id, out var go)) return go;
 
-            if (_pool.TryGetValue(s.Kind, out var stack) && stack.Count > 0)
+            VehicleLook look = LookFor(s);
+            if (look.Free.Count > 0)
             {
-                go = stack.Pop();
+                go = look.Free.Pop();
                 go.SetActive(true);
             }
             else
             {
-                go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                ReplayVisuals.RemoveCollider(go);
+                go = new GameObject(s.Id, typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(_vehicleRoot, false);
+                go.GetComponent<MeshFilter>().sharedMesh = look.Mesh;
+                go.GetComponent<MeshRenderer>().sharedMaterials = look.Materials;
                 MarkTemporary(go);
-                go.GetComponent<Renderer>().sharedMaterial = VehicleMaterial(s.Kind);
-                _kindOf[go] = s.Kind;
+                _lookOf[go] = look;
             }
             go.name = s.Id;
             _active[s.Id] = go;
@@ -271,9 +305,7 @@ namespace BlindingLights.Replay
             var go = _active[id];
             _active.Remove(id);
             go.SetActive(false);
-            var kind = _kindOf.TryGetValue(go, out var k) ? k : VehicleKind.Unknown;
-            if (!_pool.TryGetValue(kind, out var stack)) _pool[kind] = stack = new Stack<GameObject>();
-            stack.Push(go);
+            _lookOf[go].Free.Push(go);
         }
 
         /// <summary>Ids of the vehicles of one kind shown right now.</summary>
@@ -281,12 +313,12 @@ namespace BlindingLights.Replay
         {
             var ids = new List<string>();
             foreach (var kv in _active)
-                if (_kindOf.TryGetValue(kv.Value, out var k) && k == kind) ids.Add(kv.Key);
+                if (_lookOf[kv.Value].Kind == kind) ids.Add(kv.Key);
             ids.Sort(StringComparer.Ordinal);
             return ids;
         }
 
-        /// <summary>Current box transform of a vehicle, or null if it is not on the network now.</summary>
+        /// <summary>Current transform of a vehicle (centre of its box, on the ground), or null if it is not on the network now.</summary>
         public Transform VehicleTransform(string id) => id != null && _active.TryGetValue(id, out var go) ? go.transform : null;
 
         // ------------------------------------------------------------------ signals
@@ -311,9 +343,6 @@ namespace BlindingLights.Replay
         /// <summary>Centre of the controlled junction in Unity space (from the network view).</summary>
         public Vector3 ControlledJunctionCenter() => View != null ? View.junctionCenter : transform.position;
 
-        private static void DestroyGenerated(UnityEngine.Object o)
-        {
-            if (Application.isPlaying) Destroy(o); else DestroyImmediate(o);
-        }
+        private static void DestroyGenerated(UnityEngine.Object o) => ReplayVisuals.DestroyObject(o);
     }
 }

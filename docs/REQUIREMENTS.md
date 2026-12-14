@@ -48,7 +48,7 @@ refers to an ID defined here; and the matrix and the markers list the same (test
 | FR-20 | Main study | Every `metrics.json` field shall be collected live in the recorded episode; the `stored_comparison` block compares it with the stored study CSV, and any mismatch fails the export. | `replay/CONTRACT.md` `metrics.json` (rules A1, A2) | Test |
 | FR-21 | Main study | The Unity viewer shall load `replay/network/` and a replay folder, map SUMO coordinates to Unity (`unity_x = x − origin_x`, `unity_z = y − origin_y`), draw lanes, vehicles and one signal head per link showing that link's state character, move vehicles continuously along their lane shapes with headings that follow the motion, and mark a replay whose sha256 check fails as FAILED. | `replay/CONTRACT.md` "Coordinate system"; `unity/README.md` "What is shown", "How the contract is applied" | Test |
 | FR-22 | Main study | In played-back replays a vehicle shall enter a link's junction lane only while that link shows `G`, `g` or `y`. | `unity/README.md` "Tests" (junction entries) | Test |
-| FR-23 | Main study | The Unity viewer shall offer play/pause, speeds 1x/5x/20x/60x, a time slider, a demo chooser listing every folder under `replay/demo/` with a `manifest.json`, and watch and free-fly camera modes. | `unity/README.md` "Load a demo", "Controls" | Demonstration |
+| FR-23 | Main study | The Unity viewer shall offer play/pause, speeds 1x/5x/20x/60x, previous/next event, a time line that can be clicked and dragged, a demo list listing every folder under `replay/demo/` with a `manifest.json`, and watch and free-fly camera modes; every playback and interface action shall have its own key, not used by the camera. | `unity/README.md` "Load a demo", "Controls"; `unity/Assets/Scripts/Replay/ReplayHud.cs` (`ReplayHud.Keys`) | Test, Demonstration |
 | FR-24 | Legacy | The ambulance priority rule (`rl/ambulance_rule.py`, action mode) shall override the controller's action with the ambulance's protected-green phase without ever writing the TLS directly, for V3bD_w30_mg60_s0 and MP+pTSP mg60 D100; a tram request is postponed while an ambulance is served. | `CLAUDE.md` "Ambulance priority rule re-evaluated in the final reference config"; `PROTOCOL_AMBULANCE_FINAL.md` | Demonstration |
 | FR-25 | Legacy | The legacy single-junction environment (`rl/tls_env.py`, network `sumo/osm.*`) shall run yellow 3 s at every transition with no G→r without yellow, respect min green 10 s and max green through its action masks, and compute zone pressure equal to sumo-rl's pressure at zone 0 m. | `rl/test_h.py` docstring (A2, C4, D1); `rl/tls_env.py` | Test |
 
@@ -111,13 +111,16 @@ final output.
 ### 3.3 Unity EditMode tests
 
 `unity/Assets/Tests/EditMode/ReplayPlaybackTests.cs` (one class, `ReplayPlaybackTests`, Unity Test
-Framework 1.6.0). 2 plain tests + 5 tests run once per replay folder under `replay/demo/`. The
-recorded run (2026-12-11, 26 demo folders) was **132 / 132 passed** (2 + 5 × 26; `unity/README.md`
-"Tests"). `replay/demo/` now holds 28 folders (the two real-plan replays were added after that
-run), so the EditMode runner produces 2 + 5 × 28 = **142 cases**. Status: **pass — 142/142 on 28 demo folders, Unity 6000.3.9f1 batchmode, Windows 11 (Abdullah, PR #20 review)**
-(0 failed, 0 skipped, 46 s; run on this PR's `unity/`). Run: Window →
-General → Test Runner → EditMode, or `Unity -batchmode -projectPath unity -runTests -testPlatform
-EditMode`. All are integration tests (they load the real network and replay files and the scene).
+Framework 1.6.0). 7 plain tests + 5 tests run once per replay folder under `replay/demo/`, so the
+EditMode runner produces 7 + 5 × 28 = **147 cases** on the 28 demo folders. Status: **pass — 147/147
+on 28 demo replays, Unity 6000.3.9f1 Editor (Test Runner, not batchmode), Windows 11, 2026-12-13**
+(`unity/README.md` "Tests"; PR #24: "EditMode: 147 / 147 passed in the Editor (142 earlier tests and
+5 new ones)"). History: 2026-12-12, before the 5 new tests: **142/142** (2 + 5 × 28) on 28 demo
+folders, Unity 6000.3.9f1 batchmode, Windows 11 (Abdullah, PR #20 review; 0 failed, 0 skipped, 46 s);
+2026-12-11: 132/132 (2 + 5 × 26) on 26 demo folders. Run: Window → General → Test Runner →
+EditMode, or `Unity -batchmode -projectPath unity -runTests -testPlatform EditMode`. *Integration*
+tests load the real network, replay files or the scene; the two *unit* tests below use only code
+constants.
 
 | Test | Cases | What it verifies |
 |---|---|---|
@@ -128,6 +131,11 @@ EditMode`. All are integration tests (they load the real network and replay file
 | `InterpolatedPathIsContinuousAndStaysOnTheLane` | 1 per folder | drawn front point never jumps and stays on the lane path |
 | `BoxHeadingFollowsTheDirectionOfMotion` | 1 per folder | box heading follows the motion |
 | `PassengerBoxesStayOnTheRoad` | 1 per folder | passenger boxes within half a lane width of their lane |
+| `VehicleModelsHaveTheReplaySize` | 1 | integration: in the first `ambulance_2x_on*` demo (scene opened), every drawn vehicle sampled every 20 s has a model (not a box), unscaled, of `length_m` × `width_m` (± 2 cm), on the ground, centred, and keeps its model; passenger, tram and emergency all checked; fixed model-choice hash |
+| `SignalStatesAreReadableWithoutColour` | 1 | unit: each of `r y g G` has its own road-mark shape and name; red lamp above yellow above green; no mark for an unknown state |
+| `EveryInterfaceActionHasItsOwnKey` | 1 | unit: `ReplayHud.Keys` maps every `HudAction` to a key and no key is a camera key (Tab, WASD, 1–3, F, R, T, Esc, E, Q, Shift, arrows). Physical key presses are not automated (PR #24 "Not verified") |
+| `SignalPanelApproachesMatchTheRecordedOnes` | 1 | integration: the signal-panel grouping has 4 road + 2 tram approaches with 6 distinct names covering all 21 links once; the names agree with the approach recorded in every `ambulance_insert` event of the ambulance demos (4 approaches seen). No requirement covers the signal panel, so it has no matrix row |
+| `EventNavigationVisitsEveryEvent` | 1 | integration: in the first `ambulance_2x_on*` demo, next/previous event visits every event once and in order; a 30 s step at the end stays at the end; speed 5x → 20x → 60x and stops at 60x |
 
 ## 4. Traceability matrix
 
@@ -135,7 +143,7 @@ One row per (requirement, test). Status: *pass* = passed in the run of 2026-12-1
 *pass (smoke)* = runs without an exception under pytest, no assertion (see §3.1);
 *xfail-on-win32* = expected to fail on Windows only; *skip* = skipped unless its precondition holds;
 *manual* = not part of the pytest run (a standalone harness, or reading a file);
-*pass (Unity, Windows 11)* = Unity EditMode test, pass — 142/142 on 28 demo folders, Unity 6000.3.9f1 batchmode, Windows 11 (Abdullah, PR #20 review); not part of the pytest run.
+*pass (Unity, Windows 11)* = Unity EditMode test, pass — 147/147 on 28 demo replays, Unity 6000.3.9f1 Editor (Test Runner), Windows 11, 2026-12-13 (`unity/README.md` "Tests", PR #24); earlier 142/142 in batchmode (PR #20 review, before the 5 new tests); not part of the pytest run.
 
 | Requirement | Test / verification | Type | Status |
 |---|---|---|---|
@@ -254,8 +262,12 @@ One row per (requirement, test). Status: *pass* = passed in the run of 2026-12-1
 | FR-21 | Unity: `ReplayPlaybackTests.BoxHeadingFollowsTheDirectionOfMotion` | integration | pass (Unity, Windows 11) |
 | FR-21 | Unity: `ReplayPlaybackTests.PassengerBoxesStayOnTheRoad` | integration | pass (Unity, Windows 11) |
 | FR-21 | Unity: `ReplayPlaybackTests.ReplayIsIntactAndEveryVehicleLaneExists` | integration | pass (Unity, Windows 11) |
+| FR-21 | Unity: `ReplayPlaybackTests.VehicleModelsHaveTheReplaySize` | integration | pass (Unity, Windows 11) |
+| FR-21 | Unity: `ReplayPlaybackTests.SignalStatesAreReadableWithoutColour` | unit | pass (Unity, Windows 11) |
 | FR-22 | Unity: `ReplayPlaybackTests.VehiclesEnterTheJunctionOnlyOnTheirLinksGreenOrYellow` | integration | pass (Unity, Windows 11) |
-| FR-23 | Verified by: Demonstration — open `unity/`, press Play, use the controls in `unity/README.md` "Controls" | manual | manual |
+| FR-23 | Unity: `ReplayPlaybackTests.EveryInterfaceActionHasItsOwnKey` | unit | pass (Unity, Windows 11); tests the key map only — physical key presses are not automated (PR #24 "Not verified") |
+| FR-23 | Unity: `ReplayPlaybackTests.EventNavigationVisitsEveryEvent` | integration | pass (Unity, Windows 11) |
+| FR-23 | Verified by: Demonstration — open `unity/`, press Play, use the controls in `unity/README.md` "Controls" (key presses, time line drag, demo list, camera modes) | manual | manual |
 | FR-24 | Verified by: Demonstration — `python rl/analysis/test_ambulance_final.py` (all PASS, `V3_TESTS.md`); FINAL_AUDIT ITEM 5, 3/3 coincidence scenarios PASS | integration | manual |
 | FR-25 | `tests/test_legacy_env_script.py::test_test_h_script_exits_zero` | integration | pass; xfail-on-win32 |
 | FR-25 | `rl/test_h.py::test_a2_zone_pressure_unit` | integration (SUMO, smoke) | pass (smoke); xfail-on-win32 |
@@ -268,7 +280,7 @@ One row per (requirement, test). Status: *pass* = passed in the run of 2026-12-1
 | NFR-01 | `tests/test_e2e_golden.py::test_golden_regression_end_to_end` | end-to-end | pass (macOS); skip without SUMO |
 | NFR-02 | `tests/test_e2e_golden.py::test_golden_regression_end_to_end` | end-to-end | pass (macOS); skip without SUMO |
 | NFR-02 | `tests/test_portability.py::test_recorder_manifest_paths_are_posix` | integration | pass (macOS); skip without SUMO |
-| NFR-02 | Verified by: Demonstration — Kaggle platform check: golden, 20 verification and 112 tuning episodes byte-identical to the Mac (`PREREGISTRATION.md` Amendment 3); Windows 11 golden PASS reported in the PR #16 review (`SETUP.md` §4). Windows 11 (PR #20 review, Abdullah): Python 3.12.10 venv from `rl/requirements-lock.txt`, `eclipse-sumo==1.27.1` from pip with `SUMO_HOME=<venv>/Lib/site-packages/sumo`, `core.autocrlf=true`: `python -m pytest -q` 186 passed, 2 failed, 1 skipped, 6 xfailed; `test_e2e_golden.py` and `test_replay_validation.py` pass; both `test_e2e_realplan.py` cases failed (SUMO started from `PATH`, CRLF in a hashed add-file and in the generated demand file, backslashes in two manifest paths), with `$SUMO_HOME/bin` on `PATH` the episode itself reproduced the demo exactly (`events.csv`, `metrics.json`, decompressed `.gz` files); e2e result **pending re-run after the portability fixes** | end-to-end | manual |
+| NFR-02 | Verified by: Demonstration — Kaggle platform check: golden, 20 verification and 112 tuning episodes byte-identical to the Mac (`PREREGISTRATION.md` Amendment 3); Windows 11 golden PASS reported in the PR #16 review (`SETUP.md` §4). Windows 11 (PR #20 review, Abdullah): Python 3.12.10 venv from `rl/requirements-lock.txt`, `eclipse-sumo==1.27.1` from pip with `SUMO_HOME=<venv>/Lib/site-packages/sumo`, `core.autocrlf=true`: first run 186 passed, 2 failed, 1 skipped, 6 xfailed (both `test_e2e_realplan.py` cases failed: SUMO started from `PATH`, CRLF in a hashed add-file and in the generated demand file, backslashes in two manifest paths); **re-run after the portability fixes ([PR #20 review comment](https://github.com/altugikiz/blinding-lights/pull/20#issuecomment-7656545723)): `python -m pytest -q` 191 passed, 0 failed, 1 skipped, 6 xfailed** — both `test_e2e_realplan.py` cases and the 3 `test_portability.py` tests pass, with only `SUMO_HOME` set (SUMO not on `PATH`) | end-to-end | manual |
 | NFR-03 | Verified by: Demonstration — determinism and kill-and-resume rows of `PHASE_B_TESTS.md` / `PHASE_B_V2_TESTS.md`; `rl/cloud/KAGGLE_DETERMINISM.md` | integration | manual |
 | NFR-04 | `tests/test_e2e_realplan.py::test_realplan_episode_reproduces_committed_demo` | end-to-end | pass (macOS); skip without SUMO |
 | NFR-04 | `rl/real_plan_study/phase_c/test_phase_c.py::test_frozen_jobs_hash_matches_file` | unit | pass |
@@ -286,8 +298,8 @@ One row per (requirement, test). Status: *pass* = passed in the run of 2026-12-1
 | NFR-05 | `tests/test_replay_validation.py::test_replay_folder_is_valid` | integration | pass |
 | NFR-05 | Unity: `ReplayPlaybackTests.ReplayIsIntactAndEveryVehicleLaneExists` | integration | pass (Unity, Windows 11) |
 | NFR-05 | Verified by: Inspection — `.gitattributes` (`-text` on every path with a recorded sha256) | — | manual |
-| NFR-06 | Verified by: Demonstration — golden + pytest under `LC_ALL=tr_TR.ISO8859-9` on macOS; golden on Windows cp1254 (`SETUP.md` §4, PR #16); Windows 11 (PR #20 review, Abdullah): Python 3.12.10 venv from `rl/requirements-lock.txt`, `eclipse-sumo==1.27.1` from pip with `SUMO_HOME=<venv>/Lib/site-packages/sumo`, `core.autocrlf=true`: full pytest suite 186 passed, 2 failed (real-plan e2e, not encoding-related; pending re-run after the portability fixes), 1 skipped, 6 xfailed — the locale of that run is not stated in the review | end-to-end | manual |
-| NFR-07 | Verified by: Inspection — `SETUP.md` §3 "Windows: long paths" (marked not tested by us). Evidence: Windows 11 (PR #20 review, Abdullah): Python 3.12.10 venv from `rl/requirements-lock.txt`, `eclipse-sumo==1.27.1` from pip with `SUMO_HOME=<venv>/Lib/site-packages/sumo`, `core.autocrlf=true` — installation per `SETUP.md` Option A succeeded (`pip check` OK) and the suite ran (186 passed, 2 failed, 1 skipped, 6 xfailed; real-plan e2e pending re-run after the portability fixes); which long-path workaround that machine used is not stated in the review | — | manual |
+| NFR-06 | Verified by: Demonstration — golden + pytest under `LC_ALL=tr_TR.ISO8859-9` on macOS; golden on Windows cp1254 (`SETUP.md` §4, PR #16); Windows 11 (PR #20 review, Abdullah): Python 3.12.10 venv from `rl/requirements-lock.txt`, `eclipse-sumo==1.27.1` from pip with `SUMO_HOME=<venv>/Lib/site-packages/sumo`, `core.autocrlf=true`: full pytest suite first 186 passed, 2 failed (real-plan e2e, not encoding-related), 1 skipped, 6 xfailed; re-run after the portability fixes ([PR #20 review comment](https://github.com/altugikiz/blinding-lights/pull/20#issuecomment-7656545723)): 191 passed, 0 failed, 1 skipped, 6 xfailed — the locale of the PR #20 runs is not stated in the review | end-to-end | manual |
+| NFR-07 | Verified by: Inspection — `SETUP.md` §3 "Windows: long paths" (option 2, short clone path `C:\bl` with long paths disabled, was run on Windows 11 in the PR #16 re-test; option 1 not tested). Evidence: Windows 11 (PR #20 review, Abdullah): Python 3.12.10 venv from `rl/requirements-lock.txt`, `eclipse-sumo==1.27.1` from pip with `SUMO_HOME=<venv>/Lib/site-packages/sumo`, `core.autocrlf=true` — installation per `SETUP.md` Option A succeeded (`pip check` OK) and the suite ran (re-run after the portability fixes, [PR #20 review comment](https://github.com/altugikiz/blinding-lights/pull/20#issuecomment-7656545723): 191 passed, 0 failed, 1 skipped, 6 xfailed); which long-path workaround that machine used is not stated in the PR #20 review | — | manual |
 | NFR-08 | Verified by: Inspection — `rl/requirements-lock.txt`, `docs/GLOSSARY.md`, `COMPUTE_ESTIMATE.md` §1 (GPU not used); `unity/ProjectSettings/ProjectVersion.txt` (6000.3.9f1); Unity Student licence confirmed by Abdullah (`unity license list` on Windows 11, PR #20 review, valid until 2027-01-28) | — | manual |
 | NFR-09 | Verified by: Analysis — `COMPUTE_ESTIMATE.md` §1 measurements; `rl/cloud/README.md` 12 h budget rule | — | manual |
 | NFR-10 | Verified by: Inspection — `CLAUDE.md` rules; PROVISIONAL headers in route files and results | — | manual |
@@ -335,12 +347,12 @@ One row per (requirement, test). Status: *pass* = passed in the run of 2026-12-1
 | FR-07 | replica sequence, skipping and PT insertion are exercised only through the one end-to-end episode (no unit test) | Demonstration: `VERIFICATION.md` §B, baseline invariance in `PHASE_B_V2_TESTS.md` |
 | FR-08 | fixed-time and MP+pTSP baselines (no automated test) | Demonstration: `VERIFICATION.md` §B; `V3_TESTS.md` (d) baselines byte-identical |
 | FR-10 | v2 observation and reward are exercised only through the v3 end-to-end episode | Demonstration: `rp_v2_tests.py` (`PHASE_B_V2_TESTS.md`) |
-| FR-21, FR-22 | Unity tests run only in the Unity editor, not in pytest | Unity Test Runner: pass — 142/142 on 28 demo folders, Unity 6000.3.9f1 batchmode, Windows 11 (Abdullah, PR #20 review); earlier run 132/132 with 26 folders |
-| FR-23 | Unity controls | Demonstration: open the project and use the controls (`unity/README.md`) |
+| FR-21, FR-22, FR-23 | Unity tests run only in the Unity editor, not in pytest | Unity Test Runner: pass — 147/147 on 28 demo replays, Unity 6000.3.9f1 Editor, Windows 11, 2026-12-13 (`unity/README.md` "Tests", PR #24); earlier runs 142/142 batchmode (PR #20 review) and 132/132 with 26 folders |
+| FR-23 | physical key presses, time line drag, demo list and camera modes (the key map, event navigation and speed steps are tested) | Demonstration: open the project and use the controls (`unity/README.md`); PR #24 "Not verified": key presses not automated, actions run in Play mode |
 | FR-24 (Legacy) | ambulance rule | Demonstration: `rl/analysis/test_ambulance_final.py`; FINAL_AUDIT ITEM 5 (3/3 coincidence scenarios PASS) |
-| NFR-02 | runs on platforms other than macOS | Demonstration: Kaggle platform check (golden, verification and tuning episodes byte-identical, Amendment 3); Windows golden PASS reported in the PR #16 review; full pytest suite on Windows 11 in the PR #20 review (186 passed, 2 failed, 1 skipped, 6 xfailed; the 2 failures are the real-plan end-to-end test, pending re-run after the portability fixes) |
+| NFR-02 | runs on platforms other than macOS | Demonstration: Kaggle platform check (golden, verification and tuning episodes byte-identical, Amendment 3); Windows golden PASS reported in the PR #16 review; full pytest suite on Windows 11 in the PR #20 review: first 186 passed, 2 failed (real-plan end-to-end test), 1 skipped, 6 xfailed; re-run after the portability fixes 191 passed, 0 failed, 1 skipped, 6 xfailed (both real-plan end-to-end cases pass) |
 | NFR-03 | training determinism | Demonstration: `PHASE_B_TESTS.md`, `PHASE_B_V2_TESTS.md`, `KAGGLE_DETERMINISM.md` |
-| NFR-06 | non-UTF-8 locale | Demonstration: golden and pytest under `LC_ALL=tr_TR.ISO8859-9` on macOS (`SETUP.md` §4); golden on a cp1254 Windows (PR #16); full pytest suite on Windows 11 in the PR #20 review (locale not stated; real-plan e2e pending re-run after the portability fixes) |
+| NFR-06 | non-UTF-8 locale | Demonstration: golden and pytest under `LC_ALL=tr_TR.ISO8859-9` on macOS (`SETUP.md` §4); golden on a cp1254 Windows (PR #16); full pytest suite on Windows 11 in the PR #20 review (locale not stated; re-run after the portability fixes: 191 passed, 0 failed, 1 skipped, 6 xfailed) |
 | NFR-07, NFR-10 | documentation properties | Inspection |
 | NFR-08 | tooling cost | Inspection; Unity editor 6000.3.9f1 under a Unity Student licence (confirmed by Abdullah, PR #20 review) |
 | NFR-09 | compute budget | Analysis: `COMPUTE_ESTIMATE.md` |
