@@ -5,8 +5,7 @@ the presentation's constraints slide. It covers cost, safety and security, priva
 accessibility, plus other documented constraints.
 
 **How to read it.** Every statement cites a repository file (path and section or line), a PR
-comment, or a confirmed fact. Confirmed facts are marked **(Confirmed, 2026-12-13, <name>)**.
-Anything that could not be sourced is marked **[CONFIRM: Altuğ]** and still has to be checked.
+comment, or a confirmed fact. Confirmed facts are marked **(Confirmed, <date>, <name>)**.
 Paths are relative to the repository root. Short names used below: `PREREGISTRATION.md`,
 `VERIFICATION.md` and `COMPUTE_ESTIMATE.md` are in `rl/results/real_plan_study/`;
 `RESULTS_PHASE_C.md` is in `rl/results/real_plan_study/phase_c/`; `RESULTS_V3.md` is in
@@ -41,8 +40,8 @@ Paths are relative to the repository root. Short names used below: `PREREGISTRAT
 | Tram model | Generated for this project by the Blender script `unity/Art/Tram/build_tram.py`; it "uses no external assets and downloads nothing" and is "a generic original design … NOT a replica of the real Antalya T3 tram" | `unity/Art/Tram/README.md` (introduction); `unity/README.md` "Models" |
 
 The project's own licence for the tram model is listed as "Project" in `unity/README.md` "Models".
-The repository has no licence file of its own that states terms for the project code or the tram
-model. [CONFIRM: Altuğ — licence of the project's own code and assets, if any]
+No licence file: all rights are reserved by the team (private repository). Whether to publish the
+project under an open licence will be decided by the team and the advisor in Senior Design 2.
 
 **Python package licences.** The 37 pinned packages of `rl/requirements-lock.txt`. Each licence is
 the one declared in that package's metadata (`License-Expression`, else `License`, else the
@@ -98,9 +97,9 @@ dependencies") are not in the lock file, and their package metadata was not read
 
 The system is a simulation study. All controllers run in SUMO and read the simulation only through
 the shared detector interface (`rl/results/real_plan_study/VERIFICATION.md` §E). The Unity viewer
-"plays recorded simulation episodes" (`README.md`, introduction). The repo has no statement that
-the system was never connected to a real signal controller. [CONFIRM: Altuğ — "the system was
-never deployed to or connected to a real signal controller"]
+"plays recorded simulation episodes" (`README.md`, introduction). The controllers were never
+connected to or deployed on a real signal controller; they run only inside SUMO (Confirmed,
+2026-12-14, Altuğ İkiz).
 
 ### 2.2 Signal-safety checks
 
@@ -140,9 +139,11 @@ NFR-10; `CLAUDE.md` "Data provenance rule").
   (`docs/GETTING_STARTED.md` §7; `docs/DESIGN_DECISIONS.md` D-13, line 648). Dry runs push to
   separate branches and are refused on `kaggle-runs` (`rl/results/real_plan_study/phase_c/PHASE_C_DRYRUN.md`,
   line 24).
-- **Repository protection.** The repo does not document any branch rulesets or protection on
-  `main` or `kaggle-runs`. [CONFIRM: Altuğ — which rulesets are active on `main` and
-  `kaggle-runs`, and what they enforce]
+- **Repository protection.** Two branch rulesets are active (GitHub repository settings →
+  Rulesets, checked 2026-12-14):
+  - `protect-main-and-study` targets `main` and `real-plan-study`: Restrict deletions, Block force
+    pushes, and Require a pull request before merging (merges need 1 approving review).
+  - `protect-kaggle-runs` targets `kaggle-runs`: Restrict deletions and Block force pushes.
 
 ## 3. Privacy
 
@@ -151,8 +152,7 @@ NFR-10; `CLAUDE.md` "Data provenance rule").
 - **CİMER answer.** The municipal answer is a signal-plan drawing. Its recorded content is vehicle,
   tram and pedestrian signal groups, phases, green ranges and a note on the plan
   (`sumo/data/real_signal_plan/README.md` "Provenance", "Transcription (verbatim)"). That file
-  records no personal data. [CONFIRM: Altuğ — the image itself contains no personal data (names,
-  signatures, application numbers)]
+  records no personal data. The image contains no personal data (checked by Altuğ, 2026-12-14).
 - **Junction imagery.** The lane and U-turn checks used only public map services, from a remote
   check, not a field visit: Google Maps Street View and satellite, Mapillary, Yandex Maps panorama
   (2015), Apple Maps satellite and Google Earth web (imagery date 2026-05-05), all accessed
@@ -190,10 +190,10 @@ NFR-10; `CLAUDE.md` "Data provenance rule").
   table states the asymmetry caveat (RL had a max-red guarantee the baselines did not)
   (`README.md` "Headline numbers"). Demo replays are "one deterministic episode, not a statistical
   result" (`unity/Assets/Scripts/Replay/ReplayHud.cs`, line 35).
-- **Use of AI tools.** [CONFIRM: Altuğ — exact AI-use statement wording, to match the final
-  report]. Recorded in the repo: the remote imagery checks were carried out by an AI assistant
-  through a web browser, at the user's request (`field_checks/lanes/notes.txt`, line 7;
-  `field_checks/uturn/notes.txt`, line 13).
+- **Use of AI tools.** AI assistants (Anthropic's Claude) were used for coding, documentation and
+  writing support. The team reviewed all AI output; every number in the report and the
+  presentation comes from files in the repository, and statements that could not be verified are
+  marked as such.
 
 ## 5. Accessibility
 
@@ -224,11 +224,20 @@ colour" (`unity/Assets/Scripts/Replay/ReplayHud.cs`, lines 3–4).
 - The **time-line phase band is colour only**. The current phase name is shown in the signal panel.
   The band colours are set in `ReplayHud.cs:603-612`, and the help text names them by colour
   (`:387-388`).
+- The **phase band has colours only for phases `0`, `1` and `2`** (plus yellow and all-red); any
+  other phase gets the default grey (`ReplayHud.cs:603-612`). The two real-plan demos
+  (`replay/demo/realplan_replica-3-20_main2x_20011_0809`,
+  `replay/demo/realplan_v3eps5107_main2x_20011_0809`) record phases `P1`–`P4` and `PT`, so all
+  their greens show as the same grey. The help text (`ReplayHud.cs:387-388`) still describes the
+  three-phase colours (blue = Meltem, orange = tram, violet = Baha Sürelsan).
+- The **signal panel can fall back to names like "Phase P1"**: a phase missing from the network's
+  green-phase names is shown as "Phase " + its id (`ReplayHud.cs:485`).
 - **No WCAG conformance is claimed**, and the viewer is not claimed to be verified colour-blind
   friendly.
 - The camera controls (Tab, 1/2/3, F, R, T, WASD, mouse) are keyboard and mouse only
-  (`unity/Assets/Scripts/Replay/ReplayCameraController.cs:26`, `:117-123`; `unity/README.md` "Controls"). The confirmed key-and-button
-  statement covers playback and interface actions only.
+  (`unity/Assets/Scripts/Replay/ReplayCameraController.cs:26`, `:117-123`; `unity/README.md` "Controls"); there are no
+  on-screen camera buttons. The confirmed key-and-button statement covers playback and interface
+  actions only.
 
 **Results in words and numbers.** The headline results are Markdown tables of numbers with text
 labels (`README.md` "Headline numbers"; `RESULTS_PHASE_C.md`; `RESULTS_V3.md`). The two diagnostic
@@ -241,8 +250,8 @@ colour-only encoding.
   Sevinç (Unity viewer, Windows testing, final report), Hakan Berkiten (field and imagery checks),
   Emirhan Atar (thesis chapters); advisor Alper Özcan (`README.md` "Team and course").
 - **Time.** The time budget is shaped by the 12 h Kaggle sessions and the measured compute
-  (section 1). The project calendar (semester dates, deadlines) is not documented in the repo.
-  [CONFIRM: Altuğ — project time frame and deadlines]
+  (section 1). Senior Design 1 (fall 2026; final submission 17 December 2026); the project
+  continues in Senior Design 2 until May–June 2027 (Confirmed, 2026-12-14, Altuğ İkiz).
 - **Single-junction scope.** One junction: Meltem Bulvarı × Baha Sürelsan Caddesi, crossed by the
   T3 tram (`README.md` introduction). The real-plan study runs on the junction-only network
   `sumo/v2s/` (`PREREGISTRATION.md` §2; `README.md` "Repository structure").
