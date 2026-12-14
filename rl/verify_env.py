@@ -41,7 +41,7 @@ def check_sumolib():
         import sumolib
         net = sumolib.net.readNet(str(NET_FILE))
         tls_ids = [tl.getID() for tl in net.getTrafficLights()]
-        print(f"OK    sumolib read network — {len(tls_ids)} traffic light(s) found")
+        print(f"OK    sumolib read network - {len(tls_ids)} traffic light(s) found")
         if TARGET_TLS in tls_ids:
             print(f"OK    Target TLS present: {TARGET_TLS}")
         else:
@@ -89,13 +89,13 @@ def check_sumo_env():
 
     print(f"      ts_ids[0] before patch: {env.ts_ids[0]}")
     if env.ts_ids[0] == TARGET_TLS:
-        print("      (already correct — no patch needed)")
+        print("      (already correct - no patch needed)")
     else:
         # Restrict env to only the target TLS before the first reset()
         env.ts_ids = [TARGET_TLS]
         env.observations = {TARGET_TLS: None}
         env.rewards = {TARGET_TLS: None}
-        print(f"      ts_ids patched → [{TARGET_TLS}]")
+        print(f"      ts_ids patched -> [{TARGET_TLS}]")
 
     print("      Resetting environment...")
     try:
@@ -136,9 +136,9 @@ def check_sumo_env():
     env.close()
 
     if nonzero_rewards > 0:
-        print(f"OK    SumoEnvironment: non-zero reward seen {nonzero_rewards} time(s) — reward signal is live")
+        print(f"OK    SumoEnvironment: non-zero reward seen {nonzero_rewards} time(s) - reward signal is live")
     else:
-        print("WARN  All rewards were 0 — traffic may not have reached the junction in 600 s")
+        print("WARN  All rewards were 0 - traffic may not have reached the junction in 600 s")
     print("OK    SumoEnvironment ran and closed successfully")
 
 
