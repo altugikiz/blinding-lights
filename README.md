@@ -375,12 +375,12 @@ PROVISIONAL synthetic demand.
 
 ## Team and course
 
-- Altuğ İkiz — RL, simulation and the real-plan study
-- Abdullah Sevinç — Unity replay viewer, Windows testing, final report
-- Hakan Berkiten — field/imagery checks
-- Emirhan Atar — thesis chapters
+- Emirhan Atar — coordination; scenarios; replay integration and demonstration
+- Hakan Berkiten — rewards; ambulance priority; model tuning
+- Kemal Altuğ İkiz — SUMO modelling; DQN training; density tests
+- Abdullah Sevinç — measurements; audits; analysis and documentation
 
-Advisor: Alper Özcan. Akdeniz University, Computer Engineering, Senior Design.
+Advisor: Dr. Alper Özcan. Akdeniz University, Computer Engineering, Senior Design.
 
 ## Key dependencies
 
