@@ -246,9 +246,13 @@ colour-only encoding.
 
 ## 6. Other constraints
 
-- **Team.** Four students and one advisor: Altuğ İkiz (RL, simulation, real-plan study), Abdullah
-  Sevinç (Unity viewer, Windows testing, final report), Hakan Berkiten (field and imagery checks),
-  Emirhan Atar (thesis chapters); advisor Alper Özcan (`README.md` "Team and course").
+- **Team.** Four students and one supervisor (`README.md` "Team and course"; final report cover
+  table):
+  - Emirhan Atar — coordination; scenarios; replay integration and demonstration.
+  - Hakan Berkiten — rewards; ambulance priority; model tuning.
+  - Kemal Altuğ İkiz — SUMO modelling; DQN training; density tests.
+  - Abdullah Sevinç — measurements; audits; analysis and documentation.
+  - Supervisor: Dr. Alper Özcan.
 - **Time.** The time budget is shaped by the 12 h Kaggle sessions and the measured compute
   (section 1). Senior Design 1 (fall 2026; final submission 17 December 2026); the project
   continues in Senior Design 2 until May–June 2027 (Confirmed, 2026-12-14, Altuğ İkiz).
