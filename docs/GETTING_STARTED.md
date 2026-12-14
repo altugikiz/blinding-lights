@@ -193,7 +193,9 @@ results.
 
 **What one notebook session does:**
 1. It reads the `GITHUB_TOKEN` secret from Kaggle "Secrets". The token is used only at run time
-   through a git credential helper; it is not written to a URL, file or log.
+   through a git credential helper; it is not written to a file or log. The platform-check cell
+   puts it into the clone URL briefly and then removes it from the git config with `set-url`
+   (`rl/cloud/README.md`, lines 33–38).
 2. It clones the repo (`real-plan-study` branch) under `/kaggle/temp`.
 3. `bash rl/cloud/kaggle_bootstrap.sh` sets up the environment: exactly CPython 3.12.12 via
    `uv`, the `rl/requirements-lock.txt` versions (`torch==2.14.0` from the PyTorch CPU index) and

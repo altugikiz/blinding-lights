@@ -277,6 +277,7 @@ are `match`; the other fields are `not_available`; none is `mismatch`.
 | [`docs/DESIGN_DECISIONS.md`](docs/DESIGN_DECISIONS.md) | Design decisions with alternatives and rationale |
 | [`docs/uml/`](docs/uml/) | UML diagrams (component, sequence, deployment, activity) |
 | [`docs/STANDARDS.md`](docs/STANDARDS.md) | Standards and conventions followed |
+| [`docs/CONSTRAINTS.md`](docs/CONSTRAINTS.md) | Realistic constraints: cost, safety and security, privacy, ethics, accessibility |
 | [`replay/CONTRACT.md`](replay/CONTRACT.md) | Replay data contract between SUMO export and Unity |
 | [`rl/results/real_plan_study/PREREGISTRATION.md`](rl/results/real_plan_study/PREREGISTRATION.md) | Pre-registered design of the real-plan study, with amendments |
 | [`rl/results/real_plan_study/phase_c/RESULTS_PHASE_C.md`](rl/results/real_plan_study/phase_c/RESULTS_PHASE_C.md) | Main (confirmatory) results |
@@ -300,7 +301,7 @@ blinding-lights/
 │                                #   sumo/v2/v2.tram.*.rou.xml, two demand scripts, sumo/v2s/*.add.xml,
 │                                #   sumo/v2s/osm.net.xml.gz
 ├── docs/                        # GETTING_STARTED, GLOSSARY, REQUIREMENTS, DESIGN_DECISIONS,
-│   └── uml/                     #   STANDARDS; UML diagrams (.puml + .svg)
+│   └── uml/                     #   STANDARDS, CONSTRAINTS; UML diagrams (.puml + .svg)
 ├── tests/                       # 7 pytest files (end-to-end, replay validation, portability,
 │                                #   traceability, static real-plan check) + _req_collect.py
 ├── field_checks/                # lane-count and U-turn checks from street/satellite imagery
