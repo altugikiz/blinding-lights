@@ -344,7 +344,7 @@ The engine and the recorder control SUMO through **TraCI**, SUMO's socket interf
 reads only files that follow **replay contract v1.1** (`replay/CONTRACT.md`, `replay/schema/`) and
 never talks to SUMO or the engine, so it stays outside every result (D-16).
 
-![Figure 1. UML component diagram: four components and two interfaces (TraCI and replay contract v1.1). Source: docs/uml/component.puml.](../uml/component.svg)
+![Figure 1. UML component diagram: four components and two interfaces (TraCI and replay contract v1.1). Source: docs/uml/component.puml.](../uml/component.svg){width=16cm height=7.45cm}
 
 **Figure 1.** Component diagram (`docs/uml/component.svg`). A slide version without file lists is
 `docs/uml/component_overview.svg`.
@@ -388,7 +388,7 @@ start, the 1 s step loop with mask → masked DQN → phase, then metrics, repla
 and validator. It shows a replay recording, not a Kaggle run; a Kaggle run uses the same episode code
 without the export.
 
-![Figure 2. UML sequence diagram of one RL evaluation episode recorded as a replay. Source: docs/uml/sequence.puml.](../uml/sequence.svg)
+![Figure 2. UML sequence diagram of one RL evaluation episode recorded as a replay. Source: docs/uml/sequence.puml.](../uml/sequence.svg){width=15.84cm height=11cm}
 
 **Figure 2.** Sequence diagram (`docs/uml/sequence.svg`).
 
@@ -396,7 +396,7 @@ Figure 3 shows the pre-registered study pipeline: pre-registration, Phase A, pla
 Amendments 2 and 3, Phase B v1, Amendment 4, Phase B v2, Phase C, analysis; then the exploratory v3
 block and the demo replays.
 
-![Figure 3. UML activity diagram of the pre-registered study pipeline. Source: docs/uml/activity.puml.](../uml/activity.svg)
+![Figure 3. UML activity diagram of the pre-registered study pipeline. Source: docs/uml/activity.puml.](../uml/activity.svg){width=3.58cm height=11cm}
 
 **Figure 3.** Activity diagram (`docs/uml/activity.svg`).
 
@@ -407,7 +407,7 @@ regression and pre-registered references; a Windows 11 machine runs the Unity ed
 golden run, tests and validator; Kaggle CPU sessions run all Phase B training and all Phase C and v3
 evaluation; GitHub holds `main`, `real-plan-study` and `kaggle-runs`.
 
-![Figure 4. UML deployment diagram: developer machines, Kaggle CPU sessions and GitHub. Source: docs/uml/deployment.puml.](../uml/deployment.svg)
+![Figure 4. UML deployment diagram: developer machines, Kaggle CPU sessions and GitHub. Source: docs/uml/deployment.puml.](../uml/deployment.svg){width=16cm height=5.63cm}
 
 **Figure 4.** Deployment diagram (`docs/uml/deployment.svg`).
 
@@ -797,28 +797,19 @@ synthetic runner output to its result files, without simulation.
 
 ## 6.3 Requirement→test traceability
 
-Table 13 condenses the matrix in `docs/REQUIREMENTS.md` §4. "e2e" = `test_e2e_realplan.py`;
+Table 13 lists only the requirements with a gap or a verification other than an automated test; the full matrix, one row per requirement and test, is in `docs/REQUIREMENTS.md` §4. "e2e" = `test_e2e_realplan.py`;
 "Demonstration", "Inspection" and "Analysis" follow `docs/STANDARDS.md`.
 
-**Table 13.** Requirement→test traceability (condensed; rows with the same evidence are merged).
+**Table 13.** Requirement→test traceability (requirements with a gap or a non-Test verification; rows with the same evidence are merged).
 
 | Req. | Automated tests | Other verification |
 |---|---|---|
-| FR-01, FR-02 | e2e; `test_replay_validation`; `test_realplan_static`; Unity scene tests | — |
 | FR-03–FR-05 | e2e; `test_v3`; `test_realplan_static`; `test_replay_validation` (green limits, Y3+AR3) | Demonstration: `rp_verify.py`, 0 min/max-green, G→r and PT-start violations |
-| FR-06 | `test_v3` (tram-force precedence) | — |
 | FR-07, FR-08 | e2e; `test_v3` (replica parameters, gap-out) | Demonstration: `rp_verify.py`; baseline invariance 112/112; baselines byte-identical in v3 |
 | FR-09, FR-10 | e2e; `test_v3` (deferral, enforcement, mask); `test_v3_jobs` | Demonstration: `rp_v2_tests.py` 22/22; σ_v2 = 12.9444, 0 invalid greedy actions |
-| FR-11 | e2e; 12 tests in `test_v3`, `test_analyze_v3`, `test_v3_jobs` | — |
-| FR-12, FR-13 | e2e; 10 seed-guard and 12 frozen-job tests (hash, tamper, regeneration) | — |
-| FR-14, FR-15 | e2e; golden e2e; `test_replay_validation` (gridlock Definition A) | — |
-| FR-16–FR-18 | 6 selection, 9 statistics and 13 input-guard tests | — |
-| FR-19, FR-20 | e2e; `test_replay_validation` (incl. stored comparison); Unity | — |
 | FR-21, FR-22 | Unity: path, heading, boxes, integrity, model sizes, states readable without colour, junction entry on green/yellow | — |
 | FR-23 | Unity: key map (every action its own key), event navigation and speed steps | Demonstration: key presses, time-line drag, demo list, camera modes (`unity/README.md`) |
 | FR-24 (Legacy) | — | Demonstration: `test_ambulance_final.py`; FINAL_AUDIT item 5 |
-| FR-25 (Legacy) | `test_legacy_env_script`; `rl/test_h.py` (smoke; xfail on Windows) | — |
-| NFR-01, NFR-04 | e2e; golden e2e; 7 hash and byte-for-byte reproduction tests | — |
 | NFR-02 | golden e2e; `test_portability` | Demonstration: Kaggle byte-identical check; Windows 11 golden PASS (PR #16) and full suite 191 passed, 0 failed (PR #20 re-run) |
 | NFR-03 | — | Demonstration: determinism and kill-and-resume tests |
 | NFR-05 | 6 hash, EOL and replay tests; Unity integrity | Inspection: `.gitattributes` |
@@ -1132,7 +1123,7 @@ ambulances; a Legacy result does not carry over to the real plan (Section 1.4).
 
 **Engineering objectives.** The four engineering objectives of Section 1.2 are met: the SUMO model
 with the municipal plan, the baselines and the masked DQN agent, the frozen evaluation pipeline on
-Kaggle, and the replay export with the Unity viewer exist and are covered by the tests in Table 13.
+Kaggle, and the replay export with the Unity viewer exist and are covered by the tests in `docs/REQUIREMENTS.md` §4 (Table 13).
 The gaps of Section 6.3 remain open.
 
 ## 8.2 Conclusions
@@ -1206,11 +1197,11 @@ The gaps of Section 6.3 remain open.
 
 [18] S. Lee, H. Lyu, Y. Gong, Y. Sun, and C. Deng, "MacLight: Multi-scene aggregation convolutional learning for traffic signal control," arXiv:2412.15703, 2024.
 
-[19] Eclipse SUMO, "Traffic Lights," SUMO Documentation. [Online]. Available: https://sumo.dlr.de/docs/Simulation/Traffic_Lights.html (accessed Nov. 6, 2026).
+[19] German Aerospace Center (DLR) and others, "Traffic Lights," SUMO Documentation, last edited Oct. 12, 2026. [Online]. Available: https://sumo.dlr.de/docs/Simulation/Traffic_Lights.html (accessed Dec. 14, 2026).
 
-[20] A. Raffin, A. Hill, A. Gleave, A. Kanervisto, M. Ernestus, and N. Dormann, "Stable-Baselines3: Reliable reinforcement learning implementations," *Journal of Machine Learning Research*, vol. 22, no. 268, pp. 1–8, 2021.
+[20] A. Raffin, A. Hill, A. Gleave, A. Kanervisto, M. Ernestus, and N. Dormann, "Stable-Baselines3: Reliable reinforcement learning implementations," *Journal of Machine Learning Research*, vol. 22, no. 268, pp. 1–8, 2021. [Online]. Available: https://jmlr.org/papers/v22/20-1364.html
 
-[21] OpenStreetMap contributors, "OpenStreetMap." [Online]. Available: https://www.openstreetmap.org/ (accessed Nov. 6, 2026).
+[21] OpenStreetMap contributors, "OpenStreetMap." [Online]. Available: https://www.openstreetmap.org/ (accessed Dec. 14, 2026).
 
 [22] Blinding Lights Project Team, "blinding-lights," source code and technical records, GitHub repository. [Online]. Available: https://github.com/altugikiz/blinding-lights
 
