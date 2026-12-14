@@ -385,7 +385,9 @@ namespace BlindingLights.Replay
             AddHelp(scroll, "A", "Ambulance requests or has green");
             AddHelp(scroll, "T", "Tram at the stop line or served");
             AddLabel(scroll, "A number after the letter: that many events at this place. The band shows the recorded phases: " +
-                             "blue = Meltem, orange = tram, violet = Baha Sürelsan, pale yellow = yellow, dark = all red.", "muted");
+                             "blue = Meltem, orange = tram, violet = Baha Sürelsan, pale yellow = yellow, dark = all red. " +
+                             "Real-plan replays: light blue = P1 (west), dark blue = P2 (east), light violet = P3 (south), " +
+                             "dark violet = P4 (north), orange = PT.", "muted");
         }
 
         private static void AddHelp(VisualElement parent, string key, string text)
@@ -478,11 +480,28 @@ namespace BlindingLights.Replay
             }
         }
 
-        private string PhaseName(string phase)
+        private string PhaseName(string phase) => PhaseLabel(phase, player.Network.GreenPhaseNames);
+
+        /// <summary>
+        /// Green phases of the municipal real-plan replays (manifest "phase_labels"; rl/real_plan_study/rp_config.py
+        /// PHASES and rp_detectors.py PHASE_APPROACH). replay/network/phases.json names only the 0/1/2 plan.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, string> RealPlanPhaseNames = new Dictionary<string, string>
+        {
+            { "P1", "P1 · Meltem west approach" },
+            { "P2", "P2 · Meltem east approach" },
+            { "P3", "P3 · Baha Sürelsan south approach" },
+            { "P4", "P4 · Baha Sürelsan north approach" },
+            { "PT", "PT · Tram" },
+        };
+
+        /// <summary>Signal-panel text for a recorded phase value ("Phase x" only for an unknown green phase).</summary>
+        public static string PhaseLabel(string phase, IReadOnlyDictionary<string, string> greenPhaseNames)
         {
             if (phase == "yellow") return "Yellow";
             if (phase == "allred") return "All red";
-            return player.Network.GreenPhaseNames.TryGetValue(phase, out string n) ? n : "Phase " + phase;
+            if (RealPlanPhaseNames.TryGetValue(phase, out string real)) return real;
+            return greenPhaseNames != null && greenPhaseNames.TryGetValue(phase, out string n) ? n : "Phase " + phase;
         }
 
         private static string CellText(char c)
@@ -594,22 +613,31 @@ namespace BlindingLights.Replay
                 filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp,
             };
             var pixels = new Color32[data.FrameCount];
-            for (int i = 0; i < pixels.Length; i++) pixels[i] = PhaseColor(data.Signals[i]);
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = PhaseColor(data.Signals[i].Present ? data.Signals[i].Phase : null);
             _bandTexture.SetPixels32(pixels);
             _bandTexture.Apply();
             _band.style.backgroundImage = Background.FromTexture2D(_bandTexture);
         }
 
-        private static Color32 PhaseColor(SignalSample s)
+        /// <summary>Grey: no signal data or an unknown phase.</summary>
+        public static readonly Color32 NoPhaseColor = new Color32(0x80, 0x80, 0x80, 0xFF);
+
+        /// <summary>
+        /// Time-line band colour of a recorded phase. Meltem = blue, tram = orange, Baha Sürelsan = violet; in the
+        /// real plan the first approach of each street (P1 west, P3 south) is light and the second (P2 east, P4 north) dark.
+        /// </summary>
+        public static Color32 PhaseColor(string phase)
         {
-            switch (s.Present ? s.Phase : null)
+            switch (phase)
             {
-                case "0": return new Color32(0x6F, 0xB1, 0xF2, 0xFF);
-                case "1": return new Color32(0xFF, 0x9F, 0x45, 0xFF);
-                case "2": return new Color32(0x8B, 0x6F, 0xD6, 0xFF);
+                case "0": case "P1": return new Color32(0x6F, 0xB1, 0xF2, 0xFF);
+                case "P2": return new Color32(0x2F, 0x6F, 0xB8, 0xFF);
+                case "1": case "PT": return new Color32(0xFF, 0x9F, 0x45, 0xFF);
+                case "2": case "P3": return new Color32(0x8B, 0x6F, 0xD6, 0xFF);
+                case "P4": return new Color32(0x5A, 0x3F, 0xA6, 0xFF);
                 case "yellow": return new Color32(0xFF, 0xE0, 0x8A, 0xFF);
                 case "allred": return new Color32(0x3A, 0x42, 0x55, 0xFF);
-                default: return new Color32(0x80, 0x80, 0x80, 0xFF);
+                default: return NoPhaseColor;
             }
         }
 

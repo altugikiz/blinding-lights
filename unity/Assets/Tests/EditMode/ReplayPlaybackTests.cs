@@ -498,5 +498,23 @@ namespace BlindingLights.Replay.Tests
             Assert.That(offsets.Count, Is.GreaterThan(0));
             Assert.That(p99, Is.LessThan(0.8f), "passenger boxes are drawn off the lane");
         }
+
+        /// <summary>
+        /// Every phase value recorded in a demo has its own time-line colour (not the no-data grey) and a named
+        /// signal-panel label (not the "Phase x" fallback); this covers the 0/1/2 plan and the real-plan P1-P4/PT.
+        /// </summary>
+        [TestCaseSource(nameof(Demos))]
+        public void EveryRecordedPhaseHasAColourAndAName(string demo)
+        {
+            var data = Load(demo);
+            var phases = data.Signals.Where(s => s.Present).Select(s => s.Phase).Distinct().ToList();
+            Assert.That(phases, Is.Not.Empty, demo);
+            foreach (string phase in phases)
+            {
+                Assert.That(ReplayHud.PhaseColor(phase), Is.Not.EqualTo(ReplayHud.NoPhaseColor), $"{demo}: phase {phase} is grey");
+                Assert.That(ReplayHud.PhaseLabel(phase, Network.GreenPhaseNames), Does.Not.StartWith("Phase "),
+                    $"{demo}: phase {phase} has no name");
+            }
+        }
     }
 }
