@@ -190,9 +190,10 @@ Run All**, or headless (Unity must be closed):
 ```
 
 Each test writes its measurements to the test output and to the log (lines starting with
-`[ReplayTest]`). Result on 2026-12-13, 28 demo replays (Windows 11, Unity 6000.3.9f1 Editor):
-**147 / 147 passed** (the 142 earlier tests and 5 new ones for models and interface). Earlier run on
-2026-12-12: 142 / 142 passed. Earlier run on 2026-12-11 with 26 demo replays: 132 / 132 passed; the
+`[ReplayTest]`). Latest result, 28 demo replays (Windows 11, Unity 6000.3.9f1, batchmode, PR #29):
+**175 / 175 passed** (the 147 earlier tests and one case per demo of the new phase colour and name
+test). Earlier run on 2026-12-13 (Editor): 147 / 147 passed (the 142 earlier tests and 5 new ones
+for models and interface). Earlier run on 2026-12-12: 142 / 142 passed. Earlier run on 2026-12-11 with 26 demo replays: 132 / 132 passed; the
 measurements in the table below are from that run.
 
 | Test | What it checks | Measured over the 26 demos |
@@ -211,6 +212,10 @@ measurements in the table below are from that run.
 | Keys | every interface action has exactly one key, none is used by the camera |
 | Approach names | 4 road + 2 tram approaches cover all 21 links; the names agree with the approach recorded in the ambulance events (all 4) |
 | Event navigation | next / previous visits every event once and in order; steps and speed stay in range |
+
+| Test added in PR #29 | What it checks |
+|---|---|
+| Phase colour and name (one case per demo) | every phase recorded in the demo (0/1/2 or P1–P4/PT) has a band colour other than the no-data grey and a signal-panel name other than "Phase x" |
 
 Before the lane-path search and the path-based heading were added, the same tests measured a box
 heading error of p99 ~31° inside the junction and corner cutting of up to 7.7 m.

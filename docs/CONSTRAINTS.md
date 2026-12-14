@@ -222,16 +222,21 @@ colour" (`unity/Assets/Scripts/Replay/ReplayHud.cs`, lines 3–4).
 - The viewer was **not tested** with colour-blind users or with a colour-blindness simulation.
 - There is **no colour-blind mode**.
 - The **time-line phase band is colour only**. The current phase name is shown in the signal panel.
-  The band colours are set in `ReplayHud.cs:603-612`, and the help text names them by colour
-  (`:387-388`).
-- The **phase band has colours only for phases `0`, `1` and `2`** (plus yellow and all-red); any
-  other phase gets the default grey (`ReplayHud.cs:603-612`). The two real-plan demos
+  The band colours are set in `ReplayHud.PhaseColor` (`ReplayHud.cs:629-642`), and the help text
+  names them by colour (`:387-390`).
+- **Current behaviour since PR #29** (from the code, not part of the 2026-12-13 confirmation):
+  every recorded phase has its own band colour and name. The 0/1/2 plan keeps blue (Meltem), orange
+  (tram) and violet (Baha Sürelsan). In the real-plan demos
   (`replay/demo/realplan_replica-3-20_main2x_20011_0809`,
-  `replay/demo/realplan_v3eps5107_main2x_20011_0809`) record phases `P1`–`P4` and `PT`, so all
-  their greens show as the same grey. The help text (`ReplayHud.cs:387-388`) still describes the
-  three-phase colours (blue = Meltem, orange = tram, violet = Baha Sürelsan).
-- The **signal panel can fall back to names like "Phase P1"**: a phase missing from the network's
-  green-phase names is shown as "Phase " + its id (`ReplayHud.cs:485`).
+  `replay/demo/realplan_v3eps5107_main2x_20011_0809`) P1 is light blue and P2 dark blue (Meltem
+  west / east approach), P3 light violet and P4 dark violet (Baha Sürelsan south / north
+  approach), PT orange (tram) (`ReplayHud.cs:629-642`); the signal panel names them "P1 · Meltem
+  west approach" … "PT · Tram" (`RealPlanPhaseNames`, `ReplayHud.cs:489-496`), and the help text
+  describes both plans (`:387-390`). Only seconds without signal data or with an unknown phase are
+  grey (`NoPhaseColor`, `:623`), and an unknown green phase is still named "Phase " + its id
+  (`:504`). The EditMode test `EveryRecordedPhaseHasAColourAndAName` checks every recorded phase
+  of every demo (175/175, PR #29). The on-screen shades have not been checked visually (PR #29
+  "Not checked visually in the Editor yet").
 - **No WCAG conformance is claimed**, and the viewer is not claimed to be verified colour-blind
   friendly.
 - The camera controls (Tab, 1/2/3, F, R, T, WASD, mouse) are keyboard and mouse only

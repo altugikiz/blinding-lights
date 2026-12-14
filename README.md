@@ -241,10 +241,10 @@ the real T3 tram; [`unity/Art/Tram/README.md`](unity/Art/Tram/README.md)).
 "C:\Program Files\Unity\Hub\Editor\6000.3.9f1\Editor\Unity.exe" -batchmode -projectPath unity -runTests -testPlatform EditMode -testResults results.xml -logFile tests.log
 ```
 
-Expected: **147 / 147 passed** on the 28 demo replays (the 142 earlier tests and 5 new ones for
-models and interface), run in the Unity Editor (Test Runner), not batchmode, on Windows 11 with
-Unity 6000.3.9f1 on 2026-12-13 (unity/README.md "Tests"; PR #24: "EditMode: 147 / 147 passed in
-the Editor"). Earlier run: 142 / 142 passed, Windows 11 batchmode, 2026-12-12. The viewer and its
+Expected: **175 / 175 passed** on the 28 demo replays (the 147 earlier tests and one case per demo
+of the phase colour and name test), Windows 11, Unity 6000.3.9f1, batchmode (PR #29). Earlier runs:
+147 / 147 in the Unity Editor (Test Runner) on 2026-12-13 (unity/README.md "Tests"; PR #24:
+"EditMode: 147 / 147 passed in the Editor"); 142 / 142, Windows 11 batchmode, 2026-12-12. The viewer and its
 EditMode tests have been run only on Windows 11; the Test Runner menu (Window → General → Test
 Runner) works the same in the editor on every OS.
 
