@@ -299,8 +299,11 @@ set. It **failed without `PYTHONUTF8`** with `UnicodeEncodeError` on the "→" a
 `rl/verify_env.py:98`, and **passed** ("All checks passed.", exit 0) **with `PYTHONUTF8=1`**;
 `python -m pytest -q` in the same venv: 191 passed, 1 skipped, 6 xfailed. The failure was a bug in
 the script's own output, not in the environment; it is fixed in the commit that added this note
-(the script's messages are now ASCII, e.g. `->`). The fixed script has not yet been re-run on
-Windows. This was a fresh clone and fresh venv, **not a clean machine**.
+(the script's messages are now ASCII, e.g. `->`). The fixed script was re-run on Windows
+([PR #27 comment](https://github.com/altugikiz/blinding-lights/pull/27#issuecomment-7709640135), Abdullah Sevinç, 2026-12-14): same fresh clone and fresh venv, checked out
+at `6b50254`, Windows 11 Home 10.0.26300, Turkish locale (`utf8_mode 0`, stdout `cp1254`), only
+`SUMO_HOME` set, **no `PYTHONUTF8`, no `PYTHONIOENCODING`**, output redirected to a file:
+"All checks passed.", exit code 0. This was a fresh clone and fresh venv, **not a clean machine**.
 
 The skipped test needs `$KAGGLE_RUNS` (a checkout of the `kaggle-runs` branch). Do **not** run
 plain `pytest rl`: several `rl/analysis/test_*.py` files are standalone scripts that call
