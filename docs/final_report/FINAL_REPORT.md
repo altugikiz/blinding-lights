@@ -142,7 +142,7 @@ assumptions; three densities (1x, 2x and the 3x demand stress test); controller 
 seeds; recorded replays and their playback in Unity.
 
 **Out of scope** (as in the proposal): real signal hardware, live sensor interfaces, multi-junction
-coordination, pedestrian optimization and medical outcome modelling. The network has no pedestrian
+coordination, pedestrian optimisation and medical outcome modelling. The network has no pedestrian
 crossings, so pedestrian groups 5–12 are not modelled. There are no user accounts, login, user data,
 API or database (Section 4.1).
 
@@ -213,7 +213,7 @@ Our municipal replica follows this logic, with its parameters tuned on validatio
 Diakaki et al. classify public transport priority as reactive, proactive or conditional, and note
 that proactive strategies need extra predictions such as dwell time [3]. Wadjas and Furth showed that
 advanced detection improved light-rail travel time and regularity on a Boston corridor [5]. Zhou et
-al. optimized tram timetable and signal priority together and lowered average person delay [4].
+al. optimised tram timetable and signal priority together and lowered average person delay [4].
 These works support two choices here: priority is evaluated on tram and car delay together, and the
 tram detection distance is part of the controller definition.
 
@@ -422,7 +422,7 @@ evaluation; GitHub holds `main`, `real-plan-study` and `kaggle-runs`.
 alternatives compared on the same criteria, rationale and consequences. An alternative is labelled
 **considered** (documented in the repository as considered or tried before the decision, or confirmed
 by a team member, Altuğ İkiz, on 2026-12-13) or **retrospective** (not evaluated then; listed only for
-comparison). Table 6 summarizes them.
+comparison). Table 6 summarises them.
 
 **Table 6.** Key design decisions (source: `docs/DESIGN_DECISIONS.md`).
 
