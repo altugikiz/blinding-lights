@@ -111,11 +111,13 @@ final output.
 ### 3.3 Unity EditMode tests
 
 `unity/Assets/Tests/EditMode/ReplayPlaybackTests.cs` (one class, `ReplayPlaybackTests`, Unity Test
-Framework 1.6.0). 7 plain tests + 5 tests run once per replay folder under `replay/demo/`, so the
-EditMode runner produces 7 + 5 × 28 = **147 cases** on the 28 demo folders. Status: **pass — 147/147
-on 28 demo replays, Unity 6000.3.9f1 Editor (Test Runner, not batchmode), Windows 11, 2026-12-13**
-(`unity/README.md` "Tests"; PR #24: "EditMode: 147 / 147 passed in the Editor (142 earlier tests and
-5 new ones)"). History: 2026-12-12, before the 5 new tests: **142/142** (2 + 5 × 28) on 28 demo
+Framework 1.6.0). 7 plain tests + 6 tests run once per replay folder under `replay/demo/`, so the
+EditMode runner produces 7 + 6 × 28 = **175 cases** on the 28 demo folders. Status: **pass — 175/175
+on 28 demo replays, Unity 6000.3.9f1, batchmode, Windows 11** (PR #29: "Unity 6000.3.9f1, Windows 11,
+batchmode `-runTests -testPlatform EditMode`: 175/175 passed (the previous 147 + 28 new demo
+cases)"). History: 2026-12-13: **147/147** (7 + 5 × 28), Unity 6000.3.9f1 Editor (Test Runner, not
+batchmode), Windows 11 (`unity/README.md` "Tests"; PR #24: "EditMode: 147 / 147 passed in the Editor
+(142 earlier tests and 5 new ones)"); 2026-12-12, before those 5 tests: **142/142** (2 + 5 × 28) on 28 demo
 folders, Unity 6000.3.9f1 batchmode, Windows 11 (Abdullah, PR #20 review; 0 failed, 0 skipped, 46 s);
 2026-12-11: 132/132 (2 + 5 × 26) on 26 demo folders. Run: Window → General → Test Runner →
 EditMode, or `Unity -batchmode -projectPath unity -runTests -testPlatform EditMode`. *Integration*
@@ -131,6 +133,7 @@ constants.
 | `InterpolatedPathIsContinuousAndStaysOnTheLane` | 1 per folder | drawn front point never jumps and stays on the lane path |
 | `BoxHeadingFollowsTheDirectionOfMotion` | 1 per folder | box heading follows the motion |
 | `PassengerBoxesStayOnTheRoad` | 1 per folder | passenger boxes within half a lane width of their lane |
+| `EveryRecordedPhaseHasAColourAndAName` | 1 per folder | integration (added in PR #29): every phase value recorded in the folder (0/1/2 plan and real-plan P1–P4/PT) has a time-line band colour other than the no-data grey (`ReplayHud.PhaseColor` ≠ `ReplayHud.NoPhaseColor`) and a signal-panel name that does not start with "Phase " (`ReplayHud.PhaseLabel`). No requirement covers the phase band or the phase names (FR-21 covers lanes, vehicles and the per-link signal heads; FR-23 the controls), so it has no matrix row |
 | `VehicleModelsHaveTheReplaySize` | 1 | integration: in the first `ambulance_2x_on*` demo (scene opened), every drawn vehicle sampled every 20 s has a model (not a box), unscaled, of `length_m` × `width_m` (± 2 cm), on the ground, centred, and keeps its model; passenger, tram and emergency all checked; fixed model-choice hash |
 | `SignalStatesAreReadableWithoutColour` | 1 | unit: each of `r y g G` has its own road-mark shape and name; red lamp above yellow above green; no mark for an unknown state |
 | `EveryInterfaceActionHasItsOwnKey` | 1 | unit: `ReplayHud.Keys` maps every `HudAction` to a key and no key is a camera key (Tab, WASD, 1–3, F, R, T, Esc, E, Q, Shift, arrows). Physical key presses are not automated (PR #24 "Not verified") |
@@ -143,7 +146,7 @@ One row per (requirement, test). Status: *pass* = passed in the run of 2026-12-1
 *pass (smoke)* = runs without an exception under pytest, no assertion (see §3.1);
 *xfail-on-win32* = expected to fail on Windows only; *skip* = skipped unless its precondition holds;
 *manual* = not part of the pytest run (a standalone harness, or reading a file);
-*pass (Unity, Windows 11)* = Unity EditMode test, pass — 147/147 on 28 demo replays, Unity 6000.3.9f1 Editor (Test Runner), Windows 11, 2026-12-13 (`unity/README.md` "Tests", PR #24); earlier 142/142 in batchmode (PR #20 review, before the 5 new tests); not part of the pytest run.
+*pass (Unity, Windows 11)* = Unity EditMode test, pass — 175/175 on 28 demo replays, Unity 6000.3.9f1, batchmode, Windows 11 (PR #29); earlier 147/147 in the Editor Test Runner (2026-12-13, `unity/README.md` "Tests", PR #24) and 142/142 in batchmode (PR #20 review); not part of the pytest run.
 
 | Requirement | Test / verification | Type | Status |
 |---|---|---|---|
@@ -347,7 +350,7 @@ One row per (requirement, test). Status: *pass* = passed in the run of 2026-12-1
 | FR-07 | replica sequence, skipping and PT insertion are exercised only through the one end-to-end episode (no unit test) | Demonstration: `VERIFICATION.md` §B, baseline invariance in `PHASE_B_V2_TESTS.md` |
 | FR-08 | fixed-time and MP+pTSP baselines (no automated test) | Demonstration: `VERIFICATION.md` §B; `V3_TESTS.md` (d) baselines byte-identical |
 | FR-10 | v2 observation and reward are exercised only through the v3 end-to-end episode | Demonstration: `rp_v2_tests.py` (`PHASE_B_V2_TESTS.md`) |
-| FR-21, FR-22, FR-23 | Unity tests run only in the Unity editor, not in pytest | Unity Test Runner: pass — 147/147 on 28 demo replays, Unity 6000.3.9f1 Editor, Windows 11, 2026-12-13 (`unity/README.md` "Tests", PR #24); earlier runs 142/142 batchmode (PR #20 review) and 132/132 with 26 folders |
+| FR-21, FR-22, FR-23 | Unity tests run only in the Unity editor, not in pytest | Unity Test Runner: pass — 175/175 on 28 demo replays, Unity 6000.3.9f1, batchmode, Windows 11 (PR #29); earlier runs 147/147 in the Editor (2026-12-13, `unity/README.md` "Tests", PR #24), 142/142 batchmode (PR #20 review) and 132/132 with 26 folders |
 | FR-23 | physical key presses, time line drag, demo list and camera modes (the key map, event navigation and speed steps are tested) | Demonstration: open the project and use the controls (`unity/README.md`); PR #24 "Not verified": key presses not automated, actions run in Play mode |
 | FR-24 (Legacy) | ambulance rule | Demonstration: `rl/analysis/test_ambulance_final.py`; FINAL_AUDIT ITEM 5 (3/3 coincidence scenarios PASS) |
 | NFR-02 | runs on platforms other than macOS | Demonstration: Kaggle platform check (golden, verification and tuning episodes byte-identical, Amendment 3); Windows golden PASS reported in the PR #16 review; full pytest suite on Windows 11 in the PR #20 review: first 186 passed, 2 failed (real-plan end-to-end test), 1 skipped, 6 xfailed; re-run after the portability fixes 191 passed, 0 failed, 1 skipped, 6 xfailed (both real-plan end-to-end cases pass) |
