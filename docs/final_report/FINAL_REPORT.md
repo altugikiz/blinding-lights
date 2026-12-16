@@ -34,14 +34,14 @@ Blinding Lights studies one signalized junction in Antalya, Meltem Bulvarı × B
 which the T3 tram crosses in the median of Meltem Bulvarı. The Antalya Metropolitan Municipality sent
 us the junction's signal plan in reply to a CİMER information request (answered 28 October 2026): four
 vehicle phases with 8–55 s green limits and a tram phase on demand. The project asks: under this real
-phase plan, can a deep Q-network (DQN) controller match or beat a replica of the municipal fully
+phase plan, can a deep Q-network (DQN) controller match or outperform a replica of the municipal fully
 actuated controller with tram priority and an adapted Max-Pressure controller with proactive tram
-priority (MP+pTSP), when all controllers receive the same detector information?
+priority (MP+pTSP), when all controllers use the same detector interface? Two asymmetries remain and are reported with every comparison: Max-Pressure reads the next movement of the head vehicle, and only the RL has the max-red service rule (Sections 5.1 and 5.3).
 
 The system has four components: a SUMO 1.27.1 simulation of the junction; a Python control and
 learning engine with the baselines, a masked DQN agent and runners for free Kaggle CPU notebooks; a
 file-based data layer with sha256-checked results and versioned replay folders; and a Unity replay
-viewer. It has no end users and no authentication.
+viewer. The system runs locally and has no user accounts.
 
 The study was pre-registered before any run. Every one of the 32 trained RL models of the final
 design gridlocked in at least 4 of its 8 validation episodes, so the pre-registered failure criterion
@@ -49,7 +49,7 @@ design gridlocked in at least 4 of its 8 validation episodes, so the pre-registe
 and MP+pTSP gave mean junction-zone car delays of 16.99 s and 14.98 s; the 16 primary-arm models
 averaged 124.6 s. An exploratory variant (v3) had no gridlock at 1x and 2x, but its candidate
 dominated neither baseline. The software has 25 functional and 10 non-functional requirements traced
-to tests, including two end-to-end tests, a golden determinism regression and 175 Unity EditMode test
+to verification methods (test, demonstration, inspection, analysis), including two end-to-end tests, a golden determinism regression and 175 Unity EditMode test
 cases.
 
 # 1. Introduction
@@ -88,8 +88,8 @@ positions, traffic counts, lane counts or U-turn movements; these are documented
 5.1). The CİMER answer contained no traffic counts or turning movements, so the car demand is
 synthetic.
 
-The need is an evaluation need: before arguing for a learning controller at this junction, one must
-show, under its own phase plan and with no information advantage, whether such a controller beats
+The study addresses the need for a controlled evaluation: before arguing for a learning controller at this junction, one must
+show, under its own phase plan and with a shared detector interface, whether such a controller beats
 the logic the municipality already describes. The stakeholders named in the proposal are the
 supervisor and intelligent transportation system researchers who need verifiable evidence,
 reproducible pipelines and a visual explanation of the controllers' decisions.
@@ -121,6 +121,9 @@ implementation or run). Its question (§1) is:
 > priority and (b) the adapted classical baseline MP+pTSP, when all controllers receive the
 > same detector information and are judged on the same objective (car delay, tram delay,
 > gridlock)?
+
+The parity is not complete: Max-Pressure reads the next movement of the head vehicle, which the RL
+observation lacks, and only the RL has the max-red service rule (Sections 5.1 and 5.3).
 
 RL counts as failed (§11) if (i) no RL candidate is eligible; (ii) no candidate passes the dominance
 test against either baseline in a primary cell; or (iii) a baseline dominates every candidate at both
@@ -224,16 +227,16 @@ so that confirmatory and exploratory analyses can be told apart [11].
 
 ## 2.6 Position of this project
 
-The contribution is not a new algorithm. It is a pre-registered, information-matched comparison of a
+The contribution is not a new algorithm. It is a pre-registered comparison, with a shared detector interface, of a
 DQN controller with two tuned classical baselines at a real tram junction under its municipal phase
-plan, with the negative result reported in full (Table 3).
+plan, with the negative result reported in full (Table 3). Two asymmetries remain (Sections 5.1 and 5.3).
 
 **Table 3.** Related systems and the gap this project addresses.
 
 | System / work | What it does | Difference in this project |
 |---|---|---|
 | SUMO actuated control [1], [19] | Extends greens by detector gaps within limits | Replaced by a replica of the municipal logic with tuned gap and detector distance and proactive tram priority |
-| PressLight [9] | DQN with a pressure reward on arterials | Single junction with a tram phase; RL judged against Max-Pressure with the same information |
+| PressLight [9] | DQN with a pressure reward on arterials | Single junction with a tram phase; RL judged against Max-Pressure with the same detector interface (Max-Pressure also reads the head vehicle's next movement) |
 | Max-Pressure [6], [7] | Phase choice by queue pressure | Adapted to the plan's four vehicle phases plus proactive tram priority (MP+pTSP) |
 | RESCO benchmark [15] | Standard SUMO scenarios, many controllers | Real municipal plan, tram, pre-registered decision rule and failure criteria |
 | Tram priority studies [3]–[5] | Reactive and proactive priority logic | The same tram detection (100 m) and 60 s backstop for every controller |
@@ -601,7 +604,7 @@ tram stop-line wait / 60 s.
 
 **Reward (design v2).** r = (−in − B − 29 · n_tram) / σ: `in` counts vehicles within 200 m upstream,
 B is the insertion backlog, n_tram counts trams within 200 m, and 29 is the effective tram weight
-(w = 30, D-05). σ = 12.9444 is the per-step reward standard deviation under fixed-time on five probe
+(w = 30, D-07). σ = 12.9444 is the per-step reward standard deviation under fixed-time on five probe
 episodes (`sigma_v2.json`).
 
 **From v1 to v2.** Design v1 (2 arms × 16 seeds, Phase B) gridlocked 164 of 192 validation episodes,
@@ -808,7 +811,8 @@ Table 13 lists only the requirements with a gap or a verification other than an 
 | Req. | Automated tests | Other verification |
 |---|---|---|
 | FR-03–FR-05 | e2e; `test_v3`; `test_realplan_static`; `test_replay_validation` (green limits, Y3+AR3) | Demonstration: `rp_verify.py`, 0 min/max-green, G→r and PT-start violations |
-| FR-07, FR-08 | e2e; `test_v3` (replica parameters, gap-out) | Demonstration: `rp_verify.py`; baseline invariance 112/112; baselines byte-identical in v3 |
+| FR-07 | e2e; `test_v3` (replica parameters, gap-out) | Demonstration: `rp_verify.py` replica episodes; baseline invariance 112/112 |
+| FR-08 | — | Demonstration: `rp_verify.py` fixed-time and MP+pTSP episodes; baselines byte-identical in v3 |
 | FR-09, FR-10 | e2e; `test_v3` (deferral, enforcement, mask); `test_v3_jobs` | Demonstration: `rp_v2_tests.py` 22/22; σ_v2 = 12.9444, 0 invalid greedy actions |
 | FR-21, FR-22 | Unity: path, heading, boxes, integrity, model sizes, states readable without colour, junction entry on green/yellow | — |
 | FR-23 | Unity: key map (every action its own key), event navigation and speed steps | Demonstration: key presses, time-line drag, demo list, camera modes (`unity/README.md`) |
@@ -896,11 +900,12 @@ is a hypothesis for a future, separately pre-registered study.
 
 - **Eligibility.** All 16 v3 models were eligible. The Phase C Pareto rule selected one candidate:
   **k_v3 = 1, v3_eps_5107** (validation car E3 46.93 s, tram 5.13 s).
-- **Against the baselines (seeds 20001–20020).** v3_eps_5107 dominates neither baseline at any density
+- **Against the baselines (seeds 20001–20020; selected candidate v3_eps_5107).** v3_eps_5107 dominates neither baseline at any density
   in either scenario. Its car delay is higher by 20.0–25.5 s at 1x and 2x, and at 3x by 44–59 s
-  (versus replica) and 23–25 s (versus mp:headlink). Its tram delay does not differ at 1x and 2x (all
-  CIs include 0). At 3x **the replica dominates v3_eps_5107** in both scenarios.
-- **Against v2.** v3 removed most v2 gridlocks (Table 15). Car delay fell by 84–197 s, but tram delay
+  (versus replica) and 23–25 s (versus mp:headlink). The 95 % confidence intervals of its tram-delay differences include 0 at 1x and 2x, so no
+  tram-delay difference was detected (this does not show equality). At 3x **the replica dominates v3_eps_5107** in both scenarios.
+- **Against v2 (16 v3 models pooled against 16 v2 models, main scenario).** v3 removed most v2
+  gridlocks (Table 15). Across-model mean car delay fell by 84–197 s, but tram delay
   rose by 3.7–9.7 s. v3 does not reach the baseline car delay.
 
 **Table 15.** v3 (16 models pooled) against v2 and the baselines, main scenario, seeds 20001–20020 ×
@@ -1054,7 +1059,8 @@ and the upstream counts use route information a real loop detector cannot observ
 **Safety.** The project is simulation only. Every controller runs yellow 3 s and all-red 3 s after
 each green and respects the plan's minimum and maximum greens; violations are counted automatically in
 every episode and must be 0. A shared 60 s tram backstop forces the tram phase. Phase C and v3
-recorded 0 collisions, 0 teleports and 0 signal violations (Section 6.4). These are properties of the
+recorded 0 normal-lane collisions, 0 teleports and 0 signal violations; each v2 arm had one episode
+with a junction-internal collision warning (Section 6.4). These are properties of the
 model only, not evidence of safety at the real junction, and no result here supports deploying the
 controller on a public road.
 
@@ -1116,14 +1122,14 @@ ambulances; a Legacy result does not carry over to the real plan (Section 1.4).
 
 | Criterion (proposal) | Evidence | Result |
 |---|---|---|
-| 1a. Nominal (1x) car delay and queues ≥ 15 % better than the actuated baseline | Phase C: no eligible RL candidate (failure criterion (i)); v2_eps 124.6 s mean car E3 against 16.99 s for the replica (Table 14). v3_eps (exploratory): 36.76 s against 17.28 s (Table 15). Queue length was not a pre-registered metric. | **Not met.** RL is worse than the replica, not 15 % better. |
+| 1a. Nominal (1x) car delay and queues ≥ 15 % better than the actuated baseline | Phase C: no eligible RL candidate (failure criterion (i)); v2_eps 124.6 s mean car E3 against 16.99 s for the replica (Table 14). v3_eps (exploratory): 36.76 s against 17.28 s (Table 15). Maximum queue per approach was pre-registered only as a secondary, descriptive metric (PREREGISTRATION §8); the proposal's 15 % queue target was not assessed. | **Not met.** RL is worse than the replica, not 15 % better. |
 | 1b. Completed trips not more than 5 % lower | Not a pre-registered metric; arrivals enter only through the gridlock definition (< 90 % of scheduled vehicles). | **Not assessed** as stated. |
-| 1c. 2x and 3x: non-inferior delay (within 10 % or ± 0.5 s) and 0 gridlock | v2_eps gridlocks 634/640 at 2x and 640/640 at 3x (Table 14). v3_eps 0/640 at 2x but 91/640 at 3x, with car delay 20–25 s higher at 2x and 44–59 s higher at 3x than the replica's. | **Not met.** |
+| 1c. 2x and 3x: non-inferior delay (within 10 % or ± 0.5 s) and 0 gridlock | v2_eps gridlocks 634/640 at 2x and 640/640 at 3x (Table 14). v3, 16 models pooled (Table 15; `RESULTS_V3.md` "v3 eps vs baselines", main scenario): gridlocks 0/640 at 2x and 91/640 at 3x; car E3 48.90 s at 2x and 92.94 s at 3x against the replica's 26.03 s and 37.19 s. Selected candidate v3_eps_5107 (`RESULTS_V3.md` C1/C2/C3 tables): 0 gridlocks at every density; car delay higher than the replica's by 20.00–24.34 s at 1x and 2x and by 44.31–59.00 s at 3x (both scenarios). | **Not met.** |
 | 2a. Ambulance halt time ≥ 60 % lower (< 1.0 s in hard scenarios) | Legacy only. First study (full network, 1x and 2x, 8 ambulances/h): 2.8–4.8 s with the rule off, 0.4–0.7 s on, for all three controllers, so every reduction is at least 75 %. Final-configuration study (1 920 episodes): ambulance zone time-loss lower by 6.7–10 s; the mean time-loss was 63.8–67.6 % lower (`replay/demo/README.md`). The < 1.0 s aim for hard (red-window) scenarios is not assessed. | **Met in the Legacy environment** for halt time at 1x and 2x; hard-scenario aim **not assessed**; **not assessed** under the real plan. |
-| 2b. General traffic delay rises by no more than 15 % | Legacy: car E3 paired differences −0.28 to +0.15 s in the first study (except one gridlocked actuated episode at 2x) and ± 0.03 s in the final-configuration study. | **Met** (Legacy). |
+| 2b. General traffic delay rises by no more than 15 % | First study (Legacy): car E3 paired differences within −0.03 to +0.15 s in five of six controller × density cells; actuated_y3s at 2x rose from 9.64 s to 12.75 s (+32 %, paired difference +3.11 s, 95 % CI [−3.70, +9.93]), driven by one episode (seed 48: 39.59 s ON vs 9.42 s OFF; cause not established). Final-configuration study: within ± 0.03 s (`rl/results/RESULTS.md`). | **Partly met** (Legacy): exceeded the 15 % limit in the first study (actuated, 2x, all episodes included); met in the final-configuration study. |
 | 2c. At least three training seeds | The rule is a runtime layer; the final-configuration study used one trained RL model (V3bD_w30_mg60_s0) and one classical controller. | **Not met** as stated. |
 | 2d. Individual approach queues remain bounded to prevent directional starvation | Legacy only. The ambulance studies of 2a record no per-approach queues (`rl/results/ambulance/*_episode.csv`, `rl/results/ambulance_final/per_episode.csv`). The only per-approach queue record is one diagnostic re-run (actuated, 2x, seed 48; `rl/results/ambulance_followup.md` Task 2): peak halting queue 2–5 vehicles per approach with the rule off, 8–39 with it on. | **Not assessed:** no per-approach queue metric or bound was defined or recorded in the ambulance studies. |
-| 3. T3 service preserved without infinite hold; bounded stop-line waits | A shared 60 s backstop forces the tram phase for every controller; it fired in 145 v2_eps and 1 126 v2_faithful episodes and never for a baseline. Every tram arrived in every baseline episode; in 628 of the 7 680 v2 RL episodes at least one tram had not arrived by the end of the hour, 408 of them gridlocked (`phase_c/per_episode.csv`). Mean tram delay: 3.5–5.3 s baselines, 5.6–23.7 s v2, 13.7–15.3 s v3. The bound holds by construction; a measured maximum wait is not reported. | **Met for the baselines.** For RL the wait is bounded by design, but gridlocks kept some trams from arriving. |
+| 3. T3 service preserved without infinite hold; bounded stop-line waits | A shared 60 s backstop forces the tram phase for every controller; it fired in 145 v2_eps and 1 126 v2_faithful episodes and never for a baseline. Every tram arrived in every baseline episode; in 628 of the 7 680 v2 RL episodes at least one tram had not arrived by the end of the hour, 408 of them gridlocked (`phase_c/per_episode.csv`). Mean tram delay: 3.5–5.3 s baselines, 5.6–23.7 s v2, 13.7–15.3 s v3. Once a tram has waited 60 s, the rule restricts the next decision to the tram phase (`rl/real_plan_study/rp_scheduler.py`); it does not guarantee that the tram clears the junction. A measured maximum wait is not reported. | **Met for the baselines.** For RL, at the one-hour simulation cutoff 628 of the 7 680 v2 episodes had an unfinished tram trip, 408 of which also met the gridlock criterion. |
 | 4a. A clean environment passes `rl/verify_env.py` | Recorded `verify_env.py` runs: Appendix A.4 and `SETUP.md` "Optional checks"; the fixed script passed on Windows 11 (Turkish locale) without `PYTHONUTF8` ([PR #27 comment](https://github.com/altugikiz/blinding-lights/pull/27#issuecomment-7709640135)). The golden run also passed in the Mac environment. | **Partly met:** passed in a fresh clone and fresh environment on the reference Mac and on Windows 11 (the fixed script without `PYTHONUTF8`); no run on a clean machine is recorded. |
 | 4b. Every metric traces to a seed, a checkpoint and a route configuration | Frozen job lists with sha256 (FR-13, NFR-04); per-episode CSVs with unit, controller, training seed, scenario, density, seed and window; replay manifests with commit and file hashes (Sections 5.5, 5.6). | **Met.** |
 | 4c. Replays reproduce times, trajectories and phase decisions with zero discrepancy | The recorder fails the export on any metric mismatch; `tests/test_e2e_realplan.py` reproduces the committed demo replays exactly (pass on macOS, and on Windows 11 in the PR #20 re-run). | **Met** for the two committed real-plan demos on macOS and Windows 11. |
@@ -1135,13 +1141,15 @@ The gaps of Section 6.3 remain open.
 
 ## 8.2 Conclusions
 
-1. **Primary research question.** Under the municipal phase plan, with equal sensing and the same
-   objective, the pre-registered RL design did not match the tuned classical controllers. No RL
+1. **Primary research question.** Under the municipal phase plan and a shared detector interface, subject to the
+   information and control asymmetries described in Sections 5.1 and 5.3, the pre-registered DQN
+   design did not match the tuned classical controllers. No RL
    candidate was eligible, and failure criterion (i) is met. The replica and `mp:headlink` had 0
    gridlocks in every Phase C episode and the lowest car delays; at 3x the replica was clearly best.
-2. **Exploratory v3.** Changing how forced greens end removed most RL gridlocks at 1x and 2x, but the
-   v3 candidate dominated neither baseline, and at 3x the replica dominated it. This is a hypothesis
-   for a new pre-registered study, not a result.
+2. **Exploratory v3.** Changing how forced greens end removed most RL gridlocks at 1x and 2x (16 v3
+   models pooled), but the selected v3 candidate (v3_eps_5107) dominated neither baseline, and at 3x
+   the replica dominated it. This exploratory finding needs confirmation in a new, separately
+   pre-registered study.
 3. **Method.** Pre-registration, frozen job lists, determinism gates and byte-exact reproduction made
    the negative result clear and checkable.
 4. **Engineering.** The project delivers a reproducible simulation of a real tram junction with its
