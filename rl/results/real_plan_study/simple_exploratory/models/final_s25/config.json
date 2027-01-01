@@ -1,0 +1,21 @@
+{
+ "tram_rule": 1,
+ "integral": 1,
+ "forced": 1,
+ "gamma": 0.95,
+ "lr": 0.0005,
+ "train_every": 1,
+ "double": 1,
+ "hidden": 64,
+ "batch": 64,
+ "buffer": 50000,
+ "warmup": 1000,
+ "target_every": 500,
+ "eps_frac": 0.3,
+ "eps_end": 0.05,
+ "steps": 100000,
+ "eval_every": 16666,
+ "seed": 25,
+ "preset": "simple",
+ "n_actions": 4
+}

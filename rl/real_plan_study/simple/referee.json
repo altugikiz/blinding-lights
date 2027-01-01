@@ -1,0 +1,13 @@
+{
+ "comment": "Frozen thresholds of the referee. Changing this file changes its sha256, which every verdict records.",
+ "dev_seeds": [111, 112, 113, 114, 115, 116, 117, 118, 119, 120],
+ "final_seeds": [30001, 30002, 30003, 30004, 30005, 30006, 30007, 30008, 30009, 30010, 30011, 30012, 30013, 30014, 30015, 30016, 30017, 30018, 30019, 30020],
+ "windows": ["0809", "1700"],
+ "densities": ["1x", "2x", "3x"],
+ "primary_densities": ["1x", "2x"],
+ "baselines": ["replica:3:20", "mp:headlink"],
+ "confidence": 0.95,
+ "car_margin_s": 0.5,
+ "tram_noninferiority_margin_s": 1.0,
+ "identity": {"replica:3:20": [22.5, 4.01], "mp:headlink": [19.31, 4.36]}
+}
