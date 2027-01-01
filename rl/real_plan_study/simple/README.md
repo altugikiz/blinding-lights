@@ -68,7 +68,7 @@ mkdir -p /kaggle/temp && cd /kaggle/temp
 git clone -q --depth 1 --branch exp/simple-rl https://github.com/altugikiz/blinding-lights.git
 cd blinding-lights && bash rl/cloud/kaggle_bootstrap.sh
 PY=/kaggle/temp/venv/bin/python
-python3 -m uv pip install --python $PY --no-deps libsumo==1.27.1
+uv pip install --python $PY --no-deps libsumo==1.27.1
 export SUMO_HOME=$($PY -c "import os, sumo; print(os.path.dirname(sumo.__file__))")
 cd rl/real_plan_study
 M=../results/real_plan_study/simple_exploratory/models
