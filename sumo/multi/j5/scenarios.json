@@ -1,0 +1,174 @@
+{
+ "status": "PROVISIONAL",
+ "volumes": "sumo/data/traffic_volume_sources.json",
+ "sections": [
+  {
+   "volume": "meltem",
+   "edges": [
+    {
+     "91763916#2": 0.5,
+     "91763916#6": 0.5
+    },
+    {
+     "963338738#4": 0.5,
+     "963338738#0": 0.5
+    }
+   ],
+   "note": "two directions, mean of the blocks J1-J2 and J1-J3"
+  },
+  {
+   "volume": "dumlupinar",
+   "edges": [
+    {
+     "600969530": 1,
+     "985631321": 1
+    },
+    {
+     "987706564": 1,
+     "91761580#1": 1
+    }
+   ],
+   "note": "two directions, flyover and service roads between J3 and J4"
+  },
+  {
+   "volume": "yuzyil",
+   "edges": [
+    {
+     "675662284": 1
+    },
+    {
+     "661348679#2": 1
+    }
+   ],
+   "note": "two directions, between J4 and J5"
+  }
+ ],
+ "sections_note": "The published values are read as both directions together; the sources do not say so. Each direction gets one half.",
+ "arms_note": "weight = number of lanes of the arm in one direction (network), 0.5 for the university gate; an assumption for the starting pattern",
+ "arms": {
+  "N_dumlupinar": {
+   "in": [
+    "600969530",
+    "970679383"
+   ],
+   "out": [
+    "987706564",
+    "970679380"
+   ],
+   "weight": 5
+  },
+  "W_ataturk": {
+   "in": [
+    "691283048",
+    "1565329409"
+   ],
+   "out": [
+    "1184994833",
+    "119237297"
+   ],
+   "weight": 4
+  },
+  "S_dumlupinar": {
+   "in": [
+    "1329462264"
+   ],
+   "out": [
+    "987706571"
+   ],
+   "weight": 1
+  },
+  "E_100yil": {
+   "in": [
+    "887469243",
+    "661348677"
+   ],
+   "out": [
+    "887469246",
+    "89373836#1",
+    "220100348"
+   ],
+   "weight": 4
+  },
+  "S_akiltopu": {
+   "in": [
+    "1497166465"
+   ],
+   "out": [
+    "89373864#2"
+   ],
+   "weight": 2
+  },
+  "E_defterdarlik": {
+   "in": [
+    "220938562#0"
+   ],
+   "out": [
+    "91318464#3"
+   ],
+   "weight": 2
+  },
+  "N_akiltopu": {
+   "in": [
+    "91761551#0"
+   ],
+   "out": [
+    "-91761551#0"
+   ],
+   "weight": 2
+  },
+  "N_baha": {
+   "in": [
+    "336112873#0"
+   ],
+   "out": [
+    "91763930#7"
+   ],
+   "weight": 1
+  },
+  "W_university": {
+   "in": [
+    "1458168230#0"
+   ],
+   "out": [
+    "1458168229"
+   ],
+   "weight": 0.5
+  }
+ },
+ "extra_in": [
+  "91761551#0"
+ ],
+ "extra_out": [
+  "-91761551#0"
+ ],
+ "max_detour": 2.0,
+ "max_slower": 1.3,
+ "choice_scale_s": 10,
+ "choice_note": "route share falls by a factor e per 10 s of extra travel time (20 s per signal); an assumption",
+ "scenarios": [
+  {
+   "name": "even",
+   "focus": [],
+   "focus_factor": 1,
+   "assumption": "through traffic between all border roads in proportion to their lanes"
+  },
+  {
+   "name": "west",
+   "focus": [
+    "J3",
+    "J4"
+   ],
+   "focus_factor": 4,
+   "assumption": "as even, but border-to-border flows that pass J3 or J4 start 4 times larger"
+  },
+  {
+   "name": "east",
+   "focus": [
+    "J2",
+    "J5"
+   ],
+   "focus_factor": 4,
+   "assumption": "as even, but border-to-border flows that pass J2 or J5 start 4 times larger"
+  }
+ ]
+}

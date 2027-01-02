@@ -124,3 +124,20 @@ def test_code_does_not_depend_on_the_number_of_junctions(tmp_path):
         obs, r, _, mask = e.step(C.actuated(e))
     assert r.shape == (1,) and np.isfinite(obs).all()
     e.close()
+
+
+@pytest.mark.parametrize("name", ["even", "west", "east"])
+def test_scenarios_meet_the_published_volumes(tmp_path, name):
+    import scenarios
+    for f in ("config.json", "scenarios.json", "demand_base.json", "net.net.xml.gz"):
+        shutil.copy(os.path.join(J5, f), tmp_path)
+    scenarios.build(tmp_path)
+    new = (tmp_path / f"demand_{name}.json").read_text(encoding="utf-8")
+    with open(os.path.join(J5, f"demand_{name}.json"), encoding="utf-8") as f:
+        assert new == f.read()                                     # committed file is reproducible
+    d = json.loads(new)
+    assert d["status"] == "PROVISIONAL" and d["verified"] is False
+    for k, target in d["section_target"].items():
+        for got, want in zip(d["section_volume"][k], target):
+            assert abs(got - want) <= 0.01 * want
+    assert min(d["junction_load"].values()) > 1000                 # every junction gets traffic

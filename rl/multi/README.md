@@ -14,7 +14,7 @@ yet. The single-junction study is not changed.
   network folder. Gives one feature row per junction and phase, a mask and the neighbour list (for a
   GNN later).
 - `controllers.py`: random, actuated and max-pressure controllers with identical rules.
-- `test_multi.py`: 15 tests over both networks (reproducible network, no conflicting greens, yellow / all-red / min / max
+- `test_multi.py`: 18 tests over both networks (reproducible network, no conflicting greens, yellow / all-red / min / max
   green, determinism, independence of the number of junctions).
 
 Everything that will change when data arrives is in `sumo/multi/<network>/`: `plans.json` (signal plans) and
@@ -83,18 +83,67 @@ without signals.
 | university gate (west arm of J3) | kept. OSM tags it `access=no`, Google Maps routes through it with a "restricted usage" warning |
 | J4 as one signal | simplification: OSM has two signal nodes and cars also wait inside the junction |
 | pedestrian signals on the J4 slip roads | not modelled |
-| volumes | synthetic, from the same source as j2. **They are low at J4 (79 cars/h at 1x), J5 (121) and J3 (195), against 474 at J1**; the satellite image shows long queues at J4, so the real pattern is probably different |
+| volumes, `demand_base.json` | synthetic, from the same source as j2. Very uneven: J1 474 cars/h at 1x, J4 only 79, J5 121, J3 195. Use the scenarios below instead |
+| ramps without a signal | the cars take turns where they join a main road (`zipper` in `config.json`). With plain give-way rules a ramp passed about 250 cars/h and blocked J3. Modelling choice, signs not checked |
 | speed on flyover and underpasses | 50 km/h like all other roads; signed limits not known |
+
+### Demand scenarios (`scenarios.py`, PROVISIONAL)
+
+No hourly count and no turning count of these junctions is published. Three roads have a published
+daily volume (`sumo/data/traffic_volume_sources.json`, with what the sources leave open):
+
+| road | vehicles/day | source |
+|---|---|---|
+| Meltem Blv. | 11,016 | municipal noise action plan, EK-5 table 3 |
+| Dumlupınar Blv. | 62,736 | same table |
+| 100. Yıl / Sakıp Sabancı Blv. | 32,000 | traffic impact analysis of 2013, newspaper report, read only as a search extract (`verified: false`) |
+
+Level 1 = this volume x 0.091 (urban peak-hour share, HCM 2000), half in each direction. General
+urban range: 0.07-0.10, that is level 0.77-1.1. The synthetic local trips stay as they are; traffic
+between the border roads is scaled until the three roads carry their volume. Where that traffic goes
+is unknown, so there are three versions:
+
+| scenario | assumption | cars/h at level 1 | through J1 / J2 / J3 / J4 / J5 |
+|---|---|---|---|
+| even | in proportion to the lanes of the border roads | 10,650 | 1461 / 2072 / 1777 / 2909 / 1933 |
+| west | flows through J3 or J4 start 4 times larger | 9,560 | 1431 / 1485 / 2295 / 4112 / 1296 |
+| east | flows through J2 or J5 start 4 times larger | 11,794 | 1431 / 3335 / 1629 / 3033 / 3225 |
+
+Assumed and not measured: directions 50/50, turning shares, route choice, peak-hour share, and that the
+published values mean both directions. Heavy vehicles (21-35 % in the noise plan) are not modelled.
+A result should hold in all three scenarios before it is called a finding.
+
+    python rl/multi/scenarios.py sumo/multi/j5
+    python rl/multi/controllers.py sumo/multi/j5 --demand demand_even.json --levels 0.5 0.77 1
+
+Mean car delay in s and share of cars still on the way after the hour, seeds 101-104:
+
+| scenario | controller | 0.5 | 0.77 | 1 |
+|---|---|---|---|---|
+| even | random | 71.5 (6 %) | 268.5 (17 %) | - |
+| even | actuated | 38.3 (5 %) | 84.8 (7 %) | 252.0 (17 %) |
+| even | max pressure | 37.9 (5 %) | 176.3 (12 %) | 370.4 (23 %) |
+| west | random | 163.2 (11 %) | 391.6 (25 %) | - |
+| west | actuated | 41.3 (5 %) | 120.4 (9 %) | 349.4 (23 %) |
+| west | max pressure | 56.5 (6 %) | 338.5 (23 %) | 568.1 (35 %) |
+| east | random | 146.7 (11 %) | 481.9 (29 %) | - |
+| east | actuated | 98.9 (8 %) | 257.5 (16 %) | 468.8 (29 %) |
+| east | max pressure | 119.3 (9 %) | 376.8 (24 %) | 602.3 (36 %) |
+
+Trams 30-45 s. From level 0.77 on the signals are overloaded; with four assumed signal plans this says
+nothing about the real junctions. 18 vehicle pairs collided in these 96 episodes, mostly at diverges and
+merges without a signal west and east of J4.
+
+### First numbers with `demand_base.json`
 
 Mean delay in s, same seeds and definition as above. Not comparable with j2 (longer trips, more
 signals per trip).
 
 | controller | 1x cars | 2x cars | 3x cars | trams (1x / 2x / 3x) |
 |---|---|---|---|---|
-| random | 57.3 | 92.4 | 244.8 | 42.1 / 42.1 / 42.1 |
-| actuated | 28.5 | 42.7 | 61.7 | 36.0 / 35.9 / 36.7 |
-| max pressure | 26.8 | 34.4 | 55.2 | 36.6 / 40.2 / 39.8 |
+| random | 56.4 | 90.8 | 244.0 | 42.1 / 42.1 / 42.1 |
+| actuated | 27.9 | 41.6 | 59.3 | 35.3 / 35.1 / 35.3 |
+| max pressure | 25.9 | 33.4 | 53.7 | 38.5 / 41.2 / 42.5 |
 
-One collision in these 72 episodes (max pressure, 2x, seed 107, J3): J3 is about 90 m wide, and the
-last left-turning car of one phase was still inside after the assumed 3 s all-red. The real clearance
-time is not known, so the value was not changed.
+0 collisions in these 72 episodes. J3 is about 90 m wide, so the assumed 3 s all-red may be too short to
+clear it; an earlier version of the network had one collision there for this reason.

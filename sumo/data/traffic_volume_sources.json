@@ -1,0 +1,58 @@
+{
+ "note": "Published daily volumes on the roads of the five-junction network. None of them is an hourly count, a direction split or a turning count. Targets derived from them are estimates, so every scenario stays PROVISIONAL.",
+ "volumes": [
+  {
+   "id": "meltem",
+   "road": "Meltem Bulvarı",
+   "value": 11016,
+   "unit": "vehicles/day (AADT)",
+   "source": "Antalya Büyükşehir Belediyesi, Gürültü Eylem Planı EK-5, Tablo 3 (GYA-R03), p. 8; sumo/data/aadt_noise_action_plan.tsv",
+   "retrieved": "2026-10-03",
+   "verified": true,
+   "unknown": "year, method, one or both directions, exact section"
+  },
+  {
+   "id": "dumlupinar",
+   "road": "Dumlupınar Bulvarı",
+   "value": 62736,
+   "unit": "vehicles/day (AADT)",
+   "source": "same table as Meltem Bulvarı",
+   "retrieved": "2026-10-03",
+   "verified": true,
+   "unknown": "year, method, one or both directions, exact section"
+  },
+  {
+   "id": "yuzyil",
+   "road": "100. Yıl / Sakıp Sabancı Bulvarı, from Samanyolu junction towards Antalyaspor junction",
+   "value": 32000,
+   "unit": "vehicles; the text does not state the period, read as per day",
+   "source": "Prof. Halim Ceylan (Pamukkale Univ.), traffic impact analysis presented at the 2nd Antalya transport conference of İMO Antalya, 2013; reported by Akdeniz Gerçek, https://www.akdenizgercek.com.tr/haber/3496-antalyaya-kara-tren",
+   "retrieved": "2027-01-02",
+   "verified": false,
+   "unknown": "only read as an extract in search results, the page itself is gone; period and directions not stated; 2013, before the stadium"
+  }
+ ],
+ "context_only": [
+  {
+   "road": "100. Yıl at İl Sağlık Müdürlüğü junction (east of the network)",
+   "value": "73,000 vehicles/day in total; 27,000 arriving from and 23,000 leaving to 100. Yıl Bulvarı",
+   "source": "Nurettin Şengül, head of transport planning of the municipality, DHA / Hürriyet 2025-01-15, https://www.hurriyet.com.tr/yerel-haberler/antalya/100uncu-yil-akillaniyor-otobusler-alt-gecitle-42659244",
+   "retrieved": "2027-01-02"
+  },
+  {
+   "road": "Antalyaspor, Falez (= J5) and Samanyolu junctions",
+   "value": "about 55 % of capacity in use (2013); Falez named as the critical one",
+   "source": "Sabah 2013-05-28, https://www.sabah.com.tr/akdeniz/2013/05/28/trende-onceligi-burdura-verin; Akdeniz Gerçek as above",
+   "retrieved": "2027-01-02"
+  }
+ ],
+ "peak_hour_share": {
+  "value": 0.091,
+  "low": 0.07,
+  "high": 0.1,
+  "source": "0.091: urban K30 of HCM 2000 as cited in KGM, Devlet Yolları Trafik Akımı Özellikleri (2009), p. 43; 0.07-0.10: urban range in Karayolu Tasarım El Kitabı (KGM), copy at kentharita.com",
+  "retrieved": "2027-01-02",
+  "verified": false,
+  "unknown": "general values, not measured in Antalya"
+ }
+}

@@ -45,11 +45,11 @@ F = ["queue", "cars", "upstream_cars", "out_occupancy", "is_current", "elapsed",
 class Network:
     """Static description: movements, phases, detectors, neighbours."""
 
-    def __init__(self, folder):
+    def __init__(self, folder, demand="demand_base.json"):
         self.dir = Path(folder).resolve()
         load = lambda n: json.loads((self.dir / n).read_text(encoding="utf-8"))  # noqa: E731
         self.cfg, self.plans, self.base = load("config.json"), load("plans.json"), \
-            load("demand_base.json")
+            load(demand)
         self.file = str(self.dir / "net.net.xml.gz")
         net = self.net = sumolib.net.readNet(self.file)
         self.ids = [j["id"] for j in self.cfg["junctions"]]
@@ -213,8 +213,8 @@ class Signal:
 
 
 class Env:
-    def __init__(self, folder, tram_rule=True, max_red=True):
-        self.nw = Network(folder)
+    def __init__(self, folder, tram_rule=True, max_red=True, demand="demand_base.json"):
+        self.nw = Network(folder, demand)
         self.tram_rule, self.max_red = tram_rule, max_red
         self.J, self.K, self.F = len(self.nw.ids), self.nw.K, len(F)
         self.tmp = Path(tempfile.mkdtemp(prefix="multi_"))

@@ -71,8 +71,9 @@ def main():
     ap.add_argument("folder")
     ap.add_argument("--levels", type=float, nargs="+", default=[1, 2, 3])
     ap.add_argument("--seeds", type=int, nargs="+", default=[101, 102, 103])
+    ap.add_argument("--demand", default="demand_base.json", help="demand file in the folder")
     a = ap.parse_args()
-    env = Env(a.folder)
+    env = Env(a.folder, demand=a.demand)
     print("junctions", env.nw.ids, "neighbours", env.adj)
     for lv in a.levels:
         for name, make in CONTROLLERS.items():

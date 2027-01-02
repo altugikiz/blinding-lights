@@ -638,6 +638,23 @@
   }
  ],
  "bridge_gaps": true,
+ "zipper": {
+  "nodes": [
+   "9108166107",
+   "1340370102",
+   "6191489444",
+   "2153422626",
+   "9108166105",
+   "1340370045",
+   "2292209834",
+   "6210332261",
+   "3569128993",
+   "1340370059",
+   "4342644687",
+   "2298132991"
+  ],
+  "note": "Ramps and slip roads that join a main road without a signal: the cars take turns (SUMO node type zipper). With plain give-way rules a ramp passed only about 250 cars/h and blocked the junctions behind it. Modelling choice; signs and acceleration lanes not checked."
+ },
  "links": [
   {
    "from": "675662287#1",

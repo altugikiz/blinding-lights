@@ -329,6 +329,12 @@ def main():
         log += run(nc, "-s", tmp / "n.net.xml", "--plain-output-prefix", tmp / "q", "-o",
                    tmp / "q.net.xml", "--offset.disable-normalization", "true",
                    "--no-turnarounds", "true", "--no-turnarounds.tls", "true")
+        if cfg.get("zipper"):                       # merges where the cars take turns
+            nod = ET.parse(tmp / "q.nod.xml")
+            by_id = {n.get("id"): n for n in nod.getroot().findall("node")}
+            for n in cfg["zipper"]["nodes"]:
+                by_id[n].set("type", "zipper")
+            nod.write(tmp / "q.nod.xml")
         changed = set_lanes(net, tmp / "q", want, drop, cfg.get("links", []))
         log += run(nc, "-n", tmp / "q.nod.xml", "-e", tmp / "q.edg.xml", "-x", tmp / "q.con.xml",
                    "-t", tmp / "q.typ.xml", "--no-turnarounds", "true", "--no-turnarounds.tls",
