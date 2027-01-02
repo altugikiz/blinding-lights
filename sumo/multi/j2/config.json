@@ -1,0 +1,50 @@
+{
+ "status": "PROVISIONAL",
+ "osm": "sumo/osm_bbox.osm.xml.gz",
+ "box": [36.8862, 30.6654, 36.8964, 30.6796],
+ "keep_names": ["Meltem Bulvarı", "Defterdalık Bulvarı", "Baha Sürelsan Caddesi", "8 Caddesi", "2. Cadde", "4. Cadde", "Tarık Akıltopu Caddesi"],
+ "keep_ways": ["91763918", "154933669", "91761551", "985634009", "985634010", "985634011", "985634012", "985634013", "1311512996", "1311512997", "1311512998", "1311512999", "1311513000", "1311513001"],
+ "drop_ways": ["89373864", "158786664", "1060490105", "1060490107"],
+ "tram_ways": ["963340891", "963340892"],
+ "junctions": [
+  {"id": "J1", "name": "Meltem Blv. x Baha Sürelsan Cd.",
+   "osm_nodes": ["1066429547", "3431898808", "1066429535", "3431898807", "9203015711", "9203015712", "9203015713", "9203015714"]},
+  {"id": "J2", "name": "Meltem Blv. x Tarık Akıltopu Cd.",
+   "osm_nodes": ["4340161329", "4340161345", "4340161348", "9111960409", "8983707475", "9111982035", "9111982037", "9111982038"],
+   "shape_m": [[-18, -13], [-20, 21], [9, 18], [19, 13], [25, -22], [-2, -25]],
+   "shape_source": "OSM traffic_signals nodes 3721270730, 3721270731, 3721270732, 9111982020 (stop lines)"}
+ ],
+ "joins": [],
+ "no_stub_at": ["3442891816"],
+ "closed": [
+  {"way": "91763914", "name": "4. Cadde across Meltem Blv.", "between": ["355835185", "1066429395"],
+   "reason": "OSM shows a level crossing, but cars cannot cross the tram tracks here",
+   "source": "Google Maps driving directions between the two sides of 4. Cadde (1.3 km and 550 m detours) and satellite image (continuous track bed)",
+   "retrieved": "2027-01-02", "verified": false}
+ ],
+ "uturns": {"from_edges": ["91763916#4", "985634013"],
+  "note": "westbound at J1 and eastbound at J2; needed to reach the other side of 4. Cadde",
+  "source": "Google Maps driving directions use both U-turns; the signal plan of J1 shows no U-turn arrow",
+  "retrieved": "2027-01-02", "verified": false},
+ "node_shape_m": {
+  "9111982032": [[-5, -8], [-6, 7], [3, 6], [3, -8]],
+  "9111982033": [[-10, 3], [7, 5], [9, -4], [-8, -5]],
+  "9111982024": [[-5, -3], [-6, 4], [6, 4], [8, -2]]
+ },
+ "trams": [
+  {"id": "0", "name": "T3 Müze-Varsak (westbound)", "timetable": "t3_muze_to_varsak_weekday_antalyakart.tsv",
+   "edges": "963340892#0 963340892#2 963340892#4", "lead_s": 150,
+   "stops": [{"name": "Eğitim Araştırma Hastanesi", "lane": "963340892#0_0", "end": 542.5},
+             {"name": "Meltem", "lane": "963340892#2_0", "end": 494.8, "timetable": "departure"}]},
+  {"id": "1", "name": "T3 Varsak-Müze (eastbound)", "timetable": "t3_varsak_to_muze_weekday_antalyakart.tsv",
+   "edges": "963340891#0 963340891#2 963340891#4", "lead_s": 30,
+   "stops": [{"name": "Meltem", "lane": "963340891#2_0", "end": 211.24},
+             {"name": "Eğitim Araştırma Hastanesi", "lane": "963340891#4_0", "end": 181.8}]}
+ ],
+ "trams_source": "stop positions: OSM stops in sumo/osm_stops.add.xml; lead_s: free-flow time from the network border to the stop Meltem (computed), dwell 20 s nominal (PROVISIONAL)",
+ "speed": {
+  "car_ms": 13.89, "tram_ms": 13.89,
+  "source_car": "50 km/h: Meltem Blv. EK-5 Tablo 3 (GYA-R03); other urban roads Karayolları Trafik Yönetmeliği Madde 100, as in sumo/v2s (CLAUDE.md, Network provenance)",
+  "source_tram": "netconvert type default, as in sumo/v2s; not measured"
+ }
+}
