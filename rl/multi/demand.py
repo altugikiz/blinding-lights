@@ -76,6 +76,26 @@ def extract(cfg_dir):
                         return s
         return None
 
+    def bridge(runs, edges):
+        """Join two parts of a route when only edges without a match lie between them (inside a
+        joined junction, or merged into a neighbour) and the new path is about as long."""
+        out = []
+        for run in runs:
+            if out:
+                (i, a), (k, b) = out[-1][-1], run[0]
+                gap = sum(old.getEdge(e).getLength() for e in edges[i + 1:k])
+                leg, cost = net.getShortestPath(net.getEdge(a), net.getEdge(b),
+                                                vClass="passenger")
+                if leg is not None:
+                    extra = sum(e.getLength() for e in leg[1:-1])
+                    if abs(extra - gap) < 60 + 0.2 * gap:
+                        stats["gaps bridged"] += 1
+                        out[-1] += run
+                        continue
+                stats["gaps not bridged"] += 1
+            out.append(run)
+        return out
+
     counts, stats = collections.Counter(), collections.Counter()
     for v in ET.parse(REPO / "sumo" / "osm.passenger.rou.xml").getroot().findall("vehicle"):
         edges = v.find("route").get("edges").split()
@@ -87,6 +107,8 @@ def extract(cfg_dir):
             elif run:
                 runs.append(run)
                 run = []
+        if cfg.get("bridge_gaps"):
+            runs = bridge(runs, edges)
         stats["vehicles"] += 1
         for run in runs:
             path = []
@@ -114,6 +136,10 @@ def extract(cfg_dir):
                 s = stub(signed_way(edges[b + 1]).lstrip("-"), net.getEdge(path[-1]).getToNode(),
                          True)
                 path = path + ([s] if s else [])
+            first = net.getEdge(path[0])
+            if (cfg.get("bridge_gaps") and len(path) > 1 and first.getLength() < 10
+                    and first.getFromNode().getType() == "traffic_light"):
+                path.pop(0)                      # no room to enter right behind a junction
             if sum(net.getEdge(e).getLength() for e in path) < 150:
                 stats["shorter than 150 m, dropped"] += 1
                 continue

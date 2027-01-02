@@ -184,7 +184,8 @@ def lane_links(n_from, moves):
 
     Right turns use lane 0, left and U-turns the left lane, straight traffic every lane. Where the
     road gets wider, the new lane is on the right; where three lanes become two, the right lane
-    leaves (slip lane). Where two lanes become one, the left lane has to merge.
+    leaves if there is a right turn (slip lane), otherwise the left lane merges. Where two lanes
+    become one, the left lane has to merge.
     """
     links = []
     for to, d, n_to in moves:
@@ -193,14 +194,17 @@ def lane_links(n_from, moves):
         elif d in "lLt":
             links += [(n_from - 1, to, k) for k in range(n_to)]
         else:
-            drop = n_from - n_to if n_from > n_to > 1 else 0
+            right = any(q in "rR" for _, q, _ in moves)
+            drop = n_from - n_to if n_from > n_to > 1 and right else 0
             gain = max(0, n_to - n_from)
             links += [(0, to, k) for k in range(gain)]
             links += [(k + drop, to, k + gain) for k in range(min(n_from, n_to))]
+            if n_from > n_to > 1 and not right:          # no slip lane: the left lanes merge
+                links += [(k, to, n_to - 1) for k in range(n_to, n_from)]
     return links
 
 
-def set_lanes(net, prefix, want, drop_turn):
+def set_lanes(net, prefix, want, drop_turn, links=()):
     """Write the lane counts {edge id: n} into the plain files; no movement is added or lost."""
     edg = ET.parse(f"{prefix}.edg.xml")
     edges = {e.get("id"): e for e in edg.getroot().findall("edge")}
@@ -231,6 +235,16 @@ def set_lanes(net, prefix, want, drop_turn):
                 if (f, t) not in drop_turn]):
             ET.SubElement(root, "connection", {"from": f, "to": to, "fromLane": str(a),
                                                "toLane": str(b)})
+    for x in links:                                      # merges written out lane by lane
+        old = [c for c in root.findall("connection")
+               if (c.get("from"), c.get("to")) == (x["from"], x["to"])]
+        if not old:
+            raise SystemExit(f"config links: no connection {x['from']} -> {x['to']}")
+        for c in old:
+            root.remove(c)
+        for a, b in x["lanes"]:
+            ET.SubElement(root, "connection", {"from": x["from"], "to": x["to"],
+                                               "fromLane": str(a), "toLane": str(b)})
     con.write(f"{prefix}.con.xml")
     return changed
 
@@ -306,11 +320,16 @@ def main():
         keep = cfg.get("uturns", {}).get("from_edges", [])
         drop = {(c.get("from"), c.get("to")) for c in net.findall("connection")
                 if c.get("dir") == "t" and c.get("tl") in ids and c.get("from") not in keep}
+        banned = {tuple(b["turn"]) for b in cfg.get("banned_turns", [])}
+        unknown = banned - {(c.get("from"), c.get("to")) for c in net.findall("connection")}
+        if unknown:
+            raise SystemExit(f"config banned_turns: unknown turns {sorted(unknown)}")
+        drop |= banned
         want = {e: g["value"] for g in cfg.get("lanes", []) for e in g["edges"]}
         log += run(nc, "-s", tmp / "n.net.xml", "--plain-output-prefix", tmp / "q", "-o",
                    tmp / "q.net.xml", "--offset.disable-normalization", "true",
                    "--no-turnarounds", "true", "--no-turnarounds.tls", "true")
-        changed = set_lanes(net, tmp / "q", want, drop)
+        changed = set_lanes(net, tmp / "q", want, drop, cfg.get("links", []))
         log += run(nc, "-n", tmp / "q.nod.xml", "-e", tmp / "q.edg.xml", "-x", tmp / "q.con.xml",
                    "-t", tmp / "q.typ.xml", "--no-turnarounds", "true", "--no-turnarounds.tls",
                    "true", "--junctions.join", "false", "--tls.default-type", "static",

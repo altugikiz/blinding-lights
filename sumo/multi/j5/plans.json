@@ -1,0 +1,215 @@
+{
+ "status": "PROVISIONAL",
+ "note": "Movements are 'approach:turns'; approach = side the traffic comes from (N, E, S, W), turns r/s/l, t = U-turn (config.json, uturns). T = tram links. Yellow and all-red are project assumptions; no plan gives them.",
+ "yellow_s": 3,
+ "all_red_s": 3,
+ "yellow_all_red_verified": false,
+ "junctions": {
+  "J1": {
+   "source": "sumo/data/real_signal_plan/Tramvayli_Kavsak_Sinyalizasyon_Plani_MELTEM.jpg (Antalya BB Trafik Şube Müdürlüğü, CİMER answer)",
+   "retrieved": "2026-10-28",
+   "verified": true,
+   "verified_scope": "phase structure and min/max green of P1-P4; the limits of PT are an assumption",
+   "phases": {
+    "P1": {
+     "green": [
+      "W:rsl"
+     ],
+     "min": 8,
+     "max": 55
+    },
+    "P2": {
+     "green": [
+      "E:rslt"
+     ],
+     "min": 8,
+     "max": 45
+    },
+    "P3": {
+     "green": [
+      "S:rsl"
+     ],
+     "min": 8,
+     "max": 30
+    },
+    "P4": {
+     "green": [
+      "N:rsl"
+     ],
+     "min": 8,
+     "max": 30
+    },
+    "PT": {
+     "green": [
+      "W:rs",
+      "E:rs",
+      "T"
+     ],
+     "min": 8,
+     "max": 30,
+     "tram": true
+    }
+   }
+  },
+  "J2": {
+   "source": null,
+   "retrieved": null,
+   "verified": false,
+   "assumption": "NO PLAN AVAILABLE. Structure and limits copied from J1's plan (one phase per approach, plus a tram phase). Right turns use the slip lanes and give way. Replace this block when the municipality answers.",
+   "phases": {
+    "P1": {
+     "green": [
+      "W:slt"
+     ],
+     "min": 8,
+     "max": 55
+    },
+    "P2": {
+     "green": [
+      "E:sl"
+     ],
+     "min": 8,
+     "max": 45
+    },
+    "P3": {
+     "green": [
+      "S:sl"
+     ],
+     "min": 8,
+     "max": 30
+    },
+    "P4": {
+     "green": [
+      "N:sl"
+     ],
+     "min": 8,
+     "max": 30
+    },
+    "PT": {
+     "green": [
+      "E:s",
+      "T"
+     ],
+     "min": 8,
+     "max": 30,
+     "tram": true
+    }
+   }
+  },
+  "J3": {
+   "source": null,
+   "retrieved": null,
+   "verified": false,
+   "assumption": "NO PLAN AVAILABLE. One phase per approach (as J1), plus a tram phase. The tram turns between the north and the east median and does not cross the straight and right-turn traffic from the north, so these run with it. Limits copied from J1's plan. Replace this block when the municipality answers.",
+   "phases": {
+    "P1": {
+     "green": [
+      "N:rsl"
+     ],
+     "min": 8,
+     "max": 55
+    },
+    "P2": {
+     "green": [
+      "E:lr"
+     ],
+     "min": 8,
+     "max": 45
+    },
+    "P3": {
+     "green": [
+      "S:rsl"
+     ],
+     "min": 8,
+     "max": 30
+    },
+    "P4": {
+     "green": [
+      "W:rsl"
+     ],
+     "min": 8,
+     "max": 30
+    },
+    "PT": {
+     "green": [
+      "N:rs",
+      "T"
+     ],
+     "min": 8,
+     "max": 30,
+     "tram": true
+    }
+   }
+  },
+  "J4": {
+   "source": null,
+   "retrieved": null,
+   "verified": false,
+   "assumption": "NO PLAN AVAILABLE. N:s covers the straight road and the separate left-turn road from the north. East and west do not cross each other and share a phase. No tram. Limits copied from J1's plan. Replace this block when the municipality answers.",
+   "phases": {
+    "P1": {
+     "green": [
+      "N:s"
+     ],
+     "min": 8,
+     "max": 55
+    },
+    "P2": {
+     "green": [
+      "E:s",
+      "W:s"
+     ],
+     "min": 8,
+     "max": 45
+    },
+    "P3": {
+     "green": [
+      "S:s"
+     ],
+     "min": 8,
+     "max": 30
+    }
+   }
+  },
+  "J5": {
+   "source": null,
+   "retrieved": null,
+   "verified": false,
+   "assumption": "NO PLAN AVAILABLE. Tarık Akıltopu Cd. has no left turns on the surface, so north and south share a phase, and both also run beside the tram in the median. One phase each for east and west. Limits copied from J1's plan. Replace this block when the municipality answers.",
+   "phases": {
+    "P1": {
+     "green": [
+      "N:rs",
+      "S:rs"
+     ],
+     "min": 8,
+     "max": 55
+    },
+    "P2": {
+     "green": [
+      "E:rsl"
+     ],
+     "min": 8,
+     "max": 45
+    },
+    "P3": {
+     "green": [
+      "W:rsl"
+     ],
+     "min": 8,
+     "max": 45
+    },
+    "PT": {
+     "green": [
+      "N:rs",
+      "S:rs",
+      "T"
+     ],
+     "min": 8,
+     "max": 30,
+     "tram": true
+    }
+   }
+  }
+ }
+}

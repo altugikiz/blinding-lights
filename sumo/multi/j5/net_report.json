@@ -1,0 +1,231 @@
+{
+ "status": "PROVISIONAL",
+ "osm": "sumo/multi/j5/osm.xml.gz",
+ "ways_kept": 131,
+ "stubs": {
+  "90000000": "1288973022",
+  "90000001": "1288973025",
+  "90000002": "209471443",
+  "90000003": "209471450",
+  "90000004": "209471481",
+  "90000005": "336112064",
+  "90000006": "336112064",
+  "90000007": "336112874",
+  "90000008": "336128146",
+  "90000009": "337091972",
+  "90000010": "337091984",
+  "90000011": "337191366",
+  "90000012": "338643091",
+  "90000013": "368281006",
+  "90000014": "368281009",
+  "90000015": "662641801",
+  "90000016": "89373868",
+  "90000017": "89373868",
+  "90000018": "91761432",
+  "90000019": "91761443",
+  "90000020": "91763897",
+  "90000021": "91763905",
+  "90000022": "91763906",
+  "90000023": "91763910",
+  "90000024": "91763923",
+  "90000025": "91763931",
+  "90000026": "91763931",
+  "90000027": "91763933",
+  "90000028": "91763937",
+  "90000029": "91763941",
+  "90000030": "91763945",
+  "90000031": "91763949",
+  "90000032": "987706562",
+  "90000033": "987706562"
+ },
+ "lane_count_is_type_default": [
+  "1060490104",
+  "1127984947",
+  "1127987953",
+  "1184994833",
+  "119237293",
+  "119237296",
+  "119237297",
+  "1458168260",
+  "1564901808",
+  "205369573",
+  "220099371",
+  "220099538",
+  "220099589",
+  "220099731",
+  "220100264",
+  "220100348",
+  "220100354",
+  "220721366",
+  "4. Cadde",
+  "436386811",
+  "8 Caddesi",
+  "91761580",
+  "970679380",
+  "985170452",
+  "985170453",
+  "985631323",
+  "987706563",
+  "Defterdalık Bulvarı",
+  "Sakıp Sabancı Bulvarı",
+  "Yüzüncü Yıl Bulvarı"
+ ],
+ "lanes_changed": {
+  "91763916#0": [
+   3,
+   2
+  ],
+  "91763916#1": [
+   3,
+   2
+  ],
+  "91763916#2": [
+   3,
+   2
+  ],
+  "91763916#3": [
+   3,
+   2
+  ],
+  "91763916#4": [
+   3,
+   2
+  ],
+  "91763916#6": [
+   3,
+   2
+  ],
+  "985634013": [
+   3,
+   2
+  ],
+  "336112873#4": [
+   1,
+   2
+  ],
+  "91763930#1": [
+   1,
+   2
+  ],
+  "91763930#2": [
+   1,
+   2
+  ],
+  "91763930#6": [
+   1,
+   2
+  ],
+  "89373844#0": [
+   3,
+   2
+  ],
+  "89373844#1": [
+   3,
+   2
+  ],
+  "89373844#4": [
+   3,
+   2
+  ],
+  "661348677": [
+   1,
+   2
+  ],
+  "985617477": [
+   1,
+   2
+  ],
+  "661348678": [
+   1,
+   2
+  ],
+  "89373835#0": [
+   1,
+   2
+  ],
+  "89373835#1": [
+   1,
+   2
+  ],
+  "89373836#0": [
+   1,
+   2
+  ],
+  "154933592#1": [
+   3,
+   2
+  ],
+  "1060490107": [
+   1,
+   2
+  ],
+  "89373864#0": [
+   1,
+   2
+  ],
+  "89373864#1": [
+   1,
+   2
+  ],
+  "89373864#2": [
+   1,
+   2
+  ],
+  "598987023": [
+   2,
+   3
+  ],
+  "600969523#1": [
+   2,
+   3
+  ],
+  "675662298#0": [
+   2,
+   3
+  ],
+  "675662300": [
+   2,
+   3
+  ]
+ },
+ "netconvert_warnings": [
+  "Warning: direction of restriction relation could not be determined",
+  "Warning: Ignoring restriction relation '17979655'.",
+  "Warning: direction of restriction relation could not be determined",
+  "Warning: Ignoring restriction relation '17979656'.",
+  "Warning: direction of restriction relation could not be determined",
+  "Warning: Ignoring restriction relation '17979657'.",
+  "Warning: direction of restriction relation could not be determined",
+  "Warning: Ignoring restriction relation '17979658'.",
+  "Warning: Found angle of 144.43 degrees at edge '-90000010', segment 0.",
+  "Warning: Found sharp turn with radius 7.97 at the start of edge '-90000010'.",
+  "Warning: Found angle of 144.43 degrees at edge '90000009', segment 0.",
+  "Warning: Found sharp turn with radius 7.91 at the start of edge '90000009'.",
+  "Warning: Shape for junction '1340370109' has distance 28.55 to its given position.",
+  "Warning: Speed of turning connection '91763930#5_0->91763916#5_2' reduced by 22.56 due to turning radius of 4.96 (length=5.81, angle=95.13).",
+  "Warning: Speed of straight connection '985634009_0->985617475#0_0' reduced by 13.08 due to turning radius of 25.82 (length=6.35, angle=29.53).",
+  "Warning: Speed of straight connection '205369573_0->963337310#1_0' reduced by 10.83 due to turning radius of 36.48 (length=9.44, angle=30.16).",
+  "Warning: Speed of straight connection '-90000012_0->89373844#2_0' reduced by 6.93 due to turning radius of 35.15 (length=16.55, angle=42.61).",
+  "Warning: Speed of straight connection '1060490104_0->220099527#1_0' reduced by 11.58 due to turning radius of 20.59 (length=10.76, angle=46.14).",
+  "Warning: 22 total messages of type: Speed of % connection '%' reduced by % due to turning radius of % (length=%, angle=%).",
+  "Warning: Found angle of 144.43 degrees at edge '-90000010', segment 0.",
+  "Warning: Found sharp turn with radius 7.97 at the start of edge '-90000010'.",
+  "Warning: Found angle of 144.43 degrees at edge '90000009', segment 0.",
+  "Warning: Found sharp turn with radius 7.91 at the start of edge '90000009'.",
+  "Warning: Shape for junction '1340370109' has distance 28.55 to its given position.",
+  "Warning: Speed of straight connection '985170439_0->89373844#0_0' reduced by 5.11 due to turning radius of 14.01 (length=6.50, angle=43.19).",
+  "Warning: Found angle of 144.43 degrees at edge '-90000010', segment 0.",
+  "Warning: Found sharp turn with radius 7.97 at the start of edge '-90000010'.",
+  "Warning: Found angle of 144.43 degrees at edge '90000009', segment 0.",
+  "Warning: Found sharp turn with radius 7.91 at the start of edge '90000009'.",
+  "Warning: Shape for junction '1340370109' has distance 28.55 to its given position.",
+  "Warning: Speed of straight connection '985170439_0->89373844#0_0' reduced by 5.11 due to turning radius of 14.01 (length=6.50, angle=43.19).",
+  "Warning: Found angle of 144.43 degrees at edge '-90000010', segment 0.",
+  "Warning: Found sharp turn with radius 7.97 at the start of edge '-90000010'.",
+  "Warning: Found angle of 144.43 degrees at edge '90000009', segment 0.",
+  "Warning: Found sharp turn with radius 7.91 at the start of edge '90000009'.",
+  "Warning: Shape for junction '1340370109' has distance 28.55 to its given position.",
+  "Warning: Intersecting left turns at junction 'J1' from lane '963338738#0_1' and lane '91763916#4_1' (increase junction radius to avoid this).",
+  "Warning: Intersecting left turns at junction 'J3' from lane '91763916#6_1' and lane '1458168230#1_1' (increase junction radius to avoid this)."
+ ]
+}

@@ -1,6 +1,7 @@
 # Multi-junction environment (EXPLORATORY, PROVISIONAL)
 
-Stage 1 of the multi-junction work: two junctions, J1 = Meltem Blv. x Baha Sürelsan Cd. (the junction
+Stage 1 is the two-junction network `sumo/multi/j2`, stage 2 the five-junction network
+`sumo/multi/j5` (section at the end). Two junctions: J1 = Meltem Blv. x Baha Sürelsan Cd. (the junction
 of the single-junction study) and J2 = Meltem Blv. x Tarık Akıltopu Cd. No RL has been trained here
 yet. The single-junction study is not changed.
 
@@ -13,10 +14,10 @@ yet. The single-junction study is not changed.
   network folder. Gives one feature row per junction and phase, a mask and the neighbour list (for a
   GNN later).
 - `controllers.py`: random, actuated and max-pressure controllers with identical rules.
-- `test_multi.py`: 8 tests (reproducible network, no conflicting greens, yellow / all-red / min / max
+- `test_multi.py`: 15 tests over both networks (reproducible network, no conflicting greens, yellow / all-red / min / max
   green, determinism, independence of the number of junctions).
 
-Everything that will change when data arrives is in `sumo/multi/j2/`: `plans.json` (signal plans) and
+Everything that will change when data arrives is in `sumo/multi/<network>/`: `plans.json` (signal plans) and
 `demand_base.json` (volumes).
 
     pip install libsumo==1.27.1 eclipse-sumo==1.27.1     # and set SUMO_HOME
@@ -55,3 +56,45 @@ Not comparable with the junction-zone delay of the single-junction study.
 
 Measured after the lane correction of 2027-01-02. 0 collisions in these 72 episodes. 3x = "3x demand stress test". The controllers are not tuned. One
 simulated hour takes 0.5-1.6 s on one CPU core with actuated or max pressure.
+
+## Five junctions (`sumo/multi/j5`)
+
+The ring around J1 and J2, with today's layout:
+
+| id | junction | signal groups in the model | tram |
+|---|---|---|---|
+| J1 | Meltem Blv. x Baha Sürelsan Cd. | municipal plan | yes |
+| J2 | Meltem Blv. x Tarık Akıltopu Cd. | assumed | yes |
+| J3 | Dumlupınar Blv. service roads x Meltem Blv. (main road on the flyover) | assumed | yes |
+| J4 | Dumlupınar Blv. x Atatürk / Sakıp Sabancı Blv. (Antalyaspor; east-west through traffic in the underpass) | assumed | no |
+| J5 | 100. Yıl / Sakıp Sabancı Blv. x Tarık Akıltopu Cd. (east-west through traffic in the underpass) | assumed | yes |
+
+**Only J1 has a real plan. The phases and green limits of J2-J5 are assumptions**
+(`plans.json`, `verified: false`). Flyover, underpasses and ramps are in the network as separate roads
+without signals.
+
+| item | status |
+|---|---|
+| geometry | OSM of 2027-01-02 (`sumo/multi/j5/osm.xml.gz`) |
+| turns | the main left turns of J3, J4 and J5 are used by Google Maps directions (2027-01-02); OSM bans the left turns from Tarık Akıltopu Cd. at the surface of J5 (ramps into the underpass instead). List in `config.json`, `layout_checks` |
+| lanes at J5 | stop lines of all four approaches seen in Street View 2024, except that the northbound one was seen about 50 m before the stop line; exits are estimates |
+| lanes at J4 | no street-level image exists. Three-lane queues seen on the satellite image (left turn from the north, diagonal from the west); the rest OSM |
+| lanes at J3 | no street-level image exists. OSM tags and type defaults |
+| university gate (west arm of J3) | kept. OSM tags it `access=no`, Google Maps routes through it with a "restricted usage" warning |
+| J4 as one signal | simplification: OSM has two signal nodes and cars also wait inside the junction |
+| pedestrian signals on the J4 slip roads | not modelled |
+| volumes | synthetic, from the same source as j2. **They are low at J4 (79 cars/h at 1x), J5 (121) and J3 (195), against 474 at J1**; the satellite image shows long queues at J4, so the real pattern is probably different |
+| speed on flyover and underpasses | 50 km/h like all other roads; signed limits not known |
+
+Mean delay in s, same seeds and definition as above. Not comparable with j2 (longer trips, more
+signals per trip).
+
+| controller | 1x cars | 2x cars | 3x cars | trams (1x / 2x / 3x) |
+|---|---|---|---|---|
+| random | 57.3 | 92.4 | 244.8 | 42.1 / 42.1 / 42.1 |
+| actuated | 28.5 | 42.7 | 61.7 | 36.0 / 35.9 / 36.7 |
+| max pressure | 26.8 | 34.4 | 55.2 | 36.6 / 40.2 / 39.8 |
+
+One collision in these 72 episodes (max pressure, 2x, seed 107, J3): J3 is about 90 m wide, and the
+last left-turning car of one phase was still inside after the assumed 3 s all-red. The real clearance
+time is not known, so the value was not changed.

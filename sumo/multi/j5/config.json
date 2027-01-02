@@ -1,0 +1,668 @@
+{
+ "status": "PROVISIONAL",
+ "osm": "sumo/multi/j5/osm.xml.gz",
+ "osm_source": "OpenStreetMap via Overpass API (overpass.private.coffee), data of 2027-01-02T12:10:40Z, bbox 36.8770,30.6520,36.8975,30.6825: highways, trams, turn restrictions. (c) OpenStreetMap contributors, ODbL",
+ "box": [
+  36.8828,
+  30.66,
+  36.8964,
+  30.68
+ ],
+ "keep_names": [
+  "Meltem Bulvarı",
+  "Defterdalık Bulvarı",
+  "Baha Sürelsan Caddesi",
+  "8 Caddesi",
+  "2. Cadde",
+  "4. Cadde",
+  "Tarık Akıltopu Caddesi",
+  "Dumlupınar Bulvarı",
+  "Dumlupınar Bulvarı Yan Yolu",
+  "Atatürk Bulvarı",
+  "Sakıp Sabancı Bulvarı",
+  "Yüzüncü Yıl Bulvarı",
+  "Teoman Paşa Caddesi"
+ ],
+ "keep_ways": [
+  "91763918",
+  "154933669",
+  "91761551",
+  "985634009",
+  "985634010",
+  "985634011",
+  "985634012",
+  "985634013",
+  "1311512996",
+  "1311512997",
+  "1311512998",
+  "1311512999",
+  "1311513000",
+  "1311513001",
+  "887469242",
+  "887469241",
+  "600969521",
+  "600969529",
+  "600969520",
+  "220099527",
+  "598987027",
+  "598987025",
+  "985170439",
+  "985170440",
+  "1565329409",
+  "600969523",
+  "675662301",
+  "675662302",
+  "675662296",
+  "675662298",
+  "119237298",
+  "675662299",
+  "675662300",
+  "598987024",
+  "1089539480",
+  "435019397",
+  "1564901809",
+  "600969524",
+  "675662286",
+  "598987023",
+  "119237291",
+  "598987020",
+  "985631325",
+  "985631324",
+  "127494302",
+  "985631321",
+  "1564901807",
+  "970679383",
+  "1458168230",
+  "1458168229",
+  "119237296",
+  "119237297",
+  "220099731",
+  "220099371",
+  "1127984947",
+  "220099538",
+  "220100348",
+  "1127987953",
+  "1184994833",
+  "119237293",
+  "1060490104",
+  "987706563",
+  "220099589",
+  "220721366",
+  "205369573",
+  "985170452",
+  "985631323",
+  "220100354",
+  "985170453",
+  "91761580",
+  "1458168260",
+  "1564901808",
+  "436386811",
+  "220100264",
+  "970679380"
+ ],
+ "drop_ways": [],
+ "tram_ways": [
+  "963340891",
+  "963340892"
+ ],
+ "junctions": [
+  {
+   "id": "J1",
+   "name": "Meltem Blv. x Baha Sürelsan Cd.",
+   "osm_nodes": [
+    "1066429547",
+    "3431898808",
+    "1066429535",
+    "3431898807",
+    "9203015711",
+    "9203015712",
+    "9203015713",
+    "9203015714"
+   ]
+  },
+  {
+   "id": "J2",
+   "name": "Meltem Blv. x Tarık Akıltopu Cd.",
+   "osm_nodes": [
+    "4340161329",
+    "4340161345",
+    "4340161348",
+    "9111960409",
+    "8983707475",
+    "9111982035",
+    "9111982037",
+    "9111982038"
+   ],
+   "shape_m": [
+    [
+     -18,
+     -13
+    ],
+    [
+     -20,
+     21
+    ],
+    [
+     9,
+     18
+    ],
+    [
+     19,
+     13
+    ],
+    [
+     25,
+     -22
+    ],
+    [
+     -2,
+     -25
+    ]
+   ],
+   "shape_source": "OSM traffic_signals nodes 3721270730, 3721270731, 3721270732, 9111982020 (stop lines)"
+  },
+  {
+   "id": "J3",
+   "name": "Dumlupınar Blv. service roads x Meltem Blv. (under the flyover)",
+   "osm_nodes": [
+    "2153422768",
+    "2153422754",
+    "8910968532",
+    "1066429903",
+    "9203048617",
+    "8983707424",
+    "12518573211",
+    "12518573212"
+   ]
+  },
+  {
+   "id": "J4",
+   "name": "Dumlupınar Blv. x Atatürk / Sakıp Sabancı Blv. (Antalyaspor, above the underpass)",
+   "osm_nodes": [
+    "6327481404",
+    "5700033134",
+    "6327481405"
+   ]
+  },
+  {
+   "id": "J5",
+   "name": "100. Yıl / Sakıp Sabancı Blv. x Tarık Akıltopu Cd. (above the underpass)",
+   "osm_nodes": [
+    "12518531146",
+    "12518531148",
+    "12518531145",
+    "12518531149",
+    "2298135503",
+    "9203015706",
+    "9203015707",
+    "9203015708"
+   ]
+  }
+ ],
+ "joins": [],
+ "no_stub_at": [
+  "3442891816"
+ ],
+ "closed": [
+  {
+   "way": "91763914",
+   "name": "4. Cadde across Meltem Blv.",
+   "between": [
+    "355835185",
+    "1066429395"
+   ],
+   "reason": "OSM shows a level crossing, but cars cannot cross the tram tracks here",
+   "source": "Google Maps driving directions between the two sides of 4. Cadde (1.3 km and 550 m detours) and satellite image (continuous track bed)",
+   "retrieved": "2027-01-02",
+   "verified": false
+  }
+ ],
+ "lanes": [
+  {
+   "name": "Meltem Blv. westbound",
+   "value": 2,
+   "edges": [
+    "91763916#0",
+    "91763916#1",
+    "91763916#2",
+    "91763916#3",
+    "91763916#4",
+    "91763916#6"
+   ],
+   "source": "best estimate: carriageway about 6.5-7 m wide on the Google satellite image, one lane line readable near 4. Cadde, and two lanes in the municipal plan drawing of J1 (the drawing is schematic). The OSM tag lanes=3 is not followed. The stop line of J1 itself is not readable (field_checks/lanes/REPORT.md)",
+   "retrieved": "2027-01-02",
+   "verified": false
+  },
+  {
+   "name": "Meltem Blv. eastbound",
+   "value": 2,
+   "edges": [
+    "963338738#0",
+    "963338738#2",
+    "963338738#3",
+    "963338738#4",
+    "963338738#5"
+   ],
+   "source": "best estimate: carriageway about 6-6.5 m wide on the Google satellite image and two lanes in the municipal plan drawing of J1 (the drawing is schematic)",
+   "retrieved": "2027-01-02",
+   "verified": false
+  },
+  {
+   "name": "Meltem Blv. eastbound, approach to J2",
+   "value": 2,
+   "edges": [
+    "963338738#6",
+    "985634013"
+   ],
+   "source": "Google Street View Feb 2024 at J2 (one lane line at the stop line). The OSM tag lanes=3 of 985634013 is not followed",
+   "retrieved": "2027-01-02",
+   "verified": true
+  },
+  {
+   "name": "Defterdarlık Blv. westbound",
+   "value": 2,
+   "edges": [
+    "220938562#0",
+    "220938562#1",
+    "1311513001"
+   ],
+   "source": "Google Street View Sep 2024: two lanes plus parked cars, lane line visible",
+   "retrieved": "2027-01-02",
+   "verified": true
+  },
+  {
+   "name": "Defterdarlık Blv. eastbound",
+   "value": 2,
+   "edges": [
+    "91318464#0",
+    "91318464#1",
+    "91318464#2",
+    "91318464#3"
+   ],
+   "source": "Google Street View Sep 2024: no lane line visible; the value follows from the width",
+   "retrieved": "2027-01-02",
+   "verified": false
+  },
+  {
+   "name": "Baha Sürelsan Cd., blocks next to J1",
+   "value": 2,
+   "edges": [
+    "336112873#4",
+    "91763930#1",
+    "91763930#2",
+    "91763930#6"
+   ],
+   "source": "municipal plan drawing of J1 (two lanes per direction on both arms) and Yandex panorama 2015 (one lane line per direction). Cars park in the right lane in the 2015 images; this is not modelled. The drawing is schematic and the images are older than the tram",
+   "retrieved": "2027-01-02",
+   "verified": false
+  },
+  {
+   "name": "Baha Sürelsan Cd., other blocks",
+   "value": 1,
+   "edges": [
+    "336112873#0",
+    "336112873#5",
+    "336112873#6",
+    "336112873#7",
+    "336112873#8",
+    "91763930#0",
+    "91763930#7"
+   ],
+   "source": "Yandex panorama 2015: one free lane per direction beside a strip used for parking; no newer street-level image found",
+   "retrieved": "2027-01-02",
+   "verified": false
+  },
+  {
+   "name": "Tarık Akıltopu Cd. northbound, south of the tram stop, and the stop line of J2",
+   "value": 2,
+   "edges": [
+    "89373844#0",
+    "89373844#1",
+    "89373844#4"
+   ],
+   "source": "Google Street View Feb and Sep 2024 (two lanes; at the stop line two lanes, the third lane leaves into the right-turn slip lane). The OSM tag lanes=3 is not followed",
+   "retrieved": "2027-01-02",
+   "verified": true
+  },
+  {
+   "name": "Tarık Akıltopu Cd. northbound, last block before J2",
+   "value": 3,
+   "edges": [
+    "89373844#2",
+    "89373844#3"
+   ],
+   "source": "Google Street View Feb 2024: three lanes near J2, two lanes beside the tram stop. One value per block, so the part beside the tram stop is too wide in the model",
+   "retrieved": "2027-01-02",
+   "verified": false
+  },
+  {
+   "name": "Tarık Akıltopu Cd. southbound",
+   "value": 3,
+   "edges": [
+    "985617475#0",
+    "985617475#1"
+   ],
+   "source": "OSM tag lanes=3; Google Street View Sep 2024 shows three lanes at the south end, but only one lane line near J2 (right part used by buses and crossings)",
+   "retrieved": "2027-01-02",
+   "verified": false
+  },
+  {
+   "name": "north arm of J2",
+   "value": 2,
+   "edges": [
+    "91763918#0",
+    "91763918#1",
+    "154933669#0",
+    "154933669#1",
+    "91761551#0",
+    "91761551#1",
+    "-91761551#0",
+    "-91761551#1"
+   ],
+   "source": "OSM tag and Google Street View Feb 2024",
+   "retrieved": "2027-01-02",
+   "verified": true
+  },
+  {
+   "name": "2. Cadde",
+   "value": 1,
+   "edges": [
+    "91763899#0",
+    "91763899#1",
+    "91763899#2",
+    "91763899#3",
+    "91763899#4",
+    "-91763899#0",
+    "-91763899#1",
+    "-91763899#2",
+    "-91763899#3",
+    "-91763899#4"
+   ],
+   "source": "Yandex panorama 2015: one lane per direction between angled parking; no newer street-level image found",
+   "retrieved": "2027-01-02",
+   "verified": false
+  },
+  {
+   "name": "J5: surface approaches of 100. Yıl / Sakıp Sabancı Blv.",
+   "value": 2,
+   "edges": [
+    "661348677",
+    "985617477",
+    "661348678"
+   ],
+   "source": "Google Street View Feb and Sep 2024 at both stop lines (one lane line, two cars side by side). OSM has no lanes tag",
+   "retrieved": "2027-01-02",
+   "verified": true
+  },
+  {
+   "name": "J5: surface exits of 100. Yıl / Sakıp Sabancı Blv.",
+   "value": 2,
+   "edges": [
+    "89373835#0",
+    "89373835#1",
+    "89373836#0"
+   ],
+   "source": "best estimate from the width on the Google satellite image; no lane line readable. OSM has no lanes tag",
+   "retrieved": "2027-01-02",
+   "verified": false
+  },
+  {
+   "name": "J5: Tarık Akıltopu Cd. southbound, stop line",
+   "value": 2,
+   "edges": [
+    "154933592#1"
+   ],
+   "source": "Google Street View Sep 2024 (two lanes at the stop line; the third lane leaves into the right-turn slip lane). OSM tag lanes=3 covers the whole block",
+   "retrieved": "2027-01-02",
+   "verified": true
+  },
+  {
+   "name": "J5: Tarık Akıltopu Cd. northbound, surface road beside the underpass ramp",
+   "value": 2,
+   "edges": [
+    "1060490107"
+   ],
+   "source": "Google Street View Feb 2024 (one lane line visible). The OSM tag lanes=1 is not followed",
+   "retrieved": "2027-01-02",
+   "verified": true
+  },
+  {
+   "name": "J5: Tarık Akıltopu Cd. southbound, south of the junction",
+   "value": 2,
+   "edges": [
+    "89373864#0",
+    "89373864#1",
+    "89373864#2"
+   ],
+   "source": "best estimate: two cars side by side on the Google satellite image just south of the junction; further south not checked. The OSM tag lanes=1 is not followed",
+   "retrieved": "2027-01-02",
+   "verified": false
+  },
+  {
+   "name": "J4: left turn from the north and diagonal from the west",
+   "value": 3,
+   "edges": [
+    "598987023",
+    "600969523#1"
+   ],
+   "source": "Google satellite image: queues of three cars side by side on both. The OSM tag lanes=2 is not followed. No street-level image exists here, lane lines are not readable",
+   "retrieved": "2027-01-02",
+   "verified": false
+  },
+  {
+   "name": "J4: exits of these two movements",
+   "value": 3,
+   "edges": [
+    "675662298#0",
+    "675662300"
+   ],
+   "source": "best estimate from the width on the Google satellite image (as wide as the three-lane approaches). The OSM tag lanes=2 is not followed",
+   "retrieved": "2027-01-02",
+   "verified": false
+  }
+ ],
+ "uturns": {
+  "from_edges": [
+   "91763916#4",
+   "985634013"
+  ],
+  "note": "westbound at J1 and eastbound at J2; needed to reach the other side of 4. Cadde",
+  "source": "Google Maps and Yandex Maps driving directions both use the two U-turns (240-270 m); the signal plan of J1 shows no U-turn arrow; no traffic sign for or against was found",
+  "retrieved": "2027-01-02",
+  "verified": false
+ },
+ "node_shape_m": {
+  "9111982032": [
+   [
+    -5,
+    -8
+   ],
+   [
+    -6,
+    7
+   ],
+   [
+    3,
+    6
+   ],
+   [
+    3,
+    -8
+   ]
+  ],
+  "9111982033": [
+   [
+    -10,
+    3
+   ],
+   [
+    7,
+    5
+   ],
+   [
+    9,
+    -4
+   ],
+   [
+    -8,
+    -5
+   ]
+  ],
+  "9111982024": [
+   [
+    -5,
+    -3
+   ],
+   [
+    -6,
+    4
+   ],
+   [
+    6,
+    4
+   ],
+   [
+    8,
+    -2
+   ]
+  ]
+ },
+ "trams": [
+  {
+   "id": "0",
+   "name": "T3 Müze-Varsak (westbound)",
+   "timetable": "t3_muze_to_varsak_weekday_antalyakart.tsv",
+   "edges": "963340892#0 963340892#2 963340892#4 963340892#6 963340892#8",
+   "lead_s": 170,
+   "stops": [
+    {
+     "name": "Eğitim Araştırma Hastanesi",
+     "lane": "963340892#2_0",
+     "end": 338.6
+    },
+    {
+     "name": "Meltem",
+     "lane": "963340892#4_0",
+     "end": 494.8,
+     "timetable": "departure"
+    },
+    {
+     "name": "Akdeniz Üniversitesi",
+     "lane": "963340892#8_0",
+     "end": 103.7
+    }
+   ]
+  },
+  {
+   "id": "1",
+   "name": "T3 Varsak-Müze (eastbound)",
+   "timetable": "t3_varsak_to_muze_weekday_antalyakart.tsv",
+   "edges": "963340891#0 963340891#2 963340891#4 963340891#6 963340891#8",
+   "lead_s": 100,
+   "stops": [
+    {
+     "name": "Akdeniz Üniversitesi",
+     "lane": "963340891#0_0",
+     "end": 315.8
+    },
+    {
+     "name": "Meltem",
+     "lane": "963340891#4_0",
+     "end": 211.2
+    },
+    {
+     "name": "Eğitim Araştırma Hastanesi",
+     "lane": "963340891#6_0",
+     "end": 181.8
+    }
+   ]
+  }
+ ],
+ "trams_source": "stop positions: OSM stops in sumo/osm_stops.add.xml; lead_s: free-flow time from the network border to the stop Meltem (computed), dwell 20 s nominal (PROVISIONAL)",
+ "speed": {
+  "car_ms": 13.89,
+  "tram_ms": 13.89,
+  "source_car": "50 km/h: Meltem Blv. EK-5 Tablo 3 (GYA-R03); other urban roads Karayolları Trafik Yönetmeliği Madde 100, as in sumo/v2s (CLAUDE.md, Network provenance)",
+  "source_tram": "netconvert type default, as in sumo/v2s; not measured",
+  "note": "Dumlupınar Blv. flyover, underpasses and ramps also get 50 km/h; their signed limits are not known."
+ },
+ "lanes_note": "Edges not listed keep the OSM tag lanes, or the netconvert type default where OSM has none (net_report.json); both unverified.",
+ "banned_turns": [
+  {
+   "turn": [
+    "1458168230#1",
+    "1458168229"
+   ],
+   "reason": "U-turn from the university gate back to the gate; created by joining the nodes, no such turn in OSM",
+   "source": "OSM geometry",
+   "retrieved": "2027-01-02",
+   "verified": false
+  }
+ ],
+ "layout_checks": [
+  {
+   "item": "J3: east to south, north to east; J4: west to north, east to south, north to east; J5: west to north, east to south",
+   "source": "Google Maps driving directions use each of these turns",
+   "retrieved": "2027-01-02",
+   "verified": true
+  },
+  {
+   "item": "J4: no other turns at the signals (right turns and U-turns have their own roads)",
+   "source": "OSM only_straight_on restrictions 9383713-9383721",
+   "retrieved": "2027-01-02",
+   "verified": false
+  },
+  {
+   "item": "J5: no left turn from Tarık Akıltopu Cd. on the surface; the left turns use the ramps into the underpass",
+   "source": "OSM restrictions 18581714 and 18581715 and the ramps 1127987953 / 1127984947",
+   "retrieved": "2027-01-02",
+   "verified": false
+  },
+  {
+   "item": "J3: the road into the university is kept as the west arm",
+   "source": "OSM (2026-10-29) tags it access=no; Google Maps still routes through it with the warning 'restricted usage or private roads'. Who may enter is not known",
+   "retrieved": "2027-01-02",
+   "verified": false
+  },
+  {
+   "item": "J4 is one signal in the model; in reality OSM shows two signal nodes and the satellite image shows cars waiting inside the junction",
+   "source": "OSM nodes 5700033129, 5700033134; Google satellite image",
+   "retrieved": "2027-01-02",
+   "verified": false
+  },
+  {
+   "item": "pedestrian signals on the J4 slip roads are not modelled",
+   "source": "OSM nodes 1340370076, 5712896596, 9739149691, 9739149695, 9739149701, 9739149704, 9739159562, 9739159594, 9739159598, 9739159606",
+   "retrieved": "2027-01-02",
+   "verified": false
+  }
+ ],
+ "bridge_gaps": true,
+ "links": [
+  {
+   "from": "675662287#1",
+   "to": "598987019",
+   "lanes": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "from": "435019397",
+   "to": "598987019",
+   "lanes": [
+    [
+     0,
+     0
+    ]
+   ]
+  }
+ ],
+ "links_note": "Merge north of J4 (OSM: 2 + 2 lanes into 3): the slip road gets its own lane. Modelling choice, lane markings not seen."
+}

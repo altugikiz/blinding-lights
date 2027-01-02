@@ -16,21 +16,23 @@ import controllers as C  # noqa: E402
 import env as E  # noqa: E402
 
 J2 = os.path.join(HERE, "..", "..", "sumo", "multi", "j2")
+J5 = os.path.join(HERE, "..", "..", "sumo", "multi", "j5")
 
 
-@pytest.fixture(scope="module")
-def env():
-    e = E.Env(J2)
+@pytest.fixture(scope="module", params=[J2, J5], ids=["j2", "j5"])
+def env(request):
+    e = E.Env(request.param)
     yield e
     e.close()
 
 
-def test_network_file_is_what_the_script_builds(tmp_path):
-    shutil.copy(os.path.join(J2, "config.json"), tmp_path)
+@pytest.mark.parametrize("folder", [J2, J5], ids=["j2", "j5"])
+def test_network_file_is_what_the_script_builds(tmp_path, folder):
+    shutil.copy(os.path.join(folder, "config.json"), tmp_path)
     subprocess.run([sys.executable, os.path.join(HERE, "build_net.py"),
                     str(tmp_path / "config.json")], check=True, capture_output=True)
     read = lambda p: gzip.open(p, "rt", encoding="utf-8").read()  # noqa: E731
-    assert read(tmp_path / "net.net.xml.gz") == read(os.path.join(J2, "net.net.xml.gz"))
+    assert read(tmp_path / "net.net.xml.gz") == read(os.path.join(folder, "net.net.xml.gz"))
 
 
 def test_no_conflicting_greens(env):
