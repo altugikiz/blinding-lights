@@ -77,6 +77,29 @@ test seeds.
   the east arm of J5). This made the classical controllers look much worse. Fixed before the tuning in
   section 3.
 
+## 7a. Log of step 2 (2027-01-02, Kaggle, commit cb15210)
+
+- Version 1 of the notebook stopped after 37 s, before any training: on Kaggle `uv` is a command, not a
+  Python module. Only the install line was changed (section 9).
+- Version 2: 8 runs of 60 hours, then the referee on the development seeds 211-214 (rules sha256
+  db3374cd...). The final seeds were not used.
+- Every run is better than random in every cell. The claim of section 5 would fail. Mean of the 8 runs
+  minus the baseline, car delay in s with 95 % CI:
+
+| cell | vs actuated | vs max pressure |
+|---|---|---|
+| even 0.5 | -2.9 [-3.4, -2.3] better | -6.4 [-6.9, -5.9] better |
+| west 0.5 | -1.3 [-2.0, -0.7] better | -4.7 [-5.3, -4.1] better |
+| east 0.5 | -4.5 [-5.8, -3.2] better | -6.6 [-7.7, -5.6] better |
+| even 0.7 | -1.0 [-2.5, 0.4] unclear | -2.9 [-3.6, -2.2] better |
+| west 0.7 | +31.2 [17.9, 44.5] worse | -9.4 [-23.9, 5.1] unclear |
+| east 0.7 | -2.2 [-22.1, 17.7] unclear | +1.0 [-22.5, 24.5] unclear |
+
+- At level 0.7 the runs differ a lot: west 62-194 s, east 87-200 s (s2 and s8 worst in west, s2 and s3
+  in east). At level 0.5 they are close together. At level 0.85 (descriptive) RL is worse than actuated
+  in all three scenarios.
+- Trams against max pressure: 3.6-8.4 s slower, rule not met in any primary cell.
+
 ## 8. Limits
 
 Signal plans, turning shares and peak-hour volumes are assumptions. A positive result says that RL
@@ -93,7 +116,7 @@ mkdir -p /kaggle/temp && cd /kaggle/temp
 git clone -q --depth 1 --branch feat/multi-junction https://github.com/altugikiz/blinding-lights.git
 cd blinding-lights && bash rl/cloud/kaggle_bootstrap.sh
 PY=/kaggle/temp/venv/bin/python
-python3 -m uv pip install --python $PY --no-deps libsumo==1.27.1
+uv pip install --python $PY --no-deps libsumo==1.27.1
 export SUMO_HOME=$($PY -c "import os, sumo; print(os.path.dirname(sumo.__file__))")
 O=/kaggle/working/local_rl; mkdir -p $O
 seq 1 8 | xargs -P 4 -I{} sh -c "$PY rl/multi/train.py sumo/multi/j5 --out $O/s{} --seed {} > $O/s{}.log 2>&1"
