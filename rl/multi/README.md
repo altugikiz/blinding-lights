@@ -14,7 +14,9 @@ yet. The single-junction study is not changed.
   network folder. Gives one feature row per junction and phase, a mask and the neighbour list (for a
   GNN later).
 - `controllers.py`: random, actuated and max-pressure controllers with identical rules.
-- `test_multi.py`: 18 tests over both networks (reproducible network, no conflicting greens, yellow / all-red / min / max
+- `train.py`: shared DQN without neighbour information; `referee.py` + `referee.json`: paired comparison
+  with fixed rules. Plan of the experiment: `PROTOCOL_LOCAL_RL.md` (not run yet).
+- `test_multi.py`: 20 tests over both networks (reproducible network, no conflicting greens, yellow / all-red / min / max
   green, determinism, independence of the number of junctions).
 
 Everything that will change when data arrives is in `sumo/multi/<network>/`: `plans.json` (signal plans) and
@@ -51,10 +53,12 @@ Not comparable with the junction-zone delay of the single-junction study.
 | controller | 1x cars | 2x cars | 3x cars | trams (1x / 2x / 3x) |
 |---|---|---|---|---|
 | random | 44.4 | 70.8 | 187.3 | 24.3 / 24.3 / 24.3 |
-| actuated | 24.0 | 36.2 | 52.0 | 23.0 / 23.3 / 19.5 |
-| max pressure | 21.7 | 28.7 | 42.5 | 24.8 / 26.0 / 25.8 |
+| actuated | 24.5 | 33.8 | 42.7 | 25.5 / 26.0 / 24.4 |
+| max pressure | 32.1 | 38.2 | 45.1 | 20.8 / 21.6 / 22.1 |
 
-Measured after the lane correction of 2027-01-02. 0 collisions in these 72 episodes. 3x = "3x demand stress test". The controllers are not tuned. One
+Measured after the lane correction of 2027-01-02. 0 collisions in these 72 episodes. 3x = "3x demand stress test". Controller settings (gap 4 cars, hold 18 s) are tuned on the five-junction
+network, not on this one; max pressure without hold is better here at 1x and 2x (21.7 / 28.7 before the
+detector fix below). One
 simulated hour takes 0.5-1.6 s on one CPU core with actuated or max pressure.
 
 ## Five junctions (`sumo/multi/j5`)
@@ -114,25 +118,29 @@ published values mean both directions. Heavy vehicles (21-35 % in the noise plan
 A result should hold in all three scenarios before it is called a finding.
 
     python rl/multi/scenarios.py sumo/multi/j5
-    python rl/multi/controllers.py sumo/multi/j5 --demand demand_even.json --levels 0.5 0.77 1
+    python rl/multi/controllers.py sumo/multi/j5 --demand demand_even.json --levels 0.5 0.7 0.85
 
-Mean car delay in s and share of cars still on the way after the hour, seeds 101-104:
+Mean car delay in s, development seeds 211-214, tuned controllers:
 
-| scenario | controller | 0.5 | 0.77 | 1 |
+| scenario | controller | 0.5 | 0.7 | 0.85 |
 |---|---|---|---|---|
-| even | random | 71.5 (6 %) | 268.5 (17 %) | - |
-| even | actuated | 38.3 (5 %) | 84.8 (7 %) | 252.0 (17 %) |
-| even | max pressure | 37.9 (5 %) | 176.3 (12 %) | 370.4 (23 %) |
-| west | random | 163.2 (11 %) | 391.6 (25 %) | - |
-| west | actuated | 41.3 (5 %) | 120.4 (9 %) | 349.4 (23 %) |
-| west | max pressure | 56.5 (6 %) | 338.5 (23 %) | 568.1 (35 %) |
-| east | random | 146.7 (11 %) | 481.9 (29 %) | - |
-| east | actuated | 98.9 (8 %) | 257.5 (16 %) | 468.8 (29 %) |
-| east | max pressure | 119.3 (9 %) | 376.8 (24 %) | 602.3 (36 %) |
+| even | random | 81.3 | 218.9 | 319.1 |
+| even | actuated | 31.7 | 44.2 | 76.0 |
+| even | max pressure | 35.2 | 46.1 | 76.8 |
+| west | random | 175.0 | 346.6 | 461.3 |
+| west | actuated | 38.1 | 60.7 | 146.0 |
+| west | max pressure | 41.4 | 101.3 | 274.6 |
+| east | random | 156.7 | 406.0 | 540.3 |
+| east | actuated | 40.7 | 122.2 | 240.6 |
+| east | max pressure | 42.8 | 119.0 | 242.9 |
 
-Trams 30-45 s. From level 0.77 on the signals are overloaded; with four assumed signal plans this says
-nothing about the real junctions. 18 vehicle pairs collided in these 96 episodes, mostly at diverges and
-merges without a signal west and east of J4.
+Trams 31-44 s. Near level 1 the signals are overloaded; with four assumed signal plans this says nothing
+about the real junctions. A few collisions per 10 episodes happen at diverges and merges without a
+signal near J4, none inside a signal junction.
+
+Detector fix (2027-01-02): the cars of a phase are now counted on all lanes that lead to its stop lines
+within 200 m. Before, only the last road piece counted, which is 0.2 m long at the east arm of J5, so the
+classical controllers did not see that queue. Numbers of commit 117ce1d and older are not comparable.
 
 ### First numbers with `demand_base.json`
 
@@ -142,8 +150,8 @@ signals per trip).
 | controller | 1x cars | 2x cars | 3x cars | trams (1x / 2x / 3x) |
 |---|---|---|---|---|
 | random | 56.4 | 90.8 | 244.0 | 42.1 / 42.1 / 42.1 |
-| actuated | 27.9 | 41.6 | 59.3 | 35.3 / 35.1 / 35.3 |
-| max pressure | 25.9 | 33.4 | 53.7 | 38.5 / 41.2 / 42.5 |
+| actuated | 29.0 | 39.0 | 51.1 | 37.7 / 44.0 / 39.5 |
+| max pressure | 37.2 | 44.0 | 54.0 | 31.9 / 33.0 / 33.9 |
 
 0 collisions in these 72 episodes. J3 is about 90 m wide, so the assumed 3 s all-red may be too short to
 clear it; an earlier version of the network had one collision there for this reason.

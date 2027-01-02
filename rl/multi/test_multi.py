@@ -141,3 +141,34 @@ def test_scenarios_meet_the_published_volumes(tmp_path, name):
         for got, want in zip(d["section_volume"][k], target):
             assert abs(got - want) <= 0.01 * want
     assert min(d["junction_load"].values()) > 1000                 # every junction gets traffic
+
+
+def test_referee_decides_as_written():
+    import referee as R
+    seeds, rng = R.CFG["dev_seeds"], np.random.default_rng(0)
+    delay = {"random": 200, "actuated": 50, "max_pressure": 60, "a": 40, "b": 56}
+    tram = {"random": 40, "actuated": 40, "max_pressure": 30, "a": 38, "b": 38}
+    rows = [{"controller": c, "scenario": s, "level": lv, "seed": q, "unfinished": 0,
+             "collisions": 0, "collisions_signal": 0, "car_delay": delay[c] + rng.normal(0, .1),
+             "tram_delay": tram[c] + rng.normal(0, .1)}
+            for c in delay for s in R.CFG["scenarios"]
+            for lv in R.CFG["primary_levels"] + R.CFG["descriptive_levels"] for q in seeds]
+    v = json.loads(json.dumps(R.judge(rows, ["a", "b"], seeds)))   # mean of the runs: 48, trams 38
+    assert v["better_than_random"]
+    assert v["cars better than actuated in all primary cells"]
+    assert v["trams no worse than actuated in all primary cells"]
+    assert not v["trams no worse than max_pressure in all primary cells"]        # +8 s
+    assert v["comparisons"]["even 0.5 vs actuated"]["runs_with_lower_mean"] == 1
+    assert not R.judge(rows, ["b"], seeds)["cars better than actuated in all primary cells"]
+
+
+def test_training_runs_and_model_loads(tmp_path):
+    import train
+    cfg = {**train.DEFAULT, "seed": 1, "scenarios": ["even"], "levels": [0.2], "episodes": 1,
+           "warmup": 100}
+    train.train(J5, tmp_path / "r", cfg)
+    e = E.Env(J5, demand="demand_even.json")
+    assert C.run(e, train.load(tmp_path / "r"), 0.2, 3)["cars"] > 1000
+    with pytest.raises(FileExistsError):
+        train.train(J5, tmp_path / "r", cfg)
+    e.close()

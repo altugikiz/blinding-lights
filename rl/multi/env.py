@@ -134,7 +134,15 @@ class Network:
         for p in self.phases[j]:
             ln = [self.links[j][k] for k in p["green"]]
             cars = [x for x in ln if not x["tram"]]
-            p["stop_lanes"] = sorted({x["from"].getID() for x in cars})
+            # lanes that lead to the stop lines of the phase, inside the zone. The last piece of a
+            # road can be a few metres long, so the stop-line lane alone may not hold the queue.
+            todo, seen = [x["from"] for x in cars], set()
+            while todo:
+                q = todo.pop()
+                if q.getID() not in seen and q.getID() in det:
+                    seen.add(q.getID())
+                    todo += q.getIncoming()
+            p["stop_lanes"] = sorted(seen)
             sides = sorted({x["side"] for x in cars})
             p["zone_lanes"] = sorted({q for s in sides for q in up[s]})
             p["exit_lanes"] = sorted({x["to"].getID() for x in cars})
@@ -247,7 +255,7 @@ class Env:
         libsumo.start(cmd)
         self.open, self.t, self.hour = True, 0, hour
         self.sig = [Signal(self.nw, j) for j in self.nw.ids]
-        self.collisions = 0
+        self.crashed = set()                                # (collider, victim, at a signal?)
         self._read()
         return self.obs, self.mask
 
@@ -261,7 +269,10 @@ class Env:
         for _ in range(DT):
             libsumo.simulationStep()
             self.t += 1
-            self.collisions += libsumo.simulation.getCollidingVehiclesNumber()
+            if libsumo.simulation.getCollidingVehiclesNumber():
+                for c in libsumo.simulation.getCollisions():
+                    signal = c.lane[1:].rsplit("_", 2)[0] in self.nw.ids
+                    self.crashed.add((c.collider, c.victim, signal))
             for s in self.sig:
                 s.tick()
         self._read()
@@ -335,7 +346,8 @@ class Env:
         return {"car_delay": float(np.mean(d["car"])),
                 "tram_delay": float(np.mean(d["tram"])) if d["tram"] else math.nan,
                 "cars": len(d["car"]), "trams": len(d["tram"]), "unfinished": unfinished,
-                "collisions": self.collisions}
+                "collisions": len(self.crashed),                         # pairs of vehicles
+                "collisions_signal": sum(x[2] for x in self.crashed)}    # inside a signal junction
 
     def close_sim(self):
         if self.open:
