@@ -1,6 +1,7 @@
 # Simplified RL setup and referee (EXPLORATORY, PROVISIONAL)
 
-Status: development result on development seeds. It does not change the Phase C verdict
+Status: the final test was run once on 2027-01-01 (Kaggle CPU, commit 68dadfb, seeds 30001-30020)
+and the referee verdict is `PASS true` (see "Final test"). It does not change the Phase C verdict
 ("no eligible RL candidate"). Demand and network are PROVISIONAL (see `CLAUDE.md`).
 No existing file of the study was changed.
 
@@ -47,18 +48,38 @@ windows, 20 pairs per density. Steps 1-2: training seeds 11-18. Step 3: training
    episodes. File `dev_verdict_maxred_trained.json`. These models are in `models/` and are the
    candidates of `PROTOCOL_DRAFT.md`. The evaluation seeds are still the development seeds.
 
+## Final test
+
+Run once at commit 68dadfb with the protocol in `PROTOCOL_DRAFT.md`: 8 models, 40 seed-window pairs
+per density. Files: `final.json`, `final_episodes.csv`, `final_ledger.json` in
+`rl/results/real_plan_study/simple_exploratory/`. Mean car delay / tram delay in s:
+
+| controller | 1x | 2x | 3x |
+|---|---|---|---|
+| RL (mean of 8 models) | 13.2 / 4.6 | 19.8 / 4.8 | 29.6 / 4.4 |
+| `mp:headlink` | 15.1 / 4.3 | 24.7 / 5.4 | 71.1 / 5.4 |
+| `replica:3:20` | 17.3 / 5.0 | 26.1 / 4.8 | 36.9 / 3.9 |
+
+Paired car-delay difference, RL minus baseline [95 % CI]: against the replica -4.06 [-4.27, -3.85] at
+1x and -6.27 [-6.50, -6.05] at 2x; against `mp:headlink` -1.84 [-2.07, -1.60] and
+-4.87 [-5.24, -4.50]. Tram delay is non-inferior (1.0 s margin) in every comparison. All 8 models have
+a lower mean car delay than both baselines at every density. 0 gridlocks, collisions, teleports and
+signal violations in 960 RL episodes.
+
 ## Limits
 
-- 3x = "3x demand stress test". There the tram delay is about 1.4 s worse than the replica's.
-- The study's strict rule C2 (tram CI entirely below 0) is not met at 1x and 2x: with the same tram
-  rule for every controller the tram delays are equal. The referee uses non-inferiority with a
+- 3x = "3x demand stress test". There the tram delay is 0.47 s [0.04, 0.90] worse than the replica's in
+  the final test (about 1.4 s worse on the development seeds).
+- The study's strict rule C2 (tram CI entirely below 0) is not met at 1x against either baseline and
+  at 2x against the replica: with the same tram rule for every controller the expected tram
+  difference is 0. The referee uses non-inferiority with a
   1.0 s margin; reasons in `PROTOCOL_DRAFT.md`. C1/C2/C3 are always reported as well.
 - The RL has a max-red rule that the baselines do not have (Amendment 4 B limitation).
 - The baselines were tuned on small grids (12 and 2 configurations).
 
 ## Kaggle (CPU notebook, internet on, no GPU)
 
-The branch must be pushed first. Run once, only after the protocol is committed:
+The final test has already been run with this cell. Do not run it again; it is kept as a record:
 
 ```python
 import subprocess

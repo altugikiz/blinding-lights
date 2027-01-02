@@ -1,6 +1,7 @@
-# Protocol for the final test (DRAFT until committed by the team; not run)
+# Protocol for the final test
 
-Commit this file, the models and `referee.json` BEFORE the final run. The commit is the approval.
+Status: frozen by commit 68dadfb, run once on 2027-01-01, verdict `PASS true` (`README.md`, "Final
+test"). Only this status paragraph was changed after the run; the rules below are as frozen.
 
 1. **Controllers:** the 8 models `final_s21` ... `final_s28` in
    `rl/results/real_plan_study/simple_exploratory/models/` (trained and evaluated with the max-red
