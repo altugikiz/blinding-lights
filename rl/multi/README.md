@@ -5,7 +5,7 @@ of the single-junction study) and J2 = Meltem Blv. x Tarık Akıltopu Cd. No RL 
 yet. The single-junction study is not changed.
 
 - `build_net.py`: builds the SUMO network from the committed OSM extract. The roads, the cut, the
-  signalised junctions, closed crossings and speed limits are listed in `config.json`; netconvert
+  signalised junctions, closed crossings, lane counts and speed limits are listed in `config.json`; netconvert
   guesses nothing. Same input gives the same file.
 - `demand.py`: cars = the synthetic 1x demand of the full network cut to this region; trams = the T3
   weekday timetable.
@@ -30,14 +30,17 @@ Everything that will change when data arrives is in `sumo/multi/j2/`: `plans.jso
 | item | status |
 |---|---|
 | J1 phases, min / max green | municipal plan (CİMER answer, 28.10.2026) |
-| J2 phases, min / max green | **assumed**: copy of J1's structure, no plan available |
+| J2 phases, min / max green | **assumed**: copy of J1's structure, no plan available. Street View (Sep 2024) shows that the east approach has a left arrow and a straight arrow, both green in one image; this fits the assumed phase P2 and proves nothing about the other phases or the times |
 | yellow 3 s, all-red 3 s, limits of the tram phases | assumed (as in the single-junction study) |
 | car volumes and turns | synthetic, not counts |
 | tram times at Meltem | timetable; dwell 20 s and other stop times are nominal |
-| geometry | OSM (22.09.2026 extract); lane counts without an OSM tag are type defaults (`net_report.json`) |
+| geometry | OSM (22.09.2026 extract) |
+| lane counts | checked on 2027-01-02 against the municipal plan drawing, Google satellite and Street View (2024) and Yandex panoramas (2015); source per street in `config.json`, block `lanes`. Meltem Blv. westbound has 2 lanes, not 3 as in OSM. Not certain: Tarık Akıltopu southbound and the last northbound block (3 lanes), Baha Sürelsan away from J1. Not checked: 4. Cadde and 8 Caddesi (type defaults). Parked cars are not modelled |
+| lane use at the stop lines | assumed: left turns from the left lane, which also serves straight traffic. No lane arrows are visible in the images |
+| turns at J2 | all four left turns allowed: Google Maps directions use them and OSM has no restriction. The blue signs on the islands (straight + right) show on which side to pass the island; the same sign type stands on other median ends |
 | 4. Cadde across Meltem Blv. | closed for cars. OSM shows a level crossing; Google Maps directions (2027-01-02) take a detour and the satellite image shows a continuous track bed. Not officially confirmed |
-| U-turns westbound at J1, eastbound at J2 | allowed, because Google Maps directions use them. Not on the plan of J1 |
-| right turns at J2 | slip lanes that give way. OSM has a signal node on the west-to-south slip lane (3721270733); it is not modelled |
+| U-turns westbound at J1, eastbound at J2 | allowed, because Google Maps and Yandex Maps directions both use them. Not on the plan of J1, no traffic sign found, not officially confirmed |
+| right turns at J2 | slip lanes that give way. There are signal heads at the slip lanes (Street View 2024, dark in the images, with a "give way to pedestrians" sign; OSM node 3721270733); they are not modelled |
 
 ## First numbers
 
@@ -46,9 +49,9 @@ Not comparable with the junction-zone delay of the single-junction study.
 
 | controller | 1x cars | 2x cars | 3x cars | trams (1x / 2x / 3x) |
 |---|---|---|---|---|
-| random | 44.7 | 72.4 | 196.0 | 24.1 / 24.1 / 24.1 |
-| actuated | 24.3 | 38.2 | 59.5 | 23.2 / 23.3 / 19.3 |
-| max pressure | 22.0 | 30.0 | 72.6 | 24.6 / 25.5 / 24.3 |
+| random | 44.4 | 70.8 | 187.3 | 24.3 / 24.3 / 24.3 |
+| actuated | 24.0 | 36.2 | 52.0 | 23.0 / 23.3 / 19.5 |
+| max pressure | 21.7 | 28.7 | 42.5 | 24.8 / 26.0 / 25.8 |
 
-0 collisions in these 72 episodes. 3x = "3x demand stress test". The controllers are not tuned. One
+Measured after the lane correction of 2027-01-02. 0 collisions in these 72 episodes. 3x = "3x demand stress test". The controllers are not tuned. One
 simulated hour takes 0.5-1.6 s on one CPU core with actuated or max pressure.

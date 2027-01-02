@@ -31,13 +31,72 @@
   "90000025": "987706562"
  },
  "lane_count_is_type_default": [
-  "2. Cadde",
   "4. Cadde",
   "8 Caddesi",
-  "Baha Sürelsan Caddesi",
-  "Defterdalık Bulvarı",
-  "Meltem Bulvarı"
+  "Defterdalık Bulvarı"
  ],
+ "lanes_changed": {
+  "91763916#0": [
+   3,
+   2
+  ],
+  "91763916#1": [
+   3,
+   2
+  ],
+  "91763916#2": [
+   3,
+   2
+  ],
+  "91763916#3": [
+   3,
+   2
+  ],
+  "91763916#4": [
+   3,
+   2
+  ],
+  "91763916#6": [
+   3,
+   2
+  ],
+  "985634013": [
+   3,
+   2
+  ],
+  "336112873#1": [
+   1,
+   2
+  ],
+  "336112873#5": [
+   1,
+   2
+  ],
+  "91763930#1": [
+   1,
+   2
+  ],
+  "91763930#2": [
+   1,
+   2
+  ],
+  "91763930#6": [
+   1,
+   2
+  ],
+  "89373844#0": [
+   3,
+   2
+  ],
+  "89373844#1": [
+   3,
+   2
+  ],
+  "89373844#4": [
+   3,
+   2
+  ]
+ },
  "netconvert_warnings": [
   "Warning: Found sharp turn with radius 3.56 at the end of edge '336112873#9'.",
   "Warning: Speed of turning connection '91763930#5_0->91763916#5_2' reduced by 22.55 due to turning radius of 4.97 (length=5.81, angle=94.98).",
@@ -47,11 +106,8 @@
   "Warning: Speed of turning connection '1311512999#2_2->1311512996_1' reduced by 22.85 due to turning radius of 4.42 (length=6.27, angle=114.03).",
   "Warning: 11 total messages of type: Speed of % connection '%' reduced by % due to turning radius of % (length=%, angle=%).",
   "Warning: Found sharp turn with radius 3.56 at the end of edge '336112873#9'.",
-  "Warning: Target edge '91318464#0' is not connected with '1311513001'; the connection cannot be reset.",
-  "Warning: Target edge '1311513000' is not connected with '89373844#4'; the connection cannot be reset.",
-  "Warning: Target edge '154933669#0' is not connected with '91763918#1'; the connection cannot be reset.",
-  "Warning: Target edge '91763916#6' is not connected with '963338738#0'; the connection cannot be reset.",
-  "Warning: Target edge '91763916#6' is not connected with '963338738#0'; the connection cannot be reset.",
-  "Warning: Found sharp turn with radius 3.56 at the end of edge '336112873#9'."
+  "Warning: Found sharp turn with radius 3.56 at the end of edge '336112873#9'.",
+  "Warning: Found sharp turn with radius 3.56 at the end of edge '336112873#9'.",
+  "Warning: Intersecting left turns at junction 'J1' from lane '963338738#0_1' and lane '91763916#4_1' (increase junction radius to avoid this)."
  ]
 }

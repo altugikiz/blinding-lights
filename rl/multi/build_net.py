@@ -7,8 +7,8 @@ id) and the speed limits. Nothing is guessed by netconvert: no ramps, no signals
 than the listed ones. Residential streets that meet a kept road become short stubs, so that cars can
 enter and leave there (no signal, normal give-way rules).
 
-PROVISIONAL network: OSM geometry, lane counts where OSM has no `lanes` tag are netconvert type
-defaults (listed in the report). Output: <config dir>/net.net.xml.gz and net_report.json.
+PROVISIONAL network: OSM geometry. Lane counts come from the config block `lanes` (each entry with
+source and date); edges not listed there keep the OSM tag or the netconvert type default. Output: <config dir>/net.net.xml.gz and net_report.json.
 """
 from __future__ import annotations
 
@@ -179,6 +179,62 @@ def clean_header(path):
         z.write(text.encode("utf-8"))
 
 
+def lane_links(n_from, moves):
+    """Lane connections of one approach. moves: [(target edge, direction, lanes of the target)].
+
+    Right turns use lane 0, left and U-turns the left lane, straight traffic every lane. Where the
+    road gets wider, the new lane is on the right; where three lanes become two, the right lane
+    leaves (slip lane). Where two lanes become one, the left lane has to merge.
+    """
+    links = []
+    for to, d, n_to in moves:
+        if d in "rR":
+            links.append((0, to, 0))
+        elif d in "lLt":
+            links += [(n_from - 1, to, k) for k in range(n_to)]
+        else:
+            drop = n_from - n_to if n_from > n_to > 1 else 0
+            gain = max(0, n_to - n_from)
+            links += [(0, to, k) for k in range(gain)]
+            links += [(k + drop, to, k + gain) for k in range(min(n_from, n_to))]
+    return links
+
+
+def set_lanes(net, prefix, want, drop_turn):
+    """Write the lane counts {edge id: n} into the plain files; no movement is added or lost."""
+    edg = ET.parse(f"{prefix}.edg.xml")
+    edges = {e.get("id"): e for e in edg.getroot().findall("edge")}
+    if set(want) - set(edges):
+        raise SystemExit(f"config lanes: unknown edges {sorted(set(want) - set(edges))}")
+    changed = {}
+    for i, n in want.items():
+        old = int(edges[i].get("numLanes"))
+        if old != n:
+            changed[i] = [old, n]
+            edges[i].set("numLanes", str(n))
+            for ln in edges[i].findall("lane"):
+                edges[i].remove(ln)
+    edg.write(f"{prefix}.edg.xml")
+    moves = collections.defaultdict(dict)                 # from edge -> {to edge: direction}
+    for c in net.findall("connection"):
+        if not c.get("from").startswith(":"):
+            moves[c.get("from")][c.get("to")] = c.get("dir")
+    con = ET.parse(f"{prefix}.con.xml")
+    root = con.getroot()
+    redo = {f for f, m in moves.items() if f in changed or set(m) & set(changed)}
+    for c in list(root.findall("connection")):
+        if c.get("from") in redo or (c.get("from"), c.get("to")) in drop_turn:
+            root.remove(c)
+    for f in sorted(redo):
+        for a, to, b in lane_links(int(edges[f].get("numLanes")), [
+                (t, d, int(edges[t].get("numLanes"))) for t, d in moves[f].items()
+                if (f, t) not in drop_turn]):
+            ET.SubElement(root, "connection", {"from": f, "to": to, "fromLane": str(a),
+                                               "toLane": str(b)})
+    con.write(f"{prefix}.con.xml")
+    return changed
+
+
 def main():
     cfg_path = Path(sys.argv[1]).resolve()
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
@@ -243,25 +299,30 @@ def main():
                    "--no-turnarounds.tls", "true", "--tls.default-type", "static",
                    "--junctions.join", "false", "--output.street-names", "true",
                    "--default.spreadtype", "right", "-o", tmp / "n.net.xml")
-        # U-turns at the signalised junctions: only those listed in the config stay
-        con = ET.Element("connections")
-        ids = {j["id"] for j in cfg["junctions"]}
+        # lane counts (sources in the config) and U-turns at the signalised junctions: only those
+        # listed in the config stay
         net = ET.parse(tmp / "n.net.xml").getroot()
-        for c in net.findall("connection"):
-            keep = cfg.get("uturns", {}).get("from_edges", [])
-            if c.get("dir") == "t" and c.get("tl") in ids and c.get("from") not in keep:
-                ET.SubElement(con, "delete", **{"from": c.get("from"), "to": c.get("to")})
-        ET.ElementTree(con).write(tmp / "del.con.xml")
-        log += run(nc, "-s", tmp / "n.net.xml", "-x", tmp / "del.con.xml", "--no-turnarounds",
-                   "true", "--no-turnarounds.tls", "true", "--junctions.join", "false",
-                   "--tls.rebuild", "true", "--offset.disable-normalization", "true",
-                   "--output.street-names", "true", "-o", out / "net.net.xml.gz")
+        ids = {j["id"] for j in cfg["junctions"]}
+        keep = cfg.get("uturns", {}).get("from_edges", [])
+        drop = {(c.get("from"), c.get("to")) for c in net.findall("connection")
+                if c.get("dir") == "t" and c.get("tl") in ids and c.get("from") not in keep}
+        want = {e: g["value"] for g in cfg.get("lanes", []) for e in g["edges"]}
+        log += run(nc, "-s", tmp / "n.net.xml", "--plain-output-prefix", tmp / "q", "-o",
+                   tmp / "q.net.xml", "--offset.disable-normalization", "true",
+                   "--no-turnarounds", "true", "--no-turnarounds.tls", "true")
+        changed = set_lanes(net, tmp / "q", want, drop)
+        log += run(nc, "-n", tmp / "q.nod.xml", "-e", tmp / "q.edg.xml", "-x", tmp / "q.con.xml",
+                   "-t", tmp / "q.typ.xml", "--no-turnarounds", "true", "--no-turnarounds.tls",
+                   "true", "--junctions.join", "false", "--tls.default-type", "static",
+                   "--offset.disable-normalization", "true", "--output.street-names", "true",
+                   "-o", out / "net.net.xml.gz")
         clean_header(out / "net.net.xml.gz")
     lanes_missing = sorted({t.get("name", i) for i, (t, r) in mains.items()
-                            if "highway" in t and "lanes" not in t})
+                            if "highway" in t and "lanes" not in t
+                            and not any(e.lstrip("-").split("#")[0] == i for e in want)})
     report = {"status": "PROVISIONAL", "osm": cfg["osm"],
               "ways_kept": len(mains), "stubs": {k: s.split("_")[0] for k, s in stub_map.items()},
-              "lane_count_is_type_default": lanes_missing,
+              "lane_count_is_type_default": lanes_missing, "lanes_changed": changed,
               "netconvert_warnings": [x for x in log.splitlines() if x.startswith("Warning")]}
     (out / "net_report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n",
                                          encoding="utf-8")
